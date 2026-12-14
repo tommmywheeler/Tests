@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { makeHeightmap, styledMaterial } from './stylize.js?v=0.9';
-import { pathFromStroke, carvePaths, buildPathMesh, buildPebbles, pathMaterial } from './path.js?v=0.12';
+import { pathFromStroke, carvePaths, buildPathMesh, buildPebbles, pathMaterial } from './path.js?v=0.13';
 
 // World editor: paint trails onto the mountain with the mouse.
 //  - Draw: left-drag on the mountain. A live guide line follows the cursor; when you let go the
@@ -245,7 +245,8 @@ export class WorldEditor {
       this.group.add(this.mountain);
       for (const m of this.pathMeshes) { this.group.remove(m); m.geometry.dispose(); }
       this.pathMeshes = [];
-      const H = paths.length ? makeHeightmap(geo, 1024) : null;
+      const H = makeHeightmap(geo, 1024);
+      this.groundH = H;
       let total = 0;
       for (const p of paths) {
         const m = new THREE.Mesh(buildPathMesh(p, H), this.mat);

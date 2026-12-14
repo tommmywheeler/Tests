@@ -34,7 +34,10 @@ to snow at the edges.
 
 **Mountain repair** (`tools/repair_obj.py`): the Meshy mesh had 181 back-to-front triangles (culled, so they showed as holes)
 and 27 open cracks. The script flips the triangles to agree with the vertex normals and closes each hole loop.
-`assets/frostpeak2/frostpeak2.obj` is the repaired file.
+`assets/frostpeak2/frostpeak2.obj` is the repaired file. At load, any downward-facing triangle above the base is flipped, and the
+mountain is drawn double-sided, so no back-to-front face can show as a hole.
+
+**Ground check**: flying and walking use instant height-map lookups (mountain + cabin), not a ray cast against 30k triangles every frame.
 
 **Summit** (`flattenSummit`): the peak is simply sliced off, leaving a flat cap about 16 m across. It keeps the
 original low-poly triangles (no extra geometry).

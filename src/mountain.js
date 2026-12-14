@@ -3,19 +3,19 @@ import { OBJLoader } from 'three/addons/OBJLoader.js';
 import { createSky } from './sky.js?v=0.9';
 import { FlyControls } from './fly.js?v=0.9';
 import { bakeAO, styledMaterial, makeHeightmap } from './stylize.js?v=0.9';
-import { planPath, carvePaths, buildPathMesh, buildPebbles, pathMaterial, flattenSummit } from './path.js?v=0.12';
-import { WorldEditor } from './editor.js?v=0.12';
+import { planPath, carvePaths, buildPathMesh, buildPebbles, pathMaterial, flattenSummit } from './path.js?v=0.13';
+import { WorldEditor } from './editor.js?v=0.13';
 import { loadCabin } from './cabin.js?v=0.9';
 
 // Frostpeak test: one Meshy mountain shown two ways, side by side in the world.
 //   /test 1  -> the model with its original Meshy texture
 //   /test 2  -> the same mesh, every triangle filled with one solid flat colour (stone or snow),
 //               picked by sampling the original texture under that triangle
-const VERSION = 'v0.12';
+const VERSION = 'v0.13';
 const SCALE = 420;          // model is ~1 unit wide -> ~400 m wide, ~120 m tall
 const SPACING = 650;        // distance between the test copies
 const SHOT = new URLSearchParams(location.search).has('shot');
-const bust = '?v=0.12';
+const bust = '?v=0.13';
 
 // ------------------------------------------------------------ renderer / scene
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: SHOT });
@@ -126,6 +126,10 @@ function buildFlat(model, rule = 'texture', pal = PAL) {
     a.fromBufferAttribute(pos, i0); b.fromBufferAttribute(pos, i1); c.fromBufferAttribute(pos, i2);
     e1.subVectors(b, a); e2.subVectors(c, a);
     const nn = e1.cross(e2).normalize();
+    // Meshy winds some cliff triangles back to front (they'd be culled = holes). On a mountain
+    // every visible face points up-ish, so flip any downward face above the base.
+    let flip = false;
+    if (nn.y < 0 && (a.y + b.y + c.y) / 3 > 0.5) { nn.negate(); flip = true; }
     let snowVotes = 0;
     for (const w of W) {
       const u = uv.getX(i0) * w[0] + uv.getX(i1) * w[1] + uv.getX(i2) * w[2];
@@ -144,7 +148,8 @@ function buildFlat(model, rule = 'texture', pal = PAL) {
     const col = set[hash(f) % set.length];
     for (let k = 0; k < 3; k++) {
       const o = f * 9 + k * 3;
-      P[o] = pos.getX(i0 + k); P[o + 1] = pos.getY(i0 + k); P[o + 2] = pos.getZ(i0 + k);
+      const src = flip ? [i0, i2, i1][k] : i0 + k;
+      P[o] = pos.getX(src); P[o + 1] = pos.getY(src); P[o + 2] = pos.getZ(src);
       N[o] = nn.x; N[o + 1] = nn.y; N[o + 2] = nn.z;
       C[o] = col.r; C[o + 1] = col.g; C[o + 2] = col.b;
     }
@@ -179,6 +184,7 @@ function hash(i) {
 //   /test path  : a natural trail found automatically along the snow ledges, wrapping round
 //   /test world : the plain mountain + a world editor to draw your own paths
 const mountainMat = styledMaterial({ height: M2.H });
+mountainMat.side = THREE.DoubleSide; // safety net: no stray back-facing triangle can show as a hole
 const buildMountain = (geo) => { const b = buildFlat({ ...M2, geo }, 'styled', PAL_STYLED); bakeAO(b.geo); return b.geo; };
 
 // world 1: automatic trail
@@ -225,14 +231,26 @@ const wireMat = new THREE.MeshBasicMaterial({ color: 0x1a1830, wireframe: true, 
 const wires = [mountainCarved].map((m) => { const w = new THREE.Mesh(m.geometry, wireMat); w.visible = false; worldPath.add(w); return w; });
 
 // ------------------------------------------------------------ ground lookup (stay above the model)
-const ray = new THREE.Raycaster();
-const down = new THREE.Vector3(0, -1, 0);
+// Height-map lookups (instant) instead of ray-casting 30k triangles every frame.
+const cabinH = (() => {
+  const g = cabinA.children[0].geometry.clone();
+  g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(pad.x, pad.y - 0.05, 0).setZ(pad.z), new THREE.Quaternion().setFromEuler(cabinA.rotation), new THREE.Vector3(1, 1, 1)));
+  return makeHeightmap(g, 128);
+})();
+const cabinHB = (() => {
+  const g = cabinB.children[0].geometry.clone();
+  g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(pad.x, pad.y - 0.05, pad.z), new THREE.Quaternion().setFromEuler(cabinB.rotation), new THREE.Vector3(1, 1, 1)));
+  return makeHeightmap(g, 128);
+})();
+const inCabin = (x, z) => Math.hypot(x - pad.x, z - pad.z) < cabinProto.userData.footprint * 0.75;
 function groundAt(x, z) {
-  ray.set(new THREE.Vector3(x, H + 500, z), down);
-  ray.far = H + 2000;
-  const targets = [mountainCarved, editor?.mountain, cabinA, cabinB].filter(Boolean);
-  const hit = ray.intersectObjects(targets, true)[0];
-  return hit ? hit.point.y : -1e9;
+  const i = Math.abs(x - TESTS[1].x) < Math.abs(x - TESTS[0].x) ? 1 : 0;
+  const lx = x - TESTS[i].x;
+  const mh = i === 0 ? carvedH : (editor?.groundH || carvedH);
+  const size = mh.size, inside = lx > mh.ox && lx < mh.ox + size && z > mh.oz && z < mh.oz + size;
+  let h = inside ? mh.sample(lx, z) : 0;
+  if (inCabin(lx, z)) h = Math.max(h, (i === 0 ? cabinH : cabinHB).sample(lx, z));
+  return h;
 }
 let editor = null;
 
@@ -384,4 +402,4 @@ function frame() {
 }
 if (!SHOT) renderer.setAnimationLoop(frame);
 
-window.__app = { goTest, runCommand, render: frame, camera, controls, TESTS, path, get editor() { return editor; }, setSun(a, e) { sunAz = THREE.MathUtils.degToRad(a); sunEl = THREE.MathUtils.degToRad(e); placeSun(); }, ready: true };
+window.__app = { goTest, runCommand, render: frame, camera, controls, TESTS, path, scene, sky, get editor() { return editor; }, setSun(a, e) { sunAz = THREE.MathUtils.degToRad(a); sunEl = THREE.MathUtils.degToRad(e); placeSun(); }, ready: true };
