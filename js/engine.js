@@ -1,0 +1,348 @@
+const $=id=>document.getElementById(id),canvas=$('view')
+const gl=canvas.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:false})
+const keys=new Set()
+let x,y,z,yaw,pitch,vy,eyeHeight,grounded,flight=false,walking=false,active=false,ready=false,dragging=false
+let stickX=0,stickY=0,phase=0,bob=0
+const spots=[[-10,152,.175,.018],[-54,-232,.36,.19],[-90,-605,3.31,-.065],[476,-844,.68,.22],[-570,-590,1.2,.08],[56,560,.57,.01],[-152,870,.4,.035],[712,600,-.65,.05],[41.35,173.35,-.273,-.15],[-75,-581,.015,-.12]]
+spots.push([-2913,3743,.5,.04],[-1490,3720,.56,-.034],[-840,2010,.71,.05],[220,6230,2.65,-.045],[115,1970,-.43,.03],[1770,-1620,3.13,-.23])
+let styleMode=1
+let takeoff=0
+function setFlight(on){
+ if(on!==flight){
+  takeoff=on?Math.max(0,floorY(x,z)+36-y):0
+  if(on&&takeoff>20)pitch=z< -300?-.32:-.16
+  vy=0;grounded=false;flight=on
+ }
+ document.body.classList[flight?'add':'remove']('flying')
+ $('flyLabel').textContent=flight?'Resume flight':'Fly'
+}
+function visit(i){
+ ;[x,z,yaw,pitch]=spots[i];y=floorY(x,z);eyeHeight=1.72;vy=bob=0;setFlight(false);grounded=true
+ if(ready)refreshDetails(true)
+ $('places').hidden=true;$('styles').hidden=true;keys.clear()
+}
+visit(0)
+function shader(code,type){
+ let s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s)
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s))
+ return s
+}
+function program(v,f){
+ let p=gl.createProgram()
+ gl.attachShader(p,shader(v,gl.VERTEX_SHADER));gl.attachShader(p,shader(f,gl.FRAGMENT_SHADER))
+ gl.linkProgram(p)
+ if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
+ for(let name of ['time','shadowPass','rightV','upV','ahead','eye','focal','styleMode','mirrorPass','mirror','plane','viewport','objOn','objRot','objPos'])p[name]=gl.getUniformLocation(p,name)
+ return p
+}
+function buffer(data){
+ let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return b
+}
+let geo,sky,screen,texture,reflection,mirrorFB,previousView,mesh=[]
+// Float XYZ and four packed bytes (RGB in 1/112 units plus material).
+// Keep the HDR headroom needed by the snow highlights and spray.
+function packed(n){
+ let xyz=new Float32Array(n*4)
+ return {xyz,bytes:new Uint8ClampedArray(xyz.buffer),offset:0}
+}
+function put(g,a,i){
+ let n=g.offset,b=4*n
+ g.xyz[n]=a[i];g.xyz[n+1]=a[i+1];g.xyz[n+2]=a[i+2]
+ g.bytes[b+12]=112*a[i+3];g.bytes[b+13]=112*a[i+4];g.bytes[b+14]=112*a[i+5]
+ g.bytes[b+15]=a[i+6]%10;g.offset+=4
+}
+function uploadDetail(a){
+ let g=packed(a.length/7)
+ for(let i=0;i<a.length;i+=7)put(g,a,i)
+ return {buf:buffer(g.bytes),length:g.offset/4}
+}
+function attribute(p,name,n,stride,off,type=gl.FLOAT){
+ let i=gl.getAttribLocation(p,name)
+ gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,type,false,stride,off)
+}
+// Test block extents against the four perspective planes, including the mirrored camera.
+function viewPlanes(fx,fy){
+ let sn=sin(yaw),cs=cos(yaw),sp=sin(pitch),cp=cos(pitch)
+ let forward=[sn*cp,sp,-cs*cp],right=[cs,0,sn],up=[-sn*sp,cp,cs*sp]
+ return [add(forward,mul(right,fx)),add(forward,mul(right,-fx)),
+         add(forward,mul(up,fy)),add(forward,mul(up,-fy))]
+}
+function visible(block,planes,mirror,level){
+ let a=block.cx-x,b=(mirror?2*level-block.cy:block.cy)-y-eyeHeight-bob,c=block.cz-z
+ if(mirror&&block.cy+block.ry<level)return false
+ for(let [i,j,k] of planes){
+  if(i*a+j*b+k*c+abs(i)*block.rx+abs(j)*block.ry+abs(k)*block.rz<0)return false
+ }
+ return true
+}
+// Keep only a neighbourhood of fine vegetation on the GPU. Build new cells
+// nearest-first and release trailing cells after a buffer zone to avoid churn.
+const detailTiles=new Map()
+let lastTile=''
+function refreshDetails(force=false){
+ streamTrails(force)
+ streamStands(force)
+ streamFauna(force)
+ let u=floor(x/32),v=floor(z/32),id=u+','+v
+ if(!force&&lastTile===id)return
+ lastTile=''
+ for(let [key,t] of detailTiles){
+  if(abs(t.i-u)>4||abs(t.j-v)>4){
+   for(let b of t.parts)gl.deleteBuffer(b.buf)
+   detailTiles.delete(key)
+  }
+ }
+ let pending=[]
+ for(let i=u-3;i<=u+3;i++)for(let j=v-3;j<=v+3;j++){
+  let key=i*512+j
+  if(!detailTiles.has(key))pending.push({i,j,key,d:hypot((i+.5)*32-x,(j+.5)*32-z)})
+ }
+ pending.sort((a,b)=>a.d-b.d)
+ let budget=force?49:3
+ let all=pending.length
+ pending=pending.filter(p=>trailsReady(p.i*32,p.j*32,p.i*32+32,p.j*32+32))
+ let waiting=all-pending.length
+ for(let {i,j,key} of pending.slice(0,budget)){
+  detailCell(i,j);finish()
+  let parts=batches.splice(0).map(uploadDetail)
+  let cx=(i+.5)*32,cz=(j+.5)*32
+  detailTiles.set(key,{i,j,parts,cx,cz,cy:groundY(cx,cz)+5,rx:24,rz:24,ry:52})
+ }
+ if(pending.length)previousView=null
+ if(pending.length<=budget&&!waiting)lastTile=id
+}
+
+function drawWorld(shadow=false,planes=null,mirror=false,level=0){
+ gl.enable(gl.DEPTH_TEST);gl.useProgram(geo);gl.uniform1f(geo.shadowPass,shadow?1:0)
+ let liquid=[]
+ for(let block of mesh){
+  if(block.outer&&shadow||!shadow&&hypot(block.cx-x,block.cz-z)>3900)continue
+  if(!shadow&&!visible(block,planes,mirror,level))continue
+  if((shadow||mirror)&&block.water)continue
+  if(block.layer===3&&!shadow&&hypot(block.cx-x,block.cz-z)>248)continue
+  if(block.water)liquid.push(block);else submit(block)
+ }
+ if(!shadow)for(let t of stands.values()){
+  if(visible(t,planes,mirror,level))for(let part of t.parts)submit(part)
+ }
+ if(!shadow&&y<groundY(x,z)+120){
+  for(let tile of detailTiles.values()){
+   let cx=(tile.i+.5)*32,cz=(tile.j+.5)*32
+   if(hypot(cx-x,cz-z)>107)continue
+   if(!visible(tile,planes,mirror,level))continue
+   for(let part of tile.parts)submit(part)
+  }
+ }
+ if(!shadow){drawTrails(planes,mirror,level);drawFauna(planes,mirror,level)}
+ if(liquid.length){
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
+  for(let b of liquid)submit(b)
+  gl.disable(gl.BLEND)
+ }
+}
+function submit({buf,length}){
+ gl.bindBuffer(gl.ARRAY_BUFFER,buf);attribute(geo,'pos',3,16,0);attribute(geo,'color',3,16,12,gl.UNSIGNED_BYTE);attribute(geo,'kind',1,16,15,gl.UNSIGNED_BYTE)
+ gl.drawArrays(gl.TRIANGLES,0,length)
+}
+function shadows(){
+ let size=min(3072,gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE))
+ texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture)
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null)
+ for(let p of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.NEAREST)
+ for(let p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE)
+ let fb=gl.createFramebuffer(),depth=gl.createRenderbuffer()
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0)
+ gl.bindRenderbuffer(gl.RENDERBUFFER,depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,size,size)
+ gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth)
+ gl.bindTexture(gl.TEXTURE_2D,null);gl.viewport(0,0,size,size);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ drawWorld(true);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb);gl.deleteRenderbuffer(depth)
+ gl.bindTexture(gl.TEXTURE_2D,texture)
+}
+function setupReflection(){
+ gl.useProgram(geo);gl.uniform1i(geo.mirror,1)
+ gl.activeTexture(gl.TEXTURE1)
+ reflection=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,reflection)
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,768,448,0,gl.RGBA,gl.UNSIGNED_BYTE,null)
+ for(let p of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.LINEAR)
+ for(let p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE)
+ mirrorFB=gl.createFramebuffer()
+ gl.bindFramebuffer(gl.FRAMEBUFFER,mirrorFB)
+ gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,reflection,0)
+ gl.bindRenderbuffer(gl.RENDERBUFFER,gl.createRenderbuffer())
+ gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,768,448)
+ gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,gl.getParameter(gl.RENDERBUFFER_BINDING))
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.activeTexture(gl.TEXTURE0)
+}
+function* prepare(){
+ if(!gl)throw Error('Enable WebGL in your browser to explore The Fells.')
+ geo=program(vs,fs);sky=program(skyVS,skyFS);screen=buffer(new Float32Array([-1,-1,3,-1,-1,3]))
+ yield* buildScene()
+ $('loading').textContent="Preparing the landscape…"
+ yield
+ for(let o of obstacles){
+  let [u,v,r]=o
+  for(let i=floor((u-r)/16);i<=floor((u+r)/16);i++)for(let j=floor((v-r)/16);j<=floor((v+r)/16);j++){
+   let k=i*512+j
+   if(!collisions.has(k))collisions.set(k,[])
+   collisions.get(k).push(o)
+  }
+ }
+ // Sort triangles into spatial blocks for conservative view culling.
+ let groups=new Map()
+ function bucket(a,i){
+  let u=a[i],v=a[i+2],w=max(abs(u),abs(v))>1088?360:112
+  let layer=floor(a[i+6]/10)
+  if(layer===3)w=64
+  let wet=a[i+6]===1||a[i+6]===7
+  return layer*1000000+(wet?200000:w===360?100000:0)+(floor(u/w)+50)*100+floor(v/w)+50
+ }
+ for(let a of batches){
+  for(let i=0;i<a.length;i+=21){
+   let k=bucket(a,i);groups.set(k,(groups.get(k)||0)+21)
+  }
+  yield
+ }
+ for(let [k,v] of groups)groups.set(k,packed(v/7))
+ while(batches.length){
+  yield
+  let a=batches.pop()
+  for(let i=0;i<a.length;i+=21){
+   let g=groups.get(bucket(a,i))
+   put(g,a,i);put(g,a,i+7);put(g,a,i+14)
+  }
+ }
+ for(let [k,g] of groups){
+  yield
+  let a=g.xyz,l=Infinity,r=-Infinity,b=Infinity,t=-Infinity,n=Infinity,s=-Infinity
+  for(let i=0;i<g.offset;i+=4){
+   l=min(l,a[i]);r=max(r,a[i]);b=min(b,a[i+1]);t=max(t,a[i+1]);n=min(n,a[i+2]);s=max(s,a[i+2])
+  }
+  mesh.push({buf:buffer(g.bytes),length:g.offset/4,water:k%1000000>=200000,layer:floor(k/1000000),
+   cx:(l+r)*.5,cy:(b+t)*.5,cz:(n+s)*.5,rx:(r-l)*.5+1,ry:(t-b)*.5+3,rz:(s-n)*.5+2})
+ }
+ groups.clear()
+ $('loading').textContent='Casting shadows…'
+ yield
+ refreshDetails(true);shadows();setupReflection();ready=true;render(0);$('loading').hidden=true;requestAnimationFrame(frame)
+}
+let heading=-1
+function render(t){
+ refreshDetails()
+ let scale=min(devicePixelRatio,1.6,Math.sqrt(2300000/(innerWidth*innerHeight)))
+ let W=floor(innerWidth*scale),H=floor(innerHeight*scale)
+ if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
+ let sn=sin(yaw),cs=cos(yaw),sp=sin(pitch),cp=cos(pitch),f=min(1.64,1.23*W/H+.47)
+ for(let p of [geo,sky]){
+  gl.useProgram(p);gl.uniform3f(p.rightV,cs,0,sn);gl.uniform3f(p.ahead,sn*cp,sp,-cs*cp);gl.uniform3f(p.upV,-sn*sp,cp,cs*sp)
+  gl.uniform2f(p.focal,f*H/W,f);gl.uniform1f(p.time,t);gl.uniform1f(p.styleMode,styleMode>=3?0:styleMode)
+ }
+ gl.useProgram(geo);gl.uniform3f(geo.eye,x,y+eyeHeight+bob,z)
+ const level=planeAt(x,z);gl.uniform1f(geo.plane,level);gl.uniform2f(geo.viewport,W,H)
+ const planes=viewPlanes(f*H/W,f)
+ function pass(reflect){
+  gl.bindFramebuffer(gl.FRAMEBUFFER,reflect?mirrorFB:null)
+  gl.viewport(0,0,reflect?768:W,reflect?448:H)
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+  gl.useProgram(sky);gl.uniform1f(sky.mirrorPass,reflect)
+  gl.disable(gl.DEPTH_TEST);gl.bindBuffer(gl.ARRAY_BUFFER,screen);attribute(sky,'xy',2,0,0);gl.drawArrays(gl.TRIANGLES,0,3)
+  gl.useProgram(geo);gl.uniform1f(geo.mirrorPass,reflect);drawWorld(false,planes,reflect,level)
+ }
+ // Cache the reflected landscape while stationary. Ripples animate in the main pass.
+ const view=[x,y+eyeHeight+bob,z,yaw,pitch,W,H,styleMode].join()
+ if(view!==previousView&&mesh.some(b=>b.water&&b.cy-b.ry<level+6&&b.cy+b.ry>level-6&&visible(b,planes,false,level))){
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null)
+  pass(1)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+  gl.bindTexture(gl.TEXTURE_2D,reflection);gl.activeTexture(gl.TEXTURE0)
+  previousView=view
+ }
+ pass(0)
+ if(styleMode>=3)printFrame(W,H)
+ let a=(yaw*180/PI%360+360)%360
+ $('tape').style.transform='translateX('+(-a*2)+'px)'
+ let label=(flight?'Free flight  ·  ':'')+Math.round(y)+' m'
+ if($('altitude').textContent!==label)$('altitude').textContent=label
+ let seen=faunaInView(),tag=seen?seen[0].n+'  ·  '+Math.round(seen[1])+' m':''
+ if($('animal').textContent!==tag){$('animal').textContent=tag;$('animal').hidden=!tag}
+}
+const collisions=new Map(),cell=(x,z)=>floor(x/16)*512+floor(z/16)
+function blocked(nx,nz){
+ if(nx< -4840||nx>5160||nz< -3080||nz>6920)return true
+ if(flight)return false
+ if(outside(nx,nz)){
+  let i=floor(nx/128),j=floor(nz/128)
+  for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)
+   for(let [u,v,r] of stands.get(a*512+b)?.solid||[])if(hypot(nx-u,nz-v)<min(r,hypot(x-u,z-v)))return true
+ }
+ for(let [u,v,r] of collisions.get(cell(nx,nz))||[]){
+  if((u-nx)**2+(v-nz)**2<r*r && (u-nx)**2+(v-nz)**2<(u-x)**2+(v-z)**2)return true
+ }
+ return floorY(nx,nz)-y>.59
+}
+const held=k=>keys.has(k)?1:0
+function step(dt){
+ let f=held('KeyW')-held('KeyS')+stickY,r=held('KeyD')-held('KeyA')+stickX
+ let low=held('KeyC')||held('ControlLeft'),fast=held('ShiftLeft')||held('ShiftRight')
+ yaw+=(held('ArrowRight')-held('ArrowLeft'))*dt*1.65
+ pitch=max(-1.49,min(1.49,pitch+(held('ArrowUp')-held('ArrowDown'))*dt))
+ let speed=flight?(fast?156:32):low?1.65:fast?7.4:3.95
+ let len=hypot(f,r),dist=dt*speed/max(1,len)
+ let climb=held("Space")-low
+ if(flight){
+  if(climb)takeoff=0
+  climb+=f*sin(pitch)/max(1,len)
+  f*=cos(pitch)
+ }
+ let nx=x+dist*(sin(yaw)*f+cos(yaw)*r),nz=z+dist*(-cos(yaw)*f+sin(yaw)*r)
+ if(!blocked(nx,z))x=nx
+ if(!blocked(x,nz))z=nz
+ let ground=floorY(x,z)
+ if(flight){
+  let lift=min(takeoff,dt*min(26,2+takeoff*3))
+  takeoff-=lift
+  y=max(ground+.4,min(1200,y+lift+dt*speed*max(-1,min(1,climb))))
+ }
+ else{
+  vy=max(-32,vy-19*dt);y+=vy*dt
+  if(y<=ground){y=ground;vy=0;grounded=true}
+  else if(y-ground>.2)grounded=false
+ }
+ let walk=len>.1&&grounded&&!flight
+ eyeHeight=mix(eyeHeight,low&&!flight?1.05:1.72,min(1,dt*12))
+ let stride=floor(phase/PI)
+ phase+=walk?dt*speed*2.24:0
+ if(stride!==floor(phase/PI)&&typeof footstep==='function')footstep()
+ bob=mix(bob,walk?.036*sin(phase):0,min(1,dt*12))
+}
+let previous=0
+function frame(ms){
+ let dt=min(.10,(ms-previous)*.001);previous=ms
+ faunaStep(dt)
+ if(active)while(dt>.00001){let t=min(dt,.015);step(t);dt-=t}
+ if(active||ms-lastDraw>80){render(ms/1000);lastDraw=ms;audioUpdate()}
+ requestAnimationFrame(frame)
+}
+let lastDraw=0
+// Copy the resolved frame only for styles that need neighbouring colour samples.
+let printProgram,printTexture,printWidth,printHeight
+function printFrame(w,h){
+ if(!printProgram){
+  printProgram=program(skyVS,printFS)
+  printTexture=gl.createTexture()
+  gl.useProgram(printProgram)
+  gl.uniform1i(gl.getUniformLocation(printProgram,'sourceImage'),2)
+ }
+ gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,printTexture)
+ if(w!==printWidth||h!==printHeight){
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,w,h,0,gl.RGB,gl.UNSIGNED_BYTE,null)
+  for(let k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR)
+  for(let k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE)
+  printWidth=w;printHeight=h
+ }
+ gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,w,h)
+ gl.useProgram(printProgram)
+ gl.uniform1f(printProgram.styleMode,styleMode);gl.uniform2f(printProgram.viewport,w,h)
+ gl.disable(gl.DEPTH_TEST);gl.bindBuffer(gl.ARRAY_BUFFER,screen)
+ attribute(printProgram,'xy',2,0,0);gl.drawArrays(gl.TRIANGLES,0,3)
+ gl.activeTexture(gl.TEXTURE0)
+}

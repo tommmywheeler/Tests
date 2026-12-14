@@ -1,69 +1,99 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tests · Frostpeak mountain · v0.22</title>
-<style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #b9bde0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-  canvas { display: block; }
-  #hud { position: fixed; left: 14px; top: 12px; color: #fff; font-size: 12px; line-height: 1.5;
-         text-shadow: 0 1px 2px rgba(20,20,50,.6); pointer-events: none; white-space: pre; font-variant-numeric: tabular-nums; }
-  #label { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); color: #fff; font-size: 15px; font-weight: 650;
-           background: rgba(28,26,48,.55); padding: 6px 14px; border-radius: 8px; pointer-events: none; }
-  #cross { position: fixed; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; pointer-events: none; opacity: .7; }
-  #cross:before, #cross:after { content: ""; position: absolute; background: #fff; }
-  #cross:before { left: 6px; top: 0; width: 2px; height: 14px; }
-  #cross:after { top: 6px; left: 0; height: 2px; width: 14px; }
-  #start { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-           background: linear-gradient(180deg, rgba(60,60,110,.30), rgba(40,30,60,.5)); cursor: pointer; }
-  #start .card { background: rgba(28,26,48,.75); color: #f2eefc; padding: 24px 30px; border-radius: 14px; max-width: 440px; backdrop-filter: blur(6px); }
-  #start h1 { margin: 0 0 4px; font-size: 20px; }
-  #start .sub { opacity: .75; font-size: 12px; margin-bottom: 14px; }
-  #start table { border-collapse: collapse; font-size: 13px; }
-  #start td { padding: 3px 14px 3px 0; }
-  #start td:first-child { font-weight: 600; color: #ffd9a8; white-space: nowrap; }
-  #start .go { margin-top: 14px; font-size: 13px; opacity: .85; }
-  #chat { position: fixed; left: 12px; bottom: 12px; width: min(560px, 80vw); }
-  #log { color: #fff; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; text-shadow: 0 1px 2px rgba(0,0,0,.6); margin-bottom: 6px; white-space: pre-wrap; }
-  #cmd { width: 100%; box-sizing: border-box; background: rgba(0,0,0,.55); color: #fff; border: 0; outline: 0; padding: 8px 10px;
-         font: 14px ui-monospace, Menlo, Consolas, monospace; border-radius: 4px; }
-  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; }
-  .hidden { display: none !important; }
-</style>
-</head>
-<body>
-<div id="loading">Loading Frostpeak…</div>
-<div id="hud" class="hidden"></div>
-<div id="label" class="hidden"></div>
-<div id="cross" class="hidden"></div>
-<div id="chat"><div id="log"></div><input id="cmd" class="hidden" autocomplete="off" spellcheck="false"></div>
-<div id="start" class="hidden">
-  <div class="card">
-    <h1>Frostpeak · trails</h1>
-    <div class="sub">Version 5 (30k Frostpeak, flat colours + stylised shading)</div>
-    <table>
-      <tr><td>/test path</td><td>natural trail along the snow ledges</td></tr>
-      <tr><td>/test world</td><td>plain mountain + world editor</td></tr>
-      <tr><td>E or /edit</td><td>open the editor and draw paths</td></tr>
-      <tr><td>/test 3</td><td>Frostpeak + Jagged Stone Summit · snow by formula (live sliders)</td></tr>
-      <tr><td>/walk · /top</td><td>walk the trail · summit cabin</td></tr>
-      <tr><td>T or /</td><td>open the command box (Enter to run, Esc to close)</td></tr>
-      <tr><td>Mouse or ← → ↑ ↓</td><td>look / turn the camera</td></tr>
-      <tr><td>WASD</td><td>fly / walk (120 m/s, ×4 sprint)</td></tr>
-      <tr><td>F</td><td>toggle walk / fly</td></tr>
-      <tr><td>Space / Shift</td><td>up / down</td></tr>
-      <tr><td>Double-tap W / hold Q</td><td>sprint</td></tr>
-      <tr><td>Scroll</td><td>fly speed in steps (30 – 1200 m/s)</td></tr>
-      <tr><td>[ ]  - =</td><td>move the sun</td></tr>
-      <tr><td>G · H</td><td>wireframe · HUD</td></tr>
-    </table>
-    <div class="go">Click to start</div>
-  </div>
-</div>
-<script type="importmap">
-{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
-</script>
-<script type="module" src="./src/mountain.js?v=0.22"></script>
-</body>
-</html>
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>The Fells • Wildlands</title><link rel="icon" href="data:,"><style>*{box-sizing:border-box}body{margin:0;background:#364454;color:ivory;overflow:hidden;font:15px system-ui,sans-serif;user-select:none;touch-action:none}canvas,#shading,#loading{position:fixed;inset:0;width:100%;height:100%}canvas{cursor:grab}#shading{pointer-events:none;background:linear-gradient(#0e162852,transparent 22%,transparent 73%,#10152266),radial-gradient(ellipse at center,transparent 58%,#1d15212b)}header,footer{position:fixed;left:3%;right:3%;display:flex;justify-content:space-between;align-items:center;pointer-events:none;text-shadow:0 2px 9px #10152596}header{top:4%;align-items:flex-start}footer{bottom:5%;height:56px}svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round}button,.height,.eyebrow,nav{display:flex;align-items:center;gap:10px}button{cursor:pointer;pointer-events:auto;color:inherit;font:inherit;border:none;background:none;justify-content:center}nav button,#jumpTo,#hop{border:1px solid #fff5;background:#1a243650;backdrop-filter:blur(10px);border-radius:35px;width:43px;height:43px}button:hover,nav button:hover,#jumpTo:hover{background:#1c2439a6}#jumpTo{width:auto;padding:0 18px;font-size:14px}#jumpTo span{margin-top:6px}#jumpTo svg{width:18px}.eyebrow{letter-spacing:4px;font-size:12px;font-weight:650;color:#fff0c9}.eyebrow svg{width:31px;height:24px}h1{font:normal clamp(38px,4.4vw,70px)/1 Georgia,serif;letter-spacing:-2px;margin:7px 0}.height{font-weight:500;letter-spacing:1px}.height svg{width:27px}#start{position:absolute;left:50%;transform:translateX(-50%);background:#fff4dc;color:#302e2a;border:1px solid #fffbec;box-shadow:0 5px 25px #1a142841;border-radius:50px;font-size:16px;font-weight:600;padding:0 29px;height:54px;white-space:nowrap}#start:hover{background:white;transform:translateX(-50%) scale(1.035)}
+#compass{position:absolute;left:50%;width:min(32vw,370px);transform:translateX(-50%);height:60px;mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);overflow:hidden}
+#compass:after{content:'';position:absolute;left:calc(50% - 5px);top:35px;border:5px solid transparent;border-bottom:8px solid #ffe8b3}
+#tape{position:absolute;left:50%;top:26px}#tape span{position:absolute;transform:translateX(-50%);height:5px;font-size:13px;font-weight:600;text-align:center}#tape span:before{content:'';display:block;width:1px;height:4px;background:#fff9;margin:auto}#tape .major:before{height:8px;background:white}#tape .major:not(:empty){top:-21px}#tape .major:not(:empty):before{position:absolute;top:21px;left:50%}
+section{position:fixed;border:1px solid #ffffff38;border-radius:18px;background:#182231e8;backdrop-filter:blur(18px);box-shadow:0 8px 30px #16192b40;padding:22px}#places{bottom:calc(5% + 64px);right:3%;width:266px}h2{font:normal 28px Georgia;margin:4px 0 15px}#places button,#help div:not(.eyebrow){display:flex;justify-content:space-between;width:100%;align-items:center;height:40px;border-top:1px solid #fff2}#places button:hover{color:#ffe6ab}kbd{font:13px system-ui;background:#ffffff12;padding:3px 8px;border-radius:5px;border:1px solid #fff3}#help{top:50%;left:50%;transform:translate(-50%,-50%);width:min(375px,92%);max-height:92%;overflow:auto;touch-action:pan-y}#close{float:right;font-size:24px}p{color:#cad1db;line-height:1.5;font-size:14px;margin-bottom:0}#aim{display:none;position:fixed;top:50%;left:50%;background:white;border-radius:50%;width:4px;height:4px;box-shadow:0 0 4px #000;pointer-events:none}.active #aim,.enabled .play{display:block}.active #start,.active #jumpTo,.active #title,.active nav button,.play,.enabled .mute,#pause,#pad,#hop{display:none}#loading{display:grid;place-items:center;font:italic 26px Georgia;background:linear-gradient(#6d809f,#ceae9d)}[hidden]{display:none!important}
+@media(max-width:750px){header{top:16px}nav{gap:5px}nav button{width:36px;height:36px}#compass{top:80px;width:60vw}.active #compass{top:0}h1{font-size:36px}.eyebrow{letter-spacing:2px;font-size:10px}#start{bottom:65px;height:47px}#places{bottom:calc(5% + 122px)}footer{bottom:2%}}
+@media(pointer:coarse){.active #pause,.active #hop,.active #pad{display:flex}.active nav{margin-left:auto}#pad,#hop{position:fixed;bottom:12%;width:110px;height:110px;left:6%;background:#fff2;border:1px solid #fffa;border-radius:50%;align-items:center;justify-content:center}#hop{left:auto;right:8%;width:60px;height:60px;font-size:24px}#pad i{width:40px;height:40px;border-radius:50%;background:#fffc}#start span{font-size:0}#start span:after{content:'Tap to explore';font-size:16px}}
+#loading{background:linear-gradient(#1c243844,#1c243844),url(img/valley.jpg) center/cover;text-shadow:0 1px 8px #000;align-content:end;padding-bottom:8vh}
+#modes,#flytips{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px}
+#modes button{position:static;transform:none;border-radius:32px;height:52px;padding:0 25px;font:600 16px system-ui;white-space:nowrap;box-shadow:0 4px 15px #14152233}
+#modes #fly{background:#fff3d5;color:#322d26;border:1px solid #fff8eb}
+#modes #start{background:#182231a8;color:white;border:1px solid #fff7;backdrop-filter:blur(9px)}
+#modes button:hover{transform:translateY(-2px);filter:brightness(1.1)}
+.active #modes,#flytips,#down{display:none}
+.active.flying #flytips{display:block;padding:9px 18px;background:#19202c8c;border-radius:24px;font-size:13px;white-space:nowrap}
+@media(max-width:820px){#modes{bottom:64px}.active.flying #flytips{display:none}}
+@media(pointer:coarse){.active.flying #flytips{display:none}.active.flying #down{display:flex;position:fixed;bottom:12%;right:8%;width:60px;height:60px;border-radius:50%;border:1px solid #fffa;background:#fff2;font-size:24px}.active.flying #hop{bottom:calc(12% + 70px)}}
+
+#places{max-height:calc(100dvh - 180px);overflow:auto;touch-action:pan-y}
+#styleBtn,#notice{font-size:13px;background:#18223180;backdrop-filter:blur(9px);border-radius:28px;border:1px solid #fff5;padding:7px 12px;margin-top:14px}
+#styleBtn:hover{background:#182231b0}#styleBtn svg{width:17px;height:17px}#styleBtn kbd{padding:0 4px;font-size:11px}
+#notice{position:fixed;top:16%;left:50%;transform:translateX(-50%);pointer-events:none}body:not(.active) #notice{display:none}
+@media(max-width:750px){body:not(.active) #compass{display:none}}
+#styles{left:3%;top:clamp(152px,21vh,186px);width:min(324px,94vw);max-height:calc(100dvh - 205px);overflow:auto;touch-action:pan-y;padding:17px 18px}
+#styles h2{font-size:25px;margin:0 0 13px}#styleClose{float:right;font-size:22px;height:28px;width:28px;border-radius:100%}
+#styles>div{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#styles [data-look]{display:grid;gap:5px;font-size:13px;padding:4px 4px 7px;border:1px solid #ffffff18;background:#ffffff09;border-radius:9px}
+#styles [data-look]:hover{background:#ffffff22}
+#styles img{width:100%;aspect-ratio:2.15;object-fit:cover;border-radius:5px}
+#styles [aria-pressed=true]{color:#ffe2a6;border-color:#ffde9d;background:#eeb65322}
+#styles p{font-size:12px;text-align:center;color:#f7efd9}#styles kbd{font-size:11px}
+@media(max-height:640px){#styles{top:3%;max-height:94dvh}}
+@media(max-width:750px){#styles{top:132px;max-height:calc(100dvh - 150px)}}
+#animal{position:fixed;top:calc(50% + 22px);left:50%;transform:translateX(-50%);font-size:13px;letter-spacing:.5px;padding:5px 12px;border-radius:20px;background:#18223170;backdrop-filter:blur(6px);pointer-events:none;text-shadow:0 1px 4px #0008}
+.ver{opacity:.7;letter-spacing:2px}
+</style></head><body>
+<canvas id="view" aria-label="10 km × 10 km island exploration"></canvas>
+<div id="shading"></div>
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+<symbol id="mount" viewBox="0 0 32 24"><path d="M1 21 13 2l12 19H1ZM8 10l5 3 4-4m0 0 4-5 10 17h-6"/></symbol>
+<symbol id="mouse" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
+</svg>
+<header>
+<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v1.0</span></div><h1>The Fells</h1><button id="styleBtn" title="Choose visual style (V to cycle)" aria-controls="styles" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="9" r="6"/><circle cx="12" cy="15" r="6"/></svg><span id="grade">Alpine dusk</span><kbd>V</kbd><span aria-hidden="true">⌄</span></button></div>
+<div id="compass"><div id="tape"></div></div>
+<nav>
+<button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="guide" title="Controls (H)" aria-label="Show controls"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M9 15h6"/></svg></button>
+<button id="full" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+<button id="pause" aria-label="Pause">Ⅱ</button></nav></header>
+<div id="notice" hidden></div><div id="animal" hidden></div><div id="aim"></div>
+<footer>
+<div class="height"><svg><use href="#mount"/></svg><span id="altitude"></span></div>
+<div id="modes"><button id="fly"><svg viewBox="0 0 24 24"><path d="M2 10 22 2 14 22l-3-9zM11 13 22 2"/></svg><span id="flyLabel">Fly</span></button>
+<button id="start"><svg><use href="#mouse"/></svg>Walk</button></div>
+<div id="flytips">WASD move　 Space up　 C down　 Shift boost　 F land</div>
+<button id="jumpTo"><svg><use href="#pin"/></svg>Viewpoints <span>⌃</span></button>
+</footer>
+<section id="styles" hidden><button id="styleClose" aria-label="Close styles">×</button><h2>Visual style</h2><div><button data-look="1" aria-pressed="true"><img alt="" src="img/alpine-dusk.jpg">Alpine dusk</button>
+<button data-look="3" aria-pressed="false"><img alt="" src="img/field-sketch.jpg">Field sketch</button>
+<button data-look="4" aria-pressed="false"><img alt="" src="img/woodblock.jpg">Woodblock</button>
+<button data-look="5" aria-pressed="false"><img alt="" src="img/gouache.jpg">Gouache</button>
+<button data-look="2" aria-pressed="false"><img alt="" src="img/silver-mist.jpg">Silver mist</button>
+<button data-look="0" aria-pressed="false"><img alt="" src="img/natural.jpg">Natural</button>
+</div><p><kbd>V</kbd> Next　 <kbd>Shift V</kbd> Previous</p></section>
+<section id="places" hidden><h2>Viewpoints</h2><button data-spot="10">Emerald Canopy <kbd>Rainforest</kbd></button><button data-spot="11">Reedwater <kbd>Wetland</kbd></button><button data-spot="12">Rowan Vale <kbd>Woodland</kbd></button><button data-spot="13">South Cape <kbd>Coast</kbd></button><button data-spot="14">Heartlands <kbd>Prairie</kbd></button><button data-spot="15">Crown Ridge <kbd>Alpine</kbd></button>
+<button data-spot="0">Birchwater <kbd>1</kbd></button>
+<button data-spot="1">Twin Falls <kbd>2</kbd></button>
+<button data-spot="2">Mirror Tarn <kbd>3</kbd></button>
+<button data-spot="3">East Ridge <kbd>4</kbd></button>
+<button data-spot="4">Western Fells <kbd>5</kbd></button>
+<button data-spot="5">Riverbend <kbd>6</kbd></button>
+<button data-spot="6">South Meadow <kbd>7</kbd></button>
+<button data-spot="7">Pine Hollow <kbd>8</kbd></button>
+<button data-spot="8">Windfall Grove <kbd>9</kbd></button><button data-spot="9">Snowpine Hollow <kbd>0</kbd></button>
+</section>
+<section id="help" hidden><button id="close" aria-label="Close">×</button><div class="eyebrow">WILDLANDS · 10 × 10 KM</div><h2>Field controls</h2>
+<div>Move <kbd>W A S D</kbd></div><div>Look <kbd>Mouse / arrows</kbd></div><div>Sprint <kbd>Shift</kbd></div><div>Jump / fly up <kbd>Space</kbd></div><div>Crouch / fly down <kbd>C</kbd></div><div>Free flight <kbd>F</kbd></div><div>Viewpoints <kbd>1 – 9, 0</kbd></div><div>Next visual style <kbd>V</kbd></div><div>Find wildlife <kbd>N</kbd></div><div>Sound <kbd>M</kbd></div><div>Release cursor <kbd>Esc</kbd></div>
+<p>Wildlife from Outdoor Boys roams every biome along worn game trails. Look at an animal to see what it is. Timid ones bolt if you walk up to them.</p>
+<p>In flight, look where you want to go and hold W. Release to hover. Press F to land. If mouse capture is unavailable, drag to look around.</p>
+</section>
+<div id="pad"><i></i></div><button id="hop" aria-label="Jump or ascend">↑</button><button id="down" aria-label="Descend">↓</button>
+<div id="loading">Shaping The Fells…</div>
+<script src="js/world.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/shaders.js"></script>
+<script src="js/trees.js"></script>
+<script src="js/falls.js"></script>
+<script src="js/dressing.js"></script>
+<script src="js/continent.js"></script>
+<script src="js/trails.js"></script>
+<script src="js/fauna.js"></script>
+<script src="js/jungle.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/input.js"></script>
+</body></html>
