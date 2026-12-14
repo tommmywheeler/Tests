@@ -10,8 +10,11 @@ const PALETTE = {
 };
 
 export async function loadTerrain(base = './assets/') {
-  const meta = await (await fetch(base + 'terrain.json')).json();
-  const buf = await (await fetch(base + 'terrain.bin')).arrayBuffer();
+  // cache-bust: GitHub Pages caches files for ~10 min, and a stale terrain.bin paired with a
+  // fresh terrain.json (or new code) renders the wrong world
+  const bust = '?t=' + Date.now();
+  const meta = await (await fetch(base + 'terrain.json' + bust, { cache: 'no-store' })).json();
+  const buf = await (await fetch(base + 'terrain.bin' + bust, { cache: 'no-store' })).arrayBuffer();
   const dv = new DataView(buf);
   const nV = dv.getUint32(4, true), nF = dv.getUint32(8, true);
   const pos = new Float32Array(buf, 12, nV * 3);
@@ -19,7 +22,7 @@ export async function loadTerrain(base = './assets/') {
 
   const grids = {};
   for (const [k, g] of Object.entries(meta.grids)) {
-    const b = await (await fetch(base + g.file)).arrayBuffer();
+    const b = await (await fetch(base + g.file + bust, { cache: 'no-store' })).arrayBuffer();
     grids[k] = { ...g, data: new Float32Array(b) };
   }
   return { meta, pos, idx, grids };

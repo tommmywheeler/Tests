@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { loadTerrain, buildTerrainMesh, makeHeightSampler } from './terrain.js';
-import { createSky } from './sky.js';
-import { FlyControls } from './fly.js';
+import { loadTerrain, buildTerrainMesh, makeHeightSampler } from './terrain.js?v=0.2.1';
+import { createSky } from './sky.js?v=0.2.1';
+import { FlyControls } from './fly.js?v=0.2.1';
 
-const VERSION = 'terrain v0.2';
+const VERSION = 'terrain v0.2.1';
 const params = new URLSearchParams(location.search);
 const SHOT = params.has('shot'); // headless screenshot mode: no RAF loop
 
