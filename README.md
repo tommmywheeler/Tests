@@ -1,19 +1,48 @@
 # Tests — low-poly snow biome
 
-## Frostpeak trails + world editor (v0.8, `index.html`)
+## Frostpeak tests (v0.19, `index.html`)
 
 Movement: WASD to fly at 120 m/s (double-tap W or hold Q for ×4), arrow keys turn the camera, and scroll steps the speed
 (30–1200 m/s, shown on screen; small trackpad touches are ignored). Long frames are split into small steps, so movement never
 goes into slow motion.
 
-Both worlds use version 5 (30k Frostpeak, flat colours + stylised shading). Press **T** (or **/**) for commands:
+Press **T** (or **/**) for commands:
 
 | Command | |
 | --- | --- |
+| `/test 3` | a new mountain with snow placed purely by a formula, with live tuning sliders (see below) |
 | `/test path` | a natural trail found automatically: it follows the snow ledges and wraps round the mountain to the summit (~660 m) |
 | `/test world` | the plain mountain with no path, plus the **world editor** |
 | `E` or `/edit` | open/close the editor |
 | `/walk`, `/top`, `/view` | walk the trail from its start · summit · overview |
+
+`/test path` and `/test world` use version 5 (30k Frostpeak, flat colours + stylised shading).
+
+### /test 3 · snow by formula
+
+A second Frostpeak mountain (geometry only, rebuilt watertight) coloured purely by a rule in `src/snow.js`. Per triangle:
+
+```
+f = n.y                      flatness (1 flat, 0 vertical)
+h = height / mountain height (0 foot, 1 summit)
+s = how far the face turns away from the sun (shaded faces keep snow)
+r = smooth 3D noise (-1..1)  so snow edges aren't contour lines
+
+t = slope - altitude*h - shade*s + noise*r     (+ a lift below the snow line)
+
+snow         if f > t
+dusted rock  if f > t - dust
+rock         otherwise
+```
+
+Clean-up:
+1. Majority passes (`smooth`): a lone triangle takes its neighbours' class.
+2. Patch clean-up (`minRock`): every connected patch of rock is measured. A patch smaller than `minRock` m² whose border is
+   (almost) all snow becomes snow. This removes the small rock specks inside snowfields and leaves big rock bands and cliffs untouched.
+
+Defaults (hand-tuned): slope 0.95, altitude 0.5, shade 0, noise 0, dust 0, snowline 0, smooth 3, minRock 120 m².
+
+### Trails and the world editor
 
 **World editor** (`src/editor.js`):
 - Left-drag on the mountain to draw a path. An orange guide follows the cursor. When you let go, the stroke
@@ -39,7 +68,7 @@ cheapest route uses the natural ledges and wraps round the peak instead of zig-z
 **Mountain surface** (`tools/solidify_obj.py`): the Meshy shell was stitched inconsistently (gaps, cracks, back-to-front
 triangles), so its top surface is rebuilt as **one watertight sheet**. Every vertex of the model is connected by a 2D Delaunay
 triangulation, keeping its height and UV. No new points are added, so the shape and low-poly look are unchanged, but gaps are
-impossible. `assets/frostpeak2/frostpeak2.obj` is the rebuilt file (18.6k triangles).
+impossible. `assets/frostpeak2/frostpeak2.obj` and `assets/frostpeak3/frostpeak3.obj` are rebuilt files (18.6k triangles each).
 Hole check: open `index.html?holes` to paint the inside of the mountain bright pink. The original model shows ~10k pink pixels;
 the rebuilt one shows none from 8 angles.
 
