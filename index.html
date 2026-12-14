@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tests · Frostpeak mountain · v0.3</title>
+<title>Tests · Frostpeak mountain · v0.4</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #b9bde0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
   canvas { display: block; }
@@ -41,10 +41,13 @@
 <div id="start" class="hidden">
   <div class="card">
     <h1>Frostpeak · mountain test</h1>
-    <div class="sub">The same Meshy model, two ways of colouring it</div>
+    <div class="sub">Two Meshy mountains, different ways of colouring them</div>
     <table>
-      <tr><td>/test 1</td><td>original model with its texture</td></tr>
-      <tr><td>/test 2</td><td>same mesh, each triangle a solid flat colour (stone / snow)</td></tr>
+      <tr><td>/test 1</td><td>Frostpeak 10k · original texture</td></tr>
+      <tr><td>/test 2</td><td>Frostpeak 10k · flat colour per triangle</td></tr>
+      <tr><td>/test 3</td><td>Frostpeak 30k · original texture</td></tr>
+      <tr><td>/test 4</td><td>Frostpeak 30k · flat colour per triangle</td></tr>
+      <tr><td>/test 5</td><td>Frostpeak 30k · flat colours + stylised shading</td></tr>
       <tr><td>T or /</td><td>open the command box (Enter to run, Esc to close)</td></tr>
       <tr><td>Mouse · WASD</td><td>look · fly</td></tr>
       <tr><td>Space / Shift</td><td>up / down</td></tr>
@@ -59,6 +62,6 @@
 <script type="importmap">
 { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
 </script>
-<script type="module" src="./src/mountain.js?v=0.3"></script>
+<script type="module" src="./src/mountain.js?v=0.4"></script>
 </body>
 </html>

@@ -1,17 +1,18 @@
 import * as THREE from 'three';
 import { OBJLoader } from 'three/addons/OBJLoader.js';
-import { createSky } from './sky.js?v=0.3';
-import { FlyControls } from './fly.js?v=0.3';
+import { createSky } from './sky.js?v=0.4';
+import { FlyControls } from './fly.js?v=0.4';
+import { bakeAO, styledMaterial } from './stylize.js?v=0.4';
 
 // Frostpeak test: one Meshy mountain shown two ways, side by side in the world.
 //   /test 1  -> the model with its original Meshy texture
 //   /test 2  -> the same mesh, every triangle filled with one solid flat colour (stone or snow),
 //               picked by sampling the original texture under that triangle
-const VERSION = 'v0.3';
+const VERSION = 'v0.4';
 const SCALE = 420;          // model is ~1 unit wide -> ~400 m wide, ~120 m tall
-const SPACING = 700;        // distance between the test copies
+const SPACING = 650;        // distance between the test copies
 const SHOT = new URLSearchParams(location.search).has('shot');
-const bust = '?v=0.3';
+const bust = '?v=0.4';
 
 // ------------------------------------------------------------ renderer / scene
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: SHOT });
@@ -51,37 +52,43 @@ function placeSun() {
 }
 placeSun();
 
-// ------------------------------------------------------------ load model + texture
-const [obj, texImg] = await Promise.all([
-  new OBJLoader().loadAsync('./assets/frostpeak/frostpeak.obj' + bust),
-  new THREE.ImageLoader().loadAsync('./assets/frostpeak/frostpeak_4k.jpg' + bust),
-]);
-let srcGeo = null;
-obj.traverse((o) => { if (o.isMesh && !srcGeo) srcGeo = o.geometry; });
-srcGeo = srcGeo.index ? srcGeo.toNonIndexed() : srcGeo;
-
-// centre the model, base at y = 0, scale to metres
-srcGeo.computeBoundingBox();
-const bb = srcGeo.boundingBox;
-srcGeo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
-srcGeo.scale(SCALE, SCALE, SCALE);
-srcGeo.computeBoundingBox();
-const H = srcGeo.boundingBox.max.y;
-
-// Test 1: original texture
-const tex = new THREE.Texture(texImg);
-tex.colorSpace = THREE.SRGBColorSpace;
-tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-tex.needsUpdate = true;
-if (!srcGeo.getAttribute('normal')) srcGeo.computeVertexNormals();
-const test1 = new THREE.Mesh(srcGeo, new THREE.MeshLambertMaterial({ map: tex }));
+// ------------------------------------------------------------ load models + textures
+async function loadModel(dir, name) {
+  const [obj, img] = await Promise.all([
+    new OBJLoader().loadAsync(`./assets/${dir}/${name}.obj` + bust),
+    new THREE.ImageLoader().loadAsync(`./assets/${dir}/${name}_4k.jpg` + bust),
+  ]);
+  let geo = null;
+  obj.traverse((o) => { if (o.isMesh && !geo) geo = o.geometry; });
+  geo = geo.index ? geo.toNonIndexed() : geo;
+  // centre the model, base at y = 0, scale to metres
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox;
+  geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
+  geo.scale(SCALE, SCALE, SCALE);
+  geo.computeBoundingBox();
+  if (!geo.getAttribute('normal')) geo.computeVertexNormals();
+  const tex = new THREE.Texture(img);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  tex.needsUpdate = true;
+  return { geo, img, tex, H: geo.boundingBox.max.y };
+}
+const [M1, M2] = await Promise.all([loadModel('frostpeak', 'frostpeak'), loadModel('frostpeak2', 'frostpeak2')]);
+const H = Math.max(M1.H, M2.H);
+const texturedMesh = (m) => new THREE.Mesh(m.geo, new THREE.MeshLambertMaterial({ map: m.tex }));
 
 // Test 2: solid flat colour per triangle (stone / snow) from the texture underneath it
+const PAL_STYLED = {
+  snow: [new THREE.Color('#f1f0fb'), new THREE.Color('#ebeaf8'), new THREE.Color('#f4f2fc')],
+  stone: [new THREE.Color('#8c7c7a'), new THREE.Color('#857471'), new THREE.Color('#91817d')],
+};
 const PAL = {
   snow: [new THREE.Color('#eef0fb'), new THREE.Color('#e3e5f6'), new THREE.Color('#f6f4fb')],
   stone: [new THREE.Color('#7a5f63'), new THREE.Color('#6e5559'), new THREE.Color('#86696b')],
 };
-function buildFlat(geo) {
+function buildFlat(model, rule = 'texture', pal = PAL) {
+  const geo = model.geo, texImg = model.img;
   const pos = geo.getAttribute('position'), uv = geo.getAttribute('uv');
   const n = pos.count / 3;
   // small copy of the texture for sampling
@@ -101,7 +108,7 @@ function buildFlat(geo) {
   for (let i = 0; i < px.length; i += 4 * 7) hist[Math.round(0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2])]++;
   const thr = otsu(hist);
 
-  const P = new Float32Array(n * 9), N = new Float32Array(n * 9), C = new Float32Array(n * 9);
+  const P = new Float32Array(n * 9), N = new Float32Array(n * 9), C = new Float32Array(n * 9), SN = new Float32Array(n * 3);
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
   const W = [[1 / 3, 1 / 3, 1 / 3], [0.6, 0.2, 0.2], [0.2, 0.6, 0.2], [0.2, 0.2, 0.6], [0.45, 0.45, 0.1], [0.1, 0.45, 0.45], [0.45, 0.1, 0.45]];
   let snowCount = 0;
@@ -116,9 +123,15 @@ function buildFlat(geo) {
       const v = uv.getY(i0) * w[0] + uv.getY(i1) * w[1] + uv.getY(i2) * w[2];
       if (lum(u, v) > thr) snowVotes++;
     }
-    const snow = snowVotes * 2 > W.length;
+    let snow = snowVotes * 2 > W.length;
+    if (rule === 'styled') {
+      // reference style: snow sits on ledges and gentle slopes, cliffs stay rock
+      snow = (nn.y > 0.55 && snowVotes >= 2) || nn.y > 0.8;
+      if (nn.y < 0.45) snow = false;
+    }
     if (snow) snowCount++;
-    const set = snow ? PAL.snow : PAL.stone;
+    SN[f * 3] = SN[f * 3 + 1] = SN[f * 3 + 2] = snow ? 1 : 0;
+    const set = snow ? pal.snow : pal.stone;
     const col = set[hash(f) % set.length];
     for (let k = 0; k < 3; k++) {
       const o = f * 9 + k * 3;
@@ -131,6 +144,7 @@ function buildFlat(geo) {
   g.setAttribute('position', new THREE.BufferAttribute(P, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
   g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+  g.setAttribute('snow', new THREE.BufferAttribute(SN, 1));
   g.computeBoundingSphere();
   return { geo: g, snowFrac: snowCount / n, thr };
 }
@@ -152,13 +166,20 @@ function hash(i) {
   x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16;
   return x >>> 0;
 }
-const flat = buildFlat(srcGeo);
-const test2 = new THREE.Mesh(flat.geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+const flat1 = buildFlat(M1);
+const flat2 = buildFlat(M2);
+const styled = buildFlat(M2, 'styled', PAL_STYLED);
+bakeAO(styled.geo);
 
+const flatMat = () => new THREE.MeshLambertMaterial({ vertexColors: true });
 const TESTS = [
-  { name: 'Test 1 · original Meshy texture', mesh: test1, x: 0 },
-  { name: 'Test 2 · flat colour per triangle (stone / snow)', mesh: test2, x: SPACING },
+  { name: 'Test 1 · Frostpeak (10k) · original texture', mesh: texturedMesh(M1), tris: 10106 },
+  { name: 'Test 2 · Frostpeak (10k) · flat colour per triangle', mesh: new THREE.Mesh(flat1.geo, flatMat()), tris: 10106, snow: flat1.snowFrac },
+  { name: 'Test 3 · Frostpeak (30k) · original texture', mesh: texturedMesh(M2), tris: 30698 },
+  { name: 'Test 4 · Frostpeak (30k) · flat colour per triangle', mesh: new THREE.Mesh(flat2.geo, flatMat()), tris: 30698, snow: flat2.snowFrac },
+  { name: 'Test 5 · Frostpeak (30k) · flat colours + stylised shading', mesh: new THREE.Mesh(styled.geo, styledMaterial({ height: M2.H })), tris: 30698, snow: styled.snowFrac },
 ];
+TESTS.forEach((t, i) => { t.x = i * SPACING; });
 for (const t of TESTS) {
   t.mesh.position.x = t.x;
   t.mesh.castShadow = t.mesh.receiveShadow = true;
@@ -220,7 +241,7 @@ function runCommand(line) {
     if (n >= 1 && n <= TESTS.length) goTest(n - 1);
     else log(`Usage: /test 1-${TESTS.length}`);
   } else if (name === 'help' || name === '') {
-    log('/test 1  original texture\n/test 2  flat colour per triangle');
+    log(TESTS.map((t, i) => `/test ${i + 1}  ${t.name.split(' · ').slice(1).join(' · ')}`).join('\n'));
   } else {
     log(`Unknown command: /${name}  (try /test 1 or /test 2)`);
   }
@@ -288,11 +309,11 @@ function frame() {
   acc += dt; frames++;
   if (acc > 0.5) { fps = frames / acc; acc = 0; frames = 0; }
   if (!hud.classList.contains('hidden')) {
-    hud.textContent = `Frostpeak ${VERSION}   ${fps.toFixed(0)} fps   ${(srcGeo.getAttribute('position').count / 3).toLocaleString()} tris\n` +
-      `nearest: ${near.name}\npos ${p.x.toFixed(0)}, ${p.y.toFixed(0)}, ${p.z.toFixed(0)}   speed ${controls.speed.toFixed(0)} m/s (scroll)\n` +
-      `test 2: ${(flat.snowFrac * 100).toFixed(0)}% of triangles snow`;
+    hud.textContent = `Frostpeak ${VERSION}   ${fps.toFixed(0)} fps\n` +
+      `nearest: ${near.name}  (${near.tris.toLocaleString()} tris${near.snow != null ? ', ' + (near.snow * 100).toFixed(0) + '% snow' : ''})\n` +
+      `pos ${p.x.toFixed(0)}, ${p.y.toFixed(0)}, ${p.z.toFixed(0)}   speed ${controls.speed.toFixed(0)} m/s (scroll)`;
   }
 }
 if (!SHOT) renderer.setAnimationLoop(frame);
 
-window.__app = { goTest, runCommand, render: frame, camera, controls, setSun(a, e) { sunAz = THREE.MathUtils.degToRad(a); sunEl = THREE.MathUtils.degToRad(e); placeSun(); }, ready: true, flat };
+window.__app = { goTest, runCommand, render: frame, camera, controls, TESTS, setSun(a, e) { sunAz = THREE.MathUtils.degToRad(a); sunEl = THREE.MathUtils.degToRad(e); placeSun(); }, ready: true };

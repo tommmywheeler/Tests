@@ -1,16 +1,26 @@
 # Tests — low-poly snow biome
 
-## Frostpeak mountain test (v0.3, `index.html`)
+## Frostpeak mountain tests (v0.4, `index.html`)
 
-Just the Frostpeak Meshy model, shown two ways side by side. Press **T** (or **/**) and type a command:
+Two Meshy mountains, each shown in a row of variants. Press **T** (or **/**) and type a command:
 
 | Command | What you see |
 | --- | --- |
-| `/test 1` | the model with its original Meshy texture |
-| `/test 2` | the same mesh with every triangle a solid flat colour, stone or snow. The colour comes from the original texture under that triangle (7 sample points per triangle, light/dark split found automatically). |
+| `/test 1` | Frostpeak 10k with its original Meshy texture |
+| `/test 2` | Frostpeak 10k, every triangle a solid flat colour, stone or snow, chosen from the texture under that triangle |
+| `/test 3` | Frostpeak 30k with its original Meshy texture |
+| `/test 4` | Frostpeak 30k with flat stone/snow colour per triangle |
+| `/test 5` | Frostpeak 30k with flat colours plus stylised shading (`src/stylize.js`), aimed at the reference render |
+
+What `/test 5` adds on top of the flat colours:
+- Snow is placed by slope as well as by the texture: it sits on ledges and gentle slopes, and cliffs stay rock.
+- Ambient occlusion is baked per vertex (horizon-based, from a height map of the mesh). It gives soft dark-violet
+  crevices on rock and lavender shadows in the snow.
+- Rock has a vertical gradient: cool and darker at the foot, warm and lighter near the summit.
+- Faint large-scale value noise breaks up big flat faces, and a small ambient lift keeps the shadows soft.
 
 Fly with mouse + WASD, Space/Shift for up/down, double-tap W or hold Q to sprint and scroll to change speed.
-G shows the wireframe. The model is `assets/frostpeak/` (texture downsized from 8K PNG to a 4K JPG).
+G shows the wireframe. Textures are downsized from 8K PNG to 4K JPG.
 
 The earlier procedural terrain is still at `terrain.html`.
 
