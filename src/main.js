@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { loadTerrain, buildTerrainMesh, makeHeightSampler } from './terrain.js';
-import { createSky, createClouds } from './sky.js';
+import { createSky } from './sky.js';
 import { FlyControls } from './fly.js';
 
-const VERSION = 'terrain v0.1';
+const VERSION = 'terrain v0.2';
 const params = new URLSearchParams(location.search);
 const SHOT = params.has('shot'); // headless screenshot mode: no RAF loop
 
@@ -19,8 +19,8 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const FOG = new THREE.Color('#bdbde2');
-scene.fog = new THREE.FogExp2(FOG, 0.0016);
+const FOG = new THREE.Color('#b3b3dc');
+scene.fog = new THREE.FogExp2(FOG, 0.00135);
 scene.background = FOG;
 
 const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.3, 9000);
@@ -28,10 +28,8 @@ const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerH
 // ---------------------------------------------------------------- sky + light
 const sky = createSky();
 scene.add(sky.mesh);
-const clouds = createClouds();
-scene.add(clouds);
 
-const hemi = new THREE.HemisphereLight(new THREE.Color('#aeb8ec'), new THREE.Color('#8a7a80'), 1.9);
+const hemi = new THREE.HemisphereLight(new THREE.Color('#a4aef0'), new THREE.Color('#6f6378'), 1.7);
 scene.add(hemi);
 // cool bounce/sky fill from the opposite side: shadow-side facets read blue-violet, not black,
 // and still keep facet-to-facet contrast (a hemisphere light alone flattens steep faces)
@@ -46,8 +44,8 @@ sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.6;
 scene.add(sun, sun.target);
 
-let sunAz = THREE.MathUtils.degToRad(300);  // from the south-west (x = sin az, z = cos az; +z is south)
-let sunEl = THREE.MathUtils.degToRad(27);
+let sunAz = THREE.MathUtils.degToRad(62);   // from the east-south-east: lights the scene from the right like the concept (x = sin az, z = cos az; +z is south)
+let sunEl = THREE.MathUtils.degToRad(34);
 function placeSun() {
   const d = new THREE.Vector3(Math.sin(sunAz) * Math.cos(sunEl), Math.sin(sunEl), Math.cos(sunAz) * Math.cos(sunEl));
   sun.position.copy(d).multiplyScalar(800);
@@ -55,8 +53,8 @@ function placeSun() {
   sky.uniforms.uSunDir.value.copy(d);
   // warmer + dimmer when low
   const low = THREE.MathUtils.smoothstep(sunEl, 0.05, 0.6);
-  sun.color.set('#ffb98a').lerp(new THREE.Color('#fff1dc'), low);
-  sun.intensity = 1.2 + 1.6 * low;
+  sun.color.set('#ffc59a').lerp(new THREE.Color('#fff0dc'), low);
+  sun.intensity = 1.6 + 1.4 * low;
   fill.position.set(-d.x * 500, 300, -d.z * 500);
 }
 placeSun();
@@ -92,12 +90,12 @@ const controls = new FlyControls(camera, renderer.domElement, groundAt);
 const S = meta.summit;
 const VIEWS = [
   // [x, y-above-ground, z, lookAt x, y, z]
-  { name: 'Trailhead', p: [meta.spawn.x, 1.8, meta.spawn.z], at: [S.x, S.y * 0.75, S.z] },
-  { name: 'Valley', p: [-70, 28, 110], at: [S.x, S.y * 0.6, S.z] },
-  { name: 'Overview', p: [40, 260, 330], at: [0, 0, -10] },
-  { name: 'Summit', p: [S.x - 2, 7, S.z + 12], at: [-30, 30, 220] },
-  { name: 'West flank', p: [-125, 30, 70], at: [0, 70, -12] },
-  { name: 'Far view', p: [-60, 180, 520], at: [S.x, S.y * 0.6, S.z] },
+  { name: 'Spawn', p: [meta.spawn.x, 1.8, meta.spawn.z], at: [S.x + 18, S.y * 0.42, S.z] },
+  { name: 'River', p: [-40, 4, 112], at: [S.x, S.y * 0.55, S.z] },
+  { name: 'Overview', p: [90, 230, 300], at: [0, 20, -10] },
+  { name: 'Summit', p: [S.x + 3, 8, S.z + 6], at: [-60, 20, 220] },
+  { name: 'East shelf', p: [125, 3, 45], at: [S.x, S.y * 0.6, S.z] },
+  { name: 'Far view', p: [60, 150, 470], at: [S.x, S.y * 0.5, S.z] },
 ];
 function goView(i) {
   const v = VIEWS[i];

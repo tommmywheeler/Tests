@@ -1,4 +1,4 @@
-# Tests — low-poly snow biome (terrain v0.1)
+# Tests — low-poly snow biome (terrain v0.2)
 
 First terrain test for the snow-mountain biome: a **300 × 300 m playable chunk** with the
 big mountain in the middle (the single highest point, with a flat pad on top for the lookout
@@ -35,25 +35,31 @@ Ctrl isn't used for sprint because Ctrl+W closes the browser tab.
 
 ## How the terrain is made
 
-`tools/build_terrain.py` (Python + numpy/scipy/opencv/matplotlib, needs `gcc`):
+`tools/build_terrain.py` (Python + numpy/scipy/opencv/matplotlib, needs `gcc`), modelled on the
+concept art: a tiered hill of cliff bands in the middle, a river valley in front, shelves either
+side, rolling hills, and ranges on the horizon.
 
-1. Each Meshy OBJ in `tools/models/` is rasterised by `tools/rast.c` into a top-down height
-   "stamp". The vertical skirt at the base of each shell is faded into a sloped foot and
-   the smaller peaks are sharpened so they read as mountains, not domes.
-2. Stamps are placed, rotated and scaled and blended (smooth max) with gentle noise:
-   - **Amethyst Ridge** is the central massif, summit at (0, -12), **150 m**, with a 7 m flat pad on top.
-   - The other Meshy peaks form the chunk walls, outcrops (Solitary Stone) and the backdrop ranges.
-   - Every other point is capped at least 18 m below the summit (the highest non-massif point is about 111 m).
-   - A trail bench runs from the south edge to the foot of the massif.
-3. The heightfield is triangulated adaptively (greedy error-driven insertion + Delaunay):
-   big facets on calm ground and tighter ones on crests. That gives about 19.7k triangles
-   in total, about 5.9k of them inside the chunk.
-4. The script outputs `assets/terrain.bin` (mesh), `assets/height_near.bin` and `height_far.bin`
-   (collision grids) and `assets/terrain.json` (metadata).
+- **Central massif** (summit at (-10, -55), **124 m**, a 7 m flat pad for the lookout house): built
+  from ridge *spines* (`SPINES`) rather than a cone, so it's asymmetric. The summit sits at the
+  west end of a long shoulder that steps down to the east, with spurs. The Amethyst Ridge shell
+  adds surface detail.
+- **Cliff tiers**: terracing makes level shelves joined by steep cliff bands. There's a tall bottom band,
+  then about 17–25 m tiers. Where each cliff falls is driven by *faceted* noise (piecewise-flat
+  on a jittered Delaunay mesh), so tier edges are angular and uneven rather than contour rings.
+- **River** (`RIVER`) leaves the foot of the front cliff and winds south-west. A side stream (`STREAM`)
+  comes off the east shelf. Beds are carved; water comes later.
+- **Spawn** is on the south ridge looking north across the valley at the mountain.
+- **Horizon**: rolling hills, then jagged ranges (ridged noise plus sharpened Meshy peaks).
+- **Height rule**: every point in the world stays below the summit. The highest other point is
+  about 105 m. `HORIZON_SCALE=2.6 python3 tools/build_terrain.py` builds a variant where the
+  unreachable horizon ranges rise above it.
+- The surface is triangulated adaptively (greedy error-driven insertion + Delaunay), for about
+  60k triangles in total, about 23k of them in the chunk.
 
-The viewer (`src/`) draws every facet with one flat colour and normal, coloured by slope
-and height (neutral rock/earth). Lighting is a warm low sun with shadows, plus a cool sky
-fill and lavender fog to match the concept art.
+The viewer (`src/`) draws every facet with one flat colour and normal. Cliffs are purple-brown
+and level shelves are a lighter lavender-grey (where snow will go). The sun comes from the
+east-south-east (lighting the scene from the right like the concept), with a cool fill and
+lavender haze.
 
-To change the layout, edit `SUMMIT`, `MAIN`, `INNER`, `OUTCROPS`, `RANGES` and `TRAIL` at the top
-of `tools/build_terrain.py`, then run `python3 tools/build_terrain.py` (takes about 10 s).
+To change the layout, edit `SUMMIT`, `SUMMIT_H`, `SPINES`, `RIVER`, `STREAM` and the shelf blobs in
+`foothills()`, then run `python3 tools/build_terrain.py` (takes about 15 s).

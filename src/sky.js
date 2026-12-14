@@ -5,10 +5,10 @@ import * as THREE from 'three';
 export function createSky() {
   const uniforms = {
     uSunDir: { value: new THREE.Vector3(0, 1, 0) },
-    uZenith: { value: new THREE.Color('#6f86c9') },
-    uHorizon: { value: new THREE.Color('#c3c2e6') },
+    uZenith: { value: new THREE.Color('#7584cc') },
+    uHorizon: { value: new THREE.Color('#c9c3e6') },
     uGround: { value: new THREE.Color('#a9a6cf') },
-    uSunGlow: { value: new THREE.Color('#ffd2a6') },
+    uSunGlow: { value: new THREE.Color('#ffd7a8') },
     uGlowStrength: { value: 0.55 },
   };
   const mat = new THREE.ShaderMaterial({

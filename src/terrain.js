@@ -2,11 +2,11 @@ import * as THREE from 'three';
 
 // Palette (sRGB). Neutral rock/earth only — snow, grass and textures come later.
 const PALETTE = {
-  ground: new THREE.Color('#9a8566'),   // flat valley floor, warm earth
-  slope: new THREE.Color('#8e7f70'),    // in-between
-  rock: new THREE.Color('#7b726e'),     // steep faces
-  rockHigh: new THREE.Color('#8f8a90'), // high crags, slightly cooler/lighter
-  trail: new THREE.Color('#a88d68'),
+  ground: new THREE.Color('#c2bbc9'),   // shelf tops / valley floor: muted lavender-grey (snow goes here later)
+  slope: new THREE.Color('#9c8e9b'),    // in-between
+  rock: new THREE.Color('#7c5c62'),     // cliff bands: the concept's purple-brown rock
+  rockHigh: new THREE.Color('#87686c'), // high crags, a touch warmer/lighter
+  bed: new THREE.Color('#6f6a78'),      // river / stream bed
 };
 
 export async function loadTerrain(base = './assets/') {
@@ -63,18 +63,18 @@ export function buildTerrainMesh({ meta, pos, idx }) {
     const cy = (a.y + b.y + c.y) / 3, cx = (a.x + b.x + c.x) / 3, cz = (a.z + b.z + c.z) / 3;
 
     const slope = n.y; // 1 = flat
-    const steep = THREE.MathUtils.smoothstep(0.93, 0.62, slope);
-    col.copy(PALETTE.ground).lerp(PALETTE.slope, THREE.MathUtils.smoothstep(0.97, 0.85, slope));
+    const steep = THREE.MathUtils.smoothstep(0.88, 0.7, slope);
+    col.copy(PALETTE.ground).lerp(PALETTE.slope, THREE.MathUtils.smoothstep(0.95, 0.88, slope));
     tmp.copy(PALETTE.rock).lerp(PALETTE.rockHigh, THREE.MathUtils.smoothstep(40, 140, cy));
     col.lerp(tmp, steep);
 
-    if (Math.max(Math.abs(cx), Math.abs(cz)) < half + 5) {
-      const td = trailDist(cx, cz, meta.trail);
-      if (td < 3.0 && slope > 0.9) col.lerp(PALETTE.trail, 0.25);
+    if (Math.max(Math.abs(cx), Math.abs(cz)) < half + 40) {
+      const rd = Math.min(trailDist(cx, cz, meta.river), trailDist(cx, cz, meta.stream));
+      if (rd < 6) col.lerp(PALETTE.bed, 0.7 * (1 - rd / 6));
     }
 
     // per-facet brightness jitter, stronger on rock
-    const j = (hash(f) - 0.5) * (0.035 + 0.05 * steep);
+    const j = (hash(f) - 0.5) * (0.035 + 0.02 * steep);
     col.offsetHSL(0, 0, j);
     tmp.copy(col); // THREE.Color already stores linear values
 
