@@ -1,20 +1,21 @@
 import * as THREE from 'three';
 import { OBJLoader } from 'three/addons/OBJLoader.js';
-import { createSky } from './sky.js?v=0.7';
-import { FlyControls } from './fly.js?v=0.8';
-import { bakeAO, styledMaterial, makeHeightmap } from './stylize.js?v=0.7';
-import { planPath, carvePaths, buildPathMesh, pathMaterial } from './path.js?v=0.7';
-import { WorldEditor } from './editor.js?v=0.7';
+import { createSky } from './sky.js?v=0.9';
+import { FlyControls } from './fly.js?v=0.9';
+import { bakeAO, styledMaterial, makeHeightmap } from './stylize.js?v=0.9';
+import { planPath, carvePaths, buildPathMesh, buildPebbles, pathMaterial, flattenSummit } from './path.js?v=0.9';
+import { WorldEditor } from './editor.js?v=0.9';
+import { loadCabin } from './cabin.js?v=0.9';
 
 // Frostpeak test: one Meshy mountain shown two ways, side by side in the world.
 //   /test 1  -> the model with its original Meshy texture
 //   /test 2  -> the same mesh, every triangle filled with one solid flat colour (stone or snow),
 //               picked by sampling the original texture under that triangle
-const VERSION = 'v0.8';
+const VERSION = 'v0.9';
 const SCALE = 420;          // model is ~1 unit wide -> ~400 m wide, ~120 m tall
 const SPACING = 650;        // distance between the test copies
 const SHOT = new URLSearchParams(location.search).has('shot');
-const bust = '?v=0.7';
+const bust = '?v=0.9';
 
 // ------------------------------------------------------------ renderer / scene
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: SHOT });
@@ -76,8 +77,14 @@ async function loadModel(dir, name) {
   tex.needsUpdate = true;
   return { geo, img, tex, H: geo.boundingBox.max.y };
 }
-const M2 = await loadModel('frostpeak2', 'frostpeak2');
-const H = M2.H;
+const [M2, cabinProto] = await Promise.all([
+  loadModel('frostpeak2', 'frostpeak2'),
+  loadCabin('./assets/cabin/cabin.obj' + bust, './assets/cabin/cabin_4k.jpg' + bust, { size: 14 }),
+]);
+// flat pad on the summit for the house (both worlds use this mountain)
+const pad = flattenSummit(M2.geo, { radius: 11, shoulder: 1.0, cut: 3 });
+M2.geo.computeBoundingBox();
+const H = M2.geo.boundingBox.max.y + 15;
 const texturedMesh = (m) => new THREE.Mesh(m.geo, new THREE.MeshLambertMaterial({ map: m.tex }));
 
 // Test 2: solid flat colour per triangle (stone / snow) from the texture underneath it
@@ -176,18 +183,32 @@ const buildMountain = (geo) => { const b = buildFlat({ ...M2, geo }, 'styled', P
 
 // world 1: automatic trail
 const worldPath = new THREE.Group();
-const path = planPath(M2.geo);
+const path = planPath(M2.geo, { goal: pad, stopRadius: pad.radius - 2 });
 path.width = 2.4;
 const carvedGeo = M2.geo.clone();
-carvePaths(carvedGeo, [path], { summit: path.summit });
+carvePaths(carvedGeo, [path]);
 const mountainCarved = new THREE.Mesh(buildMountain(carvedGeo), mountainMat);
-const trail = new THREE.Mesh(buildPathMesh(path, makeHeightmap(carvedGeo, 1024)), pathMaterial(renderer));
+const carvedH = makeHeightmap(carvedGeo, 1024);
+const trail = new THREE.Mesh(buildPathMesh(path, carvedH), pathMaterial(styledMaterial({ height: M2.H })));
 trail.receiveShadow = true;
-trail.renderOrder = 1;
-worldPath.add(mountainCarved, trail);
+const pebbles = buildPebbles(path, carvedH);
+worldPath.add(mountainCarved, trail, pebbles);
+
+// the cabin on the summit pad, door facing where the trail arrives
+function placeCabin(group, faceTo) {
+  const c = cabinProto.clone();
+  c.position.set(pad.x, pad.y - 0.05, pad.z);
+  c.rotation.y = Math.atan2(faceTo.x - pad.x, faceTo.z - pad.z);
+  c.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  group.add(c);
+  return c;
+}
+const arrive = path.points[path.points.length - 1].p;
+const cabinA = placeCabin(worldPath, { x: arrive.x, z: arrive.y });
 
 // world 2: editor
 const worldEdit = new THREE.Group();
+const cabinB = placeCabin(worldEdit, { x: pad.x + 0.45, z: pad.z + 0.89 });
 
 const TESTS = [
   { key: 'path', name: 'Trail test · natural path along the snow ledges', mesh: worldPath, tris: 30698 },
@@ -196,7 +217,8 @@ const TESTS = [
 TESTS.forEach((t, i) => { t.x = i * SPACING; });
 for (const t of TESTS) {
   t.mesh.position.x = t.x;
-  t.mesh.traverse((o) => { if (o.isMesh && o !== trail) o.castShadow = o.receiveShadow = true; });
+  t.mesh.traverse((o) => { if (o.isMesh && o !== trail) o.receiveShadow = true; });
+  mountainCarved.castShadow = true;
   scene.add(t.mesh);
 }
 const wireMat = new THREE.MeshBasicMaterial({ color: 0x1a1830, wireframe: true, transparent: true, opacity: 0.3 });
@@ -208,8 +230,8 @@ const down = new THREE.Vector3(0, -1, 0);
 function groundAt(x, z) {
   ray.set(new THREE.Vector3(x, H + 500, z), down);
   ray.far = H + 2000;
-  const targets = [mountainCarved, editor?.mountain].filter(Boolean);
-  const hit = ray.intersectObjects(targets, false)[0];
+  const targets = [mountainCarved, editor?.mountain, cabinA, cabinB].filter(Boolean);
+  const hit = ray.intersectObjects(targets, true)[0];
   return hit ? hit.point.y : -1e9;
 }
 let editor = null;
@@ -271,11 +293,13 @@ function runCommand(line) {
     controls.update(0);
     log('Walk mode at the trailhead. WASD to walk, Space to jump, F to fly');
   } else if (name === 'top') {
-    const S = path.summit, n = path.points.length, q = path.points[Math.max(0, n - 30)];
     const ox = TESTS[current].x;
-    controls.setPose(S.x + ox, S.y + 2, S.z, 0, 0); controls.lookAt(q.p.x + ox, q.y - 10, q.p.y);
-    controls.flying = false; controls.update(0);
-    log('Summit');
+    const q = path.points[path.points.length - 1];
+    const dx = q.p.x - pad.x, dz = q.p.y - pad.z, L = Math.hypot(dx, dz) || 1;
+    controls.setPose(pad.x + ox + dx / L * 22, pad.y + 6, pad.z + dz / L * 22, 0, 0);
+    controls.lookAt(pad.x + ox, pad.y + 5, pad.z);
+    controls.flying = true; controls.update(0);
+    log('Summit cabin');
   } else if (name === 'help' || name === '') {
     log('/test path   natural trail\n/test world  plain mountain + editor\n/edit  open/close the editor (E)\n/walk  walk the trail · /top summit · /view overview');
   } else {
@@ -307,6 +331,7 @@ cmd.addEventListener('keydown', (e) => {
 
 controls.onToggle.KeyG = () => wires.forEach((w) => { w.visible = !w.visible; });
 editor = new WorldEditor({ renderer, camera, controls, group: worldEdit, baseGeo: M2.geo, buildMountain, mountainMaterial: mountainMat });
+window.__pad = pad;
 controls.onToggle.KeyE = () => runCommand('/edit');
 editor.onToggle = (on) => {
   start.classList.add('hidden');

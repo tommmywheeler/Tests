@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeHeightmap } from './stylize.js?v=0.7';
+import { makeHeightmap } from './stylize.js?v=0.9';
 
 // Trails on a mountain mesh.
 //  planPath      : least-cost route (A*) over a height map. Flat snow ledges are cheap, walking
@@ -7,13 +7,15 @@ import { makeHeightmap } from './stylize.js?v=0.7';
 //                  ruled out, so the route finds the ledges itself and wraps around the mountain.
 //  pathFromStroke: turns a hand-drawn stroke (editor) into the same trail format.
 //  carvePaths    : light touch: levels the ground across trails (small cut/fill) + summit pad.
-//  buildPathMesh : a ribbon draped onto the surface with a painted dirt texture.
-//  makePathTexture: painted dirt (worn centre, dark rims, scuffs, pebbles, snow clumps, ragged edge).
+//  buildPathMesh / buildPebbles: simple faceted low-poly path + a few stones (hiker reference).
+//  flattenSummit : level pad on the top for the house.
 
 export function planPath(geo, {
   facing = new THREE.Vector2(0.45, 0.89),
   maxGrade = 0.3,
   res = 220,
+  goal: goalPt = null,      // {x, z}: end here (e.g. the summit pad) instead of the highest point
+  stopRadius = 4,           // trail stops this far from the goal
 } = {}) {
   const H = makeHeightmap(geo, res);
   const N = H.res, hm = H.hm, cell = H.cell;
@@ -33,7 +35,12 @@ export function planPath(geo, {
   }
   let best = -1, bi = 0;
   for (let k = 0; k < hm.length; k++) if (hm[k] > best) { best = hm[k]; bi = k; }
-  const gi = bi % N, gj = Math.floor(bi / N), sy = best;
+  let gi = bi % N, gj = Math.floor(bi / N), sy = best;
+  if (goalPt) {
+    gi = Math.min(N - 2, Math.max(1, Math.round((goalPt.x - H.ox) / cell - 0.5)));
+    gj = Math.min(N - 2, Math.max(1, Math.round((goalPt.z - H.oz) / cell - 0.5)));
+    sy = hAt(gi, gj);
+  }
   const S = new THREE.Vector2(H.ox + (gi + 0.5) * cell, H.oz + (gj + 0.5) * cell);
   const f = facing.clone().normalize();
   let B = S.clone();
@@ -82,7 +89,7 @@ export function planPath(geo, {
   cells.reverse();
   const raw = cells.map((k) => new THREE.Vector2(H.ox + ((k % N) + 0.5) * cell, H.oz + (Math.floor(k / N) + 0.5) * cell));
   const path = finishPath(raw, H, 3);
-  path.points = path.points.filter((q) => q.p.distanceTo(S) > 4);
+  path.points = path.points.filter((q) => q.p.distanceTo(S) > stopRadius);
   path.summit = { x: S.x, y: sy, z: S.y };
   return path;
 }
@@ -208,142 +215,160 @@ export function carvePaths(geo, paths, { maxCut = 2.5, maxFill = 2.0, summit = n
   geo.computeBoundingSphere();
 }
 
-// ------------------------------------------------------------------ painted path texture
-let _tex = null;
-export function makePathTexture(renderer) {
-  if (_tex) return _tex;
-  const W = 512, Hh = 1024;
-  const cv = document.createElement('canvas');
-  cv.width = W; cv.height = Hh;
-  const g = cv.getContext('2d');
-  const rnd = mulberry(7);
-  const blob = (x, y, rx, ry, col, rot = 0) => {
-    for (const oy of [-Hh, 0, Hh]) {
-      g.save(); g.translate(x, y + oy); g.rotate(rot); g.fillStyle = col;
-      g.beginPath(); g.ellipse(0, 0, Math.max(0.5, rx), Math.max(0.5, ry), 0, 0, Math.PI * 2); g.fill(); g.restore();
+// ------------------------------------------------------------------ summit pad
+// Flatten the top of the mountain into a pad for the house: a level disc at a height that is
+// mostly cut (not built up), blended into the slopes around it.
+export function flattenSummit(geo, { radius = 11, shoulder = 1.0, cut = 3 } = {}) {
+  // geo must be non-indexed. 1) find the summit, 2) subdivide triangles near it so there are
+  // enough vertices to shape a plateau, 3) level a disc and let its edge fall away at ~45 deg
+  // until it meets the original slope (cutting the spike, filling the low side).
+  const H0 = makeHeightmap(geo, 512);
+  let best = -1, bi = 0;
+  for (let k = 0; k < H0.hm.length; k++) if (H0.hm[k] > best) { best = H0.hm[k]; bi = k; }
+  const sx = H0.ox + ((bi % H0.res) + 0.5) * H0.cell, sz = H0.oz + (Math.floor(bi / H0.res) + 0.5) * H0.cell;
+  const padY = best - cut;
+  const reach = radius + (best - padY + 40) / shoulder; // beyond this the shoulder is below the slope anyway
+  subdivideNear(geo, sx, sz, reach + 8, 2.2);
+  const pos = geo.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) {
+    const d = Math.hypot(pos.getX(i) - sx, pos.getZ(i) - sz);
+    if (d > reach) continue;
+    const y = pos.getY(i);
+    const lid = d <= radius ? padY : padY - (d - radius) * shoulder; // plateau + falling shoulder
+    let ny;
+    if (d <= radius) ny = lid;                                   // the pad: level (cut + fill)
+    else if (y > lid) ny = lid;                                  // shoulder: cut the spike away
+    else ny = y + (lid - y) * (1 - smooth(radius, radius + 7, d)); // short fill so the edge rolls off
+    pos.setY(i, ny);
+  }
+  pos.needsUpdate = true;
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
+  return { x: sx, y: padY, z: sz, radius };
+}
+
+// split every triangle with a vertex within `r` of (cx, cz) into 4 until edges are < maxEdge
+function subdivideNear(geo, cx, cz, r, maxEdge) {
+  for (let pass = 0; pass < 4; pass++) {
+    const names = Object.keys(geo.attributes);
+    const src = names.map((n) => geo.getAttribute(n));
+    const pos = geo.getAttribute('position');
+    const out = names.map(() => []);
+    let split = 0;
+    for (let f = 0; f < pos.count / 3; f++) {
+      const i0 = f * 3, i1 = i0 + 1, i2 = i0 + 2;
+      let near = false, maxL = 0;
+      for (const [a, b] of [[i0, i1], [i1, i2], [i2, i0]]) {
+        maxL = Math.max(maxL, Math.hypot(pos.getX(a) - pos.getX(b), pos.getY(a) - pos.getY(b), pos.getZ(a) - pos.getZ(b)));
+      }
+      for (const i of [i0, i1, i2]) if (Math.hypot(pos.getX(i) - cx, pos.getZ(i) - cz) < r) near = true;
+      const doSplit = near && maxL > maxEdge;
+      names.forEach((n, k) => {
+        const A = src[k], sz = A.itemSize, o = out[k];
+        const get = (i) => { const v = []; for (let c = 0; c < sz; c++) v.push(A.array[i * sz + c]); return v; };
+        const v0 = get(i0), v1 = get(i1), v2 = get(i2);
+        if (!doSplit) { o.push(...v0, ...v1, ...v2); return; }
+        const m = (a, b) => a.map((x, c) => (x + b[c]) / 2);
+        const m01 = m(v0, v1), m12 = m(v1, v2), m20 = m(v2, v0);
+        o.push(...v0, ...m01, ...m20, ...m01, ...v1, ...m12, ...m20, ...m12, ...v2, ...m01, ...m12, ...m20);
+      });
+      if (doSplit) split++;
     }
-  };
-  // how far the dirt reaches across (fraction of half-width), wobbling along the trail; tiles in v
-  const edge = (y, side) => {
-    const t = (y / Hh) * Math.PI * 2;
-    return 0.7 + 0.07 * Math.sin(t * 3 + side * 1.7) + 0.05 * Math.sin(t * 7 + side * 4.1) + 0.03 * Math.sin(t * 13 + side);
-  };
-  const img = g.createImageData(W, Hh);
-  for (let y = 0; y < Hh; y++) {
-    const eL = edge(y, 0), eR = edge(y, 1);
-    for (let x = 0; x < W; x++) {
-      const u = (x / (W - 1)) * 2 - 1;
-      const e = u < 0 ? eL : eR;
-      const a = Math.abs(u);
-      const n = vnoise(x * 0.05, y * 0.05) * 0.6 + vnoise(x * 0.012, y * 0.012) * 0.4;
-      // worn, lighter centre and darker compacted edges
-      const wear = 1 - smooth(0.0, 0.55, a);
-      let r = 146 + 32 * wear + (n - 0.5) * 24, gg = 120 + 27 * wear + (n - 0.5) * 20, b = 100 + 20 * wear + (n - 0.5) * 18;
-      // muddy rim just inside the edge
-      const rim = smooth(e - 0.22, e - 0.04, a) * (1 - smooth(e - 0.04, e + 0.02, a));
-      r -= 28 * rim; gg -= 25 * rim; b -= 14 * rim;
-      const jag = (vnoise(x * 0.09, y * 0.09) - 0.5) * 0.1;
-      const alpha = 1 - smooth(e - 0.02 + jag, e + 0.09 + jag, a);
-      const o = (y * W + x) * 4;
-      img.data[o] = r; img.data[o + 1] = gg; img.data[o + 2] = b; img.data[o + 3] = 255 * alpha;
-    }
+    names.forEach((n, k) => geo.setAttribute(n, new THREE.BufferAttribute(new Float32Array(out[k]), src[k].itemSize)));
+    if (!split) break;
   }
-  g.putImageData(img, 0, 0);
-  g.globalCompositeOperation = 'source-atop';
-  for (let i = 0; i < 240; i++) {
-    const x = W / 2 + (rnd() - 0.5) * W * 0.75, y = rnd() * Hh, s = 8 + rnd() * 30;
-    const c = rnd() < 0.5 ? `rgba(116,90,74,${0.12 + rnd() * 0.15})` : `rgba(196,170,140,${0.1 + rnd() * 0.15})`;
-    blob(x, y, s, s * (0.5 + rnd() * 0.6), c, rnd() * 3);
-  }
-  // boot tracks
-  for (let i = 0; i < 80; i++) {
-    const y = (i / 80) * Hh + rnd() * 6, side = i % 2 ? 1 : -1;
-    const x = W / 2 + side * (18 + rnd() * 10) + (rnd() - 0.5) * 50;
-    blob(x, y, 7 + rnd() * 3, 14 + rnd() * 5, `rgba(98,78,68,${0.16 + rnd() * 0.12})`, (rnd() - 0.5) * 0.4);
-  }
-  // melt-water streaks
-  for (let i = 0; i < 25; i++) {
-    const y = rnd() * Hh, x = W / 2 + (rnd() - 0.5) * W * 0.5;
-    blob(x, y, 30 + rnd() * 50, 3 + rnd() * 3, `rgba(150,140,172,${0.08 + rnd() * 0.08})`, (rnd() - 0.5) * 0.6);
-  }
-  // pebbles with a shadow and a highlight
-  for (let i = 0; i < 180; i++) {
-    const big = rnd() < 0.15;
-    const x = W / 2 + (rnd() - 0.5) * W * (big ? 0.95 : 0.7), y = rnd() * Hh;
-    const s = big ? 6 + rnd() * 7 : 1.5 + rnd() * 3.5, rot = rnd() * 3;
-    blob(x + s * 0.25, y + s * 0.3, s, s * 0.75, 'rgba(70,55,58,0.35)', rot);
-    const sh = 120 + rnd() * 50;
-    blob(x, y, s, s * 0.75, `rgb(${sh | 0},${(sh * 0.9) | 0},${(sh * 0.88) | 0})`, rot);
-    blob(x - s * 0.25, y - s * 0.25, s * 0.5, s * 0.35, `rgba(236,230,242,${0.35 + rnd() * 0.2})`, rot);
-  }
-  g.globalCompositeOperation = 'source-over';
-  // snow creeping in from the edges + a few clumps on the path
-  for (let i = 0; i < 70; i++) {
-    const side = rnd() < 0.5 ? -1 : 1, y = rnd() * Hh;
-    const x = W / 2 + side * W * (0.32 + rnd() * 0.12), s = 8 + rnd() * 26;
-    blob(x, y, s * (0.6 + rnd() * 0.5), s, `rgba(240,240,252,${0.75 + rnd() * 0.25})`, rnd() * 3);
-  }
-  for (let i = 0; i < 8; i++) blob(W / 2 + (rnd() - 0.5) * W * 0.4, rnd() * Hh, 4 + rnd() * 8, 3 + rnd() * 5, 'rgba(236,236,250,0.85)', rnd() * 3);
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.ClampToEdgeWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  _tex = tex;
-  return tex;
 }
 
-export function pathMaterial(renderer) {
-  return new THREE.MeshLambertMaterial({
-    map: makePathTexture(renderer), transparent: true, depthWrite: false,
-    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
-  });
-}
+// ------------------------------------------------------------------ low-poly path (reference style)
+// Simple and flat like the hiker reference: a clean brown band made of big faceted triangles in
+// 3 close tones, slightly irregular edges, a few small grey pebbles. Same stylised lighting as the
+// mountain.
+const PATH_TONES = ['#a8836a', '#9e7a63', '#b08b71', '#98755f'].map((c) => new THREE.Color(c));
+const PEBBLE_TONES = ['#a29aa3', '#8f8791', '#b3abb3'].map((c) => new THREE.Color(c));
 
-function hashi(x, y) { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
-function vnoise(x, y) {
-  const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j;
-  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
-  return (hashi(i, j) * (1 - u) + hashi(i + 1, j) * u) * (1 - v) + (hashi(i, j + 1) * (1 - u) + hashi(i + 1, j + 1) * u) * v;
-}
-function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-
-// ------------------------------------------------------------------ draped ribbon
-// H: height map of the ground the trail lies on (after carving)
 export function buildPathMesh(path, H) {
-  const half = (path.width ?? 2.4) * 1.0;
+  const half = (path.width ?? 2.4) / 2 + 0.35;
   const pts = path.points;
-  const cols = [-1, -0.66, -0.33, 0, 0.33, 0.66, 1];
-  const P = [], UV = [], I = [];
-  let dist = 0;
-  for (let i = 0; i < pts.length; i++) {
-    if (i) dist += pts[i].p.distanceTo(pts[i - 1].p);
+  const rnd = mulberry(Math.floor(pts[0].p.x * 13 + pts[0].p.y * 7) >>> 0);
+  // cross-section columns; edges wobble a little so the outline isn't ruler-straight
+  const cols = [-1, -0.35, 0.35, 1];
+  const rows = [];
+  for (let i = 0; i < pts.length; i += 2) {
     const a = pts[Math.max(0, i - 1)].p, b = pts[Math.min(pts.length - 1, i + 1)].p;
     const t = new THREE.Vector2(b.x - a.x, b.y - a.y).normalize();
     const n = new THREE.Vector2(-t.y, t.x);
-    for (const c of cols) {
-      const x = pts[i].p.x + n.x * c * half, z = pts[i].p.y + n.y * c * half;
-      const y = H.sample(x, z) + 0.14 + (1 - Math.abs(c)) * 0.05;
-      P.push(x, y, z);
-      UV.push((c + 1) / 2, dist / (half * 4));
-    }
+    const wobL = 0.85 + rnd() * 0.3, wobR = 0.85 + rnd() * 0.3;
+    rows.push(cols.map((c) => {
+      const off = c * half * (c < 0 ? wobL : wobR) + (Math.abs(c) < 1 ? (rnd() - 0.5) * 0.5 : 0);
+      const x = pts[i].p.x + n.x * off, z = pts[i].p.y + n.y * off;
+      // sit on the highest ground under this vertex and its neighbours so snow can't poke through
+      const y = Math.max(H.sample(x, z), H.sample(x + 0.6, z), H.sample(x - 0.6, z), H.sample(x, z + 0.6), H.sample(x, z - 0.6));
+      return new THREE.Vector3(x, y + 0.12, z);
+    }));
   }
-  const C = cols.length;
-  for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < C - 1; k++) {
-    const a = i * C + k, b = a + 1, c = a + C, d = c + 1;
-    I.push(a, b, c, b, d, c);
+  const P = [], N = [], C = [], AO = [], SN = [];
+  const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nn = new THREE.Vector3();
+  let f = 0;
+  const tri = (a, b, c, tone) => {
+    e1.subVectors(b, a); e2.subVectors(c, a); nn.crossVectors(e1, e2).normalize();
+    if (nn.y < 0) { const t = b; b = c; c = t; nn.negate(); }
+    for (const v of [a, b, c]) { P.push(v.x, v.y, v.z); N.push(nn.x, nn.y, nn.z); C.push(tone.r, tone.g, tone.b); AO.push(1); SN.push(0); }
+    f++;
+  };
+  for (let i = 0; i < rows.length - 1; i++) for (let k = 0; k < cols.length - 1; k++) {
+    const a = rows[i][k], b = rows[i][k + 1], c = rows[i + 1][k], d = rows[i + 1][k + 1];
+    // big faceted patches: neighbouring triangles often share a tone
+    const t1 = PATH_TONES[Math.floor(rnd() * PATH_TONES.length)];
+    const t2 = rnd() < 0.55 ? t1 : PATH_TONES[Math.floor(rnd() * PATH_TONES.length)];
+    if (rnd() < 0.5) { tri(a, c, b, t1); tri(b, c, d, t2); } else { tri(a, c, d, t1); tri(a, d, b, t2); }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
-  g.setIndex(I);
-  g.computeVertexNormals();
-  const nrm = g.getAttribute('normal');
-  let down = 0;
-  for (let i = 0; i < nrm.count; i++) if (nrm.getY(i) < 0) down++;
-  if (down > nrm.count / 2) {
-    for (let i = 0; i < I.length; i += 3) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; }
-    g.setIndex(I); g.computeVertexNormals();
-  }
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  g.setAttribute('ao', new THREE.Float32BufferAttribute(AO, 1));
+  g.setAttribute('snow', new THREE.Float32BufferAttribute(SN, 1));
+  g.computeBoundingSphere();
   return g;
 }
+
+// a few small low-poly stones along the path (sparse, like the reference)
+export function buildPebbles(path, H) {
+  const half = (path.width ?? 2.4) / 2;
+  const rnd = mulberry(99 + path.points.length);
+  const geo = new THREE.IcosahedronGeometry(1, 0);
+  const items = [];
+  let acc = 0;
+  const pts = path.points;
+  for (let i = 1; i < pts.length; i++) {
+    acc += pts[i].p.distanceTo(pts[i - 1].p);
+    if (acc < 3 + rnd() * 6) continue;
+    acc = 0;
+    const a = pts[i - 1].p, b = pts[i].p;
+    const t = new THREE.Vector2(b.x - a.x, b.y - a.y).normalize();
+    const off = (rnd() * 2 - 1) * half * 1.1;
+    const x = b.x - t.y * off, z = b.y + t.x * off;
+    items.push({ x, z, y: H.sample(x, z), s: 0.12 + rnd() ** 2 * 0.28, r: rnd() * 6, flat: 0.5 + rnd() * 0.3 });
+  }
+  const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ flatShading: true }), items.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+  items.forEach((it, i) => {
+    q.setFromEuler(new THREE.Euler(rnd() * 0.5, it.r, rnd() * 0.5));
+    sc.set(it.s * (1 + rnd() * 0.4), it.s * it.flat, it.s);
+    m.compose(new THREE.Vector3(it.x, it.y + it.s * it.flat * 0.4, it.z), q, sc);
+    mesh.setMatrixAt(i, m);
+    mesh.setColorAt(i, PEBBLE_TONES[i % PEBBLE_TONES.length]);
+  });
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+export function pathMaterial(styled) {
+  styled.polygonOffset = true;
+  styled.polygonOffsetFactor = -2;
+  styled.polygonOffsetUnits = -4;
+  return styled;
+}
+
+function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

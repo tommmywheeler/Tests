@@ -25,9 +25,20 @@ Both worlds use version 5 (30k Frostpeak, flat colours + stylised shading). Pres
 Flat snow ledges are cheap, walking along rock faces is expensive and grades over 30% are ruled out, so the
 cheapest route uses the natural ledges and wraps round the peak instead of zig-zagging up one face.
 
-**Path texture** (`makePathTexture`): painted at load time. It has a worn lighter centre, darker muddy rims, colour
-patches, boot scuffs, melt-water streaks, pebbles with highlights and shadows, and snow creeping in from ragged
-edges that fade into the snow. It tiles along the trail.
+**Path look** (`buildPathMesh`, `buildPebbles`): simple and flat like the hiker reference. It's a clean brown band of big
+faceted triangles in four close tones, with slightly irregular edges and a few small low-poly stones.
+
+**Mountain repair** (`tools/repair_obj.py`): the Meshy mesh had 181 back-to-front triangles (culled, so they showed as holes)
+and 27 open cracks. The script flips the triangles to agree with the vertex normals and closes each hole loop.
+`assets/frostpeak2/frostpeak2.obj` is the repaired file.
+
+**Summit pad** (`flattenSummit`): the triangles around the top are subdivided, then a level plateau ~22 m across is made
+(the spike is cut, the low side is built up). Its edge rolls off into the original slopes.
+
+**Cabin** (`src/cabin.js`, `assets/cabin/`): the Copperwood Cabin on the pad, with its door facing where the trail arrives.
+- Each triangle is one flat colour. The texture under it is averaged, clustered into a 6-colour palette and toned down to muted browns.
+- Roof faces that see the sky get snow.
+- The two front window frames were filled with wall, so glowing glass panes with glazing bars were added inside them.
 
 The earlier procedural terrain is still at `terrain.html`.
 
