@@ -51,6 +51,7 @@ export class FlyControls {
     }, { passive: true });
 
     document.addEventListener('keydown', (e) => {
+      if (this.paused) return;
       if (e.repeat) { this.keys.add(e.code); return; }
       const now = performance.now();
       if (e.code === 'KeyW') {
@@ -86,6 +87,8 @@ export class FlyControls {
     this.yaw = Math.atan2(-dx, -dz);
     this.pitch = Math.atan2(dy, Math.hypot(dx, dz));
   }
+
+  pause(on) { this.paused = on; if (on) { this.keys.clear(); this.sprinting = false; } }
 
   update(dt) {
     dt = Math.min(dt, 0.05);

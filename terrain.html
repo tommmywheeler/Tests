@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tests · Low-Poly Snow Biome · Terrain v0.2</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #b9bde0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  canvas { display: block; }
+  #hud { position: fixed; left: 14px; top: 12px; color: #fff; font-size: 12px; line-height: 1.5;
+         text-shadow: 0 1px 2px rgba(20,20,50,.6); pointer-events: none; white-space: pre; font-variant-numeric: tabular-nums; }
+  #cross { position: fixed; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; pointer-events: none; opacity: .7; }
+  #cross:before, #cross:after { content: ""; position: absolute; background: #fff; }
+  #cross:before { left: 6px; top: 0; width: 2px; height: 14px; }
+  #cross:after { top: 6px; left: 0; height: 2px; width: 14px; }
+  #start { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+           background: linear-gradient(180deg, rgba(60,60,110,.35), rgba(40,30,60,.55)); cursor: pointer; }
+  #start .card { background: rgba(28,26,48,.72); color: #f2eefc; padding: 26px 32px; border-radius: 14px; max-width: 420px;
+                 backdrop-filter: blur(6px); box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+  #start h1 { margin: 0 0 4px; font-size: 20px; font-weight: 650; letter-spacing: .2px; }
+  #start .sub { opacity: .7; font-size: 12px; margin-bottom: 16px; }
+  #start table { border-collapse: collapse; font-size: 13px; }
+  #start td { padding: 3px 14px 3px 0; }
+  #start td:first-child { font-weight: 600; color: #ffd9a8; white-space: nowrap; }
+  #start .go { margin-top: 16px; font-size: 13px; opacity: .85; }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="loading">Building terrain…</div>
+<div id="hud" class="hidden"></div>
+<div id="cross" class="hidden"></div>
+<div id="start" class="hidden">
+  <div class="card">
+    <h1>Snow Biome · terrain test</h1>
+    <div class="sub">300 × 300 m chunk · low-poly shell only (no snow / textures / trees yet)</div>
+    <table>
+      <tr><td>Mouse</td><td>look</td></tr>
+      <tr><td>W A S D</td><td>fly (Minecraft creative style)</td></tr>
+      <tr><td>Space / Shift</td><td>up / down</td></tr>
+      <tr><td>Double-tap W / hold Q</td><td>sprint</td></tr>
+      <tr><td>Scroll</td><td>change fly speed</td></tr>
+      <tr><td>F</td><td>toggle walk mode (gravity)</td></tr>
+      <tr><td>1 – 6</td><td>jump to viewpoints</td></tr>
+      <tr><td>[ / ]</td><td>move the sun</td></tr>
+      <tr><td>G · B · H</td><td>wireframe · chunk bounds · HUD</td></tr>
+      <tr><td>R</td><td>back to spawn</td></tr>
+    </table>
+    <div class="go">Click to start</div>
+  </div>
+</div>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js" } }
+</script>
+<script type="module" src="./src/main.js?v=0.2.1"></script>
+</body>
+</html>

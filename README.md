@@ -1,4 +1,22 @@
-# Tests — low-poly snow biome (terrain v0.2)
+# Tests — low-poly snow biome
+
+## Frostpeak mountain test (v0.3, `index.html`)
+
+Just the Frostpeak Meshy model, shown two ways side by side. Press **T** (or **/**) and type a command:
+
+| Command | What you see |
+| --- | --- |
+| `/test 1` | the model with its original Meshy texture |
+| `/test 2` | the same mesh with every triangle a solid flat colour, stone or snow. The colour comes from the original texture under that triangle (7 sample points per triangle, light/dark split found automatically). |
+
+Fly with mouse + WASD, Space/Shift for up/down, double-tap W or hold Q to sprint and scroll to change speed.
+G shows the wireframe. The model is `assets/frostpeak/` (texture downsized from 8K PNG to a 4K JPG).
+
+The earlier procedural terrain is still at `terrain.html`.
+
+---
+
+# Procedural terrain (terrain v0.2, `terrain.html`)
 
 First terrain test for the snow-mountain biome: a **300 × 300 m playable chunk** with the
 big mountain in the middle (the single highest point, with a flat pad on top for the lookout
