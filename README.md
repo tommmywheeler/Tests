@@ -1,27 +1,31 @@
 # Tests — low-poly snow biome
 
-## Frostpeak zig-zag trail (v0.6, `index.html`)
+## Frostpeak trails + world editor (v0.7, `index.html`)
 
-Version 5 only: the 30k Frostpeak with flat colours and stylised shading, plus a switchback trail
-built by `src/path.js`. Press **T** (or **/**) for commands: `/walk` (walk the trail from the
-bottom), `/view`, `/top` (summit pad) and `/path on|off`.
+Both worlds use version 5 (30k Frostpeak, flat colours + stylised shading). Press **T** (or **/**) for commands:
 
-How the trail is made:
-1. **Plan**: start at the foot of the face that looks toward the player and walk across the slope.
-   The trail follows the ground where it can (6–34% grade, steeper only near the top), turns at
-   half-circle hairpins, and the zig-zag narrows toward the summit. It's smoothed and resampled
-   into ~2.6 m low-poly segments.
-2. **Carve**: the mountain's own vertices are edited. A level bench is cut under the trail (small
-   dips are filled), a cut bank is sliced into the slope above it, and a flat pad is made on the
-   summit for the house.
-3. **Build**: a low-poly ribbon is laid on the bench. It has a dirt surface (lighter centre strips),
-   packed-snow shoulders and short rock walls where it crosses steep ground. It uses the same
-   stylised material, so it gets the same light and shadows.
+| Command | |
+| --- | --- |
+| `/test path` | a natural trail found automatically: it follows the snow ledges and wraps round the mountain to the summit (~660 m) |
+| `/test world` | the plain mountain with no path, plus the **world editor** |
+| `E` or `/edit` | open/close the editor |
+| `/walk`, `/top`, `/view` | walk the trail from its start · summit · overview |
 
-Settings are at the top of `planPath()` and `carvePath()`: grade, corridor width, hairpin
-radius, trail width and bank steepness.
+**World editor** (`src/editor.js`):
+- Left-drag on the mountain to draw a path. An orange guide follows the cursor. When you let go, the stroke
+  is smoothed, the ground under it is levelled (small cut/fill only) and the textured trail is draped on
+  (about 0.3 s).
+- Erase tool (click a path), a path width slider (1.4–4.5 m) and a "level the ground" toggle.
+- Undo/redo (Ctrl+Z / Ctrl+Y), Clear, Export/Import JSON. Paths auto-save in your browser.
+- Right-drag to look, and WASD/Space/Shift to move while editing.
 
-(Tests 1–7 from v0.5 are in git history.)
+**How the automatic trail is found** (`planPath` in `src/path.js`): A* over a height map of the mountain.
+Flat snow ledges are cheap, walking along rock faces is expensive and grades over 30% are ruled out, so the
+cheapest route uses the natural ledges and wraps round the peak instead of zig-zagging up one face.
+
+**Path texture** (`makePathTexture`): painted at load time. It has a worn lighter centre, darker muddy rims, colour
+patches, boot scuffs, melt-water streaks, pebbles with highlights and shadows, and snow creeping in from ragged
+edges that fade into the snow. It tiles along the trail.
 
 The earlier procedural terrain is still at `terrain.html`.
 

@@ -1,19 +1,20 @@
 import * as THREE from 'three';
 import { OBJLoader } from 'three/addons/OBJLoader.js';
-import { createSky } from './sky.js?v=0.6';
-import { FlyControls } from './fly.js?v=0.6';
-import { bakeAO, styledMaterial } from './stylize.js?v=0.6';
-import { planPath, carvePath, buildPathMesh } from './path.js?v=0.6';
+import { createSky } from './sky.js?v=0.7';
+import { FlyControls } from './fly.js?v=0.7';
+import { bakeAO, styledMaterial, makeHeightmap } from './stylize.js?v=0.7';
+import { planPath, carvePaths, buildPathMesh, pathMaterial } from './path.js?v=0.7';
+import { WorldEditor } from './editor.js?v=0.7';
 
 // Frostpeak test: one Meshy mountain shown two ways, side by side in the world.
 //   /test 1  -> the model with its original Meshy texture
 //   /test 2  -> the same mesh, every triangle filled with one solid flat colour (stone or snow),
 //               picked by sampling the original texture under that triangle
-const VERSION = 'v0.6';
+const VERSION = 'v0.7';
 const SCALE = 420;          // model is ~1 unit wide -> ~400 m wide, ~120 m tall
 const SPACING = 650;        // distance between the test copies
 const SHOT = new URLSearchParams(location.search).has('shot');
-const bust = '?v=0.6';
+const bust = '?v=0.7';
 
 // ------------------------------------------------------------ renderer / scene
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: SHOT });
@@ -167,50 +168,51 @@ function hash(i) {
   x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16;
   return x >>> 0;
 }
-// Version 5 only: flat colours + stylised shading, now with a zig-zag trail carved into it.
-const plain = buildFlat(M2, 'styled', PAL_STYLED);
-bakeAO(plain.geo);
+// Two worlds, both version 5 (30k Frostpeak, flat colours + stylised shading):
+//   /test path  : a natural trail found automatically along the snow ledges, wrapping round
+//   /test world : the plain mountain + a world editor to draw your own paths
+const mountainMat = styledMaterial({ height: M2.H });
+const buildMountain = (geo) => { const b = buildFlat({ ...M2, geo }, 'styled', PAL_STYLED); bakeAO(b.geo); return b.geo; };
 
+// world 1: automatic trail
+const worldPath = new THREE.Group();
 const path = planPath(M2.geo);
+path.width = 2.4;
 const carvedGeo = M2.geo.clone();
-carvePath(carvedGeo, path);
-const carved = buildFlat({ ...M2, geo: carvedGeo }, 'styled', PAL_STYLED);
-bakeAO(carved.geo);
-const pathGeo = buildPathMesh(path);
-const pathMat = styledMaterial({ height: M2.H });
-pathMat.side = THREE.DoubleSide;
-const trail = new THREE.Mesh(pathGeo, pathMat);
-trail.castShadow = trail.receiveShadow = true;
+carvePaths(carvedGeo, [path], { summit: path.summit });
+const mountainCarved = new THREE.Mesh(buildMountain(carvedGeo), mountainMat);
+const trail = new THREE.Mesh(buildPathMesh(path, makeHeightmap(carvedGeo, 1024)), pathMaterial(renderer));
+trail.receiveShadow = true;
+trail.renderOrder = 1;
+worldPath.add(mountainCarved, trail);
 
-const withPath = new THREE.Group();
-const mountainCarved = new THREE.Mesh(carved.geo, styledMaterial({ height: M2.H }));
-withPath.add(mountainCarved, trail);
+// world 2: editor
+const worldEdit = new THREE.Group();
+
 const TESTS = [
-  { name: 'Version 5 · with zig-zag trail', mesh: withPath, tris: carved.geo.getAttribute('position').count / 3 + pathGeo.getAttribute('position').count / 3, snow: carved.snowFrac },
+  { key: 'path', name: 'Trail test · natural path along the snow ledges', mesh: worldPath, tris: 30698 },
+  { key: 'world', name: 'Test world · draw your own paths (E for the editor)', mesh: worldEdit, tris: 30698 },
 ];
-const noPath = new THREE.Mesh(plain.geo, styledMaterial({ height: M2.H }));
-noPath.visible = false;
 TESTS.forEach((t, i) => { t.x = i * SPACING; });
 for (const t of TESTS) {
   t.mesh.position.x = t.x;
-  t.mesh.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+  t.mesh.traverse((o) => { if (o.isMesh && o !== trail) o.castShadow = o.receiveShadow = true; });
   scene.add(t.mesh);
 }
-noPath.castShadow = noPath.receiveShadow = true;
-scene.add(noPath);
 const wireMat = new THREE.MeshBasicMaterial({ color: 0x1a1830, wireframe: true, transparent: true, opacity: 0.3 });
-const wires = [mountainCarved, trail].map((m) => { const w = new THREE.Mesh(m.geometry, wireMat); w.visible = false; scene.add(w); return w; });
+const wires = [mountainCarved].map((m) => { const w = new THREE.Mesh(m.geometry, wireMat); w.visible = false; worldPath.add(w); return w; });
 
 // ------------------------------------------------------------ ground lookup (stay above the model)
 const ray = new THREE.Raycaster();
 const down = new THREE.Vector3(0, -1, 0);
-const meshes = [mountainCarved, trail, noPath];
 function groundAt(x, z) {
   ray.set(new THREE.Vector3(x, H + 500, z), down);
   ray.far = H + 2000;
-  const hit = ray.intersectObjects(meshes.filter((m) => m.visible && m.parent.visible), false)[0];
+  const targets = [mountainCarved, editor?.mountain].filter(Boolean);
+  const hit = ray.intersectObjects(targets, false)[0];
   return hit ? hit.point.y : -1e9;
 }
+let editor = null;
 
 // ------------------------------------------------------------ controls, /test command
 const controls = new FlyControls(camera, renderer.domElement, groundAt);
@@ -249,26 +251,33 @@ function showLabel(t) {
 function runCommand(line) {
   const parts = line.trim().replace(/^\//, '').split(/\s+/);
   const name = (parts[0] || '').toLowerCase();
-  if (name === 'test' || name === 'view') {
-    goTest(0);
-  } else if (name === 'path') {
-    const on = parts[1] ? parts[1] !== 'off' : !withPath.visible;
-    withPath.visible = on; noPath.visible = !on;
-    log(on ? 'Trail on' : 'Trail off (original version 5)');
+  if (name === 'test') {
+    const arg = (parts[1] || '').toLowerCase();
+    const i = TESTS.findIndex((t) => t.key === arg || String(TESTS.indexOf(t) + 1) === arg);
+    if (i < 0) { log('Usage: /test path  or  /test world'); return; }
+    goTest(i);
+    if (TESTS[i].key === 'world') log('Test world. Press E (or /edit) to open the editor and draw paths');
+  } else if (name === 'view') {
+    goTest(current);
+  } else if (name === 'edit') {
+    if (TESTS[current].key !== 'world') goTest(TESTS.findIndex((t) => t.key === 'world'), true);
+    editor.toggle();
   } else if (name === 'walk') {
+    goTest(0, true);
     const s0 = path.points[0], s1 = path.points[3];
-    controls.setPose(s0.p.x, s0.y + 1.7, s0.p.y, 0, 0);
-    controls.lookAt(s1.p.x, s1.y + 1.7, s1.p.y);
+    controls.setPose(s0.p.x + TESTS[0].x, s0.y + 1.7, s0.p.y, 0, 0);
+    controls.lookAt(s1.p.x + TESTS[0].x, s0.y + 1.7, s1.p.y);
     controls.flying = false;
     controls.update(0);
     log('Walk mode at the trailhead. WASD to walk, Space to jump, F to fly');
   } else if (name === 'top') {
-    const S = path.summit, n = path.points.length, q = path.points[Math.max(0, n - 40)];
-    controls.setPose(S.x, S.y + 2, S.z, 0, 0); controls.lookAt(q.p.x, q.y - 10, q.p.y);
+    const S = path.summit, n = path.points.length, q = path.points[Math.max(0, n - 30)];
+    const ox = TESTS[current].x;
+    controls.setPose(S.x + ox, S.y + 2, S.z, 0, 0); controls.lookAt(q.p.x + ox, q.y - 10, q.p.y);
     controls.flying = false; controls.update(0);
-    log('Summit pad');
+    log('Summit');
   } else if (name === 'help' || name === '') {
-    log('/view  overview\n/walk  start of the trail (walk mode)\n/top   summit pad\n/path  trail on/off');
+    log('/test path   natural trail\n/test world  plain mountain + editor\n/edit  open/close the editor (E)\n/walk  walk the trail · /top summit · /view overview');
   } else {
     log(`Unknown command: /${name}  (try /help)`);
   }
@@ -284,7 +293,7 @@ function closeChat() {
   cmd.classList.add('hidden');
   cmd.blur();
   controls.pause(false);
-  renderer.domElement.requestPointerLock();
+  if (!editor.open) renderer.domElement.requestPointerLock();
 }
 document.addEventListener('keydown', (e) => {
   if (!cmd.classList.contains('hidden')) return;
@@ -297,6 +306,13 @@ cmd.addEventListener('keydown', (e) => {
 });
 
 controls.onToggle.KeyG = () => wires.forEach((w) => { w.visible = !w.visible; });
+editor = new WorldEditor({ renderer, camera, controls, group: worldEdit, baseGeo: M2.geo, buildMountain, mountainMaterial: mountainMat });
+controls.onToggle.KeyE = () => runCommand('/edit');
+editor.onToggle = (on) => {
+  start.classList.add('hidden');
+  if (on) log('Editor open: left-drag on the mountain to draw, right-drag to look');
+  else renderer.domElement.requestPointerLock();
+};
 controls.onToggle.KeyH = () => hud.classList.toggle('hidden');
 controls.onToggle.BracketLeft = () => { sunAz -= 0.12; placeSun(); };
 controls.onToggle.BracketRight = () => { sunAz += 0.12; placeSun(); };
@@ -306,9 +322,9 @@ controls.onToggle.Equal = () => { sunEl = Math.min(1.4, sunEl + 0.06); placeSun(
 document.getElementById('loading').classList.add('hidden');
 if (!SHOT) start.classList.remove('hidden');
 start.addEventListener('click', () => renderer.domElement.requestPointerLock());
-renderer.domElement.addEventListener('click', () => { if (!document.pointerLockElement && cmd.classList.contains('hidden')) renderer.domElement.requestPointerLock(); });
+renderer.domElement.addEventListener('click', () => { if (!document.pointerLockElement && cmd.classList.contains('hidden') && !editor.open) renderer.domElement.requestPointerLock(); });
 controls.onLockChange = (locked) => {
-  start.classList.toggle('hidden', locked || !cmd.classList.contains('hidden'));
+  start.classList.toggle('hidden', locked || !cmd.classList.contains('hidden') || editor.open);
   hud.classList.toggle('hidden', !locked);
   cross.classList.toggle('hidden', !locked);
 };
@@ -317,7 +333,7 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 goTest(0, true);
-log('Press T: /walk to walk the trail, /view, /top, /path on|off');
+log('Press T: /test path, /test world, /walk, /top, /edit');
 
 // ------------------------------------------------------------ loop
 const timer = new THREE.Timer();
@@ -343,4 +359,4 @@ function frame() {
 }
 if (!SHOT) renderer.setAnimationLoop(frame);
 
-window.__app = { goTest, runCommand, render: frame, camera, controls, TESTS, path, setSun(a, e) { sunAz = THREE.MathUtils.degToRad(a); sunEl = THREE.MathUtils.degToRad(e); placeSun(); }, ready: true };
+window.__app = { goTest, runCommand, render: frame, camera, controls, TESTS, path, get editor() { return editor; }, setSun(a, e) { sunAz = THREE.MathUtils.degToRad(a); sunEl = THREE.MathUtils.degToRad(e); placeSun(); }, ready: true };
