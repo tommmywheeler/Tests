@@ -8,7 +8,7 @@ import * as THREE from 'three';
 //  - very subtle large-scale value noise so big flat faces aren't dead flat
 //  - a small ambient lift so shadows stay soft and readable
 
-export function bakeAO(geo, { res = 512, dirs = 16, strength = 1.15 } = {}) {
+export function makeHeightmap(geo, res = 512) {
   const pos = geo.getAttribute('position');
   geo.computeBoundingBox();
   const bb = geo.boundingBox;
@@ -16,8 +16,6 @@ export function bakeAO(geo, { res = 512, dirs = 16, strength = 1.15 } = {}) {
   const ox = (bb.min.x + bb.max.x) / 2 - size / 2, oz = (bb.min.z + bb.max.z) / 2 - size / 2;
   const cell = size / res;
   const hm = new Float32Array(res * res).fill(-1);
-
-  // rasterise every triangle into the height map (max height per texel)
   for (let i = 0; i < pos.count; i += 3) {
     const X = [], Z = [], Y = [];
     for (let k = 0; k < 3; k++) {
@@ -36,6 +34,19 @@ export function bakeAO(geo, { res = 512, dirs = 16, strength = 1.15 } = {}) {
       if (y > hm[z * res + x]) hm[z * res + x] = y;
     }
   }
+  const at = (ix, iz) => Math.max(0, hm[Math.min(res - 1, Math.max(0, iz)) * res + Math.min(res - 1, Math.max(0, ix))]);
+  // bilinear sample in world metres
+  const sample = (x, z) => {
+    const fx = (x - ox) / cell - 0.5, fz = (z - oz) / cell - 0.5;
+    const ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz;
+    return (at(ix, iz) * (1 - tx) + at(ix + 1, iz) * tx) * (1 - tz) + (at(ix, iz + 1) * (1 - tx) + at(ix + 1, iz + 1) * tx) * tz;
+  };
+  return { hm, res, ox, oz, cell, size, sample };
+}
+
+export function bakeAO(geo, { res = 512, dirs = 16, strength = 1.15 } = {}) {
+  const pos = geo.getAttribute('position');
+  const { hm, ox, oz, cell } = makeHeightmap(geo, res);
   const H = (x, z) => {
     const fx = (x - ox) / cell, fz = (z - oz) / cell;
     const ix = Math.min(res - 1, Math.max(0, Math.round(fx))), iz = Math.min(res - 1, Math.max(0, Math.round(fz)));

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tests · Frostpeak mountain · v0.5</title>
+<title>Tests · Frostpeak mountain · v0.6</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #b9bde0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
   canvas { display: block; }
@@ -40,18 +40,16 @@
 <div id="chat"><div id="log"></div><input id="cmd" class="hidden" autocomplete="off" spellcheck="false"></div>
 <div id="start" class="hidden">
   <div class="card">
-    <h1>Frostpeak · mountain test</h1>
-    <div class="sub">Two Meshy mountains, different ways of colouring them</div>
+    <h1>Frostpeak · zig-zag trail test</h1>
+    <div class="sub">Version 5 (30k Frostpeak, flat colours + stylised shading) with a trail carved up it</div>
     <table>
-      <tr><td>/test 1</td><td>Frostpeak 10k · original texture</td></tr>
-      <tr><td>/test 2</td><td>Frostpeak 10k · flat colour per triangle</td></tr>
-      <tr><td>/test 3</td><td>Frostpeak 30k · original texture</td></tr>
-      <tr><td>/test 4</td><td>Frostpeak 30k · flat colour per triangle</td></tr>
-      <tr><td>/test 5</td><td>Frostpeak 30k · flat colours + stylised shading</td></tr>
-      <tr><td>/test 6</td><td>test 5 + "Painted" filter (oil-paint, paper)</td></tr>
-      <tr><td>/test 7</td><td>cel shading + "Ink" filter (outlines, paper)</td></tr>
+      <tr><td>/walk</td><td>start of the zig-zag trail, in walk mode</td></tr>
+      <tr><td>/view</td><td>overview of the mountain</td></tr>
+      <tr><td>/top</td><td>summit pad (house spot)</td></tr>
+      <tr><td>/path</td><td>trail on / off (compare with plain version 5)</td></tr>
       <tr><td>T or /</td><td>open the command box (Enter to run, Esc to close)</td></tr>
-      <tr><td>Mouse · WASD</td><td>look · fly</td></tr>
+      <tr><td>Mouse · WASD</td><td>look · fly / walk</td></tr>
+      <tr><td>F</td><td>toggle walk / fly</td></tr>
       <tr><td>Space / Shift</td><td>up / down</td></tr>
       <tr><td>Double-tap W / hold Q</td><td>sprint</td></tr>
       <tr><td>Scroll</td><td>fly speed</td></tr>
@@ -64,6 +62,6 @@
 <script type="importmap">
 { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
 </script>
-<script type="module" src="./src/mountain.js?v=0.5"></script>
+<script type="module" src="./src/mountain.js?v=0.6"></script>
 </body>
 </html>

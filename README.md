@@ -1,30 +1,27 @@
 # Tests — low-poly snow biome
 
-## Frostpeak mountain tests (v0.5, `index.html`)
+## Frostpeak zig-zag trail (v0.6, `index.html`)
 
-Two Meshy mountains, each shown in a row of variants. Press **T** (or **/**) and type a command:
+Version 5 only: the 30k Frostpeak with flat colours and stylised shading, plus a switchback trail
+built by `src/path.js`. Press **T** (or **/**) for commands: `/walk` (walk the trail from the
+bottom), `/view`, `/top` (summit pad) and `/path on|off`.
 
-| Command | What you see |
-| --- | --- |
-| `/test 1` | Frostpeak 10k with its original Meshy texture |
-| `/test 2` | Frostpeak 10k, every triangle a solid flat colour, stone or snow, chosen from the texture under that triangle |
-| `/test 3` | Frostpeak 30k with its original Meshy texture |
-| `/test 4` | Frostpeak 30k with flat stone/snow colour per triangle |
-| `/test 5` | Frostpeak 30k with flat colours plus stylised shading (`src/stylize.js`), aimed at the reference render |
-| `/test 6` | test 5 + **Painted** filter: oil-paint (Kuwahara) smoothing, hand-painted wobble, watercolour edge pooling, paper texture, colour grade, vignette |
-| `/test 7` | cel shading (3 hard light bands) + **Ink** filter: violet ink outlines from normal and depth edges, pen hatching in shadow, paper texture |
+How the trail is made:
+1. **Plan**: start at the foot of the face that looks toward the player and walk across the slope.
+   The trail follows the ground where it can (6–34% grade, steeper only near the top), turns at
+   half-circle hairpins, and the zig-zag narrows toward the summit. It's smoothed and resampled
+   into ~2.6 m low-poly segments.
+2. **Carve**: the mountain's own vertices are edited. A level bench is cut under the trail (small
+   dips are filled), a cut bank is sliced into the slope above it, and a flat pad is made on the
+   summit for the house.
+3. **Build**: a low-poly ribbon is laid on the bench. It has a dirt surface (lighter centre strips),
+   packed-snow shoulders and short rock walls where it crosses steep ground. It uses the same
+   stylised material, so it gets the same light and shadows.
 
-The filters (`src/filters.js`) are full-screen effects that switch on when you're nearest test 6 or 7.
+Settings are at the top of `planPath()` and `carvePath()`: grade, corridor width, hairpin
+radius, trail width and bank steepness.
 
-What `/test 5` adds on top of the flat colours:
-- Snow is placed by slope as well as by the texture: it sits on ledges and gentle slopes, and cliffs stay rock.
-- Ambient occlusion is baked per vertex (horizon-based, from a height map of the mesh). It gives soft dark-violet
-  crevices on rock and lavender shadows in the snow.
-- Rock has a vertical gradient: cool and darker at the foot, warm and lighter near the summit.
-- Faint large-scale value noise breaks up big flat faces, and a small ambient lift keeps the shadows soft.
-
-Fly with mouse + WASD, Space/Shift for up/down, double-tap W or hold Q to sprint and scroll to change speed.
-G shows the wireframe. Textures are downsized from 8K PNG to 4K JPG.
+(Tests 1–7 from v0.5 are in git history.)
 
 The earlier procedural terrain is still at `terrain.html`.
 

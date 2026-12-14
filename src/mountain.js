@@ -1,19 +1,19 @@
 import * as THREE from 'three';
 import { OBJLoader } from 'three/addons/OBJLoader.js';
-import { createSky } from './sky.js?v=0.5';
-import { FlyControls } from './fly.js?v=0.5';
-import { bakeAO, styledMaterial, toonMaterial } from './stylize.js?v=0.5';
-import { Filters } from './filters.js?v=0.5';
+import { createSky } from './sky.js?v=0.6';
+import { FlyControls } from './fly.js?v=0.6';
+import { bakeAO, styledMaterial } from './stylize.js?v=0.6';
+import { planPath, carvePath, buildPathMesh } from './path.js?v=0.6';
 
 // Frostpeak test: one Meshy mountain shown two ways, side by side in the world.
 //   /test 1  -> the model with its original Meshy texture
 //   /test 2  -> the same mesh, every triangle filled with one solid flat colour (stone or snow),
 //               picked by sampling the original texture under that triangle
-const VERSION = 'v0.5';
+const VERSION = 'v0.6';
 const SCALE = 420;          // model is ~1 unit wide -> ~400 m wide, ~120 m tall
 const SPACING = 650;        // distance between the test copies
 const SHOT = new URLSearchParams(location.search).has('shot');
-const bust = '?v=0.5';
+const bust = '?v=0.6';
 
 // ------------------------------------------------------------ renderer / scene
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: SHOT });
@@ -75,8 +75,8 @@ async function loadModel(dir, name) {
   tex.needsUpdate = true;
   return { geo, img, tex, H: geo.boundingBox.max.y };
 }
-const [M1, M2] = await Promise.all([loadModel('frostpeak', 'frostpeak'), loadModel('frostpeak2', 'frostpeak2')]);
-const H = Math.max(M1.H, M2.H);
+const M2 = await loadModel('frostpeak2', 'frostpeak2');
+const H = M2.H;
 const texturedMesh = (m) => new THREE.Mesh(m.geo, new THREE.MeshLambertMaterial({ map: m.tex }));
 
 // Test 2: solid flat colour per triangle (stone / snow) from the texture underneath it
@@ -167,38 +167,48 @@ function hash(i) {
   x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16;
   return x >>> 0;
 }
-const flat1 = buildFlat(M1);
-const flat2 = buildFlat(M2);
-const styled = buildFlat(M2, 'styled', PAL_STYLED);
-bakeAO(styled.geo);
+// Version 5 only: flat colours + stylised shading, now with a zig-zag trail carved into it.
+const plain = buildFlat(M2, 'styled', PAL_STYLED);
+bakeAO(plain.geo);
 
-const flatMat = () => new THREE.MeshLambertMaterial({ vertexColors: true });
+const path = planPath(M2.geo);
+const carvedGeo = M2.geo.clone();
+carvePath(carvedGeo, path);
+const carved = buildFlat({ ...M2, geo: carvedGeo }, 'styled', PAL_STYLED);
+bakeAO(carved.geo);
+const pathGeo = buildPathMesh(path);
+const pathMat = styledMaterial({ height: M2.H });
+pathMat.side = THREE.DoubleSide;
+const trail = new THREE.Mesh(pathGeo, pathMat);
+trail.castShadow = trail.receiveShadow = true;
+
+const withPath = new THREE.Group();
+const mountainCarved = new THREE.Mesh(carved.geo, styledMaterial({ height: M2.H }));
+withPath.add(mountainCarved, trail);
 const TESTS = [
-  { name: 'Test 1 · Frostpeak (10k) · original texture', mesh: texturedMesh(M1), tris: 10106 },
-  { name: 'Test 2 · Frostpeak (10k) · flat colour per triangle', mesh: new THREE.Mesh(flat1.geo, flatMat()), tris: 10106, snow: flat1.snowFrac },
-  { name: 'Test 3 · Frostpeak (30k) · original texture', mesh: texturedMesh(M2), tris: 30698 },
-  { name: 'Test 4 · Frostpeak (30k) · flat colour per triangle', mesh: new THREE.Mesh(flat2.geo, flatMat()), tris: 30698, snow: flat2.snowFrac },
-  { name: 'Test 5 · Frostpeak (30k) · flat colours + stylised shading', mesh: new THREE.Mesh(styled.geo, styledMaterial({ height: M2.H })), tris: 30698, snow: styled.snowFrac },
-  { name: 'Test 6 · Frostpeak (30k) · stylised + "Painted" filter', mesh: new THREE.Mesh(styled.geo, styledMaterial({ height: M2.H })), tris: 30698, snow: styled.snowFrac, filter: 'painted' },
-  { name: 'Test 7 · Frostpeak (30k) · cel shading + "Ink" filter', mesh: new THREE.Mesh(styled.geo, toonMaterial({ height: M2.H })), tris: 30698, snow: styled.snowFrac, filter: 'ink' },
+  { name: 'Version 5 · with zig-zag trail', mesh: withPath, tris: carved.geo.getAttribute('position').count / 3 + pathGeo.getAttribute('position').count / 3, snow: carved.snowFrac },
 ];
+const noPath = new THREE.Mesh(plain.geo, styledMaterial({ height: M2.H }));
+noPath.visible = false;
 TESTS.forEach((t, i) => { t.x = i * SPACING; });
 for (const t of TESTS) {
   t.mesh.position.x = t.x;
-  t.mesh.castShadow = t.mesh.receiveShadow = true;
+  t.mesh.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
   scene.add(t.mesh);
 }
+noPath.castShadow = noPath.receiveShadow = true;
+scene.add(noPath);
 const wireMat = new THREE.MeshBasicMaterial({ color: 0x1a1830, wireframe: true, transparent: true, opacity: 0.3 });
-const wires = TESTS.map((t) => { const w = new THREE.Mesh(t.mesh.geometry, wireMat); w.position.copy(t.mesh.position); w.visible = false; scene.add(w); return w; });
+const wires = [mountainCarved, trail].map((m) => { const w = new THREE.Mesh(m.geometry, wireMat); w.visible = false; scene.add(w); return w; });
 
 // ------------------------------------------------------------ ground lookup (stay above the model)
 const ray = new THREE.Raycaster();
 const down = new THREE.Vector3(0, -1, 0);
-const meshes = TESTS.map((t) => t.mesh);
+const meshes = [mountainCarved, trail, noPath];
 function groundAt(x, z) {
   ray.set(new THREE.Vector3(x, H + 500, z), down);
   ray.far = H + 2000;
-  const hit = ray.intersectObjects(meshes, false)[0];
+  const hit = ray.intersectObjects(meshes.filter((m) => m.visible && m.parent.visible), false)[0];
   return hit ? hit.point.y : -1e9;
 }
 
@@ -239,14 +249,28 @@ function showLabel(t) {
 function runCommand(line) {
   const parts = line.trim().replace(/^\//, '').split(/\s+/);
   const name = (parts[0] || '').toLowerCase();
-  if (name === 'test') {
-    const n = parseInt(parts[1], 10);
-    if (n >= 1 && n <= TESTS.length) goTest(n - 1);
-    else log(`Usage: /test 1-${TESTS.length}`);
+  if (name === 'test' || name === 'view') {
+    goTest(0);
+  } else if (name === 'path') {
+    const on = parts[1] ? parts[1] !== 'off' : !withPath.visible;
+    withPath.visible = on; noPath.visible = !on;
+    log(on ? 'Trail on' : 'Trail off (original version 5)');
+  } else if (name === 'walk') {
+    const s0 = path.points[0], s1 = path.points[3];
+    controls.setPose(s0.p.x, s0.y + 1.7, s0.p.y, 0, 0);
+    controls.lookAt(s1.p.x, s1.y + 1.7, s1.p.y);
+    controls.flying = false;
+    controls.update(0);
+    log('Walk mode at the trailhead. WASD to walk, Space to jump, F to fly');
+  } else if (name === 'top') {
+    const S = path.summit, n = path.points.length, q = path.points[Math.max(0, n - 40)];
+    controls.setPose(S.x, S.y + 2, S.z, 0, 0); controls.lookAt(q.p.x, q.y - 10, q.p.y);
+    controls.flying = false; controls.update(0);
+    log('Summit pad');
   } else if (name === 'help' || name === '') {
-    log(TESTS.map((t, i) => `/test ${i + 1}  ${t.name.split(' · ').slice(1).join(' · ')}`).join('\n'));
+    log('/view  overview\n/walk  start of the trail (walk mode)\n/top   summit pad\n/path  trail on/off');
   } else {
-    log(`Unknown command: /${name}  (try /test 1 or /test 2)`);
+    log(`Unknown command: /${name}  (try /help)`);
   }
 }
 function openChat(prefix) {
@@ -254,7 +278,7 @@ function openChat(prefix) {
   cmd.classList.remove('hidden');
   cmd.value = prefix;
   if (document.pointerLockElement) document.exitPointerLock();
-  setTimeout(() => cmd.focus(), 0);
+  cmd.focus();
 }
 function closeChat() {
   cmd.classList.add('hidden');
@@ -288,14 +312,12 @@ controls.onLockChange = (locked) => {
   hud.classList.toggle('hidden', !locked);
   cross.classList.toggle('hidden', !locked);
 };
-const filters = new Filters(renderer);
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
-  filters.setSize();
 });
 goTest(0, true);
-log('Press T and type /test 1 or /test 2');
+log('Press T: /walk to walk the trail, /view, /top, /path on|off');
 
 // ------------------------------------------------------------ loop
 const timer = new THREE.Timer();
@@ -310,8 +332,7 @@ function frame() {
   const near = TESTS.reduce((a, t) => (Math.abs(t.x - p.x) < Math.abs(a.x - p.x) ? t : a));
   sun.target.position.set(near.x, 0, 0);
   sun.position.copy(sky.uniforms.uSunDir.value).multiplyScalar(900).add(sun.target.position);
-  if (near.filter) filters.render(scene, camera, near.filter);
-  else renderer.render(scene, camera);
+  renderer.render(scene, camera);
   acc += dt; frames++;
   if (acc > 0.5) { fps = frames / acc; acc = 0; frames = 0; }
   if (!hud.classList.contains('hidden')) {
@@ -322,4 +343,4 @@ function frame() {
 }
 if (!SHOT) renderer.setAnimationLoop(frame);
 
-window.__app = { goTest, runCommand, render: frame, camera, controls, TESTS, setSun(a, e) { sunAz = THREE.MathUtils.degToRad(a); sunEl = THREE.MathUtils.degToRad(e); placeSun(); }, ready: true };
+window.__app = { goTest, runCommand, render: frame, camera, controls, TESTS, path, setSun(a, e) { sunAz = THREE.MathUtils.degToRad(a); sunEl = THREE.MathUtils.degToRad(e); placeSun(); }, ready: true };
