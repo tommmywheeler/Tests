@@ -25,11 +25,12 @@ Both worlds use version 5 (30k Frostpeak, flat colours + stylised shading). Pres
 Flat snow ledges are cheap, walking along rock faces is expensive and grades over 30% are ruled out, so the
 cheapest route uses the natural ledges and wraps round the peak instead of zig-zagging up one face.
 
-**Path look** (`buildPathMesh`, `buildPebbles`), after the hiker references: 7 strips across with a row every ~1.6 m.
-- It has a pale worn tan centre and goes slightly browner toward the edges.
-- The edges sit at ground level (sunk in, no curb). Each edge wanders on its own so the trail narrows and widens.
-- Vertices are staggered so the facets never form a grid.
-- Small pale stones are scattered mostly along the edges.
+**Path look** (`buildPathMesh`, `buildPebbles`): flat-coloured low-poly facets on a 6-step ramp from trodden dirt in the middle
+to snow at the edges.
+- The edges break up into a lighter, slushy fringe that blends into the snow, and clumps of snow creep in.
+- Every 30–60 m a stretch is drifted over with snow, with dirt only peeking through, then the trail reappears.
+- Each edge wanders on its own (the trail narrows and widens), and the vertices are staggered so the facets never form a grid.
+- Small warm-grey stones are scattered along the edges.
 
 **Mountain repair** (`tools/repair_obj.py`): the Meshy mesh had 181 back-to-front triangles (culled, so they showed as holes)
 and 27 open cracks. The script flips the triangles to agree with the vertex normals and closes each hole loop.

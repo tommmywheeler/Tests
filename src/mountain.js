@@ -3,19 +3,19 @@ import { OBJLoader } from 'three/addons/OBJLoader.js';
 import { createSky } from './sky.js?v=0.9';
 import { FlyControls } from './fly.js?v=0.9';
 import { bakeAO, styledMaterial, makeHeightmap } from './stylize.js?v=0.9';
-import { planPath, carvePaths, buildPathMesh, buildPebbles, pathMaterial, flattenSummit } from './path.js?v=0.11';
-import { WorldEditor } from './editor.js?v=0.11';
+import { planPath, carvePaths, buildPathMesh, buildPebbles, pathMaterial, flattenSummit } from './path.js?v=0.12';
+import { WorldEditor } from './editor.js?v=0.12';
 import { loadCabin } from './cabin.js?v=0.9';
 
 // Frostpeak test: one Meshy mountain shown two ways, side by side in the world.
 //   /test 1  -> the model with its original Meshy texture
 //   /test 2  -> the same mesh, every triangle filled with one solid flat colour (stone or snow),
 //               picked by sampling the original texture under that triangle
-const VERSION = 'v0.11';
+const VERSION = 'v0.12';
 const SCALE = 420;          // model is ~1 unit wide -> ~400 m wide, ~120 m tall
 const SPACING = 650;        // distance between the test copies
 const SHOT = new URLSearchParams(location.search).has('shot');
-const bust = '?v=0.11';
+const bust = '?v=0.12';
 
 // ------------------------------------------------------------ renderer / scene
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: SHOT });

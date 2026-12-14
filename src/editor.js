@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { makeHeightmap, styledMaterial } from './stylize.js?v=0.9';
-import { pathFromStroke, carvePaths, buildPathMesh, buildPebbles, pathMaterial } from './path.js?v=0.11';
+import { pathFromStroke, carvePaths, buildPathMesh, buildPebbles, pathMaterial } from './path.js?v=0.12';
 
 // World editor: paint trails onto the mountain with the mouse.
 //  - Draw: left-drag on the mountain. A live guide line follows the cursor; when you let go the
