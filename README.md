@@ -1,6 +1,6 @@
 # Tests — low-poly snow biome
 
-## Frostpeak tests (v0.20, `index.html`)
+## Frostpeak tests (v0.21, `index.html`)
 
 Movement: WASD to fly at 120 m/s (double-tap W or hold Q for ×4), arrow keys turn the camera, and scroll steps the speed
 (30–1200 m/s, shown on screen; small trackpad touches are ignored). Long frames are split into small steps, so movement never
@@ -10,7 +10,7 @@ Press **T** (or **/**) for commands:
 
 | Command | |
 | --- | --- |
-| `/test 3` | a new mountain with snow placed purely by a formula, with live tuning sliders (see below) |
+| `/test 3` | two mountains (Frostpeak + Jagged Stone Summit) with snow placed purely by a formula, with live tuning sliders (see below) |
 | `/test path` | a natural trail found automatically: it follows the snow ledges and wraps round the mountain to the summit (~660 m) |
 | `/test world` | the plain mountain with no path, plus the **world editor** |
 | `E` or `/edit` | open/close the editor |
@@ -20,7 +20,8 @@ Press **T** (or **/**) for commands:
 
 ### /test 3 · snow by formula
 
-A second Frostpeak mountain (geometry only, rebuilt watertight) coloured purely by a rule in `src/snow.js`. Per triangle:
+A second Frostpeak mountain and the Jagged Stone Summit (`assets/jagged/`), both geometry only, rebuilt watertight and tidied,
+are coloured purely by a rule in `src/snow.js`. The sliders drive both. Per triangle:
 
 ```
 f = n.y                      flatness (1 flat, 0 vertical)
