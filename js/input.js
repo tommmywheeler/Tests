@@ -28,6 +28,7 @@ function pause(){
 }
 function enter(lock){
  if(!ready)return
+ if(active&&!lock)return
  active=true;document.body.classList.add('active');closePanels()
  if(lock&&canvas.requestPointerLock){
   try{canvas.requestPointerLock()?.catch(()=>{})}catch{}
@@ -36,7 +37,7 @@ function enter(lock){
 function turn(dx,dy){yaw+=dx*.0025;pitch=max(-1.49,min(1.49,pitch-dy*.0025))}
 document.onpointerlockchange=()=>{if(!document.pointerLockElement)pause()}
 window.addEventListener('blur',pause)
-document.onmousemove=e=>{if(document.pointerLockElement===canvas)turn(e.movementX,e.movementY)}
+document.onmousemove=e=>{if(document.pointerLockElement===canvas||active&&!dragging&&!touch)turn(e.movementX,e.movementY)}
 let point
 canvas.onpointerdown=e=>{
  enter(!touch);dragging=true;point=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)
@@ -69,7 +70,7 @@ window.onkeydown=e=>{
  if(k==='KeyF'){setFlight(!flight);enter(!touch&&!active);return}
  if(/^Digit[0-9]$/.test(k)){visit((+k.slice(-1)+9)%10);return}
  if(!['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ControlLeft','KeyC','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))return
- e.preventDefault();enter(false);keys.add(k)
+ e.preventDefault();enter(!touch&&!document.pointerLockElement);keys.add(k)
  if(k==='Space')jump()
 }
 window.onkeyup=e=>keys.delete(e.code)

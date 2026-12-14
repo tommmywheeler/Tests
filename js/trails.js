@@ -146,7 +146,7 @@ function buildTrailTile(ti,tj){
    if((c.w>.06||prev.w>.06)&&waterAt(x,z)<groundY(x,z)-.05){
     let y=c.pts[1][1],id=zone(x,z),ice=snow(x,y,z)
     let earth=blend(rgb(0x6f5a46),rgb(0x957a5b),clamp(.5+.6*noise(x/13,z/13)))
-    if(id===4||id===5)earth=blend(rgb(0x4f3d2d),rgb(0x6a5238),clamp(.5+.6*noise(x/9,z/9)))
+    if(id===B.rainforest||id===B.cloud||id===B.swamp||id===B.wetland)earth=blend(rgb(0x4f3d2d),rgb(0x6a5238),clamp(.5+.6*noise(x/9,z/9)))
     if(y>290)earth=blend(earth,rgb(0x8a8079),smooth(290,360,y))
     earth=blend(earth,rgb(0xc3c6d6),smooth(.38,.7,ice))
     let edge=blend(earth,rgb(0x7d7a55),.35)
@@ -191,12 +191,17 @@ function streamTrails(force){
   built++
  }
 }
+// Trails are worn, not painted: a faint, see-through tint over the ground.
+const TRAIL_OPACITY=.22
 function drawTrails(planes,mirror,level){
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)
+ gl.uniform1f(geo.fade,DEV.trails?1:TRAIL_OPACITY)
  for(let t of trailTiles.values()){
-  if(hypot(t.cx-x,t.cz-z)>460)continue
+  if(hypot(t.cx-x,t.cz-z)>320)continue
   if(!visible(t,planes,mirror,level))continue
   for(let part of t.parts)submit(part)
  }
+ gl.uniform1f(geo.fade,0);gl.depthMask(true);gl.disable(gl.BLEND)
 }
 // Routing for animals: the nearest trail within reach, as a list of points walked from
 // where the animal joins it towards one end.

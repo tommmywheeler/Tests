@@ -11,9 +11,10 @@ const profiles=[
  [.174,.093,5,.042,.68,0x375345], // low-skirted mountain fir
  [.198,.21,5,.029,.59,0x536149]   // wind swept
 ]
-function pine(x,z,h){
+function pine(x,z,h,kind){
  let rng=random('fir:'+x+','+z),y=groundY(x,z)
- let type=floor(rng()*5),[width,clear,layers,drop,taper,green]=profiles[type]
+ let type=floor(rng()*5);if(kind!=null)type=kind
+ let [width,clear,layers,drop,taper,green]=profiles[type]
  let phase=rng()*tau,ice=clamp(snow(x,y,z)*(.74+.59*rng())+.04)
  let span=h*width*(.83+.31*rng()),start=clear*(.79+.36*rng())
  let tilt=h*(type===4?.115:.057)*(rng()-.42),lean=h*(rng()-.5)*.066

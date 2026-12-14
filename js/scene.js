@@ -30,7 +30,9 @@ function shore(x,z){
  let r=breadth(z)
  return abs(x-stream(z))-r-(.8+r*.14)*noise(x/27,z/22)-1.6*noise(x/8,z/9)
 }
-const snow=(x,y,z)=>smooth(223,278,y+noise(x/75,z/85)*17+noise(x/36,z/38)*5)
+// The snowline drops towards the far north and rises away to nothing in the south.
+const snowShift=z=>-62*smooth(-1150,-2300,z)+95*smooth(1150,2700,z)+420*smooth(2700,4300,z)
+const snow=(x,y,z)=>smooth(223,278,y-snowShift(z)+noise(x/75,z/85)*17+noise(x/36,z/38)*5)
 // Each summit has its own broken shoulders. All high summits stay behind the playable foothills.
 const summits=[[-1090,-1600,729],[-715,-1440,630],[-366,-1690,806],[-182,-1375,588],
  [112,-1460,704],[258,-1510,925],[373,-1550,798],[533,-1270,577],[806,-1520,804],[1010,-1230,524]]

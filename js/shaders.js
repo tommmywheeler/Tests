@@ -57,7 +57,7 @@ const fs=`precision highp float;
 varying vec3 paint,loc,shade;
 varying float type;
 uniform vec3 eye;
-uniform float time,shadowPass,mirrorPass,plane;
+uniform float time,shadowPass,mirrorPass,plane,fade;
 uniform vec2 viewport;
 uniform sampler2D shadows,mirror;
 ${paletteGL}
@@ -167,6 +167,7 @@ void main(){
   opacity=mix(.16,.94,smoothstep(.0,.99,paint.x));
   opacity=mix(opacity,1.,max(angle,smoothstep(27.,160.,d)));
  }
+ if(fade>0.)opacity=fade;
  gl_FragColor=vec4(mirrorPass>.5?col:finishColor(col),opacity);
 }`
 const skyVS=`attribute vec2 xy;varying vec2 uv;void main(){uv=xy;gl_Position=vec4(xy,0.,1.);}`

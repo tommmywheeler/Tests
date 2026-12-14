@@ -30,24 +30,24 @@ function planeAt(x,z){
  }
  return level
 }
-const tones=[0x897c62,0xafa056,0x768041,0x546442,0x4a5232,0x768249,0xceb47e,0x837869,0x786e73,0xe1e3ee,0x887961,0x777365,0x787965].map(rgb)
+const tones=BIOMES.map(b=>rgb(b.ground))
+const squash=v=>v-.56*max(0,v-210)
 function terrainNode(x,z){
  let edge=max(abs(x),abs(z))-1088,blendOut=smooth(0,240,edge)
  let coast=sample(x,z,atlas.shore)*10,bank=sample(x,z,atlas.waterEdge)
- let raw=sample(x,z),height=raw-.56*max(0,raw-210)
+ let height=squash(sample(x,z))
  let detail=3.5*noise(x/48,z/48)+1.15*noise(x/17,z/17)
- let water=max(0,(6220-z)*.0185+max(0,20-z)*.078)
- water-=.56*max(0,water-210)
- water=min(water,height+1.2)
- let h=mix(water+max(-7,bank*.16),height+detail*smooth(0,120,coast),smooth(0,55,bank))
+ let h=height+detail*smooth(0,120,coast)*smooth(0,30,bank)
  if(z< -890&&height>245&&bank>32)h=max(h,skyline(x,z)*smooth(32,140,bank))
+ // Rivers and lakes carry their own surface level from the atlas; the sea sits at zero.
+ let lv=sample(x,z,atlas.level),water=lv>-50?squash(lv):h-4
  if(coast<60){
   h=mix(max(-12,coast*.082),h,smooth(0,60,coast))
-  water*=smooth(0,60,coast)
+  if(coast<0||lv<=-50)water=mix(0,water,smooth(0,60,coast))
  }
  let depth=max(-coast,-bank)
  if(depth<0)water=h-max(.25,-depth*.18)
- else h=min(h,water-min(8,depth*.16))
+ else h=min(h,water-min(8,.35+depth*.14))
  if(edge<240){
   let valley=altitude(x,z)
   h=mix(valley,h,blendOut)
@@ -86,7 +86,7 @@ function* continent(){
     let f=smooth(0,160,max(abs(x),abs(z))-1088)
     if(f<1)moss=blend(blend(rgb(0x667449),rgb(0xb59953),.52+.37*noise(x/46,z/46)),moss,f)
     p.biome={rock,ice,moss,bank:smooth(1,-1,h-w)}
-    p.w=w;p.lake=id===10?.1:1
+    p.w=w;p.lake=id===B.river?.1:1
     return p
    }
    function face(a,b,c){
@@ -164,21 +164,7 @@ function growStand(i,j){
   let id=zone(u,v),h=groundY(u,v)
   if(id===0||h<waterAt(u,v)+.09||h>393)continue
   low=min(low,h);high=max(high,h)
-  if(id===4){jungleSlot(u,v,h,rng,solid,k);continue}
-  if(trailDist(u,v)<2){rng();rng();continue}
-  let t=rng(),size=7+11*rng(),density=[0,.033,.4,.62,.8,.12,.02,.12,.035,.005][id]||0
-  if(t<density*(1+.68*noise(u/95,v/106))&&abs(groundY(u+3,v)-h)<1.76){
-   if(id===3||id>=7||h>229)pine(u,v,size)
-   else if(id===2&&rng()<.13)birch(u,v,size*.7,.14*rng()-.07)
-   else broadleaf(u,v,size*(id===4?1.37:id===5?.53:.83),id,rng)
-   solid.push([u,v,size*.035+.19])
-  }else if(t>.928){
-   let r=.4+rng()**2*(id===7?5:2.4)
-   canopy([u,h,v],r,rgb(0x897879),rng,.7)
-   solid.push([u,v,r*.69])
-  }else if(t>.894&&h<271)fallenLog(u,v,2+2*rng(),.17+.18*rng(),tau*rng())
-  else if(id===5||id===6)blades(u,v,.6+rng()*.86,rng,rgb(id===5?0x818043:0xb39a59),8)
-  else if(h<252&&k%4===0)bushMesh(u,v,.45+rng()*.85,id===4?3:0)
+  floraSlot(u,v,h,id,rng,solid,k)
  }
  streaming=false
  finish()

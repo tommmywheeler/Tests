@@ -47,7 +47,7 @@ function bush(x,z,r,style=0){
 // Closed lopsided cushions with a folded, irregular upper rim.
 function bushMesh(x,z,r,style=0){
  let rng=random('heath'+x+','+z),y=groundY(x,z),spin=tau*rng()
- let c=rgb([0x788147,0x934e38,0xad813f,0x4a6441][style])
+ let c=rgb([0x788147,0x934e38,0xad813f,0x4a6441,0x7d5a7e,0x8b8a58,0x8a8a44,0x355a2e][style])
  let top=[x+(.42*rng()-.21)*r,y+r*(.62+.55*rng()),z-.11*r],ring=[],foot=[]
  for(let i=0;i<9;i++){
   let a=spin+i*tau/9,k=r*(.59+.32*rng())
@@ -140,22 +140,10 @@ function detailCell(i,j){
   let q=blend(rgb(0x67773d),rgb(0xc6a053),clamp(.41+noise(x/9,z/9)*.69+rng()*.24))
   if(cold<.58){
    let id=zone(x,z)
-   if(outside(x,z)){
-    if(id===4||id===5)q=rgb(0x61804a)
-    if(id===4){jungleFloor(x,z,k,rng);continue}
-    if(id===5&&rng()<.42){
-     let a=[x,y-.08,z],h=.62+rng()*.76,b=add(a,[.15,h,.1])
-     blades(x,z,h*.69,rng,rgb(0x797f3a),6)
-     twig(a,b,.018,.011,rgb(0x9a8a4b))
-     twig(blend(a,b,.81),b,.044,.037,rgb(0x61402f))
-     continue
-    }
-    if(id!==6&&id!==5&&rng()<.06){bushMesh(x,z,.28+.49*rng(),id===4?3:rng()<.8?0:1);continue}
-    if(id===6&&rng()<.69)continue
-   }
+   if(outside(x,z)){floraFloor(id,x,z,y,size,rng,k,worn);continue}
    // Game trails stay bare; their edges carry short, trampled grass.
-   if(worn<.2)continue
-   if(worn<1.1)size*=.5
+   if(worn<.2&&rng()<.5)continue
+   if(worn<1.1)size*=worn<.2?.4:.65
    for(let a=0;a<2;a++)blades(x+a*.62,z+a*.33,size,rng,q,5)
    if(rng()<.16)for(let f=0;f<1;f++)meadowFlower(x+rng()-.5,z+rng()-.5,size*(.87+rng()*.67),rng)
   }

@@ -35,6 +35,14 @@ section{position:fixed;border:1px solid #ffffff38;border-radius:18px;background:
 @media(max-width:750px){#styles{top:132px;max-height:calc(100dvh - 150px)}}
 #animal{position:fixed;top:calc(50% + 22px);left:50%;transform:translateX(-50%);font-size:13px;letter-spacing:.5px;padding:5px 12px;border-radius:20px;background:#18223170;backdrop-filter:blur(6px);pointer-events:none;text-shadow:0 1px 4px #0008}
 .ver{opacity:.7;letter-spacing:2px}
+#devpanel{top:50%;left:50%;transform:translate(-50%,-50%);width:min(440px,94vw);max-height:90vh;overflow:auto;z-index:6}
+#devpanel h3{font:600 13px system-ui;letter-spacing:1px;color:#fff0c9;margin:14px 0 8px}
+#devpanel .dv{display:flex;flex-wrap:wrap;gap:7px}
+#devpanel .dv button{border:1px solid #fff4;border-radius:8px;padding:7px 10px;background:#ffffff0c;font-size:13px}
+#devpanel .dv button.on{background:#eeb65333;border-color:#ffde9d;color:#ffe2a6}
+#devpanel select,#devpanel input{background:#0e1520;color:ivory;border:1px solid #fff4;border-radius:7px;padding:6px;font:13px system-ui}
+#devpanel select{flex:1}#devpanel input{width:56px}
+#devClose{float:right;font-size:24px}
 </style></head><body>
 <canvas id="view" aria-label="10 km × 10 km island exploration"></canvas>
 <div id="shading"></div>
@@ -44,7 +52,7 @@ section{position:fixed;border:1px solid #ffffff38;border-radius:18px;background:
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v1.0</span></div><h1>The Fells</h1><button id="styleBtn" title="Choose visual style (V to cycle)" aria-controls="styles" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="9" r="6"/><circle cx="12" cy="15" r="6"/></svg><span id="grade">Alpine dusk</span><kbd>V</kbd><span aria-hidden="true">⌄</span></button></div>
+<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v1.1</span></div><h1>The Fells</h1><button id="styleBtn" title="Choose visual style (V to cycle)" aria-controls="styles" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="9" r="6"/><circle cx="12" cy="15" r="6"/></svg><span id="grade">Alpine dusk</span><kbd>V</kbd><span aria-hidden="true">⌄</span></button></div>
 <div id="compass"><div id="tape"></div></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -66,8 +74,7 @@ section{position:fixed;border:1px solid #ffffff38;border-radius:18px;background:
 <button data-look="2" aria-pressed="false"><img alt="" src="img/silver-mist.jpg">Silver mist</button>
 <button data-look="0" aria-pressed="false"><img alt="" src="img/natural.jpg">Natural</button>
 </div><p><kbd>V</kbd> Next　 <kbd>Shift V</kbd> Previous</p></section>
-<section id="places" hidden><h2>Viewpoints</h2><button data-spot="10">Emerald Canopy <kbd>Rainforest</kbd></button><button data-spot="11">Reedwater <kbd>Wetland</kbd></button><button data-spot="12">Rowan Vale <kbd>Woodland</kbd></button><button data-spot="13">South Cape <kbd>Coast</kbd></button><button data-spot="14">Heartlands <kbd>Prairie</kbd></button><button data-spot="15">Crown Ridge <kbd>Alpine</kbd></button>
-<button data-spot="0">Birchwater <kbd>1</kbd></button>
+<section id="places" hidden><h2>Viewpoints</h2><button data-spot="0">Birchwater <kbd>1</kbd></button>
 <button data-spot="1">Twin Falls <kbd>2</kbd></button>
 <button data-spot="2">Mirror Tarn <kbd>3</kbd></button>
 <button data-spot="3">East Ridge <kbd>4</kbd></button>
@@ -78,7 +85,7 @@ section{position:fixed;border:1px solid #ffffff38;border-radius:18px;background:
 <button data-spot="8">Windfall Grove <kbd>9</kbd></button><button data-spot="9">Snowpine Hollow <kbd>0</kbd></button>
 </section>
 <section id="help" hidden><button id="close" aria-label="Close">×</button><div class="eyebrow">WILDLANDS · 10 × 10 KM</div><h2>Field controls</h2>
-<div>Move <kbd>W A S D</kbd></div><div>Look <kbd>Mouse / arrows</kbd></div><div>Sprint <kbd>Shift</kbd></div><div>Jump / fly up <kbd>Space</kbd></div><div>Crouch / fly down <kbd>C</kbd></div><div>Free flight <kbd>F</kbd></div><div>Viewpoints <kbd>1 – 9, 0</kbd></div><div>Next visual style <kbd>V</kbd></div><div>Find wildlife <kbd>N</kbd></div><div>Sound <kbd>M</kbd></div><div>Release cursor <kbd>Esc</kbd></div>
+<div>Move <kbd>W A S D</kbd></div><div>Look <kbd>Mouse / arrows</kbd></div><div>Sprint <kbd>Shift</kbd></div><div>Jump / fly up <kbd>Space</kbd></div><div>Crouch / fly down <kbd>C</kbd></div><div>Free flight <kbd>F</kbd></div><div>Viewpoints <kbd>1 – 9, 0</kbd></div><div>Next visual style <kbd>V</kbd></div><div>Find wildlife <kbd>N</kbd></div><div>Developer panel <kbd>Ctrl/⌘ S</kbd></div><div>Sound <kbd>M</kbd></div><div>Release cursor <kbd>Esc</kbd></div>
 <p>Wildlife from Outdoor Boys roams every biome along worn game trails. Look at an animal to see what it is. Timid ones bolt if you walk up to them.</p>
 <p>In flight, look where you want to go and hold W. Release to hover. Press F to land. If mouse capture is unavailable, drag to look around.</p>
 </section>
@@ -92,8 +99,11 @@ section{position:fixed;border:1px solid #ffffff38;border-radius:18px;background:
 <script src="js/dressing.js"></script>
 <script src="js/continent.js"></script>
 <script src="js/trails.js"></script>
+<script src="js/obmodels.js"></script>
 <script src="js/fauna.js"></script>
 <script src="js/jungle.js"></script>
+<script src="js/flora.js"></script>
+<script src="js/dev.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/input.js"></script>
 </body></html>

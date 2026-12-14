@@ -28,9 +28,323 @@ const channels=[
 const basins=[[279,325,51,39],[636,395,42,58],[333,644,66,46],[681,776,38,50],[789,566,32,24],[183,472,24,16],[486,680,26,35],[775,313,18,23],[412,423,15,11],[535,307,13,9],[451,773,17,10],[727,506,11,17],[225,610,14,10],[569,824,18,12],[370,785,9,12],[548,595,10,7],[822,435,9,14],[201,395,10,8]]
 const passes=[213,555,748]
 const passX=(p,y)=>p+14*Math.sin(y/48+p)+6*Math.sin(y/22)
-const names=['Ocean','Grassland','Woodland','Conifer forest','Rainforest','Wetland','Coast','Highlands','Mountain','Snow','River','Lake','Pond']
-const palette=['286082','b8c879','80ac69','417c57','246b52','78ac90','e2ce98','989d7c','999991','f4f4ed','509fd2','509fd2','509fd2'].map(s=>s.match(/../g).map(v=>parseInt(v,16)))
+// Biomes in seven climate bands, north to south, as in Outdoor Boys:
+// 1 far-north tundra and coast · 2 northern forests and lakes · 3 northern highlands and moors ·
+// 4 central plains · 5 southern forests and highlands · 6 wetlands and rainforest edge · 7 deep rainforest.
+// ground: the terrain tone on the outer map. map: the colour on debug maps.
+const BIOMES=[
+ ['ocean','Ocean',0,'2b5d80','3c5a6a'],
+ ['river','River',0,'4f9fd2','6f6a55'],
+ ['lake','Lake',0,'4a8fc8','6f6a55'],
+ ['beach','Beach',0,'e2ce98','cdb57f'],
+ ['tundra','Tundra',1,'a8a58a','8f8b6e'],
+ ['snow','Snowfield',1,'f4f4ef','e1e3ee'],
+ ['mountain','Mountain',0,'9a969a','817783'],
+ ['taiga','Taiga',1,'4a6a55','56684a'],
+ ['conifer','Conifer forest',2,'3f7a55','546442'],
+ ['mixed','Birch wood',2,'78a060','7a8248'],
+ ['highland','Highlands',3,'a4a477','8f8a60'],
+ ['moor','Moorland',3,'8c7092','7a6a58'],
+ ['plains','Plains',4,'cfc277','b3a25a'],
+ ['meadow','Meadow',4,'a8cc72','879a4c'],
+ ['broadleaf','Broadleaf forest',4,'5e9a4a','667a3c'],
+ ['autumn','Autumn woods',5,'c8783a','8a7440'],
+ ['savanna','Savanna',5,'d0b25a','b39a59'],
+ ['steppe','Dry steppe',5,'c9b88c','a89870'],
+ ['swamp','Swamp',6,'5a6e48','55603a'],
+ ['wetland','Wetland',6,'78ac90','708248'],
+ ['rainforest','Rainforest',7,'2a6a40','4a5232'],
+ ['cloud','Cloud forest',7,'4a7a66','4f5a3e'],
+].map(([key,name,band,map,ground],id)=>({id,key,name,band,map:map.match(/../g).map(v=>parseInt(v,16)),ground:parseInt(ground,16)}))
+const B=Object.fromEntries(BIOMES.map(b=>[b.key,b.id]))
+// Latitude bands in map units (0 = north coast side, 1000 = south).
+const BANDS=[175,390,470,640,760,850]
+const bandAt=lat=>1+BANDS.filter(v=>lat>v).length
+// The starting valley (scene.js) is a hand-built inset; its box keeps the original terrain.
+const INSET=[375.2,592.8,199.2,416.8],INSET_M=30
+function insetWeight(x,y){
+ let e=Math.max(INSET[0]-x,x-INSET[1],INSET[2]-y,y-INSET[3],0)
+ return 1-smooth(0,INSET_M,e)
+}
+const inInset=(x,y)=>x>INSET[0]&&x<INSET[1]&&y>INSET[2]&&y<INSET[3]
+
+// A binary min-heap of cell indices keyed by a Float32 array.
+function Heap(key){
+ let a=[]
+ return {
+  size:()=>a.length,
+  push(k){a.push(k);let i=a.length-1;while(i){let p=(i-1)>>1;if(key[a[p]]<=key[k])break;a[i]=a[p];i=p}a[i]=k},
+  pop(){let top=a[0],last=a.pop();if(a.length){let i=0,n=a.length;for(;;){let l=2*i+1,r=l+1,m=i
+   if(l<n&&key[a[l]]<key[m===i?last:a[m]])m=l
+   if(r<n&&key[a[r]]<key[m===i?last:a[m]])m=r
+   if(m===i)break;a[i]=a[m];i=m}a[i]=last}return top}
+ }
+}
+
 function generate(settings,N=769){
+ const {seed,height,width,rough,water,moist,temp}=settings
+ const rand=random(seed),n=noiseField(rand),d=1000/(N-1),size=N*N
+ const field=()=>new Float32Array(size),h=field(),shore=field(),wet=field(),flora=field(),ridge=field(),light=field(),slope=field()
+ const mask=new Uint8Array(size),bio=new Uint8Array(size),level=field().fill(-100),waterEdge=field().fill(999)
+ const fb=(x,y)=>n(x,y)+.5*n(2.1*x,2.1*y)+.23*n(4.6*x,4.6*y)+.11*n(9*x,9*y)
+ const bed=y=>Math.max(0,(930-y)*.185+Math.max(0,310-y)*.78)
+ const vary=random(seed+'lands'),vn=noiseField(vary)
+ const vb=(x,y)=>vn(x,y)+.5*vn(2.03*x,2.03*y)+.25*vn(4.1*x,4.1*y)
+ // Kettle basins for the lake districts; the shorelines come from the terrain, not from the bowls.
+ const bowls=[]
+ for(let i=0;i<46;i++){
+  let y=i<22?200+vary()*190:i<30?395+vary()*70:i<36?480+vary()*150:i<40?650+vary()*100:770+vary()*150
+  let x=110+vary()*780,r=6+vary()*(i<22?15:i<30||i>=36?10:7)
+  if(inInset(x,y)||Math.max(INSET[0]-x,x-INSET[1],INSET[2]-y,y-INSET[3])>-r-INSET_M&&Math.max(INSET[0]-x,x-INSET[1],INSET[2]-y,y-INSET[3])<r+INSET_M)continue
+  bowls.push([x,y,r,6+vary()*(i<30?16:7)])
+ }
+ // The original generator for the valley box only.
+ const old=legacyGenerate(settings,N,(x,y)=>insetWeight(x,y)>0)
+ for(let j=0;j<N;j++){
+  let y=j*d
+  for(let i=0;i<N;i++){
+   let x=i*d,k=j*N+i
+   let u=x+25*fb(x/105,y/105),v=y+26*fb(y/120,x/120)
+   let coast=Math.min(v-62,944-v,441-Math.abs(u-500)-.00078*Math.max(0,v-560)**2,463-Math.hypot(.79*(u-500),Math.max(0,v-625)))
+   coast+=32*fb(x/82+40,y/82)+12*fb(x/23,y/23)+4*fb(x/7,y/7)
+   coast+=26*Math.sin(v/42+u/115)-55*Math.exp(-(((u-530)/95)**2+((v-930)/90)**2))
+   coast=Math.min(coast,Math.min(x,1000-x,y,1000-y)-26+14*fb(x/41,y/43))
+   shore[k]=coast
+   if(coast<=0)continue
+   let lat=y+62*vn(x/170,7)+26*vn(x/61,31)+10*vn(x/23,19)
+   // Northern range, as before.
+   let center=156+35*n(x/142,43)+21*Math.sin(x/90)
+   let dist=Math.abs(v-center),spread=width*4.4*(1+.23*n(x/85,15))
+   let belt=Math.exp(-1.28*(dist/spread)**2)
+   let crags=1-Math.abs(fb(u/58,v/71))
+   let m=belt*(.52+.26*n(u/113,v/96)+.4*crags+.13*(1-Math.abs(fb(u/25,v/31))))
+   let pass=1e9
+   for(let p of passes)pass=Math.min(pass,Math.abs(x-passX(p,y)))
+   let gap=smooth(3,39+13*n(x/34,y/39),pass)
+   let relief=fb(u/98+12,v/90)*.62+fb(x/33,y/33)*.19
+   // How rugged each band is: rolling fells and lake country, open plains in the middle,
+   // wooded hills to the south, low wet ground, then the rainforest hills.
+   let R=mix(62,74,smooth(370,420,lat))
+   R=mix(R,22,smooth(450,500,lat));R=mix(R,58,smooth(620,670,lat))
+   R=mix(R,26,smooth(740,790,lat));R=mix(R,48,smooth(840,890,lat))
+   let z=bed(y)+35+R*(.72*relief+.48)+height*Math.max(.05*belt,m)*(.74+rough*.004)
+   // Northern fells: rounded tops in the highland band.
+   z+=smooth(380,415,lat)*smooth(485,455,lat)*55*Math.max(0,vb(x/60,y/45)+.25)
+   // Southern highlands: a broken east-west range across the forests.
+   let sr=705+28*vn(x/120,53)+10*Math.sin(x/37),sw=Math.exp(-(((y-sr)/(26+8*vn(x/90,3)))**2))
+   z+=sw*(85+70*Math.max(0,vb(x/70,y/60)))*(.65+.35*(1-Math.abs(vn(x/40,y/40))))
+   // Rainforest hills along the south.
+   z+=smooth(860,900,lat)*36*Math.max(0,vb(x/50,y/50)+.2)
+   // North of the range the land falls away to a tundra coast.
+   z=mix(z,bed(y)*.35+22+R*.45*relief+height*.25*m,smooth(center-38,center-88,v))
+   // Central plains stay low and broad.
+   z=mix(z,bed(y)+40+R*.6*relief,smooth(470,520,lat)*smooth(650,610,lat)*.55)
+   for(let [bx,by,br,bd] of bowls){
+    if(Math.abs(x-bx)>br*2.4||Math.abs(y-by)>br*2.2)continue
+    let q=Math.hypot(x-bx,(y-by)*1.15)/br
+    if(q<2.4)z-=bd*smooth(2.2,.3,q+.35*vb(x/9+bx,y/9))
+   }
+   z=Math.max(0,z*smooth(0,55,coast))
+   let w=insetWeight(x,y)
+   h[k]=w>0?mix(z,old[k],w):z
+   ridge[k]=belt*gap
+   flora[k]=lat
+  }
+ }
+ const hydro=hydrology(h,shore,mask,level,waterEdge,N,d,vary)
+ // Biomes from latitude, height, slope, moisture and two variety fields.
+ let peak=0
+ for(let k=0;k<size;k++){
+  let y=Math.floor(k/N)*d,x=k%N*d
+  if(shore[k]<=0){bio[k]=B.ocean;continue}
+  peak=Math.max(peak,h[k])
+  let dx=((h[k+1]??0)-(h[k-1]??0))/(20*d),dy=((h[k+N]??0)-(h[k-N]??0))/(20*d)
+  let s=slope[k]=Math.hypot(dx,dy)
+  light[k]=(.64*dx+.57*dy+.48)/Math.sqrt(1+s*s)-.48
+  wet[k]=smooth(9,0,waterEdge[k]/10)
+  if(mask[k]){bio[k]=mask[k]===1?B.river:B.lake;continue}
+  let lat=flora[k],band=bandAt(lat),hk=h[k]
+  let m1=vb(x/95+3,y/80),m2=vb(x/40+11,y/47)
+  let b
+  let snowLine=[0,360,400,420,460,500,9e9,9e9][band]+45*m2
+  if(shore[k]<9+5*m1)b=B.beach
+  else if(hk>snowLine)b=B.snow
+  else if(ridge[k]>.3+.1*m1||hk>430||s>.62)b=B.mountain
+  else if(band===1)b=hk>130+40*m1?B.tundra:m1>-.15?B.taiga:B.tundra
+  else if(band===2)b=wet[k]>.55&&s<.15&&m2>.1?B.wetland:m2>.5?B.meadow:m1<-.22?B.mixed:m1>.42||hk>280?B.taiga:B.conifer
+  else if(band===3)b=hk>300?B.highland:m1>.2&&m2>-.2?B.moor:m1<-.32?B.conifer:m2>.38?B.mixed:B.highland
+  else if(band===4)b=m1>.36?B.broadleaf:m2>.42?B.meadow:m1<-.48?B.steppe:B.plains
+  else if(band===5)b=hk>230?B.highland:m1>.12?B.autumn:m1<-.3?B.savanna:m2<-.42?B.steppe:B.broadleaf
+  else if(band===6)b=wet[k]>.45&&s<.2?B.swamp:m1>.3?B.rainforest:m1<-.3?B.savanna:B.wetland
+  else b=hk>150+30*m1?B.cloud:wet[k]>.6&&s<.12?B.swamp:B.rainforest
+  bio[k]=b
+ }
+ return {N,d,h,waterEdge,shore,wet,flora,ridge,mask,bio,light,slope,peak,settings,level,lakes:hydro.lakes,rivers:hydro.rivers}
+}
+
+// Rivers and lakes from the terrain itself. A priority flood from the sea fills every basin to
+// its spill height: the deeper, larger fills become lakes whose shores follow the contours. The
+// same flood gives each cell a downhill route to the sea, so rain is accumulated along it; cells
+// carrying enough water become rivers. River paths are smoothed, given meanders where the ground
+// is flat, then cut into the terrain with banks; levels only ever fall downstream.
+function hydrology(h,shore,mask,level,waterEdge,N,d,rng){
+ const size=N*N,F=new Float32Array(size),parent=new Int32Array(size).fill(-1),order=new Int32Array(size)
+ const done=new Uint8Array(size),blocked=k=>inInset((k%N)*d,Math.floor(k/N)*d)
+ const heap=Heap(F)
+ let count=0
+ for(let k=0;k<size;k++){
+  let i=k%N,j=Math.floor(k/N)
+  if(shore[k]<=0||i===0||j===0||i===N-1||j===N-1){F[k]=Math.max(0,shore[k]<=0?0:h[k]);done[k]=1;order[count++]=k}
+ }
+ // Seed from ocean cells that touch land.
+ for(let k=0;k<size;k++)if(done[k]&&shore[k]<=0){
+  let i=k%N
+  for(let o of [1,-1,N,-N]){let q=k+o;if(q>=0&&q<size&&!done[q]&&shore[q]>0){heap.push(k);break}}
+ }
+ const nb=[1,-1,N,-N,N+1,N-1,-N+1,-N-1]
+ while(heap.size()){
+  let k=heap.pop(),i=k%N
+  for(let o of nb){
+   let q=k+o,qi=q%N
+   if(q<0||q>=size||done[q]||Math.abs(qi-i)>1)continue
+   done[q]=1
+   F[q]=Math.max(h[q],F[k]+1e-3)
+   parent[q]=k;order[count++]=q
+   heap.push(q)
+  }
+ }
+ // Lakes: filled basins at least a metre deep somewhere and big enough to see.
+ const seen=new Uint8Array(size),lakeId=new Int32Array(size).fill(-1),lakes=[]
+ for(let k=0;k<size;k++){
+  if(seen[k]||F[k]-h[k]<.35||shore[k]<=0)continue
+  let stack=[k],cells=[],deep=0,top=0
+  seen[k]=1
+  while(stack.length){
+   let c=stack.pop();cells.push(c);deep=Math.max(deep,F[c]-h[c]);top=Math.max(top,F[c])
+   for(let o of [1,-1,N,-N]){let q=c+o;if(q>=0&&q<size&&!seen[q]&&F[q]-h[q]>=.35&&Math.abs(q%N-c%N)<=1){seen[q]=1;stack.push(q)}}
+  }
+  let touchesInset=cells.some(blocked)
+  if(!touchesInset&&cells.length>=(top>230?90:30)&&deep>(top>230?3:1.6)){
+   let id=lakes.length,sx=0,sy=0
+   for(let c of cells){sx+=c%N*d;sy+=Math.floor(c/N)*d}
+   lakes.push({cells,level:top,x:sx/cells.length,y:sy/cells.length,area:cells.length*d*d*100})
+   for(let c of cells){lakeId[c]=id;mask[c]=2;level[c]=top}
+  }else for(let c of cells)if(insetWeight((c%N)*d,Math.floor(c/N)*d)<=0)h[c]=F[c]-.05
+ }
+ // Flow accumulation down the flood order (the south is wetter).
+ const acc=new Float32Array(size)
+ for(let t=count-1;t>=0;t--){
+  let k=order[t]
+  if(shore[k]<=0)continue
+  let y=Math.floor(k/N)*d
+  acc[k]+=.8+.5*smooth(500,900,y)
+  if(parent[k]>=0)acc[parent[k]]+=acc[k]
+ }
+ // The valley's own stream leaves the inset box at the lowest point of its south edge.
+ {let jj=Math.ceil((INSET[3]+2)/d),best=-1
+  for(let i=Math.ceil(INSET[0]/d);i<INSET[1]/d;i++){let k=jj*N+i;if(best<0||h[k]<h[best])best=k}
+  for(let k=best,s=0;k>=0&&s<4000;k=parent[k],s++)acc[k]+=2600}
+ const T=1100,isRiver=k=>acc[k]>=T&&shore[k]>0&&lakeId[k]<0
+ // Trace river paths from their sources to where they meet the sea, a lake or a bigger river.
+ const traced=new Uint8Array(size),hasUp=new Uint8Array(size),paths=[]
+ for(let k=0;k<size;k++)if(isRiver(k)&&parent[k]>=0)hasUp[parent[k]]=1
+ const starts=[]
+ for(let k=0;k<size;k++)if(isRiver(k)&&!hasUp[k])starts.push(k)
+ // Lake outlets start new rivers too.
+ for(let k=0;k<size;k++)if(isRiver(k)&&!starts.includes(k)){
+  let up=false
+  for(let o of nb){let q=k+o;if(q>=0&&q<size&&parent[q]===k&&lakeId[q]>=0)up=true}
+  if(up)starts.push(k)
+ }
+ for(let s of starts){
+  let p=[],k=s
+  while(k>=0&&!traced[k]){
+   p.push(k);traced[k]=1
+   let q=parent[k]
+   if(q<0||shore[q]<=0||lakeId[q]>=0){if(q>=0)p.push(q);break}
+   if(traced[q]){p.push(q);break}
+   k=q
+  }
+  if(p.length>3)paths.push(p)
+ }
+ // Smooth each path, add meanders on flat ground, then cut it into the terrain.
+ const riverDist=new Float32Array(size).fill(999),rivers=[]
+ for(let p of paths){
+  let pts=p.map(k=>[k%N*d,Math.floor(k/N)*d,F[k],acc[k]])
+  for(let it=0;it<3;it++){
+   let q=[pts[0]]
+   for(let i=0;i<pts.length-1;i++){
+    let a=pts[i],b=pts[i+1]
+    q.push(a.map((v,c)=>v*.75+b[c]*.25),a.map((v,c)=>v*.25+b[c]*.75))
+   }
+   q.push(pts[pts.length-1]);pts=q
+  }
+  // Levels never rise downstream.
+  for(let i=1;i<pts.length;i++)pts[i][2]=Math.min(pts[i][2],pts[i-1][2])
+  let L=0,len=[0]
+  for(let i=1;i<pts.length;i++){L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);len.push(L)}
+  let phase=rng()*6.3,out=[]
+  for(let i=0;i<pts.length;i++){
+   let [x,y,lv,a]=pts[i],hw=.62+.0075*Math.sqrt(a)
+   let pa=pts[Math.max(0,i-3)],pb=pts[Math.min(pts.length-1,i+3)]
+   let tx=pb[0]-pa[0],ty=pb[1]-pa[1],tl=Math.hypot(tx,ty)||1
+   let drop=Math.abs(pa[2]-pb[2])/(tl*10)
+   let flat=smooth(.05,.008,drop),lam=8+hw*9
+   let amp=Math.min(hw*2.4+1.2,6)*flat*smooth(0,lam*.6,len[i])*smooth(0,lam*.6,L-len[i])
+   let off=amp*Math.sin(len[i]/lam*6.283+phase+.8*Math.sin(len[i]/(lam*2.7)))
+   out.push([x-ty/tl*off,y+tx/tl*off,lv,hw])
+  }
+  rivers.push(out.filter((q,i)=>i%8===0))
+  for(let i=0;i<out.length-1;i++){
+   let [ax,ay,al,ah]=out[i],[bx,by,,]=out[i+1],reach=ah+4
+   for(let j=Math.floor((Math.min(ay,by)-reach)/d);j<=Math.ceil((Math.max(ay,by)+reach)/d);j++)
+    for(let ii=Math.floor((Math.min(ax,bx)-reach)/d);ii<=Math.ceil((Math.max(ax,bx)+reach)/d);ii++){
+     if(ii<0||j<0||ii>=N||j>=N)continue
+     let k=j*N+ii,px=ii*d,py=j*d,ex=bx-ax,ey=by-ay,t=clamp(((px-ax)*ex+(py-ay)*ey)/(ex*ex+ey*ey||1))
+     let dd=Math.hypot(px-ax-ex*t,py-ay-ey*t)-ah
+     if(dd<riverDist[k]){riverDist[k]=dd;if(lakeId[k]<0)level[k]=al}
+    }
+  }
+ }
+ for(let k=0;k<size;k++){
+  let dd=riverDist[k]
+  if(dd>6||lakeId[k]>=0||shore[k]<=0)continue
+  let iw=insetWeight((k%N)*d,Math.floor(k/N)*d)
+  if(iw>.98){riverDist[k]=999;continue}
+  let lv=level[k],hw=1
+  let cut=dd<0?Math.min(h[k],lv-.4-Math.min(3.5,-dd*2.2)):Math.min(h[k],mix(lv+.35+dd*.9,h[k],smooth(.4,6,dd)))
+  h[k]=mix(cut,h[k],iw)
+  if(dd<0&&iw<.5)mask[k]=1
+ }
+ // Signed distance to open water (metres), and every nearby cell carries the level of its water.
+ const dist=new Float32Array(size).fill(1e9),wl=level
+ for(let k=0;k<size;k++){
+  if(mask[k])dist[k]=0
+  else if(riverDist[k]<999)dist[k]=Math.max(0,riverDist[k])
+ }
+ for(let pass=0;pass<2;pass++)for(let a=0;a<size;a++){
+  let k=pass?size-1-a:a,i=k%N
+  for(let o of pass?[1,N,N+1,N-1]:[-1,-N,-N-1,-N+1]){
+   let q=k+o
+   if(q<0||q>=size||Math.abs(q%N-i)>1)continue
+   let step=(o===1||o===-1||o===N||o===-N)?d:d*1.414
+   if(dist[q]+step<dist[k]){dist[k]=dist[q]+step;if(!mask[k]&&wl[q]>-50)wl[k]=wl[q]}
+  }
+ }
+ // Inside lakes the distance is negative, measured to the shore.
+ const inside=new Float32Array(size).fill(1e9)
+ for(let k=0;k<size;k++)if(!mask[k])inside[k]=0
+ for(let pass=0;pass<2;pass++)for(let a=0;a<size;a++){
+  let k=pass?size-1-a:a,i=k%N
+  for(let o of pass?[1,N]:[-1,-N]){let q=k+o;if(q>=0&&q<size&&Math.abs(q%N-i)<=1)inside[k]=Math.min(inside[k],inside[q]+d)}
+ }
+ for(let k=0;k<size;k++){
+  waterEdge[k]=(mask[k]?-Math.max(inside[k]-d*.5,riverDist[k]<0?-riverDist[k]:.1):dist[k])*10
+  if(dist[k]>40)wl[k]=-100
+ }
+ return {lakes:lakes.map(({cells,...l})=>l),rivers}
+}
+function legacyGenerate(settings,N=769,only){
  const {seed,height,width,rough,water,moist,temp}=settings
  const rand=random(seed),n=noiseField(rand),d=1000/(N-1),size=N*N
  const field=()=>new Float32Array(size),h=field(),waterEdge=field().fill(999),shore=field(),wet=field(),flora=field(),ridge=field(),mask=new Uint8Array(size),bio=new Uint8Array(size)
@@ -71,6 +385,7 @@ function generate(settings,N=769){
   let y=j*d,waterLevel=bed(y),xs=streams.map(l=>l[Math.round(y)])
   for(let i=0;i<N;i++){
    let x=i*d,k=j*N+i
+   if(only&&!only(x,y))continue
    let u=x+25*fb(x/105,y/105),v=y+26*fb(y/120,x/120)
    let coast= Math.min(v-62,944-v, 441-Math.abs(u-500)-.00078*Math.max(0,v-560)**2,463-Math.hypot(.79*(u-500),Math.max(0,v-625)))
    coast+=32*fb(x/82+40,y/82)+12*fb(x/23,y/23)+4*fb(x/7,y/7)
@@ -116,7 +431,7 @@ function generate(settings,N=769){
  }
  // Stop at the first outlet. Carry the lowest preceding bed through tidal flats.
  levels.fill(Infinity)
- for(let j=Math.floor(755/d);j<N;j++)for(let r=0;r<2;r++){
+ if(!only)for(let j=Math.floor(755/d);j<N;j++)for(let r=0;r<2;r++){
   let y=j*d,cx=streams[r][Math.round(y)],i=Math.round(cx/d)
   levels[r]=Math.min(levels[r],h[j*N+i])
   for(let a=i-12;a<=i+12;a++){
@@ -130,28 +445,10 @@ function generate(settings,N=769){
  for(let line of streams.slice().reverse()){
   let level=Infinity
   line.forEach((x,y)=>{
+   if(only&&!only(x,y))return
    let k=Math.round(y/d)*N+Math.round(x/d)
    level=h[k]=Math.min(level,h[k])
   })
  }
- let peak=0
- const slope=field(),light=field()
- for(let k=0;k<size;k++){
-  if(shore[k]<=0)continue
-  peak=Math.max(peak,h[k])
-  let y=Math.floor(k/N)*d,x=k%N*d
-  let dx=((h[k+1]??0)-(h[k-1]??0))/(20*d),dy=((h[k+N]??0)-(h[k-N]??0))/(20*d)
-  let s=slope[k]=Math.hypot(dx,dy)
-  light[k]=(.64*dx+.57*dy+.48)/Math.sqrt(1+s*s)-.48
-  let heat=y+.9*(temp-50)*3-h[k]*.32+96*fb(x/97,y/97),f=flora[k]
-  let b=f<-.065?1:f<.23?2:3
-  if(heat>535&&f>-.18)b=4
-  if(heat>550&&wet[k]>.47&&s<.29)b=5
-  if(shore[k]<11+6*f)b=6
-  if(h[k]>260+f*85||s>.53)b=7
-  if(ridge[k]>.29+f*.1||h[k]>405)b=8
-  if(h[k]>height*.68+132+(temp-50)*2)b=9
-  bio[k]=mask[k]?9+mask[k]:b
- }
- return {N,d,h,waterEdge,shore,wet,flora,ridge,mask,bio,light,slope,peak,settings,streams}
+ return h
 }

@@ -4,7 +4,44 @@ const keys=new Set()
 let x,y,z,yaw,pitch,vy,eyeHeight,grounded,flight=false,walking=false,active=false,ready=false,dragging=false
 let stickX=0,stickY=0,phase=0,bob=0
 const spots=[[-10,152,.175,.018],[-54,-232,.36,.19],[-90,-605,3.31,-.065],[476,-844,.68,.22],[-570,-590,1.2,.08],[56,560,.57,.01],[-152,870,.4,.035],[712,600,-.65,.05],[41.35,173.35,-.273,-.15],[-75,-581,.015,-.12]]
-spots.push([-2913,3743,.5,.04],[-1490,3720,.56,-.034],[-840,2010,.71,.05],[220,6230,2.65,-.045],[115,1970,-.43,.03],[1770,-1620,3.13,-.23])
+// One viewpoint per biome, at the heart of its largest stretch (found from the atlas at load).
+const BIOME_VIEWS=[['Emerald Canopy','rainforest'],['Mossveil','cloud'],['Blackwater','swamp'],['Reedwater','wetland'],['Lion Grass','savanna'],
+ ['Ember Woods','autumn'],['Rowan Vale','broadleaf'],['Heartlands','plains'],['Meadowsweet','meadow'],['Dry Steppe','steppe'],['Heather Moor','moor'],
+ ['High Fells','highland'],['Silver Birches','mixed'],['Pinemere','conifer'],['Sprucewood','taiga'],['Frostcoast','tundra'],['Crown Ridge','mountain'],['South Cape','beach']]
+function placeViewpoints(){
+ const N=atlas.N,S=3,M=Math.floor(N/S),R=9
+ for(let [name,key] of BIOME_VIEWS){
+  let id=B[key],sat=new Int32Array((M+1)*(M+1))
+  for(let j=0;j<M;j++)for(let i=0;i<M;i++){
+   let k=j*S*N+i*S,v=atlas.bio[k]===id?1:0
+   sat[(j+1)*(M+1)+i+1]=v+sat[j*(M+1)+i+1]+sat[(j+1)*(M+1)+i]-sat[j*(M+1)+i]
+  }
+  let best=null,bs=-1
+  for(let j=R;j<M-R;j++)for(let i=R;i<M-R;i++){
+   let k=j*S*N+i*S
+   if(atlas.bio[k]!==id||atlas.waterEdge[k]<60||atlas.slope[k]>.22||atlas.shore[k]<(key==='beach'?2:15))continue
+   let x=i*S*atlas.d*10-4840,z=j*S*atlas.d*10-3080
+   if(max(abs(x),abs(z))<1500)continue
+   if(key==='beach'&&z<3000)continue
+   let c=sat[(j+R+1)*(M+1)+i+R+1]-sat[(j-R)*(M+1)+i+R+1]-sat[(j+R+1)*(M+1)+i-R]+sat[(j-R)*(M+1)+i-R]
+   if(c>bs){bs=c;best=[x,z]}
+  }
+  if(!best)continue
+  // Face whichever way the ground falls away, for the widest view.
+  let [px,pz]=best,g=sample(px,pz),look=0,low=1e9
+  for(let a=0;a<8;a++){let t=a*PI/4,q=sample(px+sin(t)*220,pz-cos(t)*220);if(q<low){low=q;look=t}}
+  spots.push([px,pz,look,-.03,name,BIOMES[id].name])
+ }
+ let list=document.querySelector('#places')
+ list.querySelectorAll('[data-spot]').forEach(b=>{if(+b.dataset.spot>=10)b.remove()})
+ let first=list.querySelector('[data-spot]')
+ for(let i=10;i<spots.length;i++){
+  let b=document.createElement('button')
+  b.dataset.spot=i;b.innerHTML=spots[i][4]+' <kbd>'+spots[i][5]+'</kbd>'
+  list.insertBefore(b,first)
+ }
+}
+placeViewpoints()
 let styleMode=1
 let takeoff=0
 function setFlight(on){
@@ -32,7 +69,7 @@ function program(v,f){
  gl.attachShader(p,shader(v,gl.VERTEX_SHADER));gl.attachShader(p,shader(f,gl.FRAGMENT_SHADER))
  gl.linkProgram(p)
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
- for(let name of ['time','shadowPass','rightV','upV','ahead','eye','focal','styleMode','mirrorPass','mirror','plane','viewport','objOn','objRot','objPos'])p[name]=gl.getUniformLocation(p,name)
+ for(let name of ['time','shadowPass','rightV','upV','ahead','eye','focal','styleMode','mirrorPass','mirror','plane','viewport','objOn','objRot','objPos','fade'])p[name]=gl.getUniformLocation(p,name)
  return p
 }
 function buffer(data){
@@ -133,7 +170,7 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
    for(let part of tile.parts)submit(part)
   }
  }
- if(!shadow){drawTrails(planes,mirror,level);drawFauna(planes,mirror,level)}
+ if(!shadow){drawFauna(planes,mirror,level);if(!mirror)drawTrails(planes,mirror,level)}
  if(liquid.length){
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
   for(let b of liquid)submit(b)
@@ -248,6 +285,7 @@ function render(t){
   gl.useProgram(geo);gl.uniform1f(geo.mirrorPass,reflect);drawWorld(false,planes,reflect,level)
  }
  // Cache the reflected landscape while stationary. Ripples animate in the main pass.
+ prepareFauna()
  const view=[x,y+eyeHeight+bob,z,yaw,pitch,W,H,styleMode].join()
  if(view!==previousView&&mesh.some(b=>b.water&&b.cy-b.ry<level+6&&b.cy+b.ry>level-6&&visible(b,planes,false,level))){
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null)
@@ -262,6 +300,7 @@ function render(t){
  $('tape').style.transform='translateX('+(-a*2)+'px)'
  let label=(flight?'Free flight  ·  ':'')+Math.round(y)+' m'
  if($('altitude').textContent!==label)$('altitude').textContent=label
+ devDraw()
  let seen=faunaInView(),tag=seen?seen[0].n+'  ·  '+Math.round(seen[1])+' m':''
  if($('animal').textContent!==tag){$('animal').textContent=tag;$('animal').hidden=!tag}
 }
