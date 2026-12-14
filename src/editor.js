@@ -159,7 +159,7 @@ export class WorldEditor {
       if (!p) return;
       if (this.tool === 'erase') { this.eraseAt(p); return; }
       drawing = [{ x: p.x, z: p.z, y: p.y }];
-      dom.setPointerCapture(ev.pointerId);
+      try { dom.setPointerCapture(ev.pointerId); } catch { /* not capturable (e.g. synthetic pointer) */ }
       this.drawGuide(drawing);
     });
     dom.addEventListener('pointermove', (ev) => {
