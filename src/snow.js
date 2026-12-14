@@ -9,21 +9,29 @@ import * as THREE from 'three';
 //
 //   threshold  t = slope - altitude * h - shadeBonus * s + noise * r  (+ lift below the snow line)
 //
-//   snow           if f > t
-//   dusted rock    if f > t - dust        (a lighter rock: a thin dusting on steep-ish faces)
+//   f' = mix(f, regional flatness, region)   (slope of the ground around the face, 2 rings)
+//   score = f' - t, then `spread` passes of area-weighted averaging with the neighbours
+//   (a face's own weight is its area, so tiny slivers follow their surroundings and big cliff
+//   faces keep their own verdict)
+//
+//   snow           if score > 0
+//   dusted rock    if score > -dust       (a lighter rock: a thin dusting on steep-ish faces)
 //   rock           otherwise
 //
 // then one smoothing pass: a face takes the majority class of the faces around it, so you get
 // clean snowfields and rock bands instead of speckles.
 
 export const SNOW_DEFAULTS = {
-  slope: 0.74,       // how flat a face must be to hold snow at the foot (cos of ~42 deg)
-  altitude: 0.2,     // higher up, steeper faces hold snow too
-  shade: 0.06,       // faces turned away from the sun keep a bit more
-  noise: 0.06,       // breaks up the snow edges
-  dust: 0.1,         // width of the 'dusted rock' band
-  snowline: 0.06,    // below this fraction of the height, less snow
-  smooth: 1,         // majority-filter passes (0-3)
+  // tuned by hand in /test 3
+  slope: 0.95,       // how flat a face must be to hold snow at the foot
+  altitude: 0.5,     // higher up, steeper faces hold snow too
+  shade: 0,          // faces turned away from the sun keep a bit more
+  noise: 0,          // breaks up the snow edges
+  dust: 0,           // width of the 'dusted rock' band
+  snowline: 0,       // below this fraction of the height, less snow
+  region: 0.35,      // how much the slope of the surrounding ground counts (vs the single face)
+  spread: 2,         // area-weighted score smoothing: small faces follow their surroundings
+  smooth: 3,         // majority-filter passes (0-3)
 };
 
 const SNOW = [new THREE.Color('#f1f0fb'), new THREE.Color('#ebeaf8'), new THREE.Color('#f4f2fc')];
@@ -61,6 +69,25 @@ export function buildSnowMountain(srcGeo, { sunDir = new THREE.Vector3(0.75, 0.5
   const nbr = Array.from({ length: n }, () => []);
   for (const fs of edgeMap.values()) if (fs.length === 2) { nbr[fs[0]].push(fs[1]); nbr[fs[1]].push(fs[0]); }
 
+  // face areas + regional flatness (area-weighted normal over 2 rings of neighbours)
+  const area = new Float32Array(n);
+  for (let f = 0; f < n; f++) {
+    const ax = P[f * 9], ay = P[f * 9 + 1], az = P[f * 9 + 2];
+    const e1 = new THREE.Vector3(P[f * 9 + 3] - ax, P[f * 9 + 4] - ay, P[f * 9 + 5] - az);
+    const e2 = new THREE.Vector3(P[f * 9 + 6] - ax, P[f * 9 + 7] - ay, P[f * 9 + 8] - az);
+    area[f] = e1.cross(e2).length() / 2;
+  }
+  const regionY = new Float32Array(n);
+  for (let f = 0; f < n; f++) {
+    const seen = new Set([f]);
+    let ring = [f];
+    for (let r = 0; r < 2; r++) { const nx = []; for (const g of ring) for (const h of nbr[g]) if (!seen.has(h)) { seen.add(h); nx.push(h); } ring = nx; }
+    const acc = new THREE.Vector3();
+    for (const g of seen) acc.addScaledVector(face[g].n, area[g]);
+    regionY[f] = acc.normalize().y;
+  }
+  const score = new Float32Array(n), tmpS = new Float32Array(n);
+
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
   geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
@@ -81,8 +108,19 @@ export function buildSnowMountain(srcGeo, { sunDir = new THREE.Vector3(0.75, 0.5
       const r = vnoise3(cen.x / 22, cen.y / 22, cen.z / 22) * 2 - 1;
       let t = p.slope - p.altitude * h - p.shade * shade + p.noise * r;
       if (h < p.snowline) t += 0.25 * (1 - h / Math.max(1e-3, p.snowline));
-      cls[f] = nn.y > t ? 2 : nn.y > t - p.dust ? 1 : 0;
+      const flat = nn.y * (1 - p.region) + regionY[f] * p.region;
+      score[f] = flat - t;
     }
+    for (let pass = 0; pass < p.spread; pass++) {
+      for (let f = 0; f < n; f++) {
+        let acc = score[f] * area[f], w = area[f];
+        for (const g of nbr[f]) { acc += score[g] * area[g]; w += area[g]; }
+        tmpS[f] = w > 0 ? acc / w : score[f];
+      }
+      // blend so big faces keep most of their own verdict
+      for (let f = 0; f < n; f++) score[f] = score[f] * 0.35 + tmpS[f] * 0.65;
+    }
+    for (let f = 0; f < n; f++) cls[f] = score[f] > 0 ? 2 : score[f] > -p.dust ? 1 : 0;
     for (let pass = 0; pass < p.smooth; pass++) {
       const next = cls.slice();
       for (let f = 0; f < n; f++) {
@@ -128,7 +166,7 @@ export function snowPanel(onChange, params = { ...SNOW_DEFAULTS }) {
       #snowpanel button { margin-top: 8px; width: 100%; background: rgba(255,255,255,.08); color: inherit; border: 1px solid rgba(255,255,255,.14); border-radius: 7px; padding: 6px; cursor: pointer; font: inherit; }
     </style>
     <h2>Snow formula</h2>
-    <div class="f">t = slope − altitude·h − shade·s + noise·r<br>snow if n.y &gt; t · dusted if n.y &gt; t − dust · else rock</div>
+    <div class="f">t = slope − altitude·h − shade·s + noise·r<br>f = mix(n.y, regional n.y, region)<br>score = f − t, spread to neighbours by area<br>snow if score &gt; 0 · dusted if &gt; −dust · else rock</div>
     <div id="sp-rows"></div>
     <div class="st" id="sp-stats"></div>
     <button id="sp-reset">Reset to defaults</button>`;
@@ -136,7 +174,8 @@ export function snowPanel(onChange, params = { ...SNOW_DEFAULTS }) {
   const rows = el.querySelector('#sp-rows');
   const spec = [
     ['slope', 0.4, 0.95, 0.01], ['altitude', 0, 0.5, 0.01], ['shade', 0, 0.3, 0.01],
-    ['noise', 0, 0.2, 0.01], ['dust', 0, 0.3, 0.01], ['snowline', 0, 0.4, 0.01], ['smooth', 0, 3, 1],
+    ['noise', 0, 0.2, 0.01], ['dust', 0, 0.3, 0.01], ['snowline', 0, 0.4, 0.01],
+    ['region', 0, 1, 0.01], ['spread', 0, 4, 1], ['smooth', 0, 3, 1],
   ];
   const inputs = {};
   for (const [k, mn, mx, st] of spec) {
