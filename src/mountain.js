@@ -1,24 +1,24 @@
 import * as THREE from 'three';
 import { OBJLoader } from 'three/addons/OBJLoader.js';
 import { createSky } from './sky.js?v=0.9';
-import { FlyControls } from './fly.js?v=0.9';
+import { FlyControls } from './fly.js?v=0.15';
 import { bakeAO, styledMaterial, makeHeightmap } from './stylize.js?v=0.9';
-import { planPath, carvePaths, buildPathMesh, buildPebbles, pathMaterial, flattenSummit } from './path.js?v=0.13';
-import { WorldEditor } from './editor.js?v=0.13';
-import { loadCabin } from './cabin.js?v=0.9';
+import { planPath, carvePaths, buildPathMesh, buildPebbles, pathMaterial, flattenSummit } from './path.js?v=0.15';
+import { WorldEditor } from './editor.js?v=0.15';
+import { loadCabin } from './cabin.js?v=0.15';
 
 // Frostpeak test: one Meshy mountain shown two ways, side by side in the world.
 //   /test 1  -> the model with its original Meshy texture
 //   /test 2  -> the same mesh, every triangle filled with one solid flat colour (stone or snow),
 //               picked by sampling the original texture under that triangle
-const VERSION = 'v0.13';
+const VERSION = 'v0.15';
 const SCALE = 420;          // model is ~1 unit wide -> ~400 m wide, ~120 m tall
 const SPACING = 650;        // distance between the test copies
 const SHOT = new URLSearchParams(location.search).has('shot');
-const bust = '?v=0.13';
+const bust = '?v=0.15';
 
 // ------------------------------------------------------------ renderer / scene
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: SHOT });
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: SHOT, logarithmicDepthBuffer: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -32,7 +32,7 @@ const scene = new THREE.Scene();
 const FOG = new THREE.Color('#b9b8df');
 scene.fog = new THREE.FogExp2(FOG, 0.00055);
 scene.background = FOG;
-const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.5, 12000);
+const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.8, 9000);
 
 const sky = createSky();
 scene.add(sky.mesh);
@@ -40,10 +40,10 @@ const hemi = new THREE.HemisphereLight(new THREE.Color('#aab3ee'), new THREE.Col
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(new THREE.Color('#ffe2c0'), 2.6);
 sun.castShadow = true;
-sun.shadow.mapSize.set(4096, 4096);
+sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -320, right: 320, top: 320, bottom: -320, near: 10, far: 2000 });
-sun.shadow.bias = -0.0003;
-sun.shadow.normalBias = 0.5;
+sun.shadow.bias = -0.0005;
+sun.shadow.normalBias = 0.8;
 scene.add(sun, sun.target);
 const fill = new THREE.DirectionalLight(new THREE.Color('#8f9ee0'), 0.6);
 scene.add(fill);
@@ -185,6 +185,9 @@ function hash(i) {
 //   /test world : the plain mountain + a world editor to draw your own paths
 const mountainMat = styledMaterial({ height: M2.H });
 mountainMat.side = THREE.DoubleSide; // safety net: no stray back-facing triangle can show as a hole
+const HOLES = new URLSearchParams(location.search).has('holes');
+if (HOLES) mountainMat.side = THREE.FrontSide;
+const holeMat = new THREE.MeshBasicMaterial({ color: 0xff2bd6, side: THREE.BackSide, fog: false });
 const buildMountain = (geo) => { const b = buildFlat({ ...M2, geo }, 'styled', PAL_STYLED); bakeAO(b.geo); return b.geo; };
 
 // world 1: automatic trail
@@ -204,7 +207,7 @@ worldPath.add(mountainCarved, trail, pebbles);
 function placeCabin(group, faceTo) {
   const c = cabinProto.clone();
   c.position.set(pad.x, pad.y - 0.05, pad.z);
-  c.rotation.y = Math.atan2(faceTo.x - pad.x, faceTo.z - pad.z);
+  c.rotation.y = Math.atan2(faceTo.x - pad.x, faceTo.z - pad.z) + Math.PI; // turned 180 deg as requested
   c.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   group.add(c);
   return c;
@@ -227,6 +230,8 @@ for (const t of TESTS) {
   mountainCarved.castShadow = true;
   scene.add(t.mesh);
 }
+// ?holes: draw the inside of each mountain bright pink so any gap is obvious
+if (HOLES) for (const m of [mountainCarved]) { const pink = new THREE.Mesh(m.geometry, holeMat); m.parent.add(pink); }
 const wireMat = new THREE.MeshBasicMaterial({ color: 0x1a1830, wireframe: true, transparent: true, opacity: 0.3 });
 const wires = [mountainCarved].map((m) => { const w = new THREE.Mesh(m.geometry, wireMat); w.visible = false; worldPath.add(w); return w; });
 
@@ -351,6 +356,7 @@ controls.onToggle.KeyG = () => wires.forEach((w) => { w.visible = !w.visible; })
 editor = new WorldEditor({ renderer, camera, controls, group: worldEdit, baseGeo: M2.geo, buildMountain, mountainMaterial: mountainMat });
 window.__pad = pad;
 controls.onToggle.KeyE = () => runCommand('/edit');
+controls.onSpeed = (v) => log(`Fly speed: ${v} m/s`);
 editor.onToggle = (on) => {
   start.classList.add('hidden');
   if (on) log('Editor open: left-drag on the mountain to draw, right-drag to look');

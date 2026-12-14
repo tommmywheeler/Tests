@@ -252,10 +252,12 @@ export function flattenSummit(geo, { radius = 8 } = {}) {
 // Simple and flat like the hiker reference: a clean brown band made of big faceted triangles in
 // 3 close tones, slightly irregular edges, a few small grey pebbles. Same stylised lighting as the
 // mountain.
-// tones (sRGB), from the darker trodden middle out to the snow it fades into.
-// index 0 = trodden dirt ... 5 = snow (matches the mountain's snow)
+// tones (sRGB) taken from the hiker references: a warm brown band, a lighter worn streak along the
+// middle, and the mountain's own snow for the chunky drifts that bite into the edges.
 const T = (arr) => arr.map((c) => new THREE.Color(c));
-const RAMP = T(['#a07f65', '#ab8b70', '#ba9d84', '#cdb8a8', '#ddd2d0', '#ebe9f6']);
+const DIRT = T(['#9a785f', '#a17f65', '#957359']);
+const WORN = T(['#b08f74', '#aa896e']);
+const SNOW = T(['#ebe9f6', '#e5e3f3']);
 const PEBBLE_TONES = T(['#cfc5c0', '#bdb2ad', '#aa9f9b', '#d8cfca']);
 
 // smooth 1D noise along the path (for edges that wander naturally)
@@ -270,60 +272,59 @@ export function buildPathMesh(path, H) {
   const pts = path.points;
   const seed = Math.floor(Math.abs(pts[0].p.x * 13 + pts[0].p.y * 7)) + 1;
   const rnd = mulberry(seed);
-  const nL = noise1(seed + 1), nR = noise1(seed + 2), nC = noise1(seed + 3), nT = noise1(seed + 4), nB = noise1(seed + 5);
-  // strips across the trail; the outer ones are a fringe where dirt breaks up into snow
-  const cols = [-1.45, -1.05, -0.7, -0.35, 0, 0.35, 0.7, 1.05, 1.45];
-  const lift = [0.0, 0.03, 0.06, 0.08, 0.08, 0.08, 0.06, 0.03, 0.0];
-  const rows = [];
-  const dists = [];
+  const nL = noise1(seed + 1), nR = noise1(seed + 2), nC = noise1(seed + 3), nB = noise1(seed + 5), nS = noise1(seed + 6);
+  // few, big facets: 6 strips across, a row every ~3 m. The outer strips are where snow bites in.
+  const cols = [-1.35, -0.9, -0.35, 0.35, 0.9, 1.35];
+  const lift = [0.03, 0.06, 0.09, 0.09, 0.06, 0.03];
+  const step = 2;               // path points are ~1.6 m apart -> rows every ~3.2 m
+  const rows = [], dists = [];
   let dist = 0;
   for (let i = 0; i < pts.length; i++) {
     if (i) dist += pts[i].p.distanceTo(pts[i - 1].p);
+    if (i % step && i !== pts.length - 1) continue;
     dists.push(dist);
     const a = pts[Math.max(0, i - 1)].p, b = pts[Math.min(pts.length - 1, i + 1)].p;
     const t = new THREE.Vector2(b.x - a.x, b.y - a.y).normalize();
     const n = new THREE.Vector2(-t.y, t.x);
-    const wL = 1 + 0.25 * nL(dist / 5) + 0.08 * nL(dist / 1.7 + 50);
-    const wR = 1 + 0.25 * nR(dist / 5) + 0.08 * nR(dist / 1.7 + 50);
-    const shift = 0.22 * nC(dist / 9) * half;
+    const wL = 1 + 0.22 * nL(dist / 7), wR = 1 + 0.22 * nR(dist / 7);
+    const shift = 0.2 * nC(dist / 11) * half;
     rows.push(cols.map((c, k) => {
       const w = c < 0 ? wL : wR;
-      const along = (k % 2 ? 0.35 : -0.35) * (rnd() * 0.8 + 0.2);
-      const jit = c !== 0 ? (rnd() - 0.5) * (Math.abs(c) > 1 ? 0.22 : 0.1) : 0;
-      const off = (c + jit) * half * w + shift;
+      // stagger alternate vertices along the trail so facets are irregular triangles, not a grid
+      const along = (k % 2 ? 0.6 : -0.6) * (0.4 + rnd() * 0.6);
+      const off = c * half * w + shift + (rnd() - 0.5) * 0.18 * half;
       const x = pts[i].p.x + n.x * off + t.x * along, z = pts[i].p.y + n.y * off + t.y * along;
       let y = H.sample(x, z);
-      if (Math.abs(c) < 1.2) y = Math.max(y, H.sample(x + 0.4, z), H.sample(x - 0.4, z), H.sample(x, z + 0.4), H.sample(x, z - 0.4));
-      return new THREE.Vector3(x, y + lift[k] + 0.03, z);
+      if (Math.abs(c) < 1) y = Math.max(y, H.sample(x + 0.5, z), H.sample(x - 0.5, z), H.sample(x, z + 0.5), H.sample(x, z - 0.5));
+      return new THREE.Vector3(x, y + lift[k] + 0.04, z);
     }));
   }
   const P = [], N = [], C = [], AO = [], SN = [];
   const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nn = new THREE.Vector3();
-  const tri = (a, b, c, idx) => {
+  const tri = (a, b, c, tone, snow) => {
     e1.subVectors(b, a); e2.subVectors(c, a); nn.crossVectors(e1, e2).normalize();
     if (nn.y < 0) { const t = b; b = c; c = t; nn.negate(); }
-    const tone = RAMP[idx], snow = idx >= 4 ? 1 : 0;
     for (const v of [a, b, c]) { P.push(v.x, v.y, v.z); N.push(nn.x, nn.y, nn.z); C.push(tone.r, tone.g, tone.b); AO.push(1); SN.push(snow); }
   };
-  // tone for a triangle: distance from the middle + a patchy noise field, quantised to the ramp.
-  // -> trodden middle, lighter worn patches, broken slushy edges with snow clumps reaching in.
-  // where the trail breaks up: every so often snow has drifted over it for a few metres
-  const cover = (d) => {
-    const b = 0.5 + 0.5 * nB(d / 14);                 // slow: a drift every ~30-60 m
-    return Math.min(1, Math.max(0, (b - 0.62) / 0.2));
-  };
-  const toneAt = (k, i, side) => {
-    const c = Math.abs((cols[k] + cols[k + 1]) / 2);
-    const patch = nT(dists[i] / 2.3 + k * 7.1 + side * 3.3) * 0.28 + (rnd() - 0.5) * 0.12;
-    const drift = cover(dists[i]);
-    // in a drift the snow reaches right across, with dirt only peeking through in the middle
-    const v = c / 1.25 + patch + drift * (0.75 + 0.35 * (0.5 + 0.5 * nT(dists[i] / 1.1 + k * 3.7)));
-    return Math.max(0, Math.min(5, Math.round(v * 4.2 - 0.3)));
-  };
-  for (let i = 0; i < rows.length - 1; i++) for (let k = 0; k < cols.length - 1; k++) {
-    const a = rows[i][k], b = rows[i][k + 1], c = rows[i + 1][k], d = rows[i + 1][k + 1];
-    const t1 = toneAt(k, i, 0), t2 = toneAt(k, i, 1);
-    if (rnd() < 0.5) { tri(a, c, b, t1); tri(b, c, d, t2); } else { tri(a, c, d, t1); tri(a, d, b, t2); }
+  const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+  // snow drifts over the trail every so often (the fade-outs)
+  const drift = (d) => Math.min(1, Math.max(0, (0.5 + 0.5 * nB(d / 14) - 0.62) / 0.2));
+  for (let i = 0; i < rows.length - 1; i++) {
+    const d = dists[i], dr = drift(d);
+    for (let k = 0; k < cols.length - 1; k++) {
+      const a = rows[i][k], b = rows[i][k + 1], c = rows[i + 1][k], e = rows[i + 1][k + 1];
+      const outer = k === 0 || k === cols.length - 2;
+      const centre = k === 2;
+      // chunky snow bites: an outer quad is snow when a slow noise says so (in runs, not speckles)
+      const bite = 0.5 + 0.5 * nS(d / 4 + k * 11.3);
+      let snowA, snowB;
+      if (outer) { snowA = bite > 0.35 - dr * 0.4; snowB = bite > 0.5 - dr * 0.4; }
+      else { const s = dr > 0.55 + (centre ? 0.25 : 0) * (1 - bite) || (dr > 0.2 && bite > 0.75); snowA = s; snowB = s || (dr > 0.3 && rnd() < 0.5); }
+      const dirtTone = centre && bite > 0.35 ? pick(WORN) : pick(DIRT);
+      const toneA = snowA ? pick(SNOW) : dirtTone, toneB = snowB ? pick(SNOW) : (rnd() < 0.75 ? dirtTone : pick(DIRT));
+      if ((i + k) % 2) { tri(a, c, b, toneA, snowA ? 1 : 0); tri(b, c, e, toneB, snowB ? 1 : 0); }
+      else { tri(a, c, e, toneA, snowA ? 1 : 0); tri(a, e, b, toneB, snowB ? 1 : 0); }
+    }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));

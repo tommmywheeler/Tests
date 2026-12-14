@@ -28,13 +28,29 @@ export async function loadCabin(url, texUrl, { size = 14 } = {}) {
     const cx = (w.x0 + w.x1) / 2, cy = (w.y0 + w.y1) / 2;
     ray.set(new THREE.Vector3(cx, cy, 2), new THREE.Vector3(0, 0, -1));
     const hit = ray.intersectObject(probe)[0];
-    const z = (hit ? hit.point.z : 0.3) + 0.003;
+    const z = (hit ? hit.point.z : 0.3) + 0.006;
     quad(glassP, w.x0, w.y0, w.x1, w.y1, z);
     const t = 0.006, mx = cx, my = cy;
-    quad(barP, mx - t, w.y0, mx + t, w.y1, z + 0.002);
-    quad(barP, w.x0, my - t, w.x1, my + t, z + 0.002);
+    quad(barP, mx - t, w.y0, mx + t, w.y1, z + 0.004);
+    quad(barP, w.x0, my - t, w.x1, my + t, z + 0.004);
   }
 
+  // --- remove exact duplicate faces (Meshy sometimes stacks two copies of a face -> flicker)
+  {
+    const p0 = geo.getAttribute('position'), u0 = geo.getAttribute('uv');
+    const seen = new Set(), keepP = [], keepU = [];
+    for (let f = 0; f < p0.count / 3; f++) {
+      const vs = [0, 1, 2].map((k) => [p0.getX(f * 3 + k), p0.getY(f * 3 + k), p0.getZ(f * 3 + k)].map((v) => v.toFixed(4)).join(','));
+      const key = vs.slice().sort().join('|');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      for (let k = 0; k < 3; k++) { keepP.push(p0.getX(f * 3 + k), p0.getY(f * 3 + k), p0.getZ(f * 3 + k)); keepU.push(u0.getX(f * 3 + k), u0.getY(f * 3 + k)); }
+    }
+    geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(keepP, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(keepU, 2));
+    probe.geometry = geo;
+  }
   // --- flat colours from the texture
   const pos = geo.getAttribute('position'), uv = geo.getAttribute('uv');
   const n = pos.count / 3;
@@ -112,8 +128,8 @@ export async function loadCabin(url, texUrl, { size = 14 } = {}) {
   const group = new THREE.Group();
   const body = new THREE.Mesh(flat, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   body.castShadow = body.receiveShadow = true;
-  const glassMesh = new THREE.Mesh(glass, new THREE.MeshLambertMaterial({ color: '#ffcf86', emissive: '#ffb24d', emissiveIntensity: 0.9, side: THREE.DoubleSide }));
-  const barMesh = new THREE.Mesh(bars, new THREE.MeshLambertMaterial({ color: '#4a3229', side: THREE.DoubleSide }));
+  const glassMesh = new THREE.Mesh(glass, new THREE.MeshLambertMaterial({ color: '#ffcf86', emissive: '#ffb24d', emissiveIntensity: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+  const barMesh = new THREE.Mesh(bars, new THREE.MeshLambertMaterial({ color: '#4a3229', side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
   group.add(body, glassMesh, barMesh);
   group.userData.height = (bb.max.y - bb.min.y) * s;
   group.userData.footprint = size;

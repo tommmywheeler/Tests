@@ -6,7 +6,7 @@ import * as THREE from 'three';
 //  - double-tap W (or hold Q) to sprint (FOV kicks out a little, like MC).
 //    Ctrl isn't used: Ctrl+W closes the browser tab and can't be blocked.
 //  - momentum with quick damping so it feels snappy but smooth
-//  - scroll wheel changes base speed
+//  - scroll wheel changes base speed in notches (30-1200 m/s), with a deadzone for trackpads
 //  - F toggles walk mode (gravity + jump, double-tap Space to go back to flying)
 export class FlyControls {
   constructor(camera, dom, groundAt) {
@@ -46,9 +46,21 @@ export class FlyControls {
     document.addEventListener('mouseup', () => { this._dragging = false; });
     dom.addEventListener('contextmenu', (e) => e.preventDefault());
 
+    // Scroll changes fly speed in clear notches. Small trackpad deltas are accumulated and need
+    // a deliberate swipe, so a stray touch can't quietly drop you to a crawl. Never below 30 m/s.
+    this._wheelAcc = 0;
     document.addEventListener('wheel', (e) => {
-      const f = Math.exp(-Math.sign(e.deltaY) * 0.12);
-      this.baseSpeed = Math.min(1500, Math.max(4, this.baseSpeed * f));
+      if (this.paused || (!this.locked && !e.target.closest?.('canvas'))) return;
+      this._wheelAcc += e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+      if (Math.abs(this._wheelAcc) < 120) return;
+      const steps = Math.sign(this._wheelAcc);
+      this._wheelAcc = 0;
+      const notches = [30, 60, 120, 200, 320, 500, 800, 1200];
+      let i = notches.findIndex((v) => v >= this.baseSpeed - 1);
+      if (i < 0) i = notches.length - 1;
+      i = Math.max(0, Math.min(notches.length - 1, i - steps));
+      this.baseSpeed = notches[i];
+      if (this.onSpeed) this.onSpeed(this.baseSpeed);
     }, { passive: true });
 
     document.addEventListener('keydown', (e) => {
@@ -92,7 +104,17 @@ export class FlyControls {
   pause(on) { this.paused = on; if (on) { this.keys.clear(); this.sprinting = false; } }
 
   update(dt) {
-    dt = Math.min(dt, 0.05);
+    // never slow-motion: long frames are split into small steps instead of being clamped
+    dt = Math.min(dt, 0.25);
+    if (dt > 0.034) {
+      const n = Math.ceil(dt / 0.034);
+      for (let i = 0; i < n; i++) this._step(dt / n);
+      return;
+    }
+    this._step(dt);
+  }
+
+  _step(dt) {
     const k = this.keys;
     const fwd = (k.has('KeyW') ? 1 : 0) - (k.has('KeyS') ? 1 : 0);
     const str = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0);
