@@ -40,6 +40,7 @@ window.addEventListener('blur',pause)
 document.onmousemove=e=>{if(document.pointerLockElement===canvas||active&&!dragging&&!touch)turn(e.movementX,e.movementY)}
 let point
 canvas.onpointerdown=e=>{
+ if(active&&!touch&&e.button===0)useSlot()
  enter(!touch);dragging=true;point=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)
 }
 canvas.onpointermove=e=>{
@@ -63,12 +64,15 @@ window.onkeydown=e=>{
  if(!ready||e.repeat)return
  let k=e.code
  if(k==='Escape'){pause();closePanels();return}
+ if(k==='KeyE'){useSlot();return}
+ if(k==='KeyB'){cycleBuild();return}
+ if(k==='KeyR'){sleepCamp();return}
  if(k==='KeyH'){panel('help');return}
  if(k==='KeyV'){cycleStyle(e.shiftKey?-1:1);return}
  if(k==='KeyM'){toggleAudio();return}
  if(k==='KeyN'){findWildlife();return}
  if(k==='KeyF'){setFlight(!flight);enter(!touch&&!active);return}
- if(/^Digit[0-9]$/.test(k)){visit((+k.slice(-1)+9)%10);return}
+ if(/^Digit[0-9]$/.test(k)){let i=(+k.slice(-1)+9)%10;if(e.shiftKey)visit(i);else selectSlot(i);return}
  if(!['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ControlLeft','KeyC','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))return
  e.preventDefault();enter(!touch&&!document.pointerLockElement);keys.add(k)
  if(k==='Space')jump()
@@ -148,3 +152,7 @@ function cycleStyle(step=1){
 document.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>setStyle(+b.dataset.look))
 $('styleClose').onclick=closePanels
 $('styleBtn').onclick=()=>panel('styles')
+$('belt').onclick=e=>{let b=e.target.closest('button');if(b)selectSlot(+b.dataset.slot)}
+$('action').onclick=useSlot
+$('plans').onclick=cycleBuild
+$('sleep').onclick=sleepCamp

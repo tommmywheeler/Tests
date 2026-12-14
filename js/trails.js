@@ -33,17 +33,21 @@ function hubAt(i,j){
 }
 // Obstacles near a point (trees, boulders) in the valley's collision grid.
 function obstacleNear(x,z,pad){
- for(let [u,v,r] of collisions.get(cell(x,z))||[])if((u-x)**2+(v-z)**2<(r+pad)**2)return true
+ for(let o of collisions.get(cell(x,z))||[]){
+  if(o.wood&&expedition.cut[o.wood])continue
+  let [u,v,r]=o
+  if((u-x)**2+(v-z)**2<(r+pad)**2)return true
+ }
  return false
 }
 function angleGap(a,b){let d=(a-b)%tau;if(d>PI)d-=tau;if(d<-PI)d+=tau;return d}
 function carve(a,b,rng){
  let x=a[0],z=a[1],pts=[[x,z]],head=Math.atan2(b[1]-z,b[0]-x),seed=rng()*90
  const step=3
- for(let s=0;s<420;s++){
+ for(let s=0;s<135;s++){
   let dx=b[0]-x,dz=b[1]-z,d=hypot(dx,dz)
   if(d<step*1.4){pts.push([b[0],b[1]]);return pts}
-  let want=Math.atan2(dz,dx)+noise(s*.06+seed,seed)*1.1*smooth(12,60,d),best=null,bc=Infinity,y0=groundY(x,z)
+  let want=Math.atan2(dz,dx)+noise(s*.06+seed,seed)*.63*smooth(12,60,d),best=null,bc=Infinity,y0=groundY(x,z)
   for(let k=-3;k<=3;k++){
    let ang=head+k*.3,nx=x+cos(ang)*step,nz=z+sin(ang)*step
    let y1=groundY(nx,nz),sl=abs(y1-y0)/step
@@ -88,15 +92,15 @@ function linkCell(i,j){
  if(!a)return
  let rng=random('trail'+i+','+j)
  let out=[[i+1,j],[i,j+1]]
- if(rng()<.32)out.push([i+1,j+1])
- if(rng()<.22)out.push([i-1,j+1])
+ bankSpur(a,rng)
+ if(rng()<.13)out.push([i+1,j+1])
  for(let [u,v] of out){
   let b=hubAt(u,v)
   if(!b)continue
   let d=hypot(b[0]-a[0],b[1]-a[1]),rise=abs(groundY(b[0],b[1])-groundY(a[0],a[1]))
   if(d>300||rise/d>.4)continue
   let pts=carve(a,b,rng)
-  if(pts)addLine(pts,rng()<.25?1.05+.25*rng():.55+.3*rng(),a[2],b[2])
+  if(pts&&pts.every(p=>dryGround(...p)))addLine(pts,rng()<.25?1.05+.25*rng():.55+.3*rng(),a[2],b[2])
  }
 }
 const tCell=v=>floor((v-TX0)/TG),tCellZ=v=>floor((v-TZ0)/TG)
@@ -119,7 +123,7 @@ function trailDist(x,z){
 // Patchy wear: a trail fades in and out along its length instead of running as a stripe.
 function wearAt(line,s){
  let g=noise(s/9+line.id*7.3,line.id*.71+3)+.45*noise(s/3.1,line.id+11)
- return smooth(-.28,.02,g)
+ return .29+.71*smooth(-.32,.08,g)
 }
 function buildTrailTile(ti,tj){
  let x0=ti*128,z0=tj*128,x1=x0+128,z1=z0+128
@@ -225,4 +229,53 @@ function nextTrail(hub,from,rng){
  let line=trailLines[ids[floor(rng()*ids.length)]]
  let forward=line.a===hub
  return {line,pts:forward?line.pts.slice():line.pts.slice().reverse(),end:forward?line.b:line.a}
+}
+
+// One bank spur per catchment. A dry endpoint and a submerged point
+// on the same reach serve as drinking and fish / bird habitat anchors.
+const watering=new Map()
+function bankSpur(a,rng){
+ const [u,v,id]=a
+ if(outside(u,v)&&sample(u,v,atlas.waterEdge)>163)return
+ let best=null
+ for(let j=0;j<16;j++){
+  let angle=j*tau/16,dx=cos(angle),dz=sin(angle)
+  for(let d=5;d<(best?best.d:146);d+=6){
+   let p=u+dx*d,q=v+dz*d
+   if(waterAt(p,q)<=groundY(p,q))continue
+   if(waterAt(p,q)<1)break
+   let lo=max(0,d-6),hi=d
+   for(let k=0;k<5;k++){
+    let m=(lo+hi)/2
+    if(dryGround(u+dx*m,v+dz*m))lo=m;else hi=m
+   }
+   let b=[u+dx*(lo-.55),v+dz*(lo-.55)],g=groundY(...b)
+   if(abs(g-waterAt(p,q))<1.25&&dryGround(...b)&&!obstacleNear(...b,.5))
+    best={b,d,water:[p,q]}
+   break
+  }
+ }
+ if(!best)return
+ let key=10000+id,path=carve(a,best.b,rng)
+ if(!path||path.some(p=>!dryGround(...p)))return
+ addLine(path,.72,id,key)
+ watering.set(key,best)
+}
+// Breadth-first across the local trail graph, starting mid-link.
+function drinkPath(m,rng){
+ let start=joinTrail(m.x,m.z,123,rng)
+ if(!start)return null
+ let first=start.line,i=first.pts.indexOf(start.pts[0])
+ let queue=[[first.a,first.pts.slice(0,i+1).reverse()],[first.b,first.pts.slice(i)]],seen=new Set()
+ for(let j=0;j<queue.length&&seen.size<65;j++){
+  let [id,pts]=queue[j]
+  if(seen.has(id))continue
+  seen.add(id)
+  if(watering.has(id))return {pts,bank:watering.get(id),end:id}
+  for(let n of hubLines.get(id)||[]){
+   let line=trailLines[n],fw=line.a===id,next=fw?line.b:line.a
+   if(!seen.has(next))queue.push([next,pts.concat(fw?line.pts:line.pts.slice().reverse())])
+  }
+ }
+ return null
 }

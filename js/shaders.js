@@ -1,9 +1,34 @@
 const paletteGL=`
 uniform float styleMode;
+uniform vec3 weather;
 float hash(vec2 p){
  vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));
  q+=dot(q,q.yzx+33.33);
  return fract((q.x+q.y)*q.z);
+}
+vec3 atmosphere(vec3 c,float d,float clock){
+ float night=weather.x,storm=weather.y;
+ vec3 dusk=mix(vec3(.53,.60,.69),vec3(.76,.8,.86),weather.z);
+ float grey=dot(c,vec3(.25,.63,.12));
+ c=mix(c,vec3(grey)*vec3(.81,.89,1.),storm*.64);
+ c=mix(c,dusk,(1.-exp(-d*.006*storm*storm))*storm);
+ c*=mix(vec3(1.),vec3(.21,.29,.48),night)*(1.-.22*storm);
+ if(storm>.30){
+  vec2 p=gl_FragCoord.xy;
+  for(int i=0;i<2;i++){
+   float k=float(i)+1.;
+   vec2 q=p/vec2(58.,mix(122.,60.,weather.z))*k;
+   q.x+=q.y*storm*.44;
+   q+=vec2(-storm*1.7,mix(8.,1.15,weather.z))*clock*k;
+   vec2 cell=floor(q),v=fract(q)-.5;
+   v.x+=.72*(hash(cell)-.5);
+   v.y+=.55*(hash(cell+17.)-.5);
+   float drop=length(v*vec2(1.,mix(.058,1.,weather.z)));
+   float a=(1.-smoothstep(.009,.025+.022*weather.z,drop))*step(hash(cell+7.),storm);
+   c=mix(c,vec3(.84,.9,1.),a*storm*.54);
+  }
+ }
+ return c;
 }
 float drift(vec2 p){
  vec2 i=floor(p),v=fract(p);v=v*v*(3.-2.*v);
@@ -177,11 +202,11 @@ void main(){
  float opacity=1.;
  if(abs(type-1.)<.4){
   float angle=pow(1.-abs(ray.y),3.);
-  opacity=mix(.16,.94,smoothstep(.0,.99,paint.x));
+  opacity=mix(.13,mix(.73,.94,smoothstep(5.,18.,d)),smoothstep(.0,.99,paint.x));
   opacity=mix(opacity,1.,max(angle,smoothstep(27.,160.,d)));
  }
  if(fade>0.)opacity=fade;
- gl_FragColor=vec4(mirrorPass>.5?col:finishColor(col),opacity);
+ gl_FragColor=vec4(mirrorPass>.5?col:finishColor(atmosphere(col,d,time)),opacity);
 }`
 const skyVS=`attribute vec2 xy;varying vec2 uv;void main(){uv=xy;gl_Position=vec4(xy,0.,1.);}`
 const skyFS=`precision highp float;
@@ -201,7 +226,9 @@ void main(){
  col=mix(col,mix(vec3(.88,.81,.87),vec3(1.,.908,.816),smoothstep(1.03,1.07,f)),cloud);
  float r=distance(ray,normalize(sunRay));
  col+=vec3(.55,.36,.21)*exp(-5.*r)+vec3(.64,.63,.49)*(1.-smoothstep(.024,.028,r));
- gl_FragColor=vec4(mirrorPass>.5?col:finishColor(col),1.);
+ col=mix(col,vec3(.18,.26,.46)+cloud*.15,weather.x);
+ col+=weather.x*step(.997,hash(floor(ray.xy*390.+ray.z*50.)))*smoothstep(.02,.45,h);
+ gl_FragColor=vec4(mirrorPass>.5?col:finishColor(atmosphere(col,1600.,time)),1.);
 }`
 
 // Print treatments operate on the antialiased scene, leaving the HUD untouched.

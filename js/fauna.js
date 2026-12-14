@@ -11,7 +11,7 @@ const RARW=[0,8,5,3,1.6,.8,.35,.12]
 const SPECIES={}
 for(let k in OBM.ANIM){
  let A=OBM.ANIM[k]
- if(A.legend||A.aq)continue
+ if(A.legend||A.aq||flyers.has(k))continue
  let z=Object.keys(A.zr).map(Number),band=Math.max(...z),best=Math.min(...Object.values(A.zr))
  let zones=[...new Set(A.hab.flatMap(h=>OBZ[OBBIO[h]]||[]))]
  // Outdoor Boys' climate bands: 6–7 tropical south, 5 southern highlands, 1–4 temperate and north.
@@ -40,6 +40,7 @@ function rollHerd(i,j){
  let total=pool.reduce((a,s)=>a+s.weight,0),pick=rng()*total,sp=pool[0]
  for(let s of pool){pick-=s.weight;if(pick<=0){sp=s;break}}
  let count=sp.g[0]+floor(rng()*(sp.g[1]-sp.g[0]+1))
+ if(sp.key==="wolf"&&rng()<.29)count=1
  let members=[]
  for(let k=0;k<count;k++){
   let a=rng()*tau,d=k?2+rng()*6:0,u=hx+cos(a)*d,v=hz+sin(a)*d
@@ -51,14 +52,21 @@ function rollHerd(i,j){
 }
 function streamFauna(force){
  let a=floor(x/128),b=floor(z/128),made=0
- for(let [key,h] of herds)if(abs(h.i-a)>4||abs(h.j-b)>4){dropHerd(h);herds.delete(key)}
+ for(let [key,h] of herds)if((abs(h.i-a)>4||abs(h.j-b)>4)&&(h.none||h.members.every(m=>hypot(m.x-x,m.z-z)>425))){dropHerd(h);herds.delete(key)}
  let want=[]
  for(let i=a-3;i<=a+3;i++)for(let j=b-3;j<=b+3;j++){let key=i*512+j;if(!herds.has(key))want.push([hypot(i-a,j-b),i,j,key])}
  want.sort((p,q)=>p[0]-q[0])
  for(let [d,i,j,key] of want){
   if(made>=(force?99:2))break
   if(!trailsReady(i*128,j*128,i*128+128,j*128+128))continue
-  herds.set(key,rollHerd(i,j)||{i,j,none:1});made++
+  let h=rollHerd(i,j)
+  if(h&&active&&!force){
+   let m=h.members[0],dx=m.x-x,dz=m.z-z,d=hypot(dx,dz)
+   if(d<42||d<drawRange(h.sp)+15&&(dx*sin(yaw)-dz*cos(yaw))>d*.19)continue
+  }
+  if(h&&losses.get(key)>performance.now())h=null
+  if(h){h.slot=key;h.arrival=force?1:0}
+  herds.set(key,h||{i,j,none:1});made++
  }
 }
 // Walkability for a species: dry (or shallow, for swimmers) and not a cliff.
@@ -75,60 +83,28 @@ function steer(m,tx,tz,speed,dt,sp){
  m.yaw+=clamp(abs(turn)/(dt*3.2+1e-6))*Math.sign(turn)*dt*3.2
  m.spd=mix(m.spd,speed*smooth(0,1.2,d)*(abs(turn)>1.4?.4:1),min(1,dt*3))
  let step=m.spd*dt,u=m.x+sin(m.yaw)*step,v=m.z-cos(m.yaw)*step
+ // Probe either side of an obstruction instead of walking through it.
+ if(hypot(m.x-x,m.z-z)<120&&animalObstacle(u,v)){
+  let a=m.look%2<1?1:-1
+  for(let sign of [a,-a]){
+   let turn=m.yaw+sign*1.27,px=m.x+sin(turn)*step,pz=m.z-cos(turn)*step
+   if(!animalObstacle(px,pz)&&canStand(sp,px,pz,m.y,max(step,.05))){
+    m.x=px;m.z=pz;m.yaw=turn;return false
+   }
+  }
+  return 'blocked'
+ }
  if(canStand(sp,u,v,m.y,max(step,.05))){m.x=u;m.z=v}
  else{m.spd*=.3;m.yaw+=(m.look%2<1?1:-1)*dt*2.4;return 'blocked'}
  return d<1.2
-}
-function herdThink(h,dt){
- let sp=h.sp,lead=h.members[0],rng=h.rng
- // The timid species bolt when you come close on foot.
- let near=hypot(lead.x-x,lead.z-z)
- if(sp.tm==='flee'&&!flight&&near<(sp.m==='bird'?9:sp.L>1?26:15)&&h.fear<=0){h.fear=5+rng()*3;h.route=null}
- if(h.fear>0){
-  h.fear-=dt
-  let ax=lead.x-x,az=lead.z-z,l=hypot(ax,az)||1
-  for(let m of h.members){m.mode='run';steer(m,m.x+ax/l*20+(m.offset[0]),m.z+az/l*20,sp.run*(.85+.15*m.size),dt,sp)}
-  if(h.fear<=0){h.home=[lead.x,lead.z];for(let m of h.members)m.mode='graze',m.timer=2+rng()*3}
-  return
- }
- // Leader: follow a trail hub to hub, or wander near home, pausing to graze.
- lead.timer-=dt
- if(lead.mode==='graze'||lead.mode==='idle'){
-  lead.spd=mix(lead.spd,0,min(1,dt*4))
-  if(lead.timer<=0){
-   lead.mode='walk'
-   if(!h.route||!h.route.pts.length){
-    let r=rng()<.75?(h.hub!=null&&rng()<.8?nextTrail(h.hub,h.line,rng):joinTrail(lead.x,lead.z,70,rng)):null
-    if(r){h.route={pts:r.pts.slice(0,30+floor(rng()*40))};h.hub=r.pts.length<=h.route.pts.length?r.end:null;h.line=r.line.id}
-    else{let a=rng()*tau,d=6+rng()*24;h.route={pts:[[h.home[0]+cos(a)*d,h.home[1]+sin(a)*d]]};h.hub=null}
-   }
-  }
- }else{
-  let p=h.route&&h.route.pts[0]
-  if(!p){lead.mode=rng()<.6?'graze':'idle';lead.timer=3+rng()*7;h.route=null}
-  else{
-   let r=steer(lead,p[0],p[1],sp.walk,dt,sp)
-   if(r===true)h.route.pts.shift()
-   if(r==='blocked'&&rng()<dt*.8)h.route=null
-   if(rng()<dt*.06){lead.mode='graze';lead.timer=2+rng()*5}
-  }
- }
- // Followers trail behind the leader at their own offsets.
- for(let k=1;k<h.members.length;k++){
-  let m=h.members[k],s=sin(lead.yaw),c=cos(lead.yaw)
-  let tx=lead.x+c*m.offset[0]-s*m.offset[1]*k*.6,tz=lead.z+s*m.offset[0]+c*m.offset[1]*k*.6
-  let d=hypot(tx-m.x,tz-m.z)
-  m.timer-=dt
-  if(d>2.5||lead.mode==='walk'&&d>1){m.mode='walk';steer(m,tx,tz,d>14?sp.run*.6:sp.walk*1.1,dt,sp)}
-  else{m.spd=mix(m.spd,0,min(1,dt*3));if(m.timer<=0){m.mode=rng()<.7?'graze':'idle';m.timer=2+rng()*6}}
- }
 }
 function faunaStep(dt){
  if(!faunaOn||!ready)return
  for(let h of herds.values()){
   if(h.none)continue
   if(hypot(h.members[0].x-x,h.members[0].z-z)>520)continue
-  herdThink(h,dt)
+  h.arrival=min(1,(h.arrival??1)+dt*.8)
+  liveHerd(h,dt)
   for(let m of h.members){
    let sp=h.sp
    let g=groundY(m.x,m.z),w=waterAt(m.x,m.z)
@@ -151,7 +127,10 @@ let faunaFrame=0
 function obState(h,m){
  if(!m.ob)m.ob={k:h.sp.key,ph:m.phase,spd:0,grow:m.size,anim:-1e9,sd:m.look*97%997,home:{x:m.x,z:m.z}}
  let o=m.ob
- o.ph=m.phase;o.spd=m.spd;o.lie=m.mode==='rest'
+ o.ph=m.phase;o.spd=m.spd<.06?0:m.spd
+ o.drink=m.mode==='drink'||m.mode==='graze'?performance.now():-1e6
+ o.alert=h.fear>0||!!h.quarry
+ o.lie=m.mode==='rest'
  return o
 }
 function rebuild(h,m,now){
@@ -206,9 +185,16 @@ function drawFauna(planes,mirror,level,sc,ss){
    let r=h.sp.L*1.2
    if(sc){if(abs(m.x-sc[0])>ss+r||abs(m.z-sc[2])>ss+r)continue}
    else if(!visible({cx:m.x,cy:m.y+r*.4,cz:m.z,rx:r,ry:r,rz:r},planes,mirror,level))continue
+   let alpha=min(h.arrival??1,smooth(drawRange(h.sp),drawRange(h.sp)-32,m.dist))
+   if(alpha<=0)continue
+   if(!sc&&alpha<1){
+    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
+    gl.uniform1f(geo.fade,alpha)
+   }
    gl.uniformMatrix3fv(geo.objRot,false,M3(facing(m.yaw),rotX(m.pitch)))
    gl.uniform3f(geo.objPos,m.x,m.y,m.z)
    submit(m.gb)
+   if(!sc&&alpha<1){gl.uniform1f(geo.fade,0);gl.disable(gl.BLEND)}
   }
  }
  gl.uniform1f(geo.objOn,0)

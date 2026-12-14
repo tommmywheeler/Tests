@@ -134,6 +134,7 @@ function forestFloor(){
 function detailCell(i,j){
  let rng=random('grove:'+i+','+j)
  for(let t of forest.get(i*512+j)||[]){
+  if(expedition.cut[woodKey(t.x,t.z)])continue
   closeFir(t,rng)
   if(t.ice<.52){
    for(let k=0;k<5;k++)litter(t.x+3*rng()-1.5,t.z+3*rng()-1.5,rng)

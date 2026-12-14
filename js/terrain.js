@@ -23,6 +23,11 @@ function landTint(x,z,h,bank,base){
  let field=noise(x/87+4,z/74)+.44*noise(x/31,z/25)+.15*noise(x/9,z/11)
  let wet=smooth(45,3,bank),dry=smooth(.02,.73,field)*(1-wet)
  let c=blend(base,rgb(0xb89959),.33*dry)
+ // Follow the grain of the outcrops and delineate grass terraces.
+ let shelf=noise(z/55,x/47)
+ let heath=smooth(.16,.57,shelf)*smooth(15,60,bank)
+ c=blend(c,rgb(0x756461),.35*heath)
+ c=blend(c,rgb(0x96a06a),.24*smooth(.35,-.58,shelf)*smooth(170,40,h))
  c=blend(c,rgb(0x435e4b),.36*wet+.26*smooth(-.12,-.83,field))
  return mul(c,.93+.128*field+.071*noise(x/13,z/11))
 }

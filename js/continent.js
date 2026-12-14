@@ -53,6 +53,16 @@ const landSurface=(()=>{
    field[k]=min(field[k],low+run,diagonal+run*1.414)
   }
  }
+ // Diffuse isolated dry needles while protecting shore levels.
+ for(let pass=0;pass<3;pass++){
+  let source=field.slice()
+  for(let k=N;k<field.length-N;k++){
+   if(k%N===0||k%N===N-1||shore[k]<=0)continue
+   let weight=.68*smooth(8,68,waterEdge[k])*smooth(130,260,source[k])
+   let mean=(source[k+1]+source[k-1]+source[k+N]+source[k-N])*.25
+   field[k]=mix(source[k],mean,weight)
+  }
+ }
  return field
 })()
 function terrainNode(x,z,step=16){
@@ -65,7 +75,8 @@ function terrainNode(x,z,step=16){
  // used to cut a sheer wall through the lower end of each spur.
  if(z< -850 && bank>10){
   let relief=max(0,skyline(x,z)-h)
-  let rise=min(relief,1.12*(bank-10),max(0,coast)*.9)
+  let room=min(1.04*(bank-10),max(0,coast)*.8)
+  let rise=room>0?relief*room/Math.sqrt(relief*relief+room*room):0
   h+=rise*smooth(10,112,bank)*smooth(-850,-1100,z)
  }
  h+=rockDetail(x,z,height,step)*smooth(4,25,bank)*smooth(20,80,coast)
@@ -175,6 +186,7 @@ function growStand(i,j){
 function streamStands(force){
  let a=floor(x/128),b=floor(z/128),pending=[]
  for(let [key,t] of stands)if(hypot(t.i-a,t.j-b)>6.8){
+  unloadWood(t)
   for(let part of t.parts)gl.deleteBuffer(part.buf)
   stands.delete(key)
  }

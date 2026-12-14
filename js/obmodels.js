@@ -248,7 +248,7 @@ const realMob=m=>{const o=Object.getPrototypeOf(m);return o&&o!==Object.prototyp
 const mobSeed=m=>{const o=realMob(m);return o.sd??(o.sd=Math.random()*997)};
 /* the head moves on its own: nods with each stride and steadies against the body's rocking when walking;
    when standing it slowly looks around, tilts now and then, and shifts its weight */
-function headMove(m,now){const sd=mobSeed(m),sp=m.spd||0,ph=m.ph||0,t=now/1000;
+function headMove(m,now){if(m.alert){X.r(0,.13);X.r(1,.055*Math.sin(now/180));return}const sd=mobSeed(m),sp=m.spd||0,ph=m.ph||0,t=now/1000;
  if(sp>.1){const run=sp>(typeof MSPD!=='undefined'&&MSPD[realMob(m).k]||3)*1.15;X.r(1,Math.sin(ph)*(run?.04:.07));X.r(0,Math.sin(ph*2+.6)*(run?.12:.08)-Math.sin(ph*2)*(run?.06:.03));X.r(2,-Math.sin(ph)*.04)}
  else{const lookOn=Math.max(0,Math.sin(t*.13+sd*1.7)),look=Math.sin(t*.45+sd)*.55*lookOn;X.r(1,look+Math.sin(t*1.3+sd)*.025);X.r(0,Math.sin(t*.7+sd*.5)*.05+Math.max(0,Math.sin(t*.29+sd*2.3))*.08);X.r(2,Math.sin(t*.37+sd)*.1*Math.max(0,Math.sin(t*.21+sd)))}}
 /* animals that only borrow a body (capybara on the boar, monkeys on the bear…) keep the old shape until they get their own */
@@ -257,7 +257,7 @@ function NEWB(m,now,F,mv,ls){const K0=(Object.getPrototypeOf(m)||{}).k,k=m.k,sd_
  if(NEWB_SKIP.has(K0))return 0;
  const legs=(pts,h,w,col,hoof,K)=>{for(const[sx,sz2,d,x,z,ww]of pts){X.push();X.t(x,h,z);legR(m,sx,sz2,d,K||1,h);const W_=ww||w;box(-W_,-h*.55,-W_,W_,0,W_,col);box(-W_*.85,-h,-W_*.85,W_*.85,-h*.55,W_*.85,col);if(hoof)box(-W_*.95,-h,-W_*1.15,W_*.95,-h+Math.max(.8,h*.12),W_*.95,hoof);X.pop()}};
  const P4=(fx,fz,bx,bz)=>[[-1,-1,1,-fx,-fz],[1,-1,-1,fx,-fz],[-1,1,-1,-bx,bz],[1,1,1,bx,bz]];
- const grazing=GZ(m,(!(m.spd>.4)&&now-(m.drink||0)<400||!(m.spd>.4)&&Math.sin(now/650+sd_)>.6)?1:0);
+ const grazing=GZ(m,m.alert?0:(!(m.spd>.4)&&now-(m.drink||0)<400||!(m.spd>.4)&&Math.sin(now/650+sd_)>.6)?1:0);
  if(k==='deer'&&(K0==='guanaco'||K0==='vicuna')){const C=F('#9a5a30'),C2=F('#7a4222'),Fc=F('#2e1e14'),Pl=F('#f0e8dc'),Hf=[.08,.07,.06];X.s(.8,.8,.8);const h=11;
   /* camelids: long slim legs, a rounded body, a tall curved neck, a small box head with long ears */
   quadLegs(m,{h,fx:2,fz:5,hx:2,hz:5.2,fr:legF(h,1.3,.72,.62),hr:legH(h,1.5,.75,.62,1.4),sd:880},[C,C,C2,C2,Hf],1.1);
@@ -320,7 +320,11 @@ function NEWB(m,now,F,mv,ls){const K0=(Object.getPrototypeOf(m)||{}).k,k=m.k,sd_
   for(const[sx,sz2,d,x,z,hind]of[[-1,-1,1,-1.7,-4.2,0],[1,-1,-1,1.7,-4.2,0],[-1,1,-1,-1.95,4.4,1],[1,1,1,1.95,4.4,1]])
    lpLegQ(m,x,z,8.2,sx,sz2,d,1.2,hind?[[4,.2,1.8,2.8],[.4,.5,1.7,2.2],[-h*.45,1.5,.8,.95],[-h+.9,.4,.55,.6],[-h+.3,-.1,.65,.95],[-h,-.15,.6,.9]]:[[4,0,1.3,1.9],[.6,0,1.2,1.5],[-h*.45,-.1,.75,.85],[-h+.9,0,.55,.6],[-h+.3,-.4,.65,.95],[-h,-.45,.6,.9]],FX?[C,C,C,Sk,Sk]:[C,C,C,C,Sk],2,3,hind?60:70);
   lpBody([[-7.8,12.2,2.2,2.6],[-6,11.7,3,3.6],[-2.8,11.8,2.9,3.2],[.8,12,2.5,2.5],[4,12.1,3,2.8],[6,12.2,2.6,2.4],[7.2,12.4,1.4,1.4]],C,[0,12.5,7.8],Lt);
-  X.push();X.t(0,12.8,6.9);X.r(0,(FX?.3:.5)+Math.sin(now/280+sd_)*(mv?.12:.04));const tk=FX?1.25:1;lpLoft([lpJ([0,0,0],1.1,1.1,6,83),lpJ([0,-.5,2*tk],1.4*tk,1.4*tk,6,84),lpJ([0,-1.2,4.2*tk],1.5*tk,1.4*tk,6,85),lpJ([0,-1.6,5.8*tk],1*tk,1*tk,6,86)],[C,C2,Lt],false,[0,-1.7,6.6*tk]);X.pop();
+  if(!FX){
+   lpLoft([lpJ([0,12.3,-7.8],2,2.6,7,80),lpJ([0,12.6,-5.8],3.27,3.86,7,81),lpJ([0,12,-3.7],2.8,3.17,7,82)],[C2,C],true,true,Lt)
+   for(let s of [-1,1])lpLoft([lpJ([s*2,11.4,-6],.7,1.6,5,72),lpJ([s*2.7,11,-5.3],.53,1,5,73)],Lt,true,[s*2.9,10.4,-4.3])
+  }
+  X.push();X.t(0,12.8,6.9);X.r(1,Math.sin(now/420+sd_)*.18);X.r(0,(FX?.3:.5)+Math.sin(now/280+sd_)*(mv?.12:.04));const tk=FX?1.25:1;lpLoft([lpJ([0,0,0],1.1,1.1,6,83),lpJ([0,-.5,2*tk],1.4*tk,1.4*tk,6,84),lpJ([0,-1.2,4.2*tk],1.5*tk,1.4*tk,6,85),lpJ([0,-1.6,5.8*tk],1*tk,1*tk,6,86)],[C,C2,Lt],false,[0,-1.7,6.6*tk]);X.pop();
   X.push();X.t(0,12.8,-7.2);headMove(m,now);X.r(0,-.12-grazing*1);
   lpLoft([lpJ([0,-.4,1.2],1.8,2.3,8,90),lpJ([0,.3,-.6],1.9,2.2,8,91)],C2,false,false);/* neck */
   if(window._HPon){const m=XF;window._HP=[m[9]-m[6]*2.4,m[10]-m[7]*2.4,m[11]-m[8]*2.4]}
@@ -338,6 +342,7 @@ function NEWB(m,now,F,mv,ls){const K0=(Object.getPrototypeOf(m)||{}).k,k=m.k,sd_
   for(const[sx,sz2,d,x,z,hind]of[[-1,-1,1,-1.9,-4.6,0],[1,-1,-1,1.9,-4.6,0],[-1,1,-1,-1.9,4.8,1],[1,1,1,1.9,4.8,1]])
    lpLegQ(m,x,z,h,sx,sz2,d,1.1,hind?[[4,.2,1.6,2.7],[.3,.6,1.4,2.1],[-h*.42,1.7,.75,.9],[-h+.9,.3,.45,.5],[-h+.4,0,.55,.65],[-h,-.05,.5,.6]]:[[4,0,1.3,1.9],[.6,0,1.2,1.4],[-h*.44,-.1,.7,.8],[-h+.9,0,.45,.5],[-h+.4,-.3,.55,.65],[-h,-.35,.5,.6]],RD?[C,C,C2,Hf,Hf]:[C,C,Lg,Hf,Hf],2,3,hind?100:110);
   lpBody([[-7.2,14.6,1.8,2.4],[-5.8,14.4,2.7,3.4],[-2.6,14.5,2.6,3.1],[1,14.7,2.4,2.8],[4.4,14.9,2.7,3],[6.6,15,2.2,2.4],[7.6,15.2,1,1.2]],C,[0,15.2,8],Pl);
+  if(!RD&&m.grow<.93)for(let s of [-1,1])for(let i=0;i<5;i++)blob(s*2.43,15.3+.57*(i%2),-3+i*1.73,.31,.35,.43,Pl,72+i,.13)
   if(RD)lpLoft([lpJ([0,13.6,-7.6],2.2,2.6,8,120),lpJ([0,13.2,-5.4],2.9,3,8,121)],Pl,true,true);/* reindeer's pale chest ruff */
   X.push();X.t(0,17,7.6);X.r(0,mv?.5:.15);lpLoft([lpJ([0,0,0],.7,.4,5,122),lpJ([0,.3,1.8],.6,.35,5,123)],Pl,true,true);X.pop();/* tail */
   X.push();X.t(0,15.6,-6.4);headMove(m,now);X.r(0,-grazing*1.5);
@@ -366,7 +371,11 @@ function NEWB(m,now,F,mv,ls){const K0=(Object.getPrototypeOf(m)||{}).k,k=m.k,sd_
   boxHead({w:2.1,h:2.1,len:2.6,col:C,bel:C2,sn:{w:1.55,h:1.5,len:3.8,y:-.8,col:C,taper:.85,drop:.9},nose:C2,eye:{x:1.25,y:.6,s:.8},ear:s=>lpLoft([lpJ([s*1.8,1.6,-.4],.65,.32,6,183),lpJ([s*3,2.6,-.2],.62,.3,6,184)],C2,true,[s*3.6,3,0])});
   lpLoft([lpJ([0,-2.6,-2.2],.6,.5,5,181),lpJ([0,-5,-2.6],.5,.4,5,182)],C2,true,true);/* bell */
   for(const s of[-1,1]){
-   X.push();X.t(s*1.6,1.8,-.6);X.r(2,s*-1.05);X.r(0,.2);box(-.35,0,-.35,.35,2.4,.35,An2);X.t(0,2.2,0);X.r(1,s*.25);box(-.28,0,-2.2,.28,2.8,1.8,An);for(let i=0;i<4;i++)box(-.22,2.6,-2+i*1.1,.22,3.6-(i%2)*.4,-1.55+i*1.1,An2);X.pop()}
+   X.push();X.t(s*1.6,1.8,-.6);X.r(2,s*-1.05);X.r(0,.2);lpLoft([lpRY([0,0,0],.45,.38,6),lpRY([0,1,.12],.37,1.2,6),lpRY([.12,3.6,0],.29,1.72,6)],An,true,true)
+   for(let i=0;i<5;i++){
+    const z=-1.62+i*.81
+    lpLoft([lpRY([0,2.78,z],.25,.38,5),lpRY([.13,3.48,z],.19,.29,5)],An,true,[s*.43,4.4+.89*Math.sin(i*.78),z*1.34])
+   }X.pop()}
   X.pop();return 1}
  if(k==='boar'&&K0!=='beaver'){const c1=F('#4a3628'),c2=F('#3a2a1e'),R=F('#2a1a10'),Dk=F('#5a3a2e'),Hf=[.06,.05,.04];X.s(.85,.85,.85);const h=7.4;
   for(const[sx,sz2,d,x,z,hind]of[[-1,-1,1,-2.4,-4.6,0],[1,-1,-1,2.4,-4.6,0],[-1,1,-1,-2.3,5,1],[1,1,1,2.3,5,1]])

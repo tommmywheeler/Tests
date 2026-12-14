@@ -48,10 +48,13 @@ function devDraw(){
    h.members.forEach((m,i)=>{
     if(hypot(m.x-x,m.z-z)>260)return
     let col=h.sp.tm==='aggr'?'#ff8a7a':h.sp.tm==='defend'?'#ffd27a':'#9be37a'
-    let what=h.fear>0?'fleeing':m.mode
+    let what=h.state||m.mode
     devTag(c,[m.x,m.y+h.sp.size*1.3+.4,m.z],`${h.sp.n}${i?'':' ★'} · ${what}${i?'':h.route?' · trail':''}`,col,11)
    })
   }
+  for(let {b} of watering.values())if(hypot(b[0]-x,b[1]-z)<350)devTag(c,[b[0],groundY(...b)+1,b[1]],'Drinking spot','#8bd7ec')
+  for(let f of flocks)devTag(c,[f.u,f.h+1,f.v],f.wait>0?'Roost':'Migrating flock','#ffe4ae')
+  for(let s of shoals.values())devTag(c,[s.u,s.w+.4,s.v],'Trout · '+s.fish.length,'#83d6c8')
   // Viewpoints, lakes, rivers.
   spots.forEach((s,i)=>{if(hypot(s[0]-x,s[1]-z)<1500)devTag(c,[s[0],floorY(s[0],s[1])+4,s[1]],'◎ '+(s[4]||'Viewpoint '+(i+1)),'#ffffff')})
   for(let l of atlas.lakes){
@@ -96,7 +99,8 @@ function devSpawn(key,count){
   let a=k*2.4,r=k?2+k*.8:0,p=u+cos(a)*r,q=v+sin(a)*r
   members.push({x:p,z:q,y:groundY(p,q),yaw:yaw+PI,spd:0,phase:k,size:1,mode:'graze',timer:3+k,offset:[(k%2?1:-1)*2,2+k],look:k*1.7,pitch:0})
  }
- herds.set('dev'+(DEV.spawned++),{i:floor(u/128),j:floor(v/128),sp,members,home:[u,v],route:null,hub:null,line:-1,fear:0,rng:random('dev'+DEV.spawned)})
+ let slot='dev'+(DEV.spawned++)
+ herds.set(slot,{slot,i:floor(u/128),j:floor(v/128),sp,members,home:[u,v],route:null,hub:null,line:-1,fear:0,rng:random('dev'+DEV.spawned)})
 }
 function devPanel(){
  if(DEV.panel){DEV.panel.remove();DEV.panel=null;return}
@@ -105,9 +109,10 @@ function devPanel(){
  let views=spots.map((s,i)=>`<option value="${i}">${s[4]||'Valley viewpoint '+(i+1)}${s[5]?' · '+s[5]:''}</option>`).join('')
  let p=DEV.panel=document.createElement('section')
  p.id='devpanel'
- p.innerHTML=`<button id="devClose" aria-label="Close">×</button><div class="eyebrow">DEVELOPER · v1.2</div><h2>Developer panel</h2>
+ p.innerHTML=`<button id="devClose" aria-label="Close">×</button><div class="eyebrow">DEVELOPER · v1.3</div><h2>Developer panel</h2>
  <div class="dv"><button data-d="labels">Labels: animals, trails, water, biomes</button><button data-d="info">Info readout</button><button data-d="trails">Trails at full strength</button><button data-d="fauna">Wildlife</button></div>
  <h3>Spawn in front of you</h3><div class="dv"><select id="dvSp">${opts}</select><input id="dvN" type="number" min="1" max="8" value="3"><button data-d="spawn">Spawn</button></div>
+ <h3>Weather and time</h3><div class="dv"><select id="dvLevel">${['Calm','Breeze','Cloud','Drizzle','Snow','Storm I','Storm II','Storm III','Storm IV','Storm V'].map((n,i)=>'<option value="'+(i+1)+'" '+(climate.level===i+1?'selected':'')+'>'+(i+1)+' · '+n+'</option>').join('')}</select><input aria-label="Hour" type="number" min="0" max="23" id="dvHour" value="${floor(climate.hour)}"><button data-d="weather">Apply</button></div>
  <h3>Teleport</h3><div class="dv"><select id="dvTp">${views}</select><button data-d="tp">Go</button></div>
  <p>Ctrl/⌘+S toggles this panel. N jumps to the nearest herd.</p>`
  document.body.appendChild(p)
@@ -121,6 +126,13 @@ function devPanel(){
   if(k==='trails'){DEV.trails=!DEV.trails}
   if(k==='fauna')faunaOn=!faunaOn
   if(k==='spawn')devSpawn(p.querySelector('#dvSp').value,+p.querySelector('#dvN').value||1)
+  if(k==='weather'){
+   let c=climate
+   c.level=+p.querySelector('#dvLevel').value;c.left=120
+   c.hour=min(23,max(0,+p.querySelector('#dvHour').value||0))
+   Object.assign(c,weatherAt(c,y,zone(x,z)));c.storm=(c.level-1)/9
+   previousView=null;devPanel();return
+  }
   if(k==='tp'){visit(+p.querySelector('#dvTp').value);devPanel();return}
   try{localStorage.setItem('fells_dev',JSON.stringify({labels:DEV.labels,info:DEV.info}))}catch(_){}
   sync()

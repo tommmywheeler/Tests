@@ -42,12 +42,14 @@ function skyline(x,z){
  let h=0,warp=42*noise(x/130,z/180)+14*noise(x/53,z/82)
  for(let [sx,sz,top] of summits){
   let u=x-sx,v=z-sz
-  if(abs(u)>top*1.4||abs(v)>top)continue
+  if(abs(u)>top*1.9||abs(v)>top*1.2)continue
   // Steep arêtes, with fluted rock faces between projecting snowfields.
   let d=u+.25*v+warp,s=abs(d)
-  let main=max(s*1.24+abs(v)*.55,s*.49+abs(v)*1.21)
+  let main=max(s*.94+abs(v)*.52,s*.44+abs(v)*.95)
   let buttress=min(abs(d-.58*v)*1.48+abs(v)*1.34,abs(d+.86*v)*1.65+abs(v)*1.36)
-  h=max(h,top-min(main,buttress+47))
+  let d0=min(main,buttress+47)
+  // Round the apex into a short crest, easing into its subsidiary spurs.
+  h=max(h,top*.92-Math.sqrt(d0*d0+38*38)+18)
  }
  return h+34*noise(x/62,z/94)-42*abs(noise(x/122,z/139))
 }
@@ -118,7 +120,7 @@ let tier=0
 
 function vertex(a,c,mat){
  data[count++]=a[0];data[count++]=a[1];data[count++]=a[2]
- data[count++]=c[0];data[count++]=c[1];data[count++]=c[2];data[count++]=mat+10*tier
+ data[count++]=c[0];data[count++]=c[1];data[count++]=c[2];data[count++]=mat+10*tier+40*woodTag
 }
 function tri(a,b,c,col,mat=0,normal){
  if(count+21>data.length)finish()

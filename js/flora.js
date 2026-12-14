@@ -151,6 +151,20 @@ function floraSlot(u,v,h,id,rng,solid,k){
  let grove=noise(u/86,v/94)+.53*noise(u/28,v/31)
  let open=V.d<.1,stone=smooth(.11,.61,noise(v/55,u/47))
  let chance=V.d*(1+.8*grove)
+ // Give the open country a few distinct landmarks. An independent
+ // random stream keeps the surrounding stand stable when rocks change.
+ let ledge=random('ledge'+u+','+v)
+ if(open&&stone>.58&&ledge()<.105&&h<350&&sample(u,v,atlas.waterEdge)>28){
+  let axis=1.3+.62*noise(u/140,v/210)
+  for(let j=-2;j<=2;j++){
+   let a=u+cos(axis)*j*3.7,b=v+sin(axis)*j*3.7,g=groundY(a,b)
+   if(g<waterAt(a,b)+.35||trailDist(a,b)<3.3||abs(g-h)>4)continue
+   let radius=4.4-abs(j)*1.4+ledge()
+   rockLump([a,g,b],radius,rgb(0x736774),ledge,.6+ledge()*.48)
+   solid.push([a,b,radius*.75])
+  }
+  return
+ }
  if(open&&stone>.41&&t<.16*stone&&h<330){
   boulder(u,v,h,rng,solid,3.8)
   return
@@ -181,7 +195,7 @@ function floraFloor(id,x,z,y,size,rng,k,worn){
  if(V.heather&&rng()<.45){bushMesh(x,z,.22+.25*rng(),4);return}
  if(V.leaves&&k%3===0){for(let i=0;i<3;i++)litter(x+rng()-.5,z+rng()-.5,rng)}
  let q=blend(rgb(V.grass[0]),rgb(V.grass[1]),clamp(.5+noise(x/9,z/9)*.7+rng()*.24))
- if(k%17===0&&worn>1.25){
+ if(rng()<.062&&worn>1.25){
   let h=.35+.46*rng()
   bushMesh(x,z,h,V.leaves?1:V.tall?6:3)
   if(!V.tall)fan(x+.65,z+.35,h,rgb(0x778441))
@@ -199,7 +213,7 @@ function floraFloor(id,x,z,y,size,rng,k,worn){
   angle+=2.4
   blades(x+.52*a*cos(angle),z+.52*a*sin(angle),size*(V.lush?1.38:1),rng,q,5)
  }
- if(k%11===0&&!V.reeds)bushMesh(x,z,.25+.39*rng(),V.leaves?1:V.heather?4:0)
+ if(rng()<.09&&!V.reeds)bushMesh(x,z,.25+.39*rng(),V.leaves?1:V.heather?4:0)
  if(V.flowers&&rng()<(V.lush?.45:.12)){
   let p=[x,groundY(x,z)-.04,z],b=add(p,[0,.22+.2*rng(),0]),c=rgb(V.flowers[floor(rng()*V.flowers.length)])
   twig(p,b,.01,.006,rgb(0x738044))

@@ -33,9 +33,10 @@ function placeViewpoints(){
   // On a high pass, face the broken skyline instead of the empty sea.
   if(key==='mountain'){
    let bestRise=-Infinity
+   g=groundY(px,pz)
    for(let a=0;a<24;a++){
     let t=a*PI/12,at=d=>terrainNode(px+sin(t)*d,pz-cos(t)*d,8)[0]-g
-    let score=at(690)-max(0,at(120))*3
+    let score=at(770)-max(0,at(120))*5-max(0,at(45))*9-max(0,at(300))*1.5
     if(score>bestRise){bestRise=score;look=t}
    }
   }
@@ -96,7 +97,7 @@ function clearArrival(){
 }
 function visit(i){
  ;[x,z,yaw,pitch]=spots[i];y=floorY(x,z);eyeHeight=1.72;vy=bob=0;setFlight(false);grounded=true
- if(ready){refreshDetails(true);if(i>=10&&spots[i][5]!=='Waterfall')clearArrival()}
+ if(ready){refreshDetails(true);migrationCell="";habitat();if(i>=10&&spots[i][5]!=='Waterfall')clearArrival()}
  $('places').hidden=true;$('styles').hidden=true;keys.clear()
 }
 visit(0)
@@ -110,7 +111,7 @@ function program(v,f){
  gl.attachShader(p,shader(v,gl.VERTEX_SHADER));gl.attachShader(p,shader(f,gl.FRAGMENT_SHADER))
  gl.linkProgram(p)
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
- for(let name of ['time','shadowPass','rightV','upV','ahead','eye','focal','styleMode','mirrorPass','mirror','plane','viewport','objOn','objRot','objPos','fade','shadowC','shadowS','animC','animS','animShadows'])p[name]=gl.getUniformLocation(p,name)
+ for(let name of ['weather','time','shadowPass','rightV','upV','ahead','eye','focal','styleMode','mirrorPass','mirror','plane','viewport','objOn','objRot','objPos','fade','shadowC','shadowS','animC','animS','animShadows'])p[name]=gl.getUniformLocation(p,name)
  return p
 }
 function buffer(data){
@@ -124,7 +125,8 @@ function packed(n){
  return {xyz,bytes:new Uint8ClampedArray(xyz.buffer),offset:0}
 }
 function put(g,a,i){
- let n=g.offset,b=4*n
+ let n=g.offset,b=4*n,id=floor(a[i+6]/40)
+ if(id&&!trackWood(g,id,b)){g.offset+=4;return}
  g.xyz[n]=a[i];g.xyz[n+1]=a[i+1];g.xyz[n+2]=a[i+2]
  g.bytes[b+12]=112*a[i+3];g.bytes[b+13]=112*a[i+4];g.bytes[b+14]=112*a[i+5]
  g.bytes[b+15]=a[i+6]%10;g.offset+=4
@@ -132,7 +134,7 @@ function put(g,a,i){
 function uploadDetail(a){
  let g=packed(a.length/7)
  for(let i=0;i<a.length;i+=7)put(g,a,i)
- return {buf:buffer(g.bytes),length:g.offset/4}
+ return {buf:woodBuffer(g),wood:g.wood,length:g.offset/4}
 }
 function attribute(p,name,n,stride,off,type=gl.FLOAT){
  let locations=p.attributeLocations??=(Object.create(null))
@@ -197,6 +199,7 @@ function refreshDetails(force=false){
 const inShadow=(b,r=0)=>abs(b.cx-shadowC[0])<shadowS*1.15+(b.rx||r)&&abs(b.cz-shadowC[2])<shadowS*1.15+(b.rz||r)
 function drawWorld(shadow=false,planes=null,mirror=false,level=0){
  gl.enable(gl.DEPTH_TEST);gl.useProgram(geo);gl.uniform1f(geo.shadowPass,shadow?1:0)
+ drawCamps()
  let liquid=[]
  for(let block of mesh){
   if(shadow&&!inShadow(block)||!shadow&&block.rx<1e4&&(block.cx-x)**2+(block.cz-z)**2>3900**2)continue
@@ -224,7 +227,7 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
    for(let part of tile.parts)submit(part)
   }
  }
- if(!shadow){drawFauna(planes,mirror,level);if(!mirror)drawTrails(planes,mirror,level)}
+ if(!shadow){drawMigration(wildTime);drawFauna(planes,mirror,level);if(!mirror)drawTrails(planes,mirror,level)}
  if(liquid.length){
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
   for(let b of liquid)submit(b)
@@ -305,6 +308,7 @@ function* prepare(){
  $('loading').textContent="Preparing the landscape…"
  yield
  for(let o of obstacles){
+  if(o.wood&&expedition.cut[o.wood])continue
   let [u,v,r]=o
   for(let i=floor((u-r)/16);i<=floor((u+r)/16);i++)for(let j=floor((v-r)/16);j<=floor((v+r)/16);j++){
    let k=i*512+j
@@ -316,7 +320,7 @@ function* prepare(){
  let groups=new Map()
  function bucket(a,i){
   let u=a[i],v=a[i+2],w=max(abs(u),abs(v))>1088?360:112
-  let layer=floor(a[i+6]/10)
+  let layer=floor(a[i+6]%40/10)
   if(layer===3)w=64
   let wet=a[i+6]===1||a[i+6]===7
   return layer*1000000+(wet?200000:w===360?100000:0)+(floor(u/w)+50)*100+floor(v/w)+50
@@ -342,7 +346,7 @@ function* prepare(){
   for(let i=0;i<g.offset;i+=4){
    l=min(l,a[i]);r=max(r,a[i]);b=min(b,a[i+1]);t=max(t,a[i+1]);n=min(n,a[i+2]);s=max(s,a[i+2])
   }
-  mesh.push({buf:buffer(g.bytes),length:g.offset/4,water:k%1000000>=200000,layer:floor(k/1000000),
+  mesh.push({buf:woodBuffer(g),wood:g.wood,length:g.offset/4,water:k%1000000>=200000,layer:floor(k/1000000),
    cx:(l+r)*.5,cy:(b+t)*.5,cz:(n+s)*.5,rx:(r-l)*.5+1,ry:(t-b)*.5+3,rz:(s-n)*.5+2})
  }
  groups.clear()
@@ -359,7 +363,9 @@ function* prepare(){
  refreshDetails(true);shadows();setupReflection();ready=true;render(0);$('loading').hidden=true;requestAnimationFrame(frame)
 }
 let heading=-1
+let wildTime=0
 function render(t){
+ wildTime=t
  refreshDetails()
  let scale=min(devicePixelRatio,1.6,Math.sqrt(2300000/(innerWidth*innerHeight)))
  let W=floor(innerWidth*scale),H=floor(innerHeight*scale)
@@ -367,7 +373,7 @@ function render(t){
  let sn=sin(yaw),cs=cos(yaw),sp=sin(pitch),cp=cos(pitch),f=min(1.64,1.23*W/H+.47)
  for(let p of [geo,sky]){
   gl.useProgram(p);gl.uniform3f(p.rightV,cs,0,sn);gl.uniform3f(p.ahead,sn*cp,sp,-cs*cp);gl.uniform3f(p.upV,-sn*sp,cp,cs*sp)
-  gl.uniform2f(p.focal,f*H/W,f);gl.uniform1f(p.time,t);gl.uniform1f(p.styleMode,styleMode>=3?0:styleMode)
+  gl.uniform2f(p.focal,f*H/W,f);gl.uniform1f(p.time,t);gl.uniform3f(p.weather,climate.night,climate.storm,+climate.snow);gl.uniform1f(p.styleMode,styleMode>=3?0:styleMode)
  }
  gl.useProgram(geo);gl.uniform3f(geo.eye,x,y+eyeHeight+bob,z)
  const level=planeAt(x,z);gl.uniform1f(geo.plane,level);gl.uniform2f(geo.viewport,W,H)
@@ -406,18 +412,25 @@ function render(t){
  if($('altitude').textContent!==label)$('altitude').textContent=label
  devDraw()
  let seen=faunaInView(),tag=seen?seen[0].n+'  ·  '+Math.round(seen[1])+' m':''
- if($('animal').textContent!==tag){$('animal').textContent=tag;$('animal').hidden=!tag}
+ fieldHud(seen,tag)
 }
 const collisions=new Map(),cell=(x,z)=>floor(x/16)*512+floor(z/16)
 function blocked(nx,nz){
  if(nx< -4840||nx>5160||nz< -3080||nz>6920)return true
  if(flight)return false
+ for(let c of expedition.camps){
+  let u=(nx-c.u)*cos(c.a)+(nz-c.v)*sin(c.a),v=(nz-c.v)*cos(c.a)-(nx-c.u)*sin(c.a)
+  if(abs(v)>1.74||abs(u)>1.68+.18*c.level)continue
+  if((abs(u)>1.3+.18*c.level&&(u<0||c.level))||(c.level&&v< -1.34)||(c.level===2&&v>1.35&&abs(u)>.45))return true
+ }
  if(outside(nx,nz)){
   let i=floor(nx/128),j=floor(nz/128)
   for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)
-   for(let [u,v,r] of stands.get(a*512+b)?.solid||[])if(hypot(nx-u,nz-v)<min(r,hypot(x-u,z-v)))return true
+   for(let [u,v,r] of stands.get(a*512+b)?.solid||[])if(!expedition.cut[woodKey(u,v)]&&hypot(nx-u,nz-v)<min(r,hypot(x-u,z-v)))return true
  }
- for(let [u,v,r] of collisions.get(cell(nx,nz))||[]){
+ for(let o of collisions.get(cell(nx,nz))||[]){
+  if(o.wood&&expedition.cut[o.wood])continue
+  let [u,v,r]=o
   if((u-nx)**2+(v-nz)**2<r*r && (u-nx)**2+(v-nz)**2<(u-x)**2+(v-z)**2)return true
  }
  return floorY(nx,nz)-y>.59
@@ -460,7 +473,8 @@ function step(dt){
 let previous=0
 function frame(ms){
  let dt=min(.10,(ms-previous)*.001);previous=ms
- faunaStep(dt)
+ if(active)fieldStep(dt)
+ if(active)faunaStep(dt)
  if(active)while(dt>.00001){let t=min(dt,.015);step(t);dt-=t}
  if(active||ms-lastDraw>80){render(ms/1000);lastDraw=ms;audioUpdate()}
  requestAnimationFrame(frame)

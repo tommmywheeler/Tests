@@ -43,6 +43,29 @@ section{position:fixed;border:1px solid #ffffff38;border-radius:18px;background:
 #devpanel select,#devpanel input{background:#0e1520;color:ivory;border:1px solid #fff4;border-radius:7px;padding:6px;font:13px system-ui}
 #devpanel select{flex:1}#devpanel input{width:56px}
 #devClose{float:right;font-size:24px}
+
+#field{display:none;position:fixed;bottom:3.5%;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;color:#fff6df}
+.active #field{display:block}
+#belt{display:flex;gap:3px;padding:4px;border-radius:12px;background:#18202ccc;border:1px solid #fff3}
+#belt button{position:relative;width:clamp(30px,4.4vw,55px);height:50px;border-radius:7px;background:#fff1;border:1px solid transparent;color:#eee7d7;padding:0}
+#belt button[aria-pressed=true]{color:#ffdf98;border-color:#ffd796;background:#ebbd6228}
+#belt small,#belt strong,#belt b{position:absolute;font-size:10px;left:4px;top:2px}
+#belt strong,#belt b{left:auto;right:4px;bottom:1px;top:auto}
+#belt b{font-size:7px;opacity:.5}
+#belt svg{margin-top:5px;width:23px;height:23px}
+#belt button:nth-child(7) svg{color:#d89b69}
+#belt button:nth-child(8) svg{color:#ce7148}
+#forecast,#intent,#field>div button{font-size:13px;font-weight:500;letter-spacing:.3px;background:#141e2cba;border-radius:8px;padding:7px 12px;backdrop-filter:blur(8px)}
+#intent{display:inline-block;margin-bottom:6px}
+#forecast{position:fixed;left:3%;top:4%;display:none}
+.active #forecast{display:block}
+.active.flying #field{display:none}
+#animal{white-space:nowrap;text-align:center}
+#animal meter{width:46px}
+#commands{display:none}
+#help{max-height:80vh;overflow-y:auto}
+@media(pointer:coarse){#commands{display:flex;justify-content:center;gap:4px;margin-bottom:4px}#commands button{color:white;border:none}}
+@media(max-width:850px){#belt button{height:42px;width:8vw}.active footer .height,.active #jumpTo{display:none}#forecast{font-size:11px;top:64px}#intent{font-size:11px}.active #field{bottom:1%}.active #pad,.active #hop{bottom:23%}}
 </style></head><body>
 <canvas id="view" aria-label="10 km × 10 km island exploration"></canvas>
 <div id="shading"></div>
@@ -52,7 +75,7 @@ section{position:fixed;border:1px solid #ffffff38;border-radius:18px;background:
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v1.2</span></div><h1>The Fells</h1><button id="styleBtn" title="Choose visual style (V to cycle)" aria-controls="styles" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="9" r="6"/><circle cx="12" cy="15" r="6"/></svg><span id="grade">Alpine dusk</span><kbd>V</kbd><span aria-hidden="true">⌄</span></button></div>
+<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v1.3</span></div><h1>The Fells</h1><button id="styleBtn" title="Choose visual style (V to cycle)" aria-controls="styles" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="9" r="6"/><circle cx="12" cy="15" r="6"/></svg><span id="grade">Alpine dusk</span><kbd>V</kbd><span aria-hidden="true">⌄</span></button></div>
 <div id="compass"><div id="tape"></div></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -60,13 +83,14 @@ section{position:fixed;border:1px solid #ffffff38;border-radius:18px;background:
 <button id="full" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
 <button id="pause" aria-label="Pause">Ⅱ</button></nav></header>
 <div id="notice" hidden></div><div id="animal" hidden></div><div id="aim"></div>
-<footer>
+<div id="forecast"></div><footer>
 <div class="height"><svg><use href="#mount"/></svg><span id="altitude"></span></div>
 <div id="modes"><button id="fly"><svg viewBox="0 0 24 24"><path d="M2 10 22 2 14 22l-3-9zM11 13 22 2"/></svg><span id="flyLabel">Fly</span></button>
 <button id="start"><svg><use href="#mouse"/></svg>Walk</button></div>
 <div id="flytips">WASD move　 Space up　 C down　 Shift boost　 F land</div>
 <button id="jumpTo"><svg><use href="#pin"/></svg>Viewpoints <span>⌃</span></button>
 </footer>
+<div id="field"><div id="intent"></div><div id="commands"><button id="action">Use</button><button id="plans">Plan</button><button id="sleep">Sleep</button></div><div id="belt"></div></div>
 <section id="styles" hidden><button id="styleClose" aria-label="Close styles">×</button><h2>Visual style</h2><div><button data-look="1" aria-pressed="true"><img alt="" src="img/alpine-dusk.jpg">Alpine dusk</button>
 <button data-look="3" aria-pressed="false"><img alt="" src="img/field-sketch.jpg">Field sketch</button>
 <button data-look="4" aria-pressed="false"><img alt="" src="img/woodblock.jpg">Woodblock</button>
@@ -74,19 +98,19 @@ section{position:fixed;border:1px solid #ffffff38;border-radius:18px;background:
 <button data-look="2" aria-pressed="false"><img alt="" src="img/silver-mist.jpg">Silver mist</button>
 <button data-look="0" aria-pressed="false"><img alt="" src="img/natural.jpg">Natural</button>
 </div><p><kbd>V</kbd> Next　 <kbd>Shift V</kbd> Previous</p></section>
-<section id="places" hidden><h2>Viewpoints</h2><button data-spot="0">Birchwater <kbd>1</kbd></button>
-<button data-spot="1">Twin Falls <kbd>2</kbd></button>
-<button data-spot="2">Mirror Tarn <kbd>3</kbd></button>
-<button data-spot="3">East Ridge <kbd>4</kbd></button>
-<button data-spot="4">Western Fells <kbd>5</kbd></button>
-<button data-spot="5">Riverbend <kbd>6</kbd></button>
-<button data-spot="6">South Meadow <kbd>7</kbd></button>
-<button data-spot="7">Pine Hollow <kbd>8</kbd></button>
-<button data-spot="8">Windfall Grove <kbd>9</kbd></button><button data-spot="9">Snowpine Hollow <kbd>0</kbd></button>
+<section id="places" hidden><h2>Viewpoints</h2><button data-spot="0">Birchwater <kbd>⇧ 1</kbd></button>
+<button data-spot="1">Twin Falls <kbd>⇧ 2</kbd></button>
+<button data-spot="2">Mirror Tarn <kbd>⇧ 3</kbd></button>
+<button data-spot="3">East Ridge <kbd>⇧ 4</kbd></button>
+<button data-spot="4">Western Fells <kbd>⇧ 5</kbd></button>
+<button data-spot="5">Riverbend <kbd>⇧ 6</kbd></button>
+<button data-spot="6">South Meadow <kbd>⇧ 7</kbd></button>
+<button data-spot="7">Pine Hollow <kbd>⇧ 8</kbd></button>
+<button data-spot="8">Windfall Grove <kbd>⇧ 9</kbd></button><button data-spot="9">Snowpine Hollow <kbd>⇧ 0</kbd></button>
 </section>
 <section id="help" hidden><button id="close" aria-label="Close">×</button><div class="eyebrow">WILDLANDS · 10 × 10 KM</div><h2>Field controls</h2>
-<div>Move <kbd>W A S D</kbd></div><div>Look <kbd>Mouse / arrows</kbd></div><div>Sprint <kbd>Shift</kbd></div><div>Jump / fly up <kbd>Space</kbd></div><div>Crouch / fly down <kbd>C</kbd></div><div>Free flight <kbd>F</kbd></div><div>Viewpoints <kbd>1 – 9, 0</kbd></div><div>Next visual style <kbd>V</kbd></div><div>Find wildlife <kbd>N</kbd></div><div>Developer panel <kbd>Ctrl/⌘ S</kbd></div><div>Sound <kbd>M</kbd></div><div>Release cursor <kbd>Esc</kbd></div>
-<p>Wildlife from Outdoor Boys roams every biome along worn game trails. Look at an animal to see what it is. Timid ones bolt if you walk up to them.</p>
+<div>Move <kbd>W A S D</kbd></div><div>Look <kbd>Mouse / arrows</kbd></div><div>Sprint <kbd>Shift</kbd></div><div>Jump / fly up <kbd>Space</kbd></div><div>Crouch / fly down <kbd>C</kbd></div><div>Free flight <kbd>F</kbd></div><div>Hotbar <kbd>1 – 9, 0</kbd></div><div>Chop or build <kbd>E / Click</kbd></div><div>Cycle shelter <kbd>B</kbd></div><div>Sleep at camp <kbd>R</kbd></div><div>Viewpoints <kbd>Shift + digit</kbd></div><div>Next visual style <kbd>V</kbd></div><div>Find wildlife <kbd>N</kbd></div><div>Developer panel <kbd>Ctrl/⌘ S</kbd></div><div>Sound <kbd>M</kbd></div><div>Release cursor <kbd>Esc</kbd></div>
+<p>Use the axe on trunks or fallen timber. Tall pines give matured logs, birches and broadleaf trees give hardwood. Pick a plan with B, face a clearing and press E. Rest after 17:00. Bow and knife are reserved.</p><p>Wildlife from Outdoor Boys roams every biome along worn game trails. Look at an animal to see what it is. Timid ones bolt if you walk up to them.</p>
 <p>In flight, look where you want to go and hold W. Release to hover. Press F to land. If mouse capture is unavailable, drag to look around.</p>
 </section>
 <div id="pad"><i></i></div><button id="hop" aria-label="Jump or ascend">↑</button><button id="down" aria-label="Descend">↓</button>
@@ -101,11 +125,15 @@ section{position:fixed;border:1px solid #ffffff38;border-radius:18px;background:
 <script src="js/terrain.js"></script>
 <script src="js/trails.js"></script>
 <script src="js/obmodels.js"></script>
+<script src="js/ecology.js"></script>
 <script src="js/fauna.js"></script>
 <script src="js/jungle.js"></script>
 <script src="js/flora.js"></script>
 <script src="js/bigfalls.js"></script>
 <script src="js/dev.js"></script>
+<script src="js/camp.js"></script>
+<script src="js/migration.js"></script>
+<script src="js/weather.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/input.js"></script>
 </body></html>
