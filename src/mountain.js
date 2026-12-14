@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OBJLoader } from 'three/addons/OBJLoader.js';
 import { createSky } from './sky.js?v=0.7';
-import { FlyControls } from './fly.js?v=0.7';
+import { FlyControls } from './fly.js?v=0.8';
 import { bakeAO, styledMaterial, makeHeightmap } from './stylize.js?v=0.7';
 import { planPath, carvePaths, buildPathMesh, pathMaterial } from './path.js?v=0.7';
 import { WorldEditor } from './editor.js?v=0.7';
@@ -10,7 +10,7 @@ import { WorldEditor } from './editor.js?v=0.7';
 //   /test 1  -> the model with its original Meshy texture
 //   /test 2  -> the same mesh, every triangle filled with one solid flat colour (stone or snow),
 //               picked by sampling the original texture under that triangle
-const VERSION = 'v0.7';
+const VERSION = 'v0.8';
 const SCALE = 420;          // model is ~1 unit wide -> ~400 m wide, ~120 m tall
 const SPACING = 650;        // distance between the test copies
 const SHOT = new URLSearchParams(location.search).has('shot');
@@ -216,7 +216,7 @@ let editor = null;
 
 // ------------------------------------------------------------ controls, /test command
 const controls = new FlyControls(camera, renderer.domElement, groundAt);
-controls.baseSpeed = 45;
+controls.baseSpeed = 120;
 let current = 0;
 function goTest(i, quiet) {
   const t = TESTS[i];

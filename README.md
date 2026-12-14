@@ -1,6 +1,8 @@
 # Tests — low-poly snow biome
 
-## Frostpeak trails + world editor (v0.7, `index.html`)
+## Frostpeak trails + world editor (v0.8, `index.html`)
+
+Movement: WASD to fly at 120 m/s (double-tap W or hold Q for ×4), arrow keys turn the camera, and scroll sets the speed (4–1500 m/s).
 
 Both worlds use version 5 (30k Frostpeak, flat colours + stylised shading). Press **T** (or **/**) for commands:
 

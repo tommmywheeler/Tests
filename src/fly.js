@@ -18,7 +18,8 @@ export class FlyControls {
     this.vel = new THREE.Vector3();
     this.keys = new Set();
     this.baseSpeed = 30;        // m/s
-    this.sprintMul = 3.0;
+    this.sprintMul = 4.0;
+    this.turnSpeed = 2.2;       // rad/s for arrow-key turning
     this.sprinting = false;
     this.flying = true;
     this.eye = 1.7;
@@ -47,7 +48,7 @@ export class FlyControls {
 
     document.addEventListener('wheel', (e) => {
       const f = Math.exp(-Math.sign(e.deltaY) * 0.12);
-      this.baseSpeed = Math.min(400, Math.max(4, this.baseSpeed * f));
+      this.baseSpeed = Math.min(1500, Math.max(4, this.baseSpeed * f));
     }, { passive: true });
 
     document.addEventListener('keydown', (e) => {
@@ -66,7 +67,7 @@ export class FlyControls {
       if (e.code === 'KeyF') { this.flying = !this.flying; this.vel.y = 0; }
       if (this.onToggle[e.code]) this.onToggle[e.code]();
       this.keys.add(e.code);
-      if (['Space', 'ArrowUp', 'ArrowDown', 'Tab'].includes(e.code)) e.preventDefault();
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
     });
     document.addEventListener('keyup', (e) => {
       this.keys.delete(e.code);
@@ -93,8 +94,16 @@ export class FlyControls {
   update(dt) {
     dt = Math.min(dt, 0.05);
     const k = this.keys;
-    const fwd = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
-    const str = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
+    const fwd = (k.has('KeyW') ? 1 : 0) - (k.has('KeyS') ? 1 : 0);
+    const str = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0);
+    // arrow keys turn the camera (left/right = look around, up/down = look up/down)
+    const turn = (k.has('ArrowLeft') ? 1 : 0) - (k.has('ArrowRight') ? 1 : 0);
+    const tilt = (k.has('ArrowUp') ? 1 : 0) - (k.has('ArrowDown') ? 1 : 0);
+    if (turn || tilt) {
+      this._turnHeld = Math.min(1, (this._turnHeld || 0) + dt * 4); // ease in so taps are precise
+      this.yaw += turn * this.turnSpeed * this._turnHeld * dt;
+      this.pitch = Math.max(-1.55, Math.min(1.55, this.pitch + tilt * this.turnSpeed * 0.7 * this._turnHeld * dt));
+    } else this._turnHeld = 0;
     const up = (k.has('Space') ? 1 : 0) - (k.has('ShiftLeft') || k.has('ShiftRight') ? 1 : 0);
     if (fwd <= 0) this.sprinting = false;
     const sprint = this.sprinting || k.has('KeyQ');
@@ -111,7 +120,7 @@ export class FlyControls {
     if (this.flying) {
       const speed = this.baseSpeed * (sprint ? this.sprintMul : 1);
       const target = new THREE.Vector3(wx * speed, up * speed * 0.8, wz * speed);
-      const resp = 1 - Math.exp(-dt * (target.lengthSq() > 0 ? 6 : 4.5));
+      const resp = 1 - Math.exp(-dt * (target.lengthSq() > 0 ? 7 : 6));
       this.vel.lerp(target, resp);
       p.addScaledVector(this.vel, dt);
       const g = this.groundAt(p.x, p.z) + 1.2;
