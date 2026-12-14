@@ -4,51 +4,31 @@
 // distance: tall gold grass on the plains, heather on the moors, reeds in the wetlands. The streamed
 // ground cover close to the player (dressing.js detailCell) follows the same table.
 const OAK=[0x5f7a34,0x6d8238,0x52702e,0x7a8a3a],MAPLE=[0xc0502a,0xd8782c,0xe0a034,0xa8402a,0xc89030],SAV=[0x7a8238,0x8a8a3c,0x6c7a34]
-function oak(x,z,h,rng,pal=OAK){
- // A short, thick trunk under a broad dome of lumpy crowns.
- let y=groundY(x,z),wood=rgb(0x5a4434),top=[x+(rng()-.5)*h*.1,y+h*.5,z+(rng()-.5)*h*.1]
- twig([x,y-.3,z],top,h*.055,h*.035,wood)
- let tint=rgb(pal[floor(rng()*pal.length)])
- for(let i=0;i<4;i++){
-  let a=i*1.7+rng()*2,d=h*(.16+.1*rng()),p=add(top,[cos(a)*d,h*(.05+.12*rng()),sin(a)*d])
-  twig(blend([x,y,z],top,.75),p,h*.025,h*.012,wood)
-  canopy(p,h*(.2+.07*rng()),mul(tint,.85+.25*rng()),rng,.72)
- }
- canopy(add(top,[0,h*.3,0]),h*.26,tint,rng,.75)
-}
-function maple(x,z,h,rng){
- // A taller, rounder crown in reds, oranges and gold; one tree in four keeps some green.
- let pal=rng()<.25?[0x8a8a3a,0xa89a3a]:MAPLE
- let y=groundY(x,z),wood=rgb(0x4e3c32),top=[x,y+h*.62,z]
- twig([x,y-.3,z],top,h*.04,h*.025,wood)
- for(let i=0;i<3;i++){
-  let a=i*2.1+rng(),p=add(top,[cos(a)*h*.14,h*(.02+.1*rng()),sin(a)*h*.14])
-  canopy(p,h*(.18+.05*rng()),rgb(pal[floor(rng()*pal.length)]),rng,.9)
- }
- canopy(add(top,[0,h*.22,0]),h*.2,rgb(pal[floor(rng()*pal.length)]),rng,.95)
-}
-function acacia(x,z,h,rng){
- // Savanna thorn tree: a forked, leaning trunk under one or two flat umbrellas.
- let y=groundY(x,z),wood=rgb(0x5e4a3a),lean=[(rng()-.5)*h*.3,0,(rng()-.5)*h*.3]
- let fork=add([x,y+h*.42,z],mul(lean,.5))
- twig([x,y-.2,z],fork,h*.04,h*.03,wood)
- let tint=rgb(SAV[floor(rng()*SAV.length)])
- for(let i=0;i<2+floor(rng()*2);i++){
-  let a=i*2.4+rng(),p=add(fork,add(lean,[cos(a)*h*.2,h*(.4+.12*rng()),sin(a)*h*.2]))
-  twig(fork,p,h*.025,h*.015,wood)
-  lobe(p,h*(.26+.1*rng()),.18,mul(tint,.9+.2*rng()),rng,7)
- }
-}
-function willow(x,z,h,rng){
- // A low dome with curtains of hanging shoots.
- let y=groundY(x,z),wood=rgb(0x5e5240),top=[x,y+h*.45,z],col=rgb(0x8aa04a)
- twig([x,y-.3,z],top,h*.06,h*.04,wood)
- let crown=add(top,[0,h*.25,0])
- canopy(crown,h*.34,mul(col,.9),rng,.55)
- for(let i=0;i<14;i++){
-  let a=i*tau/14+rng()*.3,r=h*.32*(.85+.2*rng()),p=add(crown,[cos(a)*r,-h*.02,sin(a)*r])
-  let q=add(p,[cos(a)*.3,-h*(.3+.2*rng()),sin(a)*.3]),w=[-sin(a)*.35,0,cos(a)*.35]
-  quad(sub(p,w),add(p,w),add(q,mul(w,.3)),sub(q,mul(w,.3)),mul(col,.75+.25*rng()),2)
+// Common scaffold, different growth habits. Branches end inside their
+// individual masses of foliage, including the willow's hanging fans.
+function forkTree(x,z,h,rng,kind){
+ let dry=kind==='acacia',wet=kind==='willow',red=kind==='maple'
+ let pal=dry?SAV:red?MAPLE:wet?[0x607b48,0x808b47]:OAK
+ let tint=rgb(pal[floor(rng()*pal.length)]),wood=rgb(dry?0x705043:0x57403a)
+ let p=[x,groundY(x,z)-.32,z],spin=rng()*tau,r=h*(dry?.038:.046)
+ let q=add(p,[h*.09*cos(spin),h*(dry?.55:.46),h*.09*sin(spin)])
+ let knee=bole(p,q,r*1.32,r*.57,wood,rng,6)
+ for(let i=0;i<5;i++){
+  let a=spin+i*2.4,d=h*(i===4?.055:(dry?.34:red?.15:.23)*(.79+.33*rng()))
+  let b=add(q,[d*cos(a),h*(dry?.21+.09*rng():.08+.062*i+.065*rng()),d*sin(a)])
+  let base=blend(knee,q,.32+.17*i)
+  twig(base,b,r*.57,r*.2,wood)
+  let w=h*(dry?.28:red?.19:.24)*(.82+.32*rng())
+  let col=mul(tint,.77+i*.078+.12*rng())
+  lobe(b,w,dry?.34:red?1.04:.79,col,rng,6)
+  if(wet)for(let j=-2;j<=2;j++){
+   let t=a+.55*j,axis=[cos(t),0,sin(t)],side=mul([-sin(t),0,cos(t)],w*.25)
+   let root=add(b,mul(axis,w*.39)),edge=add(b,mul(axis,w*.9))
+   edge[1]-=w*.27
+   let tip=add(edge,[.12,-h*(.22+.24*rng()),.1])
+   quad(sub(root,side),add(root,side),add(edge,side),sub(edge,side),col,2)
+   tri(sub(edge,side),add(edge,side),tip,mul(col,.89),2)
+  }
  }
 }
 function snag(x,z,h,rng){
@@ -62,11 +42,18 @@ function snag(x,z,h,rng){
  }
 }
 function reeds(x,z,s,rng,col=0x8a8442){
- let y=groundY(x,z)
- for(let i=0;i<7;i++){
-  let u=x+(rng()-.5)*s,v=z+(rng()-.5)*s,hh=s*(1+rng()),a=[u,y-.1,v],b=add(a,[(rng()-.5)*.3,hh,(rng()-.5)*.3])
-  tri(add(a,[-.025,0,0]),add(a,[.025,0,0]),b,mul(rgb(col),.85+.3*rng()),3)
-  if(i%3===0){let c=blend(a,b,.8);beam(c,b,.05,.05,rgb(0x6a4a2a))}
+ let tint=rgb(col)
+ for(let i=0;i<5;i++){
+  let t=i*2.4+x,u=x+.29*s*cos(t),v=z+.29*s*sin(t)
+  let a=[u,groundY(u,v)-.08,v],h=s*(.56+.42*rng())
+  let b=add(a,[.14*cos(t),h,.14*sin(t)])
+  if(i===0){
+   beam(a,b,.019,.019,tint)
+   beam(blend(a,b,.81),b,.046,.046,rgb(0x674633))
+  }
+  let w=[-.046*sin(t),0,.046*cos(t)],k=blend(a,b,.56)
+  quad(sub(a,w),add(a,w),add(k,w),sub(k,w),mul(tint,.79),3)
+  tri(sub(k,w),add(k,w),add(b,[.28*cos(t),-.05,.28*sin(t)]),tint,3)
  }
 }
 function tallGrass(x,z,s,rng,col){
@@ -74,9 +61,8 @@ function tallGrass(x,z,s,rng,col){
  blades(x,z,s,rng,col,9)
 }
 function flowers(x,z,s,rng,pal){
- let y=groundY(x,z)
  for(let i=0;i<6;i++){
-  let u=x+(rng()-.5)*s*2,v=z+(rng()-.5)*s*2,a=[u,y-.03,v],b=add(a,[0,.25+.3*rng(),0])
+  let u=x+(rng()-.5)*s*2,v=z+(rng()-.5)*s*2,a=[u,groundY(u,v)-.03,v],b=add(a,[0,.25+.3*rng(),0])
   tri(add(a,[-.01,0,0]),add(a,[.01,0,0]),b,rgb(0x6a7a3a),3)
   let c=rgb(pal[floor(rng()*pal.length)])
   for(let j=0;j<4;j++){let t=j*1.57+rng(),p=add(b,[cos(t)*.06,.01,sin(t)*.06]);tri(b,p,add(p,[sin(t)*.04,.02,-cos(t)*.04]),c,2)}
@@ -84,13 +70,39 @@ function flowers(x,z,s,rng,pal){
 }
 // A lumpy boulder (like a canopy lobe, but solid stone that doesn't sway).
 function rockLump(p,r,color,rng,flat=.75){
- let top=add(p,[.15*r,r*flat,.13*r]),base=add(p,[0,-.51*r*flat,0]),ring=[]
- for(let k=0;k<8;k++){let a=k*tau/8,q=r*(.76+.39*rng());ring.push(add(p,[q*cos(a),r*flat*(rng()-.5)*.49,q*sin(a)]))}
- for(let i=0;i<8;i++){let a=ring[i],b=ring[(i+1)%8];tri(a,b,base,mul(color,.66));tri(a,b,top,mul(color,.91+.19*rng()))}
+ let n=6+floor(2*rng()),spin=tau*rng(),foot=[],rim=[],cap=[]
+ let h=r*flat,tilt=r*(rng()-.5)*.57,ratio=.61+.33*rng()
+ let peak=add(p,[tilt,h*.96,-.1*r])
+ for(let i=0;i<n;i++){
+  let t=spin+i*tau/n,d=r*(.8+.35*rng()),a=d*cos(t),b=d*sin(t)*ratio
+  foot.push(add(p,[a*.86,-r,b*.92]))
+  rim.push(add(p,[a,h*(.16+.27*rng()),b]))
+  cap.push(add(p,[a*.58+tilt,h*(.69+.23*rng()),b*.61-.1*r]))
+ }
+ let frost=smooth(.52,.95,snow(...peak)),top=blend(mul(color,1.1),rgb(0xe3e3ef),frost)
+ for(let i=0;i<n;i++){
+  let j=(i+1)%n
+  tri(foot[i],foot[j],add(p,[0,-r,0]),mul(color,.61))
+  quad(foot[i],foot[j],rim[j],rim[i],mul(color,.71))
+  quad(rim[i],rim[j],cap[j],cap[i],mul(color,.88+.18*rng()))
+  tri(cap[i],cap[j],peak,top)
+ }
 }
 function boulder(u,v,h,rng,solid,big=2.4,tint=0x897879){
  let r=.4+rng()**2*big
- rockLump([u,h,v],r,rgb(tint),rng,.7)
+ let col=blend(rgb(tint),rgb(0x595668),rng()*.77)
+ rockLump([u,h,v],r,col,rng,.47+.58*rng())
+ if(r>1.45){
+  let a=tau*rng()
+  for(let i=0;i<3;i++){
+   a+=.49+.7*rng()
+   let d=(.96+.63*rng())*r,p=u+d*cos(a),q=v+d*sin(a),y=groundY(p,q)
+   if(trailDist(p,q)<1||waterAt(p,q)>=y||abs(y-h)>r)continue
+   let s=r*(.19+.28*rng())
+   rockLump([p,y,q],s,col,rng)
+   if(s>.62)solid.push([p,q,s*.72])
+  }
+ }
  solid.push([u,v,r*.69])
 }
 // d: tree density per 12.8 m slot · trees: [builder, weight] · rock, log: chance per slot
@@ -107,7 +119,7 @@ const VEG={
  [B.moor]:{d:.012,trees:[['windswept',1]],rock:.12,log:0,cover:(u,v,r)=>{for(let i=0;i<2;i++)bushMesh(u+(r()-.5)*7,v+(r()-.5)*7,.35+.35*r(),r()<.75?4:5)},grass:[0x7a6a50,0x8a7a5a],heather:1,sparse:.4},
  [B.plains]:{d:.012,trees:[['oak',1]],rock:.03,log:.01,cover:(u,v,r)=>{for(let i=0;i<2;i++)tallGrass(u+(r()-.5)*8,v+(r()-.5)*8,.7+.4*r(),r,blend(rgb(0xc4a85a),rgb(0xd8c070),r()))},grass:[0xb89a50,0xd0b868],flowers:[0xf0e0a0,0xe08a3a],tall:1},
  [B.meadow]:{d:.03,trees:[['oak',1],['birch',.3]],rock:.02,log:.01,cover:(u,v,r)=>r()<.6?flowers(u,v,1.5,r,[0xf0e8f0,0xffc94a,0xc070d0,0xe05050]):tallGrass(u,v,.5,r,rgb(0x88a848)),grass:[0x7a9a44,0x9ab850],flowers:[0xffffff,0xffc94a,0xc070d0,0xe05050,0x70a0e0],lush:1},
- [B.broadleaf]:{d:.58,trees:[['oak',4],['maple',.4],['birch',.4]],rock:.04,log:.08,cover:(u,v,r)=>r()<.45&&(r()<.5?bushMesh(u,v,.4+.4*r(),0):fern(u,v,.5+.4*r(),0x7b873f)),grass:[0x5f7a38,0x7a8a40]},
+ [B.broadleaf]:{d:.58,trees:[['oak',4],['maple',.4],['birch',.4]],rock:.04,log:.08,cover:(u,v,r)=>r()<.45&&(r()<.5?bushMesh(u,v,.4+.4*r(),0):fan(u,v,.5+.4*r(),rgb(0x7b873f))),grass:[0x5f7a38,0x7a8a40]},
  [B.autumn]:{d:.6,trees:[['maple',4],['oak',1],['birch',1]],rock:.04,log:.08,cover:(u,v,r)=>r()<.5&&bushMesh(u,v,.4+.4*r(),r()<.5?1:2),grass:[0x8a7a40,0xb08a40],leaves:1},
  [B.savanna]:{d:.05,trees:[['acacia',1]],rock:.04,log:.01,cover:(u,v,r)=>{tallGrass(u,v,.6+.4*r(),r,blend(rgb(0xc8b058),rgb(0xd8c478),r()));if(r()<.25)bushMesh(u+3,v,.45,6)},grass:[0xc0a858,0xd8c070],tall:1},
  [B.steppe]:{d:.004,trees:[['acacia',1]],rock:.14,log:0,cover:(u,v,r)=>{for(let i=0;i<3;i++)tallGrass(u+(r()-.5)*9,v+(r()-.5)*9,.35+.3*r(),r,blend(rgb(0xb8a87a),rgb(0xa09060),r()));if(r()<.3)bushMesh(u,v,.3,6)},grass:[0xa89870,0xc0b088],sparse:.35},
@@ -122,12 +134,9 @@ function plantTree(kind,u,v,size,rng,id){
  else if(kind==='pine')pine(u,v,size,2)
  else if(kind==='windswept')pine(u,v,size*.7,4)
  else if(kind==='birch')birch(u,v,size*.7,.14*rng()-.07)
- else if(kind==='oak')oak(u,v,size*.95,rng)
- else if(kind==='maple')maple(u,v,size,rng)
- else if(kind==='acacia')acacia(u,v,size*.75,rng)
- else if(kind==='willow')willow(u,v,size*.65,rng)
+ else if(['oak','maple','acacia','willow'].includes(kind))forkTree(u,v,size*(kind==='acacia'||kind==='willow'?.73:1),rng,kind)
  else if(kind==='snag')snag(u,v,size*.5,rng)
- else if(kind==='broadleafWet')broadleaf(u,v,size*.6,5,rng)
+ else if(kind==='broadleafWet')forkTree(u,v,size*.77,rng,"oak")
 }
 function pickTree(list,rng){
  let total=list.reduce((a,t)=>a+t[1],0),r=rng()*total
@@ -139,14 +148,26 @@ function floraSlot(u,v,h,id,rng,solid,k){
  if(id===B.rainforest||id===B.cloud){jungleSlot(u,v,h,rng,solid,k);return}
  if(trailDist(u,v)<2){rng();rng();return}
  let V=VEG[id]||VEG.default,t=rng(),size=7+11*rng()
- if(t<V.d*(1+.68*noise(u/95,v/106))&&abs(groundY(u+3,v)-h)<1.76){
+ let grove=noise(u/86,v/94)+.53*noise(u/28,v/31)
+ let open=V.d<.1,stone=smooth(.11,.61,noise(v/55,u/47))
+ let chance=V.d*(1+.8*grove)
+ if(open&&stone>.41&&t<.16*stone&&h<330){
+  boulder(u,v,h,rng,solid,3.8)
+  return
+ }
+ if(open&&h<280&&id!==B.beach)chance+=.31*smooth(.44,.91,grove)
+ if(h>350||id===B.snow||id===B.mountain){
+  if(t<.041+.32*stone)boulder(u,v,h,rng,solid,5.8,0x786e75)
+  return
+ }
+ if(t<chance&&abs(groundY(u+3,v)-h)<1.76&&abs(groundY(u,v+3)-h)<1.76){
   plantTree(pickTree(V.trees,rng),u,v,size,rng,id)
   solid.push([u,v,size*.035+.19])
   // Forest edges and copses: a second, smaller tree nearby.
-  if(V.d>.3&&rng()<.5){let a=rng()*tau,p=u+cos(a)*5,q=v+sin(a)*5;plantTree(pickTree(V.trees,rng),p,q,size*.7,rng,id);solid.push([p,q,.3])}
- }else if(t>1-V.rock)boulder(u,v,h,rng,solid,id===B.mountain||id===B.highland?5:2.4)
+  if(rng()<(open?.33:.4)){let a=rng()*tau,p=u+cos(a)*5,q=v+sin(a)*5;if(waterAt(p,q)>groundY(p,q)-.16||trailDist(p,q)<1.65||abs(groundY(p,q)-h)>2)return;plantTree(pickTree(V.trees,rng),p,q,size*.7,rng,id);solid.push([p,q,.3])}
+ }else if(t>1-V.rock*(.64+2.6*stone))boulder(u,v,h,rng,solid,id===B.mountain||id===B.highland?5:2.4)
  else if(t>1-V.rock-V.log&&h<271)fallenLog(u,v,2+2*rng(),.17+.18*rng(),tau*rng())
- else if(V.cover&&h<330&&rng()<.35+.65*smooth(-.3,.4,noise(u/23+5,v/19)))V.cover(u+(rng()-.5)*12,v+(rng()-.5)*12,rng)
+ else if(V.cover&&h<330&&rng()<.35+.65*smooth(-.3,.4,noise(u/23+5,v/19)))V.cover(u,v,rng)
 }
 // Close-range ground cover for the outer map (one call per streamed sample point).
 function floraFloor(id,x,z,y,size,rng,k,worn){
@@ -156,14 +177,31 @@ function floraFloor(id,x,z,y,size,rng,k,worn){
  if(V.sparse&&rng()<V.sparse)return
  if(worn<.2&&rng()<.5)return
  if(worn<1.1)size*=worn<.2?.4:.65
- if(V.reeds&&rng()<.35){reeds(x,z,.9+.6*rng(),rng);return}
+ if(V.reeds&&rng()<.17){reeds(x,z,.9+.6*rng(),rng);return}
  if(V.heather&&rng()<.45){bushMesh(x,z,.22+.25*rng(),4);return}
  if(V.leaves&&k%3===0){for(let i=0;i<3;i++)litter(x+rng()-.5,z+rng()-.5,rng)}
  let q=blend(rgb(V.grass[0]),rgb(V.grass[1]),clamp(.5+noise(x/9,z/9)*.7+rng()*.24))
- if(V.tall){blades(x,z,size*2.4,rng,q,7);if(rng()<.08&&V.flowers)meadowFlower(x,z,.5,rng);return}
- for(let a=0;a<2;a++)blades(x+a*.62,z+a*.33,size*(V.lush?1.3:1),rng,q,5)
+ if(k%17===0&&worn>1.25){
+  let h=.35+.46*rng()
+  bushMesh(x,z,h,V.leaves?1:V.tall?6:3)
+  if(!V.tall)fan(x+.65,z+.35,h,rgb(0x778441))
+  return
+ }
+ if(V.tall){
+  let a=rng()*tau
+  for(let i=0;i<3;i++){
+   let d=i*.41,u=x+d*cos(a),v=z+d*sin(a)
+   blades(u,v,size*(1.06+1.31*rng()),rng,mul(q,.72+.31*rng()),5)
+  }
+  if(rng()<.08&&V.flowers)meadowFlower(x,z,.5,rng);return}
+ let angle=tau*rng()
+ for(let a=0;a<3;a++){
+  angle+=2.4
+  blades(x+.52*a*cos(angle),z+.52*a*sin(angle),size*(V.lush?1.38:1),rng,q,5)
+ }
+ if(k%11===0&&!V.reeds)bushMesh(x,z,.25+.39*rng(),V.leaves?1:V.heather?4:0)
  if(V.flowers&&rng()<(V.lush?.45:.12)){
-  let p=[x+rng()-.5,groundY(x,z)-.04,z+rng()-.5],b=add(p,[0,.22+.2*rng(),0]),c=rgb(V.flowers[floor(rng()*V.flowers.length)])
+  let p=[x,groundY(x,z)-.04,z],b=add(p,[0,.22+.2*rng(),0]),c=rgb(V.flowers[floor(rng()*V.flowers.length)])
   twig(p,b,.01,.006,rgb(0x738044))
   for(let j=0;j<5;j++){let t=j*tau/5,o=add(b,[cos(t)*.05,.015,sin(t)*.05]);tri(b,add(o,[sin(t)*.022,0,-cos(t)*.022]),sub(o,[sin(t)*.022,0,-cos(t)*.022]),c,2)}
  }

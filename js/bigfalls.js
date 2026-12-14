@@ -12,15 +12,19 @@ function thunderFalls(){
  const at=(u,t)=>{
   // Water leaves the lip almost level, then falls and bows out from the cliff.
   let out=2+drop*.16*Math.sqrt(t)+drop*.05*t,y=top-drop*Math.pow(t,1.18)-(t>.98?1.2:0)
-  return add(add([ax,y,az],mul(side,u*(1+.08*t))),mul(dir,out))
+  // Unequal launch speeds split the falling water into narrow ribs.
+  let rib=sin(u*.61)+.58*sin(u*1.37+1.9)
+  out+=(2.2*rib+1.8*sin(u*.25))*Math.sqrt(t)+1.15*sin(u*.41)
+  let crossfall=u*(.86+.24*t)+1.75*sin(t*4+u*.19)*t
+  return add(add([ax,y,az],mul(side,crossfall)),mul(dir,out))
  }
- const spume=rgb(0xd9ebf2),cols=Math.max(16,Math.round(W/1.6)),segs=14
+ const spume=rgb(0xd9ebf2),cols=Math.max(16,Math.round(W/1.6)),segs=22
  let prev=null
  for(let c=0;c<=cols;c++){
   let u=(c/cols-.5)*W,wob=(rnd()-.5)*.35
   let line=Array.from({length:segs+1},(_,s)=>add(at(u,s/segs),mul(dir,wob*Math.sin(s*.7+c))))
-  let col=blend(rgb(0x5396aa),rgb(0xb5dce4),rnd()**2)
-  if(prev)for(let s=1;s<=segs;s++){
+  let col=blend(rgb(0x536f79),rgb(0xc1d8dc),clamp(.42+.32*sin(u*.61)+.26*rnd()))
+  if(prev&&c!==6&&c!==cols-8&&c!==cols-3)for(let s=1;s<=segs;s++){
    let spray=s>segs-3?.55:s<2?.3:0
    quad(prev[s-1],line[s-1],line[s],prev[s],blend(col,spume,spray),5)
   }
@@ -29,9 +33,9 @@ function thunderFalls(){
  // A second, broken sheet behind, so the curtain has depth.
  prev=null
  for(let c=0;c<=cols;c+=2){
-  let u=(c/cols-.5)*W*.92
-  let line=Array.from({length:segs+1},(_,s)=>add(at(u,s/segs),mul(dir,-.9)))
-  if(prev&&rnd()<.8)for(let s=1;s<=segs;s++)quad(prev[s-1],line[s-1],line[s],prev[s],rgb(0x4a8aa0),5)
+  let u=(c/cols-.5)*W*.86
+  let line=Array.from({length:segs+1},(_,s)=>add(at(u,s/segs),mul(dir,-3.5)))
+  if(prev&&rnd()<.8)for(let s=1;s<=segs;s++)quad(prev[s-1],line[s-1],line[s],prev[s],rgb(0x45616b),5)
   prev=line
  }
  // Foam along the lip and in the plunge pool.
@@ -48,8 +52,8 @@ function thunderFalls(){
  }
  // Mist: loose, rising billows of spray over the pool.
  for(let i=0;i<90;i++){
-  let a=rnd()*tau,r=rnd()*W*.6,h=rnd()**2*drop*.4
-  let c=add(pool,[cos(a)*r,h+1,sin(a)*r*.7]),s=.8+rnd()*1.8,ring=[]
+  let a=rnd()*tau,r=rnd()*W*.6,h=rnd()**2*drop*.085
+  let c=add(pool,[cos(a)*r,h+1,sin(a)*r*.7]),s=.48+rnd()*1.37,ring=[]
   for(let k=0;k<8;k++){let t=k*tau/8;ring.push(add(c,[cos(t)*s*(.8+.4*rnd()),(rnd()-.5)*s*.5,sin(t)*s*(.8+.4*rnd())]))}
   for(let k=0;k<8;k++){
    tri(ring[k],ring[(k+1)%8],add(c,[0,s*.55,0]),mul(rgb(0xe6f0f4),.95+.1*rnd()),6)
@@ -69,7 +73,16 @@ function thunderFalls(){
  for(let sd of [-1,1]){
   for(let i=0;i<7;i++)rock(add(at(sd*(W/2+1+rnd()*4),0),add(mul(dir,(rnd()-.6)*6),[0,-1+rnd()*2,0])),2+rnd()*3.5)
   for(let i=0;i<9;i++)rock(add(pool,add(mul(side,sd*(W*.55+rnd()*W*.5)),[0,rnd()*2-.5,(rnd()-.5)*12])),1.5+rnd()*4)
-  for(let i=0;i<6;i++)rock(add(at(sd*(W/2+2),.3+rnd()*.6),mul(dir,-2-rnd()*3)),2.5+rnd()*3)
+  // Interlocking columns sit against the cliff instead of detached
+  // stones embedded in the spray. The terraces alternate on each bank.
+  for(let i=0;i<8;i++){
+   let t=(i+.38)/8,r=10+5*rnd()
+   let indent=sd===1?sin(i*1.5):cos(i*1.8)
+   let center=add(at(sd*(W*.56+.42*r+indent*5),t),mul(dir,-6-rnd()*4))
+   center[1]=min(top-r*.71,center[1])
+   rockLump(center,r,blend(rgb(0x545362),rgb(0x807582),rnd()),rnd,.96)
+   rockLump(add(center,mul(dir,r*.54)),r*.62,rgb(0x696371),rnd,.76)
+  }
  }
  for(let i=0;i<14;i++)rock(add(pool,[(rnd()-.5)*W*1.3,-.4,(rnd()-.5)*W]),.6+rnd()*1.6)
 }

@@ -19,7 +19,14 @@ function waterAt(x,z){
  if(outside(x,z))return terrainNode(x,z,4)[1]
  return shore(x,z)<1?surfaceY(z):-100
 }
+// Terrain and water levels are deterministic at a fixed coordinate.
+let planeX,planeZ,planeLevel
 function planeAt(x,z){
+ if(x===planeX&&z===planeZ)return planeLevel
+ planeX=x;planeZ=z
+ return planeLevel=resolvePlane(x,z)
+}
+function resolvePlane(x,z){
  if(!outside(x,z))return surfaceY(z)
  let level=waterAt(x,z)
  if(level>=groundY(x,z))return level
@@ -32,13 +39,35 @@ function planeAt(x,z){
 }
 const tones=BIOMES.map(b=>rgb(b.ground))
 const squash=v=>v-.56*max(0,v-210)
+// Limit oversteep dry faces in rendered metres. Water and the authored
+// waterfall remain anchored to the hydrology grid. Never mutate the atlas.
+const landSurface=(()=>{
+ const {N,h,waterEdge,shore}=atlas,field=h.map(squash)
+ const run=10000/(N-1)*1.65
+ for(let dir of [1,-1,1,-1]){
+  for(let i=1;i<N-1;i++)for(let j=1;j<N-1;j++){
+   let k=dir===1?i*N+j:field.length-1-i*N-j
+   if(waterEdge[k]<18||shore[k]<=0)continue
+   let low=min(field[k-dir],field[k-dir*N])
+   let diagonal=min(field[k-dir*N-1],field[k-dir*N+1])
+   field[k]=min(field[k],low+run,diagonal+run*1.414)
+  }
+ }
+ return field
+})()
 function terrainNode(x,z,step=16){
  let edge=max(abs(x),abs(z))-1088,blendOut=smooth(0,240,edge)
  let coast=sample(x,z,atlas.shore)*10,bank=sample(x,z,atlas.waterEdge)
- let height=squash(sample(x,z))
+ let height=sample(x,z,landSurface)
  let detail=3.5*noise(x/48,z/48)+1.15*noise(x/17,z/17)
  let h=height+detail*smooth(0,120,coast)*smooth(0,30,bank)
- if(z< -890&&height>245&&bank>32)h=max(h,skyline(x,z)*smooth(32,140,bank))
+ // Let the summit shoulders run out gradually. A binary height mask
+ // used to cut a sheer wall through the lower end of each spur.
+ if(z< -850 && bank>10){
+  let relief=max(0,skyline(x,z)-h)
+  let rise=min(relief,1.12*(bank-10),max(0,coast)*.9)
+  h+=rise*smooth(10,112,bank)*smooth(-850,-1100,z)
+ }
  h+=rockDetail(x,z,height,step)*smooth(4,25,bank)*smooth(20,80,coast)
  // Rivers and lakes carry their own surface level from the atlas; the sea sits at zero.
  let lv=sample(x,z,atlas.level),water=lv>-50?squash(lv):h-4
@@ -81,7 +110,7 @@ function* continent(){
     if(!outside(x,z)){h=altitude(x,z);w=shore(x,z)<16?surfaceY(z):h-4}
     low=min(low,h,w);high=max(high,h,w)
     let p=[x,h,z],id=zone(x,z)
-    let color=mul(tones[id],.94+noise(x/63,z/63)*.13)
+    let color=landTint(x,z,h,bankDistance(x,z),tones[id])
     let rock=rgb(0x817783),ice=snow(x,h,z)
     let moss=blend(color,rock,smooth(220,330,h)*.74)
     let f=smooth(0,160,max(abs(x),abs(z))-1088)
@@ -127,34 +156,6 @@ function* continent(){
 
 // Local stands are reproducible from cell coordinates, including after eviction.
 const stands=new Map()
-function canopy(p,r,color,rng,flat){
- let top=add(p,[.15*r,r*flat,.13*r]),base=add(p,[0,-.51*r*flat,0]),ring=[]
- for(let k=0;k<8;k++){
-  let a=k*tau/8,q=r*(.76+.39*rng())
-  ring.push(add(p,[q*cos(a),r*flat*(rng()-.5)*.49,q*sin(a)]))
- }
- for(let i=0;i<8;i++){
-  let a=ring[i],b=ring[(i+1)%8]
-  tri(a,b,base,mul(color,.66),2)
-  tri(a,b,top,mul(color,.91+.19*rng()),2)
- }
-}
-function broadleaf(x,z,h,id,rng){
- let rain=id===4,wet=id===5,y=groundY(x,z),foot=[x,y-.4,z]
- let wood=rgb(wet?0x685643:0x63483c),tint=mul(rgb(rain?0x366441:wet?0x607947:rng()>.79?0xa07437:0x6a7637),.8+.42*rng())
- let trunk=[x+h*(rng()-.5)*.18,y+h*.71,z+h*.06]
- twig(foot,trunk,h*.037,h*.016,wood)
- for(let i=0;i<3;i++){
-  let a=i*2.094+x,p=add(trunk,[h*.21*cos(a),h*(.1*rng()-.075),h*.21*sin(a)])
-  twig(blend(foot,trunk,.52+i*.115),p,h*.018,h*.008,wood)
-  canopy(p,h*(.22+.12*rng()),mul(tint,.82+.14*i),rng,rain?.47:.85)
-  if(rain||wet){
-   let u=x+h*.097*cos(a),v=z+h*.097*sin(a)
-   twig([u,groundY(u,v)-.21,v],blend(foot,trunk,.29),h*.014,h*.031,wood)
-  }
- }
- canopy(add(trunk,[0,.117*h,0]),.33*h,tint,rng,rain?.55:.86)
-}
 function growStand(i,j){
  let cx=i*128+64,cz=j*128+64,rng=random('canopy'+i+','+j),solid=[]
  let low=Infinity,high=-Infinity
@@ -163,7 +164,7 @@ function growStand(i,j){
   let u=cx-64+(k%10+.09+.82*rng())*12.8,v=cz-64+(floor(k/10)+.09+.82*rng())*12.8
   if(max(abs(u),abs(v))<1075)continue
   let id=zone(u,v),h=groundY(u,v)
-  if(id===0||h<waterAt(u,v)+.09||h>393)continue
+  if(id<=B.lake||h<waterAt(u,v)+.09)continue
   low=min(low,h);high=max(high,h)
   floraSlot(u,v,h,id,rng,solid,k)
  }

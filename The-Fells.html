@@ -662,7 +662,7 @@ function skyline(x,z){
  let h=0,warp=42*noise(x/130,z/180)+14*noise(x/53,z/82)
  for(let [sx,sz,top] of summits){
   let u=x-sx,v=z-sz
-  if(abs(u)>710||abs(v)>810)continue
+  if(abs(u)>top*1.4||abs(v)>top)continue
   // Steep arêtes, with fluted rock faces between projecting snowfields.
   let d=u+.25*v+warp,s=abs(d)
   let main=max(s*1.24+abs(v)*.55,s*.49+abs(v)*1.21)
@@ -712,7 +712,7 @@ function indexFace(a,b,c){
  }
 }
 function groundY(x,z){
- if(max(abs(x),abs(z))>1088)return terrainNode(x,z,4)[0]
+ if(max(abs(x),abs(z))>1088)return meshGround(x,z)
  let f=faces
  for(let i of groundBins.get(floor(x/8)*512+floor(z/8))||[]){
   let dx=x-f[i],dz=z-f[i+2],ax=f[i+3]-f[i],az=f[i+5]-f[i+2],bx=f[i+6]-f[i],bz=f[i+8]-f[i+2]
@@ -956,10 +956,10 @@ vec3 water(vec3 ray,float dist,float light){
  vec3 reflected=texture2D(mirror,uv).rgb;
  float grazing=pow(1.-abs(ray.y),3.);
  float fresnel=(.08+.71*grazing+.06*lake)*(.62+.38*deep);
- float local=1.-smoothstep(.5,5.,abs(loc.y-plane));
+ float local=(1.-smoothstep(.5,5.,abs(loc.y-plane)))*(1.-smoothstep(165.,330.,dist));
  vec3 bed=mix(vec3(.45,.45,.34),vec3(.144,.242,.211),deep);
  bed*=.64+.39*light+.075*roll;
- vec3 c=mix(bed,mix(vec3(.5,.54,.56),reflected*vec3(.94,.96,.91),local),fresnel);
+ vec3 c=mix(bed,mix(mix(vec3(.27,.37,.37),vec3(.65,.69,.76),grazing),reflected*vec3(.94,.96,.91),local),fresnel);
  float gold=pow(max(0.,dot(vec3(ray.x,-ray.y,ray.z),normalize(sunRay))),53.);
  float strokes=smoothstep(.67,.85,chop*.63+ripple*.37);
  c+=vec3(.99,.75,.46)*gold*(.17+strokes*.73)*light;
@@ -989,8 +989,9 @@ void main(){
  if(type>3.5&&type<4.5)col=mix(col,paint*vec3(1.24,1.12,1.)+vec3(.084,.066,.053),.59);
  if(type>4.5&&type<5.5){
   float u=loc.x+loc.z*.45;
-  float flow=drift(vec2(u*5.,loc.y*.58+time*3.))+drift(vec2(1.7*u,loc.y*.27+time))*.49;
-  col=mix(col,vec3(.81,.96,1.),.1+.58*smoothstep(.48,1.13,flow)+.15*smoothstep(.71,.87,drift(vec2(u*8.,loc.y*.58+time*3.7))));
+  if(loc.x>1100.)u=(loc.x-loc.z)*.22;
+  float flow=drift(vec2(u*2.1,loc.y*.22+time*2.7))+drift(vec2(1.2*u,loc.y*.075+time))*.49;
+  col=mix(col,vec3(.81,.96,1.),.1+.58*smoothstep(.48,1.13,flow)+.15*smoothstep(.71,.87,drift(vec2(u*5.,loc.y*.21+time*3.7))));
  }
  if(type>7.5&&type<8.5)col=vec3(.79,.913,1.);
  if(type>6.5&&type<7.5){if(mirrorPass>.5)discard;col=mix(vec3(.236,.405,.49),vec3(.58,.735,.79),.5+.5*sin(time*2.+loc.x*3.+loc.z*4.));}
@@ -1006,25 +1007,28 @@ void main(){
  // Haze pools between slopes and thins above the summits.
  float haze=1.-exp(-.00043*d-.57*(1.-exp(-.005*d)));
  haze*=1.-.38*smoothstep(320.,860.,loc.y);
- float fogline=220.+44.*sin(loc.x*.005+loc.z*.006)+21.*sin(loc.z*.014+time*.04);
+ float basin=clamp(eye.y+7.,18.,220.);
+ float fogline=basin+44.*sin(loc.x*.005+loc.z*.006)+21.*sin(loc.z*.014+time*.04);
  float mist=exp(-abs(loc.y-fogline)*.027)*smoothstep(32.,365.,d);
  float wisps=drift(loc.xz*.011+time*.013);
- mist+=.76*exp(-abs(loc.y-257.-wisps*34.)*.037)*smoothstep(100.,390.,d);
+ mist+=.76*exp(-abs(loc.y-basin-37.-wisps*34.)*.037)*smoothstep(100.,390.,d);
+ float air=1.-smoothstep(145.,245.,basin);
  haze+=mist*(1.-haze)*.54;
+ haze+=(1.-haze)*air*.36*smoothstep(24.,180.,d);
  vec3 fog=mix(vec3(.474,.536,.714),vec3(.895,.787,.831),smoothstep(510.,2600.,d)*.74);
  fog+=vec3(.16,.128,.115)*mist;
  col=mix(col,fog,haze);
  // Integrate a thin bank of mist over the visible part of the valley.
  if(d>42.){
   float mistLight=0.;
-  for(int i=0;i<5;i++){
-   float depth=(.085+float(i)*.18)*min(480.,d);
+  for(int i=0;i<3;i++){
+   float depth=(.15+float(i)*.30)*min(480.,d);
    vec3 m=eye+ray*depth;
    float curl=drift(m.xz*vec2(.008,.016)+vec2(time*.005,0.));
-   float layer=abs(m.y-(205.+30.*curl+10.*sin(m.z*.018)));
+   float layer=abs(m.y-(basin-15.+30.*curl+10.*sin(m.z*.018)));
    mistLight+=exp(-.091*layer)*smoothstep(37.,226.,depth)*(.56+.44*curl);
   }
-  col=mix(col,vec3(.735,.765,.905),min(.29,.098*mistLight));
+  col=mix(col,vec3(.735,.765,.905),min(.29,.154*mistLight));
  }
  float sunDist=distance(ray,normalize(sunRay));
  col+=vec3(1.,.64,.32)*exp(-5.3*sunDist)*(.081+.371*smoothstep(10.,380.,d));
@@ -1523,9 +1527,16 @@ function bushMesh(x,z,r,style=0){
   let j=(i+1)%9,a=ring[i],b=ring[j],tint=mul(c,.92+.16*rng())
   quad(foot[i],foot[j],b,a,mul(tint,.74),2)
   tri(a,b,top,tint,2)
-  if(i%3===1&&rng()<.56){
-   let base=blend(top,a,.49),tip=add(blend(a,b,.51),[.07*r,r*(.31+.22*rng()),0])
-   tri(base,a,tip,mul(tint,1.14),2);tri(base,tip,b,mul(tint,.98),2)
+  if(i%2===0){
+   // Folded leaf pairs break up the silhouette of the dark inner mass.
+   let root=blend(top,a,.69),angle=spin+(i+.45)*tau/9
+   let tip=add(root,[r*.47*cos(angle),r*(.34+.35*rng()),r*.47*sin(angle)])
+   let rib=blend(root,tip,.54),w=[-.22*r*sin(angle),0,.22*r*cos(angle)]
+   rib[1]+=.085*r
+   for(let sign of [-1,1]){
+    let edge=add(blend(root,tip,.43),mul(w,sign)),col=mul(tint,1.12+.17*sign)
+    tri(root,edge,rib,mul(col,.77),2);tri(rib,edge,tip,col,2)
+   }
   }
  }
 }
@@ -1539,10 +1550,10 @@ function grass(x,z,r){
 function blades(x,z,r,rng,q,n=6){
  let y=groundY(x,z),angle=tau*rng()
  for(let i=0;i<n;i++){
-  let t=angle+2.4*i,s=sin(t),c=cos(t),d=r*(.06+.18*rng()),h=r*(.53+.54*rng())
-  let foot=[x+d*c,y-.06,z+d*s],width=mul([-s,0,c],r*(.072+.054*rng()))
+  let t=angle+2.4*i,s=sin(t),c=cos(t),d=r*(.04+.24*rng()),h=r*(.53+.54*rng())
+  let foot=[x+d*c,y-.06,z+d*s],width=mul([-s,0,c],r*(.046+.049*rng()))
   let bend=add(foot,[c*h*.14,h*.59+.04,s*h*.14])
-  let tip=add(foot,[c*h*.44+r*.12,h+.06,s*h*.44])
+  let tip=add(foot,[c*h*.5+r*.18,h+.06,s*h*.5])
   let l=add(bend,mul(width,.61)),b=sub(bend,mul(width,.61))
   let tone=mul(q,.8+.26*rng())
   quad(add(foot,width),sub(foot,width),b,l,mul(tone,.76),3)
@@ -1598,8 +1609,19 @@ function detailCell(i,j){
    if(rng()<.3)for(let k=0;k<1;k++)toadstool(t.x+.61+rng()*.36,t.z+.3+rng()*.49,.1+rng()*.19,k%2)
   }
  }
- for(let k=0;k<144;k++){
-  let x=i*32+rng()*32,z=j*32+rng()*32,y=groundY(x,z)
+ // Jitter one candidate within each patch outside the inset. Leave a
+ // margin at both sides so neighbouring streamed patches cannot stack.
+ let outer=outside(i*32+16,j*32+16)
+ for(let k=0;k<(outer?400:144);k++){
+  let x=i*32+(outer?(k%20+.24+.52*rng())*1.6:rng()*32)
+  let z=j*32+(outer?(floor(k/20)+.24+.52*rng())*1.6:rng()*32),y=groundY(x,z)
+  if(outer&&y>280){
+   if(k%9===0&&noise(x/31,z/36)>.08&&y>waterAt(x,z)+.22){
+    let flake=random('scree:'+x+','+z)
+    rockLump([x,y,z],.11+.48*flake()**2,rgb(0x786f7b),flake,.49)
+   }
+   continue
+  }
   if(y>305||y<waterAt(x,z)+.12||!space(x,z,.69,false))continue
   // Plants grow in drifts: dense patches, thin ground between them.
   let drift=smooth(-.35,.5,noise(x/6.3+17,z/5.1)+.45*noise(x/19,z/23+5))
@@ -1905,7 +1927,14 @@ function waterAt(x,z){
  if(outside(x,z))return terrainNode(x,z,4)[1]
  return shore(x,z)<1?surfaceY(z):-100
 }
+// Terrain and water levels are deterministic at a fixed coordinate.
+let planeX,planeZ,planeLevel
 function planeAt(x,z){
+ if(x===planeX&&z===planeZ)return planeLevel
+ planeX=x;planeZ=z
+ return planeLevel=resolvePlane(x,z)
+}
+function resolvePlane(x,z){
  if(!outside(x,z))return surfaceY(z)
  let level=waterAt(x,z)
  if(level>=groundY(x,z))return level
@@ -1918,13 +1947,35 @@ function planeAt(x,z){
 }
 const tones=BIOMES.map(b=>rgb(b.ground))
 const squash=v=>v-.56*max(0,v-210)
+// Limit oversteep dry faces in rendered metres. Water and the authored
+// waterfall remain anchored to the hydrology grid. Never mutate the atlas.
+const landSurface=(()=>{
+ const {N,h,waterEdge,shore}=atlas,field=h.map(squash)
+ const run=10000/(N-1)*1.65
+ for(let dir of [1,-1,1,-1]){
+  for(let i=1;i<N-1;i++)for(let j=1;j<N-1;j++){
+   let k=dir===1?i*N+j:field.length-1-i*N-j
+   if(waterEdge[k]<18||shore[k]<=0)continue
+   let low=min(field[k-dir],field[k-dir*N])
+   let diagonal=min(field[k-dir*N-1],field[k-dir*N+1])
+   field[k]=min(field[k],low+run,diagonal+run*1.414)
+  }
+ }
+ return field
+})()
 function terrainNode(x,z,step=16){
  let edge=max(abs(x),abs(z))-1088,blendOut=smooth(0,240,edge)
  let coast=sample(x,z,atlas.shore)*10,bank=sample(x,z,atlas.waterEdge)
- let height=squash(sample(x,z))
+ let height=sample(x,z,landSurface)
  let detail=3.5*noise(x/48,z/48)+1.15*noise(x/17,z/17)
  let h=height+detail*smooth(0,120,coast)*smooth(0,30,bank)
- if(z< -890&&height>245&&bank>32)h=max(h,skyline(x,z)*smooth(32,140,bank))
+ // Let the summit shoulders run out gradually. A binary height mask
+ // used to cut a sheer wall through the lower end of each spur.
+ if(z< -850 && bank>10){
+  let relief=max(0,skyline(x,z)-h)
+  let rise=min(relief,1.12*(bank-10),max(0,coast)*.9)
+  h+=rise*smooth(10,112,bank)*smooth(-850,-1100,z)
+ }
  h+=rockDetail(x,z,height,step)*smooth(4,25,bank)*smooth(20,80,coast)
  // Rivers and lakes carry their own surface level from the atlas; the sea sits at zero.
  let lv=sample(x,z,atlas.level),water=lv>-50?squash(lv):h-4
@@ -1967,7 +2018,7 @@ function* continent(){
     if(!outside(x,z)){h=altitude(x,z);w=shore(x,z)<16?surfaceY(z):h-4}
     low=min(low,h,w);high=max(high,h,w)
     let p=[x,h,z],id=zone(x,z)
-    let color=mul(tones[id],.94+noise(x/63,z/63)*.13)
+    let color=landTint(x,z,h,bankDistance(x,z),tones[id])
     let rock=rgb(0x817783),ice=snow(x,h,z)
     let moss=blend(color,rock,smooth(220,330,h)*.74)
     let f=smooth(0,160,max(abs(x),abs(z))-1088)
@@ -2013,34 +2064,6 @@ function* continent(){
 
 // Local stands are reproducible from cell coordinates, including after eviction.
 const stands=new Map()
-function canopy(p,r,color,rng,flat){
- let top=add(p,[.15*r,r*flat,.13*r]),base=add(p,[0,-.51*r*flat,0]),ring=[]
- for(let k=0;k<8;k++){
-  let a=k*tau/8,q=r*(.76+.39*rng())
-  ring.push(add(p,[q*cos(a),r*flat*(rng()-.5)*.49,q*sin(a)]))
- }
- for(let i=0;i<8;i++){
-  let a=ring[i],b=ring[(i+1)%8]
-  tri(a,b,base,mul(color,.66),2)
-  tri(a,b,top,mul(color,.91+.19*rng()),2)
- }
-}
-function broadleaf(x,z,h,id,rng){
- let rain=id===4,wet=id===5,y=groundY(x,z),foot=[x,y-.4,z]
- let wood=rgb(wet?0x685643:0x63483c),tint=mul(rgb(rain?0x366441:wet?0x607947:rng()>.79?0xa07437:0x6a7637),.8+.42*rng())
- let trunk=[x+h*(rng()-.5)*.18,y+h*.71,z+h*.06]
- twig(foot,trunk,h*.037,h*.016,wood)
- for(let i=0;i<3;i++){
-  let a=i*2.094+x,p=add(trunk,[h*.21*cos(a),h*(.1*rng()-.075),h*.21*sin(a)])
-  twig(blend(foot,trunk,.52+i*.115),p,h*.018,h*.008,wood)
-  canopy(p,h*(.22+.12*rng()),mul(tint,.82+.14*i),rng,rain?.47:.85)
-  if(rain||wet){
-   let u=x+h*.097*cos(a),v=z+h*.097*sin(a)
-   twig([u,groundY(u,v)-.21,v],blend(foot,trunk,.29),h*.014,h*.031,wood)
-  }
- }
- canopy(add(trunk,[0,.117*h,0]),.33*h,tint,rng,rain?.55:.86)
-}
 function growStand(i,j){
  let cx=i*128+64,cz=j*128+64,rng=random('canopy'+i+','+j),solid=[]
  let low=Infinity,high=-Infinity
@@ -2049,7 +2072,7 @@ function growStand(i,j){
   let u=cx-64+(k%10+.09+.82*rng())*12.8,v=cz-64+(floor(k/10)+.09+.82*rng())*12.8
   if(max(abs(u),abs(v))<1075)continue
   let id=zone(u,v),h=groundY(u,v)
-  if(id===0||h<waterAt(u,v)+.09||h>393)continue
+  if(id<=B.lake||h<waterAt(u,v)+.09)continue
   low=min(low,h);high=max(high,h)
   floraSlot(u,v,h,id,rng,solid,k)
  }
@@ -2074,7 +2097,6 @@ function streamStands(force){
 </script>
 <script>
 // ===== terrain.js =====
-// ===== terrain.js =====
 // Detailed terrain for the outer map. The whole island is first built on a 16 m grid
 // (continent.js); here the 256 m blocks around the player are rebuilt finer: 4 m close by,
 // 8 m further out (and on mountains as far as 3.2 km), with crags on high ground, small
@@ -2092,6 +2114,16 @@ function rockDetail(x,z,height,step){
  return d
 }
 // Biome colour blended between the four nearest atlas cells.
+const bankDistance=(x,z)=>sample(x,z,atlas.waterEdge)
+// Broad bands of dry grass on open shoulders, cooler hollows and moss
+// margins. Sample in world space so palettes survive streaming and LOD.
+function landTint(x,z,h,bank,base){
+ let field=noise(x/87+4,z/74)+.44*noise(x/31,z/25)+.15*noise(x/9,z/11)
+ let wet=smooth(45,3,bank),dry=smooth(.02,.73,field)*(1-wet)
+ let c=blend(base,rgb(0xb89959),.33*dry)
+ c=blend(c,rgb(0x435e4b),.36*wet+.26*smooth(-.12,-.83,field))
+ return mul(c,.93+.128*field+.071*noise(x/13,z/11))
+}
 function toneAt(x,z){
  let u=clamp((4840+x)/10000)*(atlas.N-1.001),v=clamp((3080+z)/10000)*(atlas.N-1.001)
  let i=floor(u),j=floor(v),fu=u-i,fv=v-j,N=atlas.N,b=atlas.bio
@@ -2104,6 +2136,41 @@ function tileStep(t,d){
  if(d<1800||t.alpine&&d<3200)return 8
  return 0
 }
+// Reproduce the near mesh even before a streamed tile arrives. This keeps
+// feet, grass and roots on the same triangles after revisiting an area.
+const groundCache=new Array(65536)
+function surfaceNode(u,v,step){
+ let x=u,z=v
+ if((x-TOX)%TB && (z-TOZ)%TB){
+  let k=Math.imul(x*7|0,374761393)^Math.imul(z*7|0,668265263)
+  x+=step*.42*(((k>>>8)&255)/255-.5);z+=step*.42*(((k>>>16)&255)/255-.5)
+ }
+ let [h,w]=outside(x,z)?terrainNode(x,z,step):[altitude(x,z),shore(x,z)<16?surfaceY(z):altitude(x,z)-4]
+ return [x,h,z,w]
+}
+function nearNode(u,v){
+ let index=((u>>2)*173+(v>>2)*1009)&65535,p=groundCache[index]
+ if(p&&p.u===u&&p.v===v)return p
+ p=surfaceNode(u,v,4);p.u=u;p.v=v
+ return groundCache[index]=p
+}
+function faceHeight(x,z,a,b,c){
+ let ax=b[0]-a[0],az=b[2]-a[2],bx=c[0]-a[0],bz=c[2]-a[2]
+ let dx=x-a[0],dz=z-a[2],det=ax*bz-az*bx
+ let u=(dx*bz-dz*bx)/det,v=(dz*ax-dx*az)/det
+ if(u>=-1e-6&&v>=-1e-6&&u+v<=1.000001)return a[1]+u*(b[1]-a[1])+v*(c[1]-a[1])
+}
+function meshGround(x,z){
+ let X=floor(x/4)*4,Z=floor(z/4)*4
+ for(let i=0;i<4;i++){
+  let u=X+((i&1)?(x-X<2?-4:4):0),v=Z+((i&2)?(z-Z<2?-4:4):0)
+  let a=nearNode(u,v),b=nearNode(u+4,v),c=nearNode(u+4,v+4),d=nearNode(u,v+4)
+  let flip=((u>>2)^(v>>2)^floor((u-TOX)/TB)^floor((v-TOZ)/TB))&1
+  let h=flip?faceHeight(x,z,a,b,c)??faceHeight(x,z,a,c,d):faceHeight(x,z,a,b,d)??faceHeight(x,z,b,c,d)
+  if(h!==undefined)return h
+ }
+ return terrainNode(x,z,4)[0]
+}
 function* buildTerrainTile(I,J,step){
  let x0=TOX+I*TB,z0=TOZ+J*TB,n=TB/step,rng=random('shore'+I+','+J)
  let nodes=[],low=Infinity,high=-Infinity
@@ -2111,19 +2178,10 @@ function* buildTerrainTile(I,J,step){
  for(let b=0;b<=n;b++){
   let row=[]
   for(let a=0;a<=n;a++){
-   let x=x0+a*step,z=z0+b*step,h,w
-   // Interior vertices are nudged off the grid, as in the valley, so slopes don't read as squares.
-   if(a>0&&b>0&&a<n&&b<n){
-    let k=Math.imul(x*7|0,374761393)^Math.imul(z*7|0,668265263)
-    x+=step*.42*(((k>>>8)&255)/255-.5);z+=step*.42*(((k>>>16)&255)/255-.5)
-   }
-   if(!outside(x,z)){h=altitude(x,z);w=shore(x,z)<16?surfaceY(z):h-4}
-   else{
-    [h,w]=terrainNode(x,z,step)
-   }
+   let [x,h,z,w]=surfaceNode(x0+a*step,z0+b*step,step)
    low=min(low,h,w);high=max(high,h,w)
    let p=[x,h,z]
-   let tone=mul(toneAt(x,z),.93+.09*noise(x/63,z/63)+.06*noise(x/9,z/8))
+   let tone=landTint(x,z,h,bankDistance(x,z),toneAt(x,z))
    let rock=blend(rgb(0x625c6a),rgb(0x978883),.5+.45*noise(x/41,z/37))
    let moss=blend(tone,rock,smooth(220,330,h)*.74)
    let f=smooth(0,160,max(abs(x),abs(z))-1088)
@@ -2133,7 +2191,7 @@ function* buildTerrainTile(I,J,step){
    row.push(p)
   }
   nodes.push(row)
-  if(b%8===7)yield
+  if(b%4===3)yield
  }
  finish()
  let save=batches.splice(0),water=[]
@@ -2148,7 +2206,7 @@ function* buildTerrainTile(I,J,step){
    patch(u,v,c,true)
    if(u.w>u[1]||v.w>v[1]||c.w>c[1])water.push(u,v,c)
   }
-  if(a===n-1&&b%6===5)yield
+  if(a===n-1&&b%3===2)yield
  }
  // Skirts hide the small steps where tiles of different spacing meet.
  const skirt=(u,v)=>{
@@ -2164,8 +2222,10 @@ function* buildTerrainTile(I,J,step){
  for(let p of water)vertex([p[0],p.w,p[2]],[clamp((p.w-p[1])/4),p.lake,0],1)
  finish()
  let wet=batches.splice(0).map(uploadDetail)
+ let waterMin=Infinity,waterMax=-Infinity
+ for(let p of water){waterMin=min(waterMin,p.w);waterMax=max(waterMax,p.w)}
  batches.push(...save)
- return {I,J,step,parts,water:wet,cx:x0+TB/2,cz:z0+TB/2,cy:(low+high)/2,rx:TB/2+2,rz:TB/2+2,ry:(high-low)/2+4,ready:true}
+ return {I,J,step,parts,water:wet,waterMin,waterMax,cx:x0+TB/2,cz:z0+TB/2,cy:(low+high)/2,rx:TB/2+2,rz:TB/2+2,ry:(high-low)/2+4,ready:true}
 }
 // Shoreline dressing, as in the valley: stones half in the water with ripples around them,
 // reeds in the shallows of wet country, lilies on still lake water.
@@ -2224,13 +2284,16 @@ function runJob(job,ms){
 function startJob(I,J,s,d){return {I,J,s,d,key:I*1000+J,gen:buildTerrainTile(I,J,s),data:new Float32Array(7*3*24000),count:0,batches:[]}}
 function finishJob(job,tile){
  let old=terrainTiles.get(job.key)
+ previousView=null
  terrainTiles.set(job.key,tile)
  if(old)dropTile(old)
  if(job.d<shadowS)shadowWant=true
 }
-// Keep the right spacing of tile around the player// Keep the right spacing of tile around the player, a couple of rebuilds per frame at most.
-let alpineCells=null
+// Keep the right spacing of tile around the player, a couple of rebuilds per frame at most.
+let alpineCells=null,settledX,settledZ
 function streamTerrain(force){
+ if(!force&&x===settledX&&z===settledZ)return
+ settledX=settledZ=undefined
  if(!alpineCells){
   alpineCells=new Set()
   for(let I=0;I<40;I++)for(let J=0;J<40;J++){
@@ -2248,17 +2311,17 @@ function streamTerrain(force){
   if(!t||t.step!==s)want.push([d,I,J,key,s])
  }
  want.sort((a,b)=>a[0]-b[0])
+ if(!want.length&&!tileJob){settledX=x;settledZ=z;return}
  if(force){
   for(let [d,I,J,key,s] of want.filter(w=>w[4]===4)){let job=startJob(I,J,s,d),tile;while(!(tile=runJob(job,1e9)));finishJob(job,tile)}
   return
  }
  if(!tileJob&&want.length){let [d,I,J,key,s]=want[0];tileJob=startJob(I,J,s,d)}
- if(tileJob){let tile=runJob(tileJob,5);if(tile){finishJob(tileJob,tile);tileJob=null}}
+ if(tileJob){let tile=runJob(tileJob,2);if(tile){finishJob(tileJob,tile);tileJob=null}}
 }
 function dropTile(t){for(let p of t.parts.concat(t.water))gl.deleteBuffer(p.buf)}
 </script>
 <script>
-// ===== trails.js =====
 // ===== trails.js =====
 // Animal trails. The island is cut into 160 m cells; each cell holds one hub on flat dry
 // ground (a clearing, a drinking edge). Hubs link to their east and south neighbours, with a
@@ -2489,7 +2552,6 @@ function nextTrail(hub,from,rng){
 }
 </script>
 <script>
-// ===== obmodels.js =====
 // ===== obmodels.js =====
 // Outdoor Boys' animal models, lifted unchanged from its models.js, game.js, rangehand.js, items.js and
 // forage.js (built by tools/build_ob.py) and run inside this closure. OB draws with a matrix stack (X)
@@ -3176,7 +3238,6 @@ return {build,ANIM,mobSize,mobH,MSPD,setCam(x,y,z){CAM.x=P.x=x;CAM.y=P.y=y;CAM.z
 </script>
 <script>
 // ===== fauna.js =====
-// ===== fauna.js =====
 // Wildlife from Outdoor Boys: its roster (ANIM), its own animal models (obmodels.js) and its gait
 // and grazing animation, living in The Fells. Herds follow game trails hub to hub, wander and
 // graze, and the timid ones run from you. No combat, needs or drops.
@@ -3211,7 +3272,7 @@ function rollHerd(i,j){
  let hx=i*128+16+96*rng(),hz=j*128+16+96*rng()
  if(!dryGround(hx,hz))return null
  let id=zone(hx,hz),g=groundY(hx,hz)
- if(id===0||id>9)return null
+ if(id===B.ocean||id===B.river||id===B.lake)return null
  if(g>395&&rng()<.7)return null
  let pool=Object.values(SPECIES).filter(s=>s.zones.includes(id))
  if(!pool.length)return null
@@ -3339,7 +3400,7 @@ function rebuild(h,m,now){
  gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(r.buf.buffer,0,r.n*16),gl.DYNAMIC_DRAW)
  m.gb.length=r.n
 }
-function prepareFauna(){
+function prepareFauna(planes,needsMirror,level,t){
  // Called once per rendered frame: refresh the poses that are due.
  if(!faunaOn)return
  faunaFrame++
@@ -3350,8 +3411,26 @@ function prepareFauna(){
    let d=hypot(m.x-eye[0],m.z-eye[2])
    m.dist=d
    if(d>drawRange(h.sp))continue
-   let every=d<35?1:d<90?3:d<180?6:12
-   if(!m.gb||(faunaFrame+m.look*7|0)%every===0&&budget-->0)rebuild(h,m,now)
+   // Keep all shadow casters. Skip distant poses that cannot appear in either pass.
+   const r=h.sp.L*1.2
+   if(abs(m.x-x)>animS+r||abs(m.z-z)>animS+r){
+    const box={cx:m.x,cy:m.y+r*.4,cz:m.z,rx:r,ry:r,rz:r}
+    if(!visible(box,planes,false,level)&&!(needsMirror&&visible(box,planes,true,level))){
+     m.poseStale=true
+     continue
+    }
+   }
+   // Decouple model refresh from simulation. Keep the closest animals smooth.
+   // Stable per-member offsets spread expensive rebuilds across frames.
+   if(m.poseOffset==null)m.poseOffset=m.phase/tau%1
+   const hz=d<6?60:d<35?30:d<90?20:d<180?10:5
+   const tick=floor(t*hz+m.poseOffset)
+   if(!m.gb||m.poseStale||(m.poseHz!==hz||m.poseTick!==tick)&&budget-->0){
+    rebuild(h,m,now)
+    m.poseTick=tick
+    m.poseHz=hz
+    m.poseStale=false
+   }
   }
  }
 }
@@ -3428,19 +3507,18 @@ function notice(text){
 </script>
 <script>
 // ===== jungle.js =====
-// ===== jungle.js =====
 // Rainforest in layers, replacing the open broadleaf parkland the outer map used for zone 4:
 // emergent giants with buttress roots, umbrella crowns and hanging lianas; a closed canopy of
 // rounded, layered crowns; palms and tree ferns in the gaps; and, streamed close to the player,
 // an understory of big-leaved plants (banana, monstera, heliconia, elephant ear) and seedlings.
-const JG=[0x2c4f31,0x355c35,0x3f6a38,0x4c773b,0x5d8640].map(rgb)
+const JG=[0x284643,0x365b49,0x4b6c45,0x648040,0x879349].map(rgb)
 function lobe(p,r,flat,color,rng,n=6){
  // A faceted crown lobe: flattened underside, raised irregular top.
- let top=add(p,[.1*r*(rng()-.5),r*flat,.1*r*(rng()-.5)]),base=add(p,[0,-.35*r*flat,0]),ring=[],upper=[]
+ let top=add(p,[.46*r*(rng()-.5),r*flat,.46*r*(rng()-.5)]),base=add(p,[0,-.35*r*flat,0]),ring=[],upper=[]
  for(let k=0;k<n;k++){
   let a=k*tau/n+rng()*.3,q=r*(.78+.36*rng())
   ring.push(add(p,[q*cos(a),r*flat*(rng()-.5)*.35,q*sin(a)]))
-  upper.push(add(p,[q*.62*cos(a+.2),r*flat*(.45+.3*rng()),q*.62*sin(a+.2)]))
+  upper.push(add(p,[q*.69*cos(a+.2),r*flat*(.45+.3*rng()),q*.55*sin(a+.2)]))
  }
  for(let i=0;i<n;i++){
   let j=(i+1)%n
@@ -3449,9 +3527,10 @@ function lobe(p,r,flat,color,rng,n=6){
   tri(upper[i],upper[j],top,mul(color,1.06+.12*rng()),2)
  }
 }
-function trunk(foot,top,r0,r1,col,rng,n=7){
+function bole(foot,top,r0,r1,col,rng,n=7){
  let mid=add(blend(foot,top,.5),[(rng()-.5)*r0*2,0,(rng()-.5)*r0*2])
- let rings=[foot,mid,top].map((p,k)=>Array.from({length:n},(_,i)=>{
+ let spine=[foot,mid,top]
+ let rings=spine.map((p,k)=>Array.from({length:n},(_,i)=>{
   let a=i*tau/n,r=mix(r0,r1,k/2)*(.92+.14*rng())
   return add(p,[r*cos(a),0,r*sin(a)])
  }))
@@ -3459,256 +3538,144 @@ function trunk(foot,top,r0,r1,col,rng,n=7){
   let j=(i+1)%n,shade=.82+.3*((i*5+k)%3)/2
   quad(rings[k][i],rings[k][j],rings[k+1][j],rings[k+1][i],mul(col,shade*(.95+.1*rng())),4)
  }
+ return mid
 }
-function liana(a,ground,rng){
- // A vine looping down from a limb to the forest floor.
- let col=rgb(0x4e4a2e),prev=a,sag=(rng()-.5)*3
- for(let t=1;t<=5;t++){
-  let f=t/5,p=add(blend(a,ground,f),[sag*sin(f*PI),0,sag*.6*sin(f*PI)])
-  twig(prev,p,.045,.04,col);prev=p
- }
- for(let t=0;t<4;t++){
-  let p=blend(a,ground,.15+t*.2),d=[.25*(rng()-.5),-.05,.25*(rng()-.5)]
-  tri(p,add(p,d),add(p,[d[2],-.2,d[0]]),JG[3+(t%2)],2)
- }
-}
-function bromeliad(p,s,rng){
- let hot=rng()<.4?rgb(0xc8402a):JG[4]
- for(let k=0;k<6;k++){
-  let a=k*tau/6+rng(),tip=add(p,[s*cos(a),s*.6,s*sin(a)])
-  tri(add(p,[-.03,0,0]),add(p,[.03,0,0]),tip,k%2?JG[3]:hot,2)
+// Fold a leaf around a continuous rib. Tips share one vertex and the
+// asymmetric notches only cut the margin, leaving the blade connected.
+function jungleLeaf(p,a,len,width,rise,bend,c,split=false){
+ let side=[-sin(a),0,cos(a)],last=p,left=p,right=p
+ for(let i=1;i<=4;i++){
+  let t=i/4,q=add(p,[cos(a)*len*t,len*t*(rise-bend*t),sin(a)*len*t])
+  let w=width*[0,.75,1,.68,0][i]
+  let lip=add(q,[0,-.28*w,0])
+  let l=add(lip,mul(side,w*(split&&i===2?.33:1))),r=sub(lip,mul(side,w*(split&&i===3?.51:.86)))
+  let tone=mul(c,.66+.43*t),lit=mul(tone,1.16)
+  if(i>1){tri(last,left,q,tone,2);tri(last,q,right,lit,2)}
+  if(i<4){tri(q,left,l,tone,2);tri(q,r,right,lit,2)}
+  last=q;left=l;right=r
  }
 }
-function emergent(x,z,h,rng){
- let y=groundY(x,z),r=h*.028
- let foot=[x,y-.6,z],top=[x+(rng()-.5)*h*.06,y+h*.78,z+(rng()-.5)*h*.06]
- let bark=blend(rgb(0xb3a892),rgb(0x8f8774),rng())
- trunk(foot,top,r,r*.55,bark,rng)
- // Buttress fins: thin wedges running from the trunk down and out to the ground.
- let fins=4+floor(rng()*2)
- for(let i=0;i<fins;i++){
-  let a=i*tau/fins+rng()*.5,c=cos(a),s=sin(a),out=r*(3.4+2.2*rng())
-  let ox=x+c*out,oz=z+s*out
-  let hi=[x+c*r*.7,y+h*(.1+.05*rng()),z+s*r*.7],far=[ox,groundY(ox,oz)-.1,oz]
-  let mid=[x+c*out*.45,y+h*.025,z+s*out*.45]
-  for(let side of [-1,1]){
-   let base=[x+c*r*.8-s*side*r*.3,y-.2,z+s*r*.8+c*side*r*.3]
-   tri(hi,mid,base,mul(bark,.84+.1*side),4);tri(mid,far,base,mul(bark,.76+.1*side),4)
-  }
- }
- // Spreading limbs carry a high, flat umbrella of lobes.
- let limbs=4+floor(rng()*3),crown=[]
- for(let i=0;i<limbs;i++){
-  let a=i*tau/limbs+rng()*.6,from=blend(foot,top,.86+.1*rng()),reach=h*(.16+.08*rng())
-  let to=add(top,[cos(a)*reach,h*(.06+.08*rng()),sin(a)*reach])
-  twig(from,to,r*.42,r*.2,mul(bark,.9))
-  crown.push(to)
-  lobe(add(to,[0,h*.02,0]),h*(.17+.06*rng()),.36,JG[floor(rng()*4)],rng)
-  if(rng()<.5)bromeliad(blend(from,to,.6),.35,rng)
- }
- lobe(add(top,[0,h*.08,0]),h*.21,.34,JG[1+floor(rng()*3)],rng,8)
- for(let i=0;i<2+floor(rng()*2);i++){
-  let a=crown[floor(rng()*crown.length)],g=[a[0]+(rng()-.5)*3,0,a[2]+(rng()-.5)*3]
-  g[1]=groundY(g[0],g[2])
-  liana(blend(a,top,.15),g,rng)
- }
-}
-function canopyTree(x,z,h,rng){
- let y=groundY(x,z),r=h*.026,lean=[(rng()-.5)*h*.12,0,(rng()-.5)*h*.12]
- let foot=[x,y-.4,z],top=add([x,y+h*.58,z],lean)
- let bark=blend(rgb(0x6a5a46),rgb(0x8c7d66),rng())
- trunk(foot,top,r,r*.6,bark,rng,6)
- // Two or three short stilt roots, then a layered, cloud-like crown.
- if(rng()<.5)for(let i=0;i<3;i++){
-  let a=i*2.1+rng(),d=r*3,g=[x+cos(a)*d,0,z+sin(a)*d]
-  g[1]=groundY(g[0],g[2])-.1
-  twig([x+cos(a)*r*.5,y+h*.07,z+sin(a)*r*.5],g,r*.35,r*.25,bark)
- }
- let n=4+floor(rng()*3)
+function rosette(p,s,n,c,rng){
+ let spin=rng()*tau
  for(let i=0;i<n;i++){
-  let a=i*tau/n+rng(),d=h*(.16+.1*rng()),p=add(top,[cos(a)*d,h*(rng()*.2-.1),sin(a)*d])
-  if(i<3)twig(blend(foot,top,.75),p,r*.4,r*.18,bark)
-  lobe(p,h*(.2+.07*rng()),.5,JG[floor(rng()*5)],rng)
- }
- lobe(add(top,[0,h*.14,0]),h*.24,.55,JG[floor(rng()*5)],rng)
-}
-function smallTree(x,z,h,rng){
- // Mid-storey: a slim stem under two or three broad, flat leaf layers.
- let y=groundY(x,z),top=[x+(rng()-.5)*h*.2,y+h,z+(rng()-.5)*h*.2]
- twig([x,y-.2,z],top,h*.022,h*.014,rgb(0x6e5e48))
- let n=2+floor(rng()*2)
- for(let i=0;i<n;i++)lobe(add(blend([x,y,z],top,.55+i*.22),[(rng()-.5)*h*.3,0,(rng()-.5)*h*.3]),h*(.32-.06*i),.32,JG[1+floor(rng()*4)],rng,6)
-}
-function frond(base,dir,len,droop,width,col,rng,segs=5){
- // An arching leaf: a spine rising then falling, feathered with leaflets on both sides.
- let side=unit(cross(dir,[0,1,0])),prev=base
- for(let i=1;i<=segs;i++){
-  let f=i/segs,p=add(add(base,mul(dir,len*f)),[0,len*(.35*f-droop*f*f),0])
-  let w=width*sin(PI*min(.95,f+.08))
-  let a=add(blend(prev,p,.5),mul(side,w)),b=add(blend(prev,p,.5),mul(side,-w))
-  let c=mul(col,.9+.18*rng())
-  tri(prev,p,add(a,[0,-w*.35,0]),c,2);tri(prev,p,add(b,[0,-w*.35,0]),mul(c,.88),2)
-  prev=p
+  let len=s*(.48+.52*rng())
+  jungleLeaf(p,spin+i*2.4,len,.18*len,1.03+.93*i/n,.86,mul(c,.83+.33*rng()),i%3===0)
  }
 }
-function palm(x,z,h,rng){
- let y=groundY(x,z),bend=[(rng()-.5)*h*.35,0,(rng()-.5)*h*.35],prev=[x,y-.3,z]
- let bark=rgb(0x8a7a5c)
- for(let i=1;i<=5;i++){
-  let f=i/5,p=add([x,y+h*f,z],mul(bend,f*f))
-  twig(prev,p,h*.03*(1.15-f*.3),h*.028*(1.12-f*.3),mul(bark,i%2?1:.86))
-  prev=p
- }
- let fronds=8+floor(rng()*4),green=blend(rgb(0x4f7d34),rgb(0x6f9440),rng())
- for(let i=0;i<fronds;i++){
-  let a=i*tau/fronds+rng()*.4,dir=unit([cos(a),.1,sin(a)])
-  frond(prev,dir,h*(.32+.12*rng()),.95,h*.045,green,rng)
- }
- if(rng()<.6)for(let i=0;i<4;i++){let p=add(prev,[cos(i*1.6)*.25,-.25,sin(i*1.6)*.25]);berry(p,.12,rgb(0x6a5a2a))}
-}
-function treeFern(x,z,h,rng){
- let y=groundY(x,z),top=[x+(rng()-.5)*.4,y+h,z+(rng()-.5)*.4]
- twig([x,y-.2,z],top,.14,.11,rgb(0x4a3a2a))
- for(let i=0;i<4;i++){let p=blend([x,y,z],top,.2+i*.2);tri(add(p,[-.18,0,0]),add(p,[.18,0,0]),add(p,[0,-.3,.12]),rgb(0x5a4632))}
- let n=9,green=blend(rgb(0x6c9a44),rgb(0x84ab4e),rng())
- for(let i=0;i<n;i++){
-  let a=i*tau/n+rng()*.3
-  frond(top,unit([cos(a),.25,sin(a)]),h*.55,.9,h*.07,green,rng,6)
- }
- frond(top,[0,1,0],h*.2,0,h*.03,mul(green,1.15),rng,3)
-}
-// Understory plants. kind: 0 banana, 1 monstera / elephant ear, 2 heliconia, 3 seedling fan
-function leafBlade(stem,dir,len,width,col,rng,split){
- let side=unit(cross(dir,[0,1,0])),tip=add(stem,mul(dir,len)),mid=add(blend(stem,tip,.5),[0,len*.08,0])
- let n=4
- for(let i=0;i<n;i++){
-  let f0=i/n,f1=(i+1)/n,w0=width*sin(PI*f0),w1=width*sin(PI*f1)
-  let a=blend(stem,tip,f0),b=blend(stem,tip,f1)
-  a=add(a,[0,len*.12*sin(PI*f0),0]);b=add(b,[0,len*.12*sin(PI*f1),0])
-  let c=mul(col,.9+.18*rng())
-  for(let s of [-1,1]){
-   if(split&&i%2&&s>0)continue
-   quad(a,b,add(b,add(mul(side,s*w1),[0,-w1*.3,0])),add(a,add(mul(side,s*w0),[0,-w0*.3,0])),s>0?c:mul(c,.85),2)
-  }
+function vineArc(p,q,s,rng){
+ let last=p,drop=s*(.17+.15*rng()),bark=rgb(0x454a34)
+ for(let i=1;i<=6;i++){
+  let t=i/6,b=add(blend(p,q,t),[.22*sin(PI*t),-4*drop*t*(1-t),0])
+  beam(last,b,.045,.045,bark)
+  if(i%2)jungleLeaf(b,i*2.4,.5,.14,.6,1.25,JG[3])
+  last=b
  }
 }
-function understoryPlant(x,z,s,kind,rng){
- let y=groundY(x,z),base=[x,y-.05,z]
- let green=blend(JG[2],JG[4],rng())
- if(kind===0){
-  let top=add(base,[0,s*1.3,0])
-  twig(base,top,s*.09,s*.07,rgb(0x6f8a44))
-  for(let i=0;i<6;i++){let a=i*1.1+rng(),d=unit([cos(a),.35+rng()*.5,sin(a)]);leafBlade(top,d,s*(1.2+rng()*.5),s*.22,green,rng,rng()<.4)}
- }else if(kind===1){
+function jungleTree(x,z,h,rng,cloud){
+ let y=groundY(x,z),big=h>23,wood=blend(rgb(0x463536),rgb(0x87654b),rng())
+ let foot=[x,y-.45,z],a=tau*rng(),r=h*(big?.039:.029)
+ let fork=[x+h*.11*cos(a),y+h*.58,z+h*.11*sin(a)]
+ let elbow=bole(foot,fork,r*1.34,r*.59,wood,rng,big?7:5)
+ if(big||cloud){
   for(let i=0;i<5;i++){
-   let a=i*1.3+rng(),h=s*(.4+.5*rng()),st=add(base,[cos(a)*s*.1,h,sin(a)*s*.1])
-   twig(base,st,.02,.015,rgb(0x5d7a3a))
-   leafBlade(st,unit([cos(a),-.35,sin(a)]),s*(.6+.3*rng()),s*.32,mul(JG[1+(i%3)],1.05),rng,rng()<.5)
+   let t=a+i*1.257,d=r*(1.9+rng()),u=x+d*cos(t),v=z+d*sin(t)
+   let toe=[u,groundY(u,v)-.26,v],knee=blend(foot,elbow,.46+.28*rng())
+   let w=mul([-sin(t),0,cos(t)],r*.62),l=add(foot,w),b=sub(foot,w)
+   tri(knee,l,toe,wood,4);tri(knee,toe,b,mul(wood,.8),4)
   }
- }else if(kind===2){
-  for(let i=0;i<5;i++){
-   let a=i*1.25+rng(),st=add(base,[0,s*(.7+.4*rng()),0])
-   twig(base,st,.025,.02,rgb(0x5d7a3a))
-   leafBlade(st,unit([cos(a),.6,sin(a)]),s*.7,s*.14,green,rng)
-  }
-  // Hanging red and yellow bracts.
-  let p=add(base,[s*.15,s*1.1,0])
-  for(let k=0;k<4;k++){
-   let q=add(p,[0,-k*s*.12,0]),dx=k%2?.12:-.12
-   tri(q,add(q,[dx*s,-.02,0]),add(q,[0,-s*.13,0]),rgb(k%2?0xe8402a:0xd8302a),2)
-   tri(add(q,[dx*s,-.02,0]),add(q,[dx*s*1.1,-.01,0]),add(q,[dx*s*.9,.03,0]),rgb(0xf0c040),2)
-  }
- }else{
-  fan(x,z,s,green)
+  rosette(add(elbow,[r*.8,0,0]),min(1.3,r*2),6,JG[3],rng)
+ }
+ let tint=blend(JG[1],JG[3],rng())
+ if(cloud)tint=blend(tint,rgb(0x456b60),.49)
+ let prev,n=big?5:h<10?3:4
+ for(let i=0;i<n;i++){
+  let t=a+i*2.4,d=i===n-1?.033:.17+.09*rng()
+  let tip=add(fork,[h*d*cos(t),h*(.025+.24*i/n+.067*rng()),h*d*sin(t)])
+  let base=blend(elbow,fork,.58+.42*i/(n-1))
+  twig(base,tip,r*.57,r*.18,wood)
+  lobe(tip,h*(.165+.094*rng()),cloud?.89:big?.51:.7,mul(tint,.76+.47*i/n),rng,big?7:5)
+  if(prev&&i===1&&rng()<.37)vineArc(prev,tip,h,rng)
+  prev=tip
  }
 }
-// Called from growStand for each rainforest slot (about 12.8 m square).
+function rainforestFan(x,z,h,rng,fern){
+ let p=[x,groundY(x,z)-.25,z],a=rng()*tau
+ let q=add(p,[h*.17*cos(a),h,h*.17*sin(a)])
+ bole(p,q,h*.024+.064,h*.016+.049,rgb(fern?0x53413a:0x785941),rng,5)
+ for(let i=0;i<9;i++){
+  let d=(fern?.63:.36)*h*(.75+.38*rng())
+  jungleLeaf(q,a+i*2.4,d,d*(fern?.16:.126),.64+i*.113,1.13,blend(JG[1],JG[4],i/10),true)
+ }
+}
 function jungleSlot(u,v,h,rng,solid,k){
- let t=rng()
- if(abs(groundY(u+3,v)-h)>2.2)return
- if(trailDist(u,v)<1.8){if(t<.3)palm(u+2.5,v+2,5+6*rng(),rng);return}
- if(t<.13){let s=26+12*rng();emergent(u,v,s,rng);solid.push([u,v,s*.03+.4])}
- else if(t<.62){let s=13+8*rng();canopyTree(u,v,s,rng);solid.push([u,v,s*.03+.25])}
- else if(t<.78){let s=6+8*rng();palm(u,v,s,rng);solid.push([u,v,.35])}
- else if(t<.9){treeFern(u,v,2.5+3*rng(),rng);solid.push([u,v,.25])}
- else if(t<.95&&h<271)fallenLog(u,v,3+3*rng(),.25+.2*rng(),tau*rng())
- // Low cover that stays visible beyond the streamed understory.
- for(let i=0;i<3;i++){
-  let p=u+(rng()-.5)*11,q=v+(rng()-.5)*11
-  if(trailDist(p,q)<.6||waterAt(p,q)>groundY(p,q)-.1)continue
-  if(i===0&&rng()<.3)understoryPlant(p,q,.9+.8*rng(),floor(rng()*2),rng)
-  else fan(p,q,.7+.6*rng(),blend(JG[2],JG[4],rng()))
+ if(trailDist(u,v)<2||abs(groundY(u+3,v)-h)>1.8||abs(groundY(u,v+3)-h)>1.8)return
+ let cloud=zone(u,v)===B.cloud,grove=smooth(-.54,.38,noise(u/64,v/57)+.38*noise(v/23,u/21))
+ if(rng()>.22+.78*grove){
+  if(rng()<.24)boulder(u,v,h,rng,solid,3.6,0x68655b)
+  else if(rng()<.18)fallenLog(u,v,2+3*rng(),.19+.14*rng(),tau*rng())
+  return
  }
- // A second, smaller tree or palm fills out the canopy between slots.
- let a=rng()*tau,d=4+3*rng(),p=u+cos(a)*d,q=v+sin(a)*d
- if(rng()<.75&&trailDist(p,q)>1.5&&abs(groundY(p,q)-h)<2){
-  let r=rng()
-  if(r<.35)canopyTree(p,q,10+6*rng(),rng);else if(r<.75)smallTree(p,q,4+4*rng(),rng);else palm(p,q,5+6*rng(),rng)
-  solid.push([p,q,.3])
+ let t=rng(),s=(t<.15?26+10*rng():t<.72?12+10*rng():t<.89?6+5*rng():3+2*rng())*(cloud?.81:1)
+ if(t<.72)jungleTree(u,v,s,rng,cloud)
+ else rainforestFan(u,v,s,rng,cloud||t>=.89)
+ solid.push([u,v,.18+s*.036])
+ if(rng()<.74){
+  let b=tau*rng(),m=u+2.15*cos(b),n=v+2.15*sin(b)
+  if(groundY(m,n)>waterAt(m,n)+.14&&trailDist(m,n)>1)bushMesh(m,n,.7+.73*rng(),7)
  }
+ let a=tau*rng(),p=u+5*cos(a),q=v+5*sin(a),y=groundY(p,q)
+ if(trailDist(p,q)<1.5||y<waterAt(p,q)+.16||abs(y-h)>1.75)return
+ if(grove>.6&&rng()<.49){
+  jungleTree(p,q,5+5*rng(),rng,cloud);solid.push([p,q,.41])
+ }else rosette([p,y-.1,q],.84+.79*rng(),6,JG[2],rng)
 }
-// Called from detailCell for rainforest points near the player.
 function jungleFloor(x,z,k,rng){
- if(trailDist(x,z)<.4)return
- let r=rng()
- if(r<.34)understoryPlant(x,z,.8+1*rng(),floor(rng()*3),rng)
- else if(r<.66)understoryPlant(x,z,.45+.5*rng(),3,rng)
- else{for(let i=0;i<3;i++)litter(x+rng()-.5,z+rng()-.5,rng)}
+ if(trailDist(x,z)<.65)return
+ let t=rng(),s=.55+.76*rng(),p=[x,groundY(x,z)-.055,z]
+ if(t<.41){
+  rosette(p,s,5,blend(JG[1],JG[4],rng()),rng)
+  if(t<.026){
+   let tip=add(p,[.09,s,0])
+   beam(p,tip,.018,.018,JG[2])
+   for(let i=0;i<4;i++)jungleLeaf(blend(p,tip,1-i*.11),i*3,.16,.052,1.4,.51,rgb(i?0xbb5235:0xefa33d))
+  }
+ }else if(t<.69)bushMesh(x,z,s*.61,k%7?7:1)
+ else if(t<.93)blades(x,z,s*.65,rng,JG[3],7)
+ else litter(x,z,rng)
 }
 </script>
 <script>
-// ===== flora.js =====
 // ===== flora.js =====
 // What grows where on the outer map. Each biome lists its trees (with weights), how dense they
 // stand, how rocky and littered the ground is, and the low cover that gives it its colour from a
 // distance: tall gold grass on the plains, heather on the moors, reeds in the wetlands. The streamed
 // ground cover close to the player (dressing.js detailCell) follows the same table.
 const OAK=[0x5f7a34,0x6d8238,0x52702e,0x7a8a3a],MAPLE=[0xc0502a,0xd8782c,0xe0a034,0xa8402a,0xc89030],SAV=[0x7a8238,0x8a8a3c,0x6c7a34]
-function oak(x,z,h,rng,pal=OAK){
- // A short, thick trunk under a broad dome of lumpy crowns.
- let y=groundY(x,z),wood=rgb(0x5a4434),top=[x+(rng()-.5)*h*.1,y+h*.5,z+(rng()-.5)*h*.1]
- twig([x,y-.3,z],top,h*.055,h*.035,wood)
- let tint=rgb(pal[floor(rng()*pal.length)])
- for(let i=0;i<4;i++){
-  let a=i*1.7+rng()*2,d=h*(.16+.1*rng()),p=add(top,[cos(a)*d,h*(.05+.12*rng()),sin(a)*d])
-  twig(blend([x,y,z],top,.75),p,h*.025,h*.012,wood)
-  canopy(p,h*(.2+.07*rng()),mul(tint,.85+.25*rng()),rng,.72)
- }
- canopy(add(top,[0,h*.3,0]),h*.26,tint,rng,.75)
-}
-function maple(x,z,h,rng){
- // A taller, rounder crown in reds, oranges and gold; one tree in four keeps some green.
- let pal=rng()<.25?[0x8a8a3a,0xa89a3a]:MAPLE
- let y=groundY(x,z),wood=rgb(0x4e3c32),top=[x,y+h*.62,z]
- twig([x,y-.3,z],top,h*.04,h*.025,wood)
- for(let i=0;i<3;i++){
-  let a=i*2.1+rng(),p=add(top,[cos(a)*h*.14,h*(.02+.1*rng()),sin(a)*h*.14])
-  canopy(p,h*(.18+.05*rng()),rgb(pal[floor(rng()*pal.length)]),rng,.9)
- }
- canopy(add(top,[0,h*.22,0]),h*.2,rgb(pal[floor(rng()*pal.length)]),rng,.95)
-}
-function acacia(x,z,h,rng){
- // Savanna thorn tree: a forked, leaning trunk under one or two flat umbrellas.
- let y=groundY(x,z),wood=rgb(0x5e4a3a),lean=[(rng()-.5)*h*.3,0,(rng()-.5)*h*.3]
- let fork=add([x,y+h*.42,z],mul(lean,.5))
- twig([x,y-.2,z],fork,h*.04,h*.03,wood)
- let tint=rgb(SAV[floor(rng()*SAV.length)])
- for(let i=0;i<2+floor(rng()*2);i++){
-  let a=i*2.4+rng(),p=add(fork,add(lean,[cos(a)*h*.2,h*(.4+.12*rng()),sin(a)*h*.2]))
-  twig(fork,p,h*.025,h*.015,wood)
-  lobe(p,h*(.26+.1*rng()),.18,mul(tint,.9+.2*rng()),rng,7)
- }
-}
-function willow(x,z,h,rng){
- // A low dome with curtains of hanging shoots.
- let y=groundY(x,z),wood=rgb(0x5e5240),top=[x,y+h*.45,z],col=rgb(0x8aa04a)
- twig([x,y-.3,z],top,h*.06,h*.04,wood)
- let crown=add(top,[0,h*.25,0])
- canopy(crown,h*.34,mul(col,.9),rng,.55)
- for(let i=0;i<14;i++){
-  let a=i*tau/14+rng()*.3,r=h*.32*(.85+.2*rng()),p=add(crown,[cos(a)*r,-h*.02,sin(a)*r])
-  let q=add(p,[cos(a)*.3,-h*(.3+.2*rng()),sin(a)*.3]),w=[-sin(a)*.35,0,cos(a)*.35]
-  quad(sub(p,w),add(p,w),add(q,mul(w,.3)),sub(q,mul(w,.3)),mul(col,.75+.25*rng()),2)
+// Common scaffold, different growth habits. Branches end inside their
+// individual masses of foliage, including the willow's hanging fans.
+function forkTree(x,z,h,rng,kind){
+ let dry=kind==='acacia',wet=kind==='willow',red=kind==='maple'
+ let pal=dry?SAV:red?MAPLE:wet?[0x607b48,0x808b47]:OAK
+ let tint=rgb(pal[floor(rng()*pal.length)]),wood=rgb(dry?0x705043:0x57403a)
+ let p=[x,groundY(x,z)-.32,z],spin=rng()*tau,r=h*(dry?.038:.046)
+ let q=add(p,[h*.09*cos(spin),h*(dry?.55:.46),h*.09*sin(spin)])
+ let knee=bole(p,q,r*1.32,r*.57,wood,rng,6)
+ for(let i=0;i<5;i++){
+  let a=spin+i*2.4,d=h*(i===4?.055:(dry?.34:red?.15:.23)*(.79+.33*rng()))
+  let b=add(q,[d*cos(a),h*(dry?.21+.09*rng():.08+.062*i+.065*rng()),d*sin(a)])
+  let base=blend(knee,q,.32+.17*i)
+  twig(base,b,r*.57,r*.2,wood)
+  let w=h*(dry?.28:red?.19:.24)*(.82+.32*rng())
+  let col=mul(tint,.77+i*.078+.12*rng())
+  lobe(b,w,dry?.34:red?1.04:.79,col,rng,6)
+  if(wet)for(let j=-2;j<=2;j++){
+   let t=a+.55*j,axis=[cos(t),0,sin(t)],side=mul([-sin(t),0,cos(t)],w*.25)
+   let root=add(b,mul(axis,w*.39)),edge=add(b,mul(axis,w*.9))
+   edge[1]-=w*.27
+   let tip=add(edge,[.12,-h*(.22+.24*rng()),.1])
+   quad(sub(root,side),add(root,side),add(edge,side),sub(edge,side),col,2)
+   tri(sub(edge,side),add(edge,side),tip,mul(col,.89),2)
+  }
  }
 }
 function snag(x,z,h,rng){
@@ -3722,11 +3689,18 @@ function snag(x,z,h,rng){
  }
 }
 function reeds(x,z,s,rng,col=0x8a8442){
- let y=groundY(x,z)
- for(let i=0;i<7;i++){
-  let u=x+(rng()-.5)*s,v=z+(rng()-.5)*s,hh=s*(1+rng()),a=[u,y-.1,v],b=add(a,[(rng()-.5)*.3,hh,(rng()-.5)*.3])
-  tri(add(a,[-.025,0,0]),add(a,[.025,0,0]),b,mul(rgb(col),.85+.3*rng()),3)
-  if(i%3===0){let c=blend(a,b,.8);beam(c,b,.05,.05,rgb(0x6a4a2a))}
+ let tint=rgb(col)
+ for(let i=0;i<5;i++){
+  let t=i*2.4+x,u=x+.29*s*cos(t),v=z+.29*s*sin(t)
+  let a=[u,groundY(u,v)-.08,v],h=s*(.56+.42*rng())
+  let b=add(a,[.14*cos(t),h,.14*sin(t)])
+  if(i===0){
+   beam(a,b,.019,.019,tint)
+   beam(blend(a,b,.81),b,.046,.046,rgb(0x674633))
+  }
+  let w=[-.046*sin(t),0,.046*cos(t)],k=blend(a,b,.56)
+  quad(sub(a,w),add(a,w),add(k,w),sub(k,w),mul(tint,.79),3)
+  tri(sub(k,w),add(k,w),add(b,[.28*cos(t),-.05,.28*sin(t)]),tint,3)
  }
 }
 function tallGrass(x,z,s,rng,col){
@@ -3734,9 +3708,8 @@ function tallGrass(x,z,s,rng,col){
  blades(x,z,s,rng,col,9)
 }
 function flowers(x,z,s,rng,pal){
- let y=groundY(x,z)
  for(let i=0;i<6;i++){
-  let u=x+(rng()-.5)*s*2,v=z+(rng()-.5)*s*2,a=[u,y-.03,v],b=add(a,[0,.25+.3*rng(),0])
+  let u=x+(rng()-.5)*s*2,v=z+(rng()-.5)*s*2,a=[u,groundY(u,v)-.03,v],b=add(a,[0,.25+.3*rng(),0])
   tri(add(a,[-.01,0,0]),add(a,[.01,0,0]),b,rgb(0x6a7a3a),3)
   let c=rgb(pal[floor(rng()*pal.length)])
   for(let j=0;j<4;j++){let t=j*1.57+rng(),p=add(b,[cos(t)*.06,.01,sin(t)*.06]);tri(b,p,add(p,[sin(t)*.04,.02,-cos(t)*.04]),c,2)}
@@ -3744,13 +3717,39 @@ function flowers(x,z,s,rng,pal){
 }
 // A lumpy boulder (like a canopy lobe, but solid stone that doesn't sway).
 function rockLump(p,r,color,rng,flat=.75){
- let top=add(p,[.15*r,r*flat,.13*r]),base=add(p,[0,-.51*r*flat,0]),ring=[]
- for(let k=0;k<8;k++){let a=k*tau/8,q=r*(.76+.39*rng());ring.push(add(p,[q*cos(a),r*flat*(rng()-.5)*.49,q*sin(a)]))}
- for(let i=0;i<8;i++){let a=ring[i],b=ring[(i+1)%8];tri(a,b,base,mul(color,.66));tri(a,b,top,mul(color,.91+.19*rng()))}
+ let n=6+floor(2*rng()),spin=tau*rng(),foot=[],rim=[],cap=[]
+ let h=r*flat,tilt=r*(rng()-.5)*.57,ratio=.61+.33*rng()
+ let peak=add(p,[tilt,h*.96,-.1*r])
+ for(let i=0;i<n;i++){
+  let t=spin+i*tau/n,d=r*(.8+.35*rng()),a=d*cos(t),b=d*sin(t)*ratio
+  foot.push(add(p,[a*.86,-r,b*.92]))
+  rim.push(add(p,[a,h*(.16+.27*rng()),b]))
+  cap.push(add(p,[a*.58+tilt,h*(.69+.23*rng()),b*.61-.1*r]))
+ }
+ let frost=smooth(.52,.95,snow(...peak)),top=blend(mul(color,1.1),rgb(0xe3e3ef),frost)
+ for(let i=0;i<n;i++){
+  let j=(i+1)%n
+  tri(foot[i],foot[j],add(p,[0,-r,0]),mul(color,.61))
+  quad(foot[i],foot[j],rim[j],rim[i],mul(color,.71))
+  quad(rim[i],rim[j],cap[j],cap[i],mul(color,.88+.18*rng()))
+  tri(cap[i],cap[j],peak,top)
+ }
 }
 function boulder(u,v,h,rng,solid,big=2.4,tint=0x897879){
  let r=.4+rng()**2*big
- rockLump([u,h,v],r,rgb(tint),rng,.7)
+ let col=blend(rgb(tint),rgb(0x595668),rng()*.77)
+ rockLump([u,h,v],r,col,rng,.47+.58*rng())
+ if(r>1.45){
+  let a=tau*rng()
+  for(let i=0;i<3;i++){
+   a+=.49+.7*rng()
+   let d=(.96+.63*rng())*r,p=u+d*cos(a),q=v+d*sin(a),y=groundY(p,q)
+   if(trailDist(p,q)<1||waterAt(p,q)>=y||abs(y-h)>r)continue
+   let s=r*(.19+.28*rng())
+   rockLump([p,y,q],s,col,rng)
+   if(s>.62)solid.push([p,q,s*.72])
+  }
+ }
  solid.push([u,v,r*.69])
 }
 // d: tree density per 12.8 m slot · trees: [builder, weight] · rock, log: chance per slot
@@ -3767,7 +3766,7 @@ const VEG={
  [B.moor]:{d:.012,trees:[['windswept',1]],rock:.12,log:0,cover:(u,v,r)=>{for(let i=0;i<2;i++)bushMesh(u+(r()-.5)*7,v+(r()-.5)*7,.35+.35*r(),r()<.75?4:5)},grass:[0x7a6a50,0x8a7a5a],heather:1,sparse:.4},
  [B.plains]:{d:.012,trees:[['oak',1]],rock:.03,log:.01,cover:(u,v,r)=>{for(let i=0;i<2;i++)tallGrass(u+(r()-.5)*8,v+(r()-.5)*8,.7+.4*r(),r,blend(rgb(0xc4a85a),rgb(0xd8c070),r()))},grass:[0xb89a50,0xd0b868],flowers:[0xf0e0a0,0xe08a3a],tall:1},
  [B.meadow]:{d:.03,trees:[['oak',1],['birch',.3]],rock:.02,log:.01,cover:(u,v,r)=>r()<.6?flowers(u,v,1.5,r,[0xf0e8f0,0xffc94a,0xc070d0,0xe05050]):tallGrass(u,v,.5,r,rgb(0x88a848)),grass:[0x7a9a44,0x9ab850],flowers:[0xffffff,0xffc94a,0xc070d0,0xe05050,0x70a0e0],lush:1},
- [B.broadleaf]:{d:.58,trees:[['oak',4],['maple',.4],['birch',.4]],rock:.04,log:.08,cover:(u,v,r)=>r()<.45&&(r()<.5?bushMesh(u,v,.4+.4*r(),0):fern(u,v,.5+.4*r(),0x7b873f)),grass:[0x5f7a38,0x7a8a40]},
+ [B.broadleaf]:{d:.58,trees:[['oak',4],['maple',.4],['birch',.4]],rock:.04,log:.08,cover:(u,v,r)=>r()<.45&&(r()<.5?bushMesh(u,v,.4+.4*r(),0):fan(u,v,.5+.4*r(),rgb(0x7b873f))),grass:[0x5f7a38,0x7a8a40]},
  [B.autumn]:{d:.6,trees:[['maple',4],['oak',1],['birch',1]],rock:.04,log:.08,cover:(u,v,r)=>r()<.5&&bushMesh(u,v,.4+.4*r(),r()<.5?1:2),grass:[0x8a7a40,0xb08a40],leaves:1},
  [B.savanna]:{d:.05,trees:[['acacia',1]],rock:.04,log:.01,cover:(u,v,r)=>{tallGrass(u,v,.6+.4*r(),r,blend(rgb(0xc8b058),rgb(0xd8c478),r()));if(r()<.25)bushMesh(u+3,v,.45,6)},grass:[0xc0a858,0xd8c070],tall:1},
  [B.steppe]:{d:.004,trees:[['acacia',1]],rock:.14,log:0,cover:(u,v,r)=>{for(let i=0;i<3;i++)tallGrass(u+(r()-.5)*9,v+(r()-.5)*9,.35+.3*r(),r,blend(rgb(0xb8a87a),rgb(0xa09060),r()));if(r()<.3)bushMesh(u,v,.3,6)},grass:[0xa89870,0xc0b088],sparse:.35},
@@ -3782,12 +3781,9 @@ function plantTree(kind,u,v,size,rng,id){
  else if(kind==='pine')pine(u,v,size,2)
  else if(kind==='windswept')pine(u,v,size*.7,4)
  else if(kind==='birch')birch(u,v,size*.7,.14*rng()-.07)
- else if(kind==='oak')oak(u,v,size*.95,rng)
- else if(kind==='maple')maple(u,v,size,rng)
- else if(kind==='acacia')acacia(u,v,size*.75,rng)
- else if(kind==='willow')willow(u,v,size*.65,rng)
+ else if(['oak','maple','acacia','willow'].includes(kind))forkTree(u,v,size*(kind==='acacia'||kind==='willow'?.73:1),rng,kind)
  else if(kind==='snag')snag(u,v,size*.5,rng)
- else if(kind==='broadleafWet')broadleaf(u,v,size*.6,5,rng)
+ else if(kind==='broadleafWet')forkTree(u,v,size*.77,rng,"oak")
 }
 function pickTree(list,rng){
  let total=list.reduce((a,t)=>a+t[1],0),r=rng()*total
@@ -3799,14 +3795,26 @@ function floraSlot(u,v,h,id,rng,solid,k){
  if(id===B.rainforest||id===B.cloud){jungleSlot(u,v,h,rng,solid,k);return}
  if(trailDist(u,v)<2){rng();rng();return}
  let V=VEG[id]||VEG.default,t=rng(),size=7+11*rng()
- if(t<V.d*(1+.68*noise(u/95,v/106))&&abs(groundY(u+3,v)-h)<1.76){
+ let grove=noise(u/86,v/94)+.53*noise(u/28,v/31)
+ let open=V.d<.1,stone=smooth(.11,.61,noise(v/55,u/47))
+ let chance=V.d*(1+.8*grove)
+ if(open&&stone>.41&&t<.16*stone&&h<330){
+  boulder(u,v,h,rng,solid,3.8)
+  return
+ }
+ if(open&&h<280&&id!==B.beach)chance+=.31*smooth(.44,.91,grove)
+ if(h>350||id===B.snow||id===B.mountain){
+  if(t<.041+.32*stone)boulder(u,v,h,rng,solid,5.8,0x786e75)
+  return
+ }
+ if(t<chance&&abs(groundY(u+3,v)-h)<1.76&&abs(groundY(u,v+3)-h)<1.76){
   plantTree(pickTree(V.trees,rng),u,v,size,rng,id)
   solid.push([u,v,size*.035+.19])
   // Forest edges and copses: a second, smaller tree nearby.
-  if(V.d>.3&&rng()<.5){let a=rng()*tau,p=u+cos(a)*5,q=v+sin(a)*5;plantTree(pickTree(V.trees,rng),p,q,size*.7,rng,id);solid.push([p,q,.3])}
- }else if(t>1-V.rock)boulder(u,v,h,rng,solid,id===B.mountain||id===B.highland?5:2.4)
+  if(rng()<(open?.33:.4)){let a=rng()*tau,p=u+cos(a)*5,q=v+sin(a)*5;if(waterAt(p,q)>groundY(p,q)-.16||trailDist(p,q)<1.65||abs(groundY(p,q)-h)>2)return;plantTree(pickTree(V.trees,rng),p,q,size*.7,rng,id);solid.push([p,q,.3])}
+ }else if(t>1-V.rock*(.64+2.6*stone))boulder(u,v,h,rng,solid,id===B.mountain||id===B.highland?5:2.4)
  else if(t>1-V.rock-V.log&&h<271)fallenLog(u,v,2+2*rng(),.17+.18*rng(),tau*rng())
- else if(V.cover&&h<330&&rng()<.35+.65*smooth(-.3,.4,noise(u/23+5,v/19)))V.cover(u+(rng()-.5)*12,v+(rng()-.5)*12,rng)
+ else if(V.cover&&h<330&&rng()<.35+.65*smooth(-.3,.4,noise(u/23+5,v/19)))V.cover(u,v,rng)
 }
 // Close-range ground cover for the outer map (one call per streamed sample point).
 function floraFloor(id,x,z,y,size,rng,k,worn){
@@ -3816,21 +3824,37 @@ function floraFloor(id,x,z,y,size,rng,k,worn){
  if(V.sparse&&rng()<V.sparse)return
  if(worn<.2&&rng()<.5)return
  if(worn<1.1)size*=worn<.2?.4:.65
- if(V.reeds&&rng()<.35){reeds(x,z,.9+.6*rng(),rng);return}
+ if(V.reeds&&rng()<.17){reeds(x,z,.9+.6*rng(),rng);return}
  if(V.heather&&rng()<.45){bushMesh(x,z,.22+.25*rng(),4);return}
  if(V.leaves&&k%3===0){for(let i=0;i<3;i++)litter(x+rng()-.5,z+rng()-.5,rng)}
  let q=blend(rgb(V.grass[0]),rgb(V.grass[1]),clamp(.5+noise(x/9,z/9)*.7+rng()*.24))
- if(V.tall){blades(x,z,size*2.4,rng,q,7);if(rng()<.08&&V.flowers)meadowFlower(x,z,.5,rng);return}
- for(let a=0;a<2;a++)blades(x+a*.62,z+a*.33,size*(V.lush?1.3:1),rng,q,5)
+ if(k%17===0&&worn>1.25){
+  let h=.35+.46*rng()
+  bushMesh(x,z,h,V.leaves?1:V.tall?6:3)
+  if(!V.tall)fan(x+.65,z+.35,h,rgb(0x778441))
+  return
+ }
+ if(V.tall){
+  let a=rng()*tau
+  for(let i=0;i<3;i++){
+   let d=i*.41,u=x+d*cos(a),v=z+d*sin(a)
+   blades(u,v,size*(1.06+1.31*rng()),rng,mul(q,.72+.31*rng()),5)
+  }
+  if(rng()<.08&&V.flowers)meadowFlower(x,z,.5,rng);return}
+ let angle=tau*rng()
+ for(let a=0;a<3;a++){
+  angle+=2.4
+  blades(x+.52*a*cos(angle),z+.52*a*sin(angle),size*(V.lush?1.38:1),rng,q,5)
+ }
+ if(k%11===0&&!V.reeds)bushMesh(x,z,.25+.39*rng(),V.leaves?1:V.heather?4:0)
  if(V.flowers&&rng()<(V.lush?.45:.12)){
-  let p=[x+rng()-.5,groundY(x,z)-.04,z+rng()-.5],b=add(p,[0,.22+.2*rng(),0]),c=rgb(V.flowers[floor(rng()*V.flowers.length)])
+  let p=[x,groundY(x,z)-.04,z],b=add(p,[0,.22+.2*rng(),0]),c=rgb(V.flowers[floor(rng()*V.flowers.length)])
   twig(p,b,.01,.006,rgb(0x738044))
   for(let j=0;j<5;j++){let t=j*tau/5,o=add(b,[cos(t)*.05,.015,sin(t)*.05]);tri(b,add(o,[sin(t)*.022,0,-cos(t)*.022]),sub(o,[sin(t)*.022,0,-cos(t)*.022]),c,2)}
  }
 }
 </script>
 <script>
-// ===== bigfalls.js =====
 // ===== bigfalls.js =====
 // The giant northern waterfall (its place is chosen by the hydrology in world.js): a wide curtain
 // pouring off a lip of rock, bowing outwards as it falls, with foam along the lip, a churning
@@ -3845,15 +3869,19 @@ function thunderFalls(){
  const at=(u,t)=>{
   // Water leaves the lip almost level, then falls and bows out from the cliff.
   let out=2+drop*.16*Math.sqrt(t)+drop*.05*t,y=top-drop*Math.pow(t,1.18)-(t>.98?1.2:0)
-  return add(add([ax,y,az],mul(side,u*(1+.08*t))),mul(dir,out))
+  // Unequal launch speeds split the falling water into narrow ribs.
+  let rib=sin(u*.61)+.58*sin(u*1.37+1.9)
+  out+=(2.2*rib+1.8*sin(u*.25))*Math.sqrt(t)+1.15*sin(u*.41)
+  let crossfall=u*(.86+.24*t)+1.75*sin(t*4+u*.19)*t
+  return add(add([ax,y,az],mul(side,crossfall)),mul(dir,out))
  }
- const spume=rgb(0xd9ebf2),cols=Math.max(16,Math.round(W/1.6)),segs=14
+ const spume=rgb(0xd9ebf2),cols=Math.max(16,Math.round(W/1.6)),segs=22
  let prev=null
  for(let c=0;c<=cols;c++){
   let u=(c/cols-.5)*W,wob=(rnd()-.5)*.35
   let line=Array.from({length:segs+1},(_,s)=>add(at(u,s/segs),mul(dir,wob*Math.sin(s*.7+c))))
-  let col=blend(rgb(0x5396aa),rgb(0xb5dce4),rnd()**2)
-  if(prev)for(let s=1;s<=segs;s++){
+  let col=blend(rgb(0x536f79),rgb(0xc1d8dc),clamp(.42+.32*sin(u*.61)+.26*rnd()))
+  if(prev&&c!==6&&c!==cols-8&&c!==cols-3)for(let s=1;s<=segs;s++){
    let spray=s>segs-3?.55:s<2?.3:0
    quad(prev[s-1],line[s-1],line[s],prev[s],blend(col,spume,spray),5)
   }
@@ -3862,9 +3890,9 @@ function thunderFalls(){
  // A second, broken sheet behind, so the curtain has depth.
  prev=null
  for(let c=0;c<=cols;c+=2){
-  let u=(c/cols-.5)*W*.92
-  let line=Array.from({length:segs+1},(_,s)=>add(at(u,s/segs),mul(dir,-.9)))
-  if(prev&&rnd()<.8)for(let s=1;s<=segs;s++)quad(prev[s-1],line[s-1],line[s],prev[s],rgb(0x4a8aa0),5)
+  let u=(c/cols-.5)*W*.86
+  let line=Array.from({length:segs+1},(_,s)=>add(at(u,s/segs),mul(dir,-3.5)))
+  if(prev&&rnd()<.8)for(let s=1;s<=segs;s++)quad(prev[s-1],line[s-1],line[s],prev[s],rgb(0x45616b),5)
   prev=line
  }
  // Foam along the lip and in the plunge pool.
@@ -3881,8 +3909,8 @@ function thunderFalls(){
  }
  // Mist: loose, rising billows of spray over the pool.
  for(let i=0;i<90;i++){
-  let a=rnd()*tau,r=rnd()*W*.6,h=rnd()**2*drop*.4
-  let c=add(pool,[cos(a)*r,h+1,sin(a)*r*.7]),s=.8+rnd()*1.8,ring=[]
+  let a=rnd()*tau,r=rnd()*W*.6,h=rnd()**2*drop*.085
+  let c=add(pool,[cos(a)*r,h+1,sin(a)*r*.7]),s=.48+rnd()*1.37,ring=[]
   for(let k=0;k<8;k++){let t=k*tau/8;ring.push(add(c,[cos(t)*s*(.8+.4*rnd()),(rnd()-.5)*s*.5,sin(t)*s*(.8+.4*rnd())]))}
   for(let k=0;k<8;k++){
    tri(ring[k],ring[(k+1)%8],add(c,[0,s*.55,0]),mul(rgb(0xe6f0f4),.95+.1*rnd()),6)
@@ -3902,13 +3930,21 @@ function thunderFalls(){
  for(let sd of [-1,1]){
   for(let i=0;i<7;i++)rock(add(at(sd*(W/2+1+rnd()*4),0),add(mul(dir,(rnd()-.6)*6),[0,-1+rnd()*2,0])),2+rnd()*3.5)
   for(let i=0;i<9;i++)rock(add(pool,add(mul(side,sd*(W*.55+rnd()*W*.5)),[0,rnd()*2-.5,(rnd()-.5)*12])),1.5+rnd()*4)
-  for(let i=0;i<6;i++)rock(add(at(sd*(W/2+2),.3+rnd()*.6),mul(dir,-2-rnd()*3)),2.5+rnd()*3)
+  // Interlocking columns sit against the cliff instead of detached
+  // stones embedded in the spray. The terraces alternate on each bank.
+  for(let i=0;i<8;i++){
+   let t=(i+.38)/8,r=10+5*rnd()
+   let indent=sd===1?sin(i*1.5):cos(i*1.8)
+   let center=add(at(sd*(W*.56+.42*r+indent*5),t),mul(dir,-6-rnd()*4))
+   center[1]=min(top-r*.71,center[1])
+   rockLump(center,r,blend(rgb(0x545362),rgb(0x807582),rnd()),rnd,.96)
+   rockLump(add(center,mul(dir,r*.54)),r*.62,rgb(0x696371),rnd,.76)
+  }
  }
  for(let i=0;i<14;i++)rock(add(pool,[(rnd()-.5)*W*1.3,-.4,(rnd()-.5)*W]),.6+rnd()*1.6)
 }
 </script>
 <script>
-// ===== dev.js =====
 // ===== dev.js =====
 // Developer mode, as in Outdoor Boys: Ctrl/⌘+S opens the panel. "Labels" draws names over
 // animals (species and what they are doing), trail hubs, lakes, rivers, viewpoints and the
@@ -4077,7 +4113,16 @@ function placeViewpoints(){
   // Face whichever way the ground falls away, for the widest view.
   let [px,pz]=best,g=sample(px,pz),look=0,low=1e9
   for(let a=0;a<8;a++){let t=a*PI/4,q=sample(px+sin(t)*220,pz-cos(t)*220);if(q<low){low=q;look=t}}
-  spots.push([px,pz,look,-.03,name,BIOMES[id].name])
+  // On a high pass, face the broken skyline instead of the empty sea.
+  if(key==='mountain'){
+   let bestRise=-Infinity
+   for(let a=0;a<24;a++){
+    let t=a*PI/12,at=d=>terrainNode(px+sin(t)*d,pz-cos(t)*d,8)[0]-g
+    let score=at(690)-max(0,at(120))*3
+    if(score>bestRise){bestRise=score;look=t}
+   }
+  }
+  spots.push([px,pz,look,key==='mountain'?.14:-.03,name,BIOMES[id].name])
  }
  // The giant waterfall, seen from downstream on the bank.
  if(atlas.falls){
@@ -4116,9 +4161,25 @@ function setFlight(on){
  document.body.classList[flight?'add':'remove']('flying')
  $('flyLabel').textContent=flight?'Resume flight':'Fly'
 }
+// Check the actual generated trunks and stones, keeping the chosen
+// downhill bearing. Do not move the handcrafted valley or waterfall views.
+function clearArrival(){
+ let dx=sin(yaw),dz=-cos(yaw),near=[]
+ for(let t of stands.values())if(abs(t.cx-x)<100&&abs(t.cz-z)<100)
+  for(let p of t.solid)if(abs(p[0]-x)<26&&abs(p[1]-z)<26)near.push(p)
+ for(let i=0;i<50;i++){
+  let a=i*2.4,d=1.45*Math.sqrt(i),u=x+cos(a)*d,v=z+sin(a)*d
+  if(!dryGround(u,v)||abs(groundY(u,v)-y)>3||zone(x,z)!==zone(u,v))continue
+  if(near.some(([p,q,r])=>{
+   let t=clamp(((p-u)*dx+(q-v)*dz)/10)*10
+   return (p-u-t*dx)**2+(q-v-t*dz)**2<(r+1.5+t*.08)**2
+  }))continue
+  x=u;z=v;y=floorY(x,z);return
+ }
+}
 function visit(i){
  ;[x,z,yaw,pitch]=spots[i];y=floorY(x,z);eyeHeight=1.72;vy=bob=0;setFlight(false);grounded=true
- if(ready)refreshDetails(true)
+ if(ready){refreshDetails(true);if(i>=10&&spots[i][5]!=='Waterfall')clearArrival()}
  $('places').hidden=true;$('styles').hidden=true;keys.clear()
 }
 visit(0)
@@ -4157,7 +4218,8 @@ function uploadDetail(a){
  return {buf:buffer(g.bytes),length:g.offset/4}
 }
 function attribute(p,name,n,stride,off,type=gl.FLOAT){
- let i=gl.getAttribLocation(p,name)
+ let locations=p.attributeLocations??=(Object.create(null))
+ let i=locations[name]??=gl.getAttribLocation(p,name)
  gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,type,false,stride,off)
 }
 // Test block extents against the four perspective planes, including the mirrored camera.
@@ -4170,7 +4232,8 @@ function viewPlanes(fx,fy){
 function visible(block,planes,mirror,level){
  let a=block.cx-x,b=(mirror?2*level-block.cy:block.cy)-y-eyeHeight-bob,c=block.cz-z
  if(mirror&&block.cy+block.ry<level)return false
- for(let [i,j,k] of planes){
+ for(let n=0;n<planes.length;n++){
+  const p=planes[n],i=p[0],j=p[1],k=p[2]
   if(i*a+j*b+k*c+abs(i)*block.rx+abs(j)*block.ry+abs(k)*block.rz<0)return false
  }
  return true
@@ -4219,8 +4282,9 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
  gl.enable(gl.DEPTH_TEST);gl.useProgram(geo);gl.uniform1f(geo.shadowPass,shadow?1:0)
  let liquid=[]
  for(let block of mesh){
-  if(shadow&&!inShadow(block)||!shadow&&block.rx<1e4&&hypot(block.cx-x,block.cz-z)>3900)continue
-  if(block.cell!=null&&terrainTiles.get(block.cell)?.ready)continue
+  if(shadow&&!inShadow(block)||!shadow&&block.rx<1e4&&(block.cx-x)**2+(block.cz-z)**2>3900**2)continue
+  if(block.cell!=null&&terrainTiles.has(block.cell)&&
+     !(mirror&&(block.cx-x)**2+(block.cz-z)**2>440**2))continue
   if(!shadow&&!visible(block,planes,mirror,level))continue
   if((shadow||mirror)&&block.water)continue
   if(block.layer===3&&hypot(block.cx-x,block.cz-z)>(shadow?120:248))continue
@@ -4231,14 +4295,14 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
  }
  if(shadow){for(let t of terrainTiles.values())if(t.ready&&inShadow(t))for(let p of t.parts)submit(p);return}
  for(let t of terrainTiles.values()){
-  if(!visible(t,planes,mirror,level))continue
+  if(mirror&&(t.cx-x)**2+(t.cz-z)**2>440**2||!visible(t,planes,mirror,level))continue
   for(let p of t.parts)submit(p)
   if(!mirror)liquid.push(...t.water)
  }
  if(!shadow&&y<groundY(x,z)+120){
   for(let tile of detailTiles.values()){
    let cx=(tile.i+.5)*32,cz=(tile.j+.5)*32
-   if(hypot(cx-x,cz-z)>107)continue
+   if(hypot(cx-x,cz-z)>(mirror?53:107))continue
    if(!visible(tile,planes,mirror,level))continue
    for(let part of tile.parts)submit(part)
   }
@@ -4294,7 +4358,7 @@ function updateShadows(force){
   shadowPass(shadowMap,shadowC,shadowS,false)
  }
  animC=[x,g,z]
- let near=[...herds.values()].some(h=>!h.none&&h.members.some(m=>abs(m.x-x)<animS&&abs(m.z-z)<animS))
+ let near=faunaOn&&[...herds.values()].some(h=>!h.none&&h.members.some(m=>abs(m.x-x)<animS&&abs(m.z-z)<animS))
  if(near||force)shadowPass(animMap,animC,animS,true)
  gl.useProgram(geo)
  gl.uniform3f(geo.shadowC,...shadowC);gl.uniform1f(geo.shadowS,shadowS)
@@ -4400,10 +4464,17 @@ function render(t){
   gl.useProgram(geo);gl.uniform1f(geo.mirrorPass,reflect);drawWorld(false,planes,reflect,level)
  }
  // Cache the reflected landscape while stationary. Ripples animate in the main pass.
- prepareFauna()
- updateShadows(false)
  const view=[x,y+eyeHeight+bob,z,yaw,pitch,W,H,styleMode].join()
- if(view!==previousView&&(mesh.some(b=>b.water&&b.cy-b.ry<level+6&&b.cy+b.ry>level-6&&visible(b,planes,false,level))||[...terrainTiles.values()].some(t=>t.water.length&&t.cy-t.ry<level+6&&visible(t,planes,false,level)))){
+ // Beyond 330 m the water shader uses sky colour only. Test the actual
+ // visible water bounds, ignoring superseded coarse cells and distant sea.
+ const nearWater=b=>abs(b.cx-x)<330+b.rx&&abs(b.cz-z)<330+b.rz&&visible(b,planes,false,level)
+ const needsMirror=view!==previousView&&(
+  mesh.some(b=>b.water&&!terrainTiles.has(b.cell)&&b.cy-b.ry<level+6&&b.cy+b.ry>level-6&&
+   (b.rx<10000||x<-4630||x>4950||z<-2870||z>6710)&&nearWater(b))||
+  [...terrainTiles.values()].some(t=>t.waterMin<level+6&&t.waterMax>level-6&&nearWater(t)))
+ prepareFauna(planes,needsMirror,level,t)
+ updateShadows(false)
+ if(needsMirror){
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null)
   pass(1)
   gl.bindFramebuffer(gl.FRAMEBUFFER,null)

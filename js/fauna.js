@@ -33,7 +33,7 @@ function rollHerd(i,j){
  let hx=i*128+16+96*rng(),hz=j*128+16+96*rng()
  if(!dryGround(hx,hz))return null
  let id=zone(hx,hz),g=groundY(hx,hz)
- if(id===0||id>9)return null
+ if(id===B.ocean||id===B.river||id===B.lake)return null
  if(g>395&&rng()<.7)return null
  let pool=Object.values(SPECIES).filter(s=>s.zones.includes(id))
  if(!pool.length)return null
@@ -161,7 +161,7 @@ function rebuild(h,m,now){
  gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(r.buf.buffer,0,r.n*16),gl.DYNAMIC_DRAW)
  m.gb.length=r.n
 }
-function prepareFauna(){
+function prepareFauna(planes,needsMirror,level,t){
  // Called once per rendered frame: refresh the poses that are due.
  if(!faunaOn)return
  faunaFrame++
@@ -172,8 +172,26 @@ function prepareFauna(){
    let d=hypot(m.x-eye[0],m.z-eye[2])
    m.dist=d
    if(d>drawRange(h.sp))continue
-   let every=d<35?1:d<90?3:d<180?6:12
-   if(!m.gb||(faunaFrame+m.look*7|0)%every===0&&budget-->0)rebuild(h,m,now)
+   // Keep all shadow casters. Skip distant poses that cannot appear in either pass.
+   const r=h.sp.L*1.2
+   if(abs(m.x-x)>animS+r||abs(m.z-z)>animS+r){
+    const box={cx:m.x,cy:m.y+r*.4,cz:m.z,rx:r,ry:r,rz:r}
+    if(!visible(box,planes,false,level)&&!(needsMirror&&visible(box,planes,true,level))){
+     m.poseStale=true
+     continue
+    }
+   }
+   // Decouple model refresh from simulation. Keep the closest animals smooth.
+   // Stable per-member offsets spread expensive rebuilds across frames.
+   if(m.poseOffset==null)m.poseOffset=m.phase/tau%1
+   const hz=d<6?60:d<35?30:d<90?20:d<180?10:5
+   const tick=floor(t*hz+m.poseOffset)
+   if(!m.gb||m.poseStale||(m.poseHz!==hz||m.poseTick!==tick)&&budget-->0){
+    rebuild(h,m,now)
+    m.poseTick=tick
+    m.poseHz=hz
+    m.poseStale=false
+   }
   }
  }
 }

@@ -58,9 +58,16 @@ function bushMesh(x,z,r,style=0){
   let j=(i+1)%9,a=ring[i],b=ring[j],tint=mul(c,.92+.16*rng())
   quad(foot[i],foot[j],b,a,mul(tint,.74),2)
   tri(a,b,top,tint,2)
-  if(i%3===1&&rng()<.56){
-   let base=blend(top,a,.49),tip=add(blend(a,b,.51),[.07*r,r*(.31+.22*rng()),0])
-   tri(base,a,tip,mul(tint,1.14),2);tri(base,tip,b,mul(tint,.98),2)
+  if(i%2===0){
+   // Folded leaf pairs break up the silhouette of the dark inner mass.
+   let root=blend(top,a,.69),angle=spin+(i+.45)*tau/9
+   let tip=add(root,[r*.47*cos(angle),r*(.34+.35*rng()),r*.47*sin(angle)])
+   let rib=blend(root,tip,.54),w=[-.22*r*sin(angle),0,.22*r*cos(angle)]
+   rib[1]+=.085*r
+   for(let sign of [-1,1]){
+    let edge=add(blend(root,tip,.43),mul(w,sign)),col=mul(tint,1.12+.17*sign)
+    tri(root,edge,rib,mul(col,.77),2);tri(rib,edge,tip,col,2)
+   }
   }
  }
 }
@@ -74,10 +81,10 @@ function grass(x,z,r){
 function blades(x,z,r,rng,q,n=6){
  let y=groundY(x,z),angle=tau*rng()
  for(let i=0;i<n;i++){
-  let t=angle+2.4*i,s=sin(t),c=cos(t),d=r*(.06+.18*rng()),h=r*(.53+.54*rng())
-  let foot=[x+d*c,y-.06,z+d*s],width=mul([-s,0,c],r*(.072+.054*rng()))
+  let t=angle+2.4*i,s=sin(t),c=cos(t),d=r*(.04+.24*rng()),h=r*(.53+.54*rng())
+  let foot=[x+d*c,y-.06,z+d*s],width=mul([-s,0,c],r*(.046+.049*rng()))
   let bend=add(foot,[c*h*.14,h*.59+.04,s*h*.14])
-  let tip=add(foot,[c*h*.44+r*.12,h+.06,s*h*.44])
+  let tip=add(foot,[c*h*.5+r*.18,h+.06,s*h*.5])
   let l=add(bend,mul(width,.61)),b=sub(bend,mul(width,.61))
   let tone=mul(q,.8+.26*rng())
   quad(add(foot,width),sub(foot,width),b,l,mul(tone,.76),3)
@@ -133,8 +140,19 @@ function detailCell(i,j){
    if(rng()<.3)for(let k=0;k<1;k++)toadstool(t.x+.61+rng()*.36,t.z+.3+rng()*.49,.1+rng()*.19,k%2)
   }
  }
- for(let k=0;k<144;k++){
-  let x=i*32+rng()*32,z=j*32+rng()*32,y=groundY(x,z)
+ // Jitter one candidate within each patch outside the inset. Leave a
+ // margin at both sides so neighbouring streamed patches cannot stack.
+ let outer=outside(i*32+16,j*32+16)
+ for(let k=0;k<(outer?400:144);k++){
+  let x=i*32+(outer?(k%20+.24+.52*rng())*1.6:rng()*32)
+  let z=j*32+(outer?(floor(k/20)+.24+.52*rng())*1.6:rng()*32),y=groundY(x,z)
+  if(outer&&y>280){
+   if(k%9===0&&noise(x/31,z/36)>.08&&y>waterAt(x,z)+.22){
+    let flake=random('scree:'+x+','+z)
+    rockLump([x,y,z],.11+.48*flake()**2,rgb(0x786f7b),flake,.49)
+   }
+   continue
+  }
   if(y>305||y<waterAt(x,z)+.12||!space(x,z,.69,false))continue
   // Plants grow in drifts: dense patches, thin ground between them.
   let drift=smooth(-.35,.5,noise(x/6.3+17,z/5.1)+.45*noise(x/19,z/23+5))

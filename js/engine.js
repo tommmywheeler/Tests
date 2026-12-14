@@ -30,7 +30,16 @@ function placeViewpoints(){
   // Face whichever way the ground falls away, for the widest view.
   let [px,pz]=best,g=sample(px,pz),look=0,low=1e9
   for(let a=0;a<8;a++){let t=a*PI/4,q=sample(px+sin(t)*220,pz-cos(t)*220);if(q<low){low=q;look=t}}
-  spots.push([px,pz,look,-.03,name,BIOMES[id].name])
+  // On a high pass, face the broken skyline instead of the empty sea.
+  if(key==='mountain'){
+   let bestRise=-Infinity
+   for(let a=0;a<24;a++){
+    let t=a*PI/12,at=d=>terrainNode(px+sin(t)*d,pz-cos(t)*d,8)[0]-g
+    let score=at(690)-max(0,at(120))*3
+    if(score>bestRise){bestRise=score;look=t}
+   }
+  }
+  spots.push([px,pz,look,key==='mountain'?.14:-.03,name,BIOMES[id].name])
  }
  // The giant waterfall, seen from downstream on the bank.
  if(atlas.falls){
@@ -69,9 +78,25 @@ function setFlight(on){
  document.body.classList[flight?'add':'remove']('flying')
  $('flyLabel').textContent=flight?'Resume flight':'Fly'
 }
+// Check the actual generated trunks and stones, keeping the chosen
+// downhill bearing. Do not move the handcrafted valley or waterfall views.
+function clearArrival(){
+ let dx=sin(yaw),dz=-cos(yaw),near=[]
+ for(let t of stands.values())if(abs(t.cx-x)<100&&abs(t.cz-z)<100)
+  for(let p of t.solid)if(abs(p[0]-x)<26&&abs(p[1]-z)<26)near.push(p)
+ for(let i=0;i<50;i++){
+  let a=i*2.4,d=1.45*Math.sqrt(i),u=x+cos(a)*d,v=z+sin(a)*d
+  if(!dryGround(u,v)||abs(groundY(u,v)-y)>3||zone(x,z)!==zone(u,v))continue
+  if(near.some(([p,q,r])=>{
+   let t=clamp(((p-u)*dx+(q-v)*dz)/10)*10
+   return (p-u-t*dx)**2+(q-v-t*dz)**2<(r+1.5+t*.08)**2
+  }))continue
+  x=u;z=v;y=floorY(x,z);return
+ }
+}
 function visit(i){
  ;[x,z,yaw,pitch]=spots[i];y=floorY(x,z);eyeHeight=1.72;vy=bob=0;setFlight(false);grounded=true
- if(ready)refreshDetails(true)
+ if(ready){refreshDetails(true);if(i>=10&&spots[i][5]!=='Waterfall')clearArrival()}
  $('places').hidden=true;$('styles').hidden=true;keys.clear()
 }
 visit(0)
@@ -110,7 +135,8 @@ function uploadDetail(a){
  return {buf:buffer(g.bytes),length:g.offset/4}
 }
 function attribute(p,name,n,stride,off,type=gl.FLOAT){
- let i=gl.getAttribLocation(p,name)
+ let locations=p.attributeLocations??=(Object.create(null))
+ let i=locations[name]??=gl.getAttribLocation(p,name)
  gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,type,false,stride,off)
 }
 // Test block extents against the four perspective planes, including the mirrored camera.
@@ -123,7 +149,8 @@ function viewPlanes(fx,fy){
 function visible(block,planes,mirror,level){
  let a=block.cx-x,b=(mirror?2*level-block.cy:block.cy)-y-eyeHeight-bob,c=block.cz-z
  if(mirror&&block.cy+block.ry<level)return false
- for(let [i,j,k] of planes){
+ for(let n=0;n<planes.length;n++){
+  const p=planes[n],i=p[0],j=p[1],k=p[2]
   if(i*a+j*b+k*c+abs(i)*block.rx+abs(j)*block.ry+abs(k)*block.rz<0)return false
  }
  return true
@@ -172,8 +199,9 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
  gl.enable(gl.DEPTH_TEST);gl.useProgram(geo);gl.uniform1f(geo.shadowPass,shadow?1:0)
  let liquid=[]
  for(let block of mesh){
-  if(shadow&&!inShadow(block)||!shadow&&block.rx<1e4&&hypot(block.cx-x,block.cz-z)>3900)continue
-  if(block.cell!=null&&terrainTiles.get(block.cell)?.ready)continue
+  if(shadow&&!inShadow(block)||!shadow&&block.rx<1e4&&(block.cx-x)**2+(block.cz-z)**2>3900**2)continue
+  if(block.cell!=null&&terrainTiles.has(block.cell)&&
+     !(mirror&&(block.cx-x)**2+(block.cz-z)**2>440**2))continue
   if(!shadow&&!visible(block,planes,mirror,level))continue
   if((shadow||mirror)&&block.water)continue
   if(block.layer===3&&hypot(block.cx-x,block.cz-z)>(shadow?120:248))continue
@@ -184,14 +212,14 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
  }
  if(shadow){for(let t of terrainTiles.values())if(t.ready&&inShadow(t))for(let p of t.parts)submit(p);return}
  for(let t of terrainTiles.values()){
-  if(!visible(t,planes,mirror,level))continue
+  if(mirror&&(t.cx-x)**2+(t.cz-z)**2>440**2||!visible(t,planes,mirror,level))continue
   for(let p of t.parts)submit(p)
   if(!mirror)liquid.push(...t.water)
  }
  if(!shadow&&y<groundY(x,z)+120){
   for(let tile of detailTiles.values()){
    let cx=(tile.i+.5)*32,cz=(tile.j+.5)*32
-   if(hypot(cx-x,cz-z)>107)continue
+   if(hypot(cx-x,cz-z)>(mirror?53:107))continue
    if(!visible(tile,planes,mirror,level))continue
    for(let part of tile.parts)submit(part)
   }
@@ -247,7 +275,7 @@ function updateShadows(force){
   shadowPass(shadowMap,shadowC,shadowS,false)
  }
  animC=[x,g,z]
- let near=[...herds.values()].some(h=>!h.none&&h.members.some(m=>abs(m.x-x)<animS&&abs(m.z-z)<animS))
+ let near=faunaOn&&[...herds.values()].some(h=>!h.none&&h.members.some(m=>abs(m.x-x)<animS&&abs(m.z-z)<animS))
  if(near||force)shadowPass(animMap,animC,animS,true)
  gl.useProgram(geo)
  gl.uniform3f(geo.shadowC,...shadowC);gl.uniform1f(geo.shadowS,shadowS)
@@ -353,10 +381,17 @@ function render(t){
   gl.useProgram(geo);gl.uniform1f(geo.mirrorPass,reflect);drawWorld(false,planes,reflect,level)
  }
  // Cache the reflected landscape while stationary. Ripples animate in the main pass.
- prepareFauna()
- updateShadows(false)
  const view=[x,y+eyeHeight+bob,z,yaw,pitch,W,H,styleMode].join()
- if(view!==previousView&&(mesh.some(b=>b.water&&b.cy-b.ry<level+6&&b.cy+b.ry>level-6&&visible(b,planes,false,level))||[...terrainTiles.values()].some(t=>t.water.length&&t.cy-t.ry<level+6&&visible(t,planes,false,level)))){
+ // Beyond 330 m the water shader uses sky colour only. Test the actual
+ // visible water bounds, ignoring superseded coarse cells and distant sea.
+ const nearWater=b=>abs(b.cx-x)<330+b.rx&&abs(b.cz-z)<330+b.rz&&visible(b,planes,false,level)
+ const needsMirror=view!==previousView&&(
+  mesh.some(b=>b.water&&!terrainTiles.has(b.cell)&&b.cy-b.ry<level+6&&b.cy+b.ry>level-6&&
+   (b.rx<10000||x<-4630||x>4950||z<-2870||z>6710)&&nearWater(b))||
+  [...terrainTiles.values()].some(t=>t.waterMin<level+6&&t.waterMax>level-6&&nearWater(t)))
+ prepareFauna(planes,needsMirror,level,t)
+ updateShadows(false)
+ if(needsMirror){
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null)
   pass(1)
   gl.bindFramebuffer(gl.FRAMEBUFFER,null)

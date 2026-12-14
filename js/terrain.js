@@ -16,6 +16,16 @@ function rockDetail(x,z,height,step){
  return d
 }
 // Biome colour blended between the four nearest atlas cells.
+const bankDistance=(x,z)=>sample(x,z,atlas.waterEdge)
+// Broad bands of dry grass on open shoulders, cooler hollows and moss
+// margins. Sample in world space so palettes survive streaming and LOD.
+function landTint(x,z,h,bank,base){
+ let field=noise(x/87+4,z/74)+.44*noise(x/31,z/25)+.15*noise(x/9,z/11)
+ let wet=smooth(45,3,bank),dry=smooth(.02,.73,field)*(1-wet)
+ let c=blend(base,rgb(0xb89959),.33*dry)
+ c=blend(c,rgb(0x435e4b),.36*wet+.26*smooth(-.12,-.83,field))
+ return mul(c,.93+.128*field+.071*noise(x/13,z/11))
+}
 function toneAt(x,z){
  let u=clamp((4840+x)/10000)*(atlas.N-1.001),v=clamp((3080+z)/10000)*(atlas.N-1.001)
  let i=floor(u),j=floor(v),fu=u-i,fv=v-j,N=atlas.N,b=atlas.bio
@@ -28,6 +38,41 @@ function tileStep(t,d){
  if(d<1800||t.alpine&&d<3200)return 8
  return 0
 }
+// Reproduce the near mesh even before a streamed tile arrives. This keeps
+// feet, grass and roots on the same triangles after revisiting an area.
+const groundCache=new Array(65536)
+function surfaceNode(u,v,step){
+ let x=u,z=v
+ if((x-TOX)%TB && (z-TOZ)%TB){
+  let k=Math.imul(x*7|0,374761393)^Math.imul(z*7|0,668265263)
+  x+=step*.42*(((k>>>8)&255)/255-.5);z+=step*.42*(((k>>>16)&255)/255-.5)
+ }
+ let [h,w]=outside(x,z)?terrainNode(x,z,step):[altitude(x,z),shore(x,z)<16?surfaceY(z):altitude(x,z)-4]
+ return [x,h,z,w]
+}
+function nearNode(u,v){
+ let index=((u>>2)*173+(v>>2)*1009)&65535,p=groundCache[index]
+ if(p&&p.u===u&&p.v===v)return p
+ p=surfaceNode(u,v,4);p.u=u;p.v=v
+ return groundCache[index]=p
+}
+function faceHeight(x,z,a,b,c){
+ let ax=b[0]-a[0],az=b[2]-a[2],bx=c[0]-a[0],bz=c[2]-a[2]
+ let dx=x-a[0],dz=z-a[2],det=ax*bz-az*bx
+ let u=(dx*bz-dz*bx)/det,v=(dz*ax-dx*az)/det
+ if(u>=-1e-6&&v>=-1e-6&&u+v<=1.000001)return a[1]+u*(b[1]-a[1])+v*(c[1]-a[1])
+}
+function meshGround(x,z){
+ let X=floor(x/4)*4,Z=floor(z/4)*4
+ for(let i=0;i<4;i++){
+  let u=X+((i&1)?(x-X<2?-4:4):0),v=Z+((i&2)?(z-Z<2?-4:4):0)
+  let a=nearNode(u,v),b=nearNode(u+4,v),c=nearNode(u+4,v+4),d=nearNode(u,v+4)
+  let flip=((u>>2)^(v>>2)^floor((u-TOX)/TB)^floor((v-TOZ)/TB))&1
+  let h=flip?faceHeight(x,z,a,b,c)??faceHeight(x,z,a,c,d):faceHeight(x,z,a,b,d)??faceHeight(x,z,b,c,d)
+  if(h!==undefined)return h
+ }
+ return terrainNode(x,z,4)[0]
+}
 function* buildTerrainTile(I,J,step){
  let x0=TOX+I*TB,z0=TOZ+J*TB,n=TB/step,rng=random('shore'+I+','+J)
  let nodes=[],low=Infinity,high=-Infinity
@@ -35,19 +80,10 @@ function* buildTerrainTile(I,J,step){
  for(let b=0;b<=n;b++){
   let row=[]
   for(let a=0;a<=n;a++){
-   let x=x0+a*step,z=z0+b*step,h,w
-   // Interior vertices are nudged off the grid, as in the valley, so slopes don't read as squares.
-   if(a>0&&b>0&&a<n&&b<n){
-    let k=Math.imul(x*7|0,374761393)^Math.imul(z*7|0,668265263)
-    x+=step*.42*(((k>>>8)&255)/255-.5);z+=step*.42*(((k>>>16)&255)/255-.5)
-   }
-   if(!outside(x,z)){h=altitude(x,z);w=shore(x,z)<16?surfaceY(z):h-4}
-   else{
-    [h,w]=terrainNode(x,z,step)
-   }
+   let [x,h,z,w]=surfaceNode(x0+a*step,z0+b*step,step)
    low=min(low,h,w);high=max(high,h,w)
    let p=[x,h,z]
-   let tone=mul(toneAt(x,z),.93+.09*noise(x/63,z/63)+.06*noise(x/9,z/8))
+   let tone=landTint(x,z,h,bankDistance(x,z),toneAt(x,z))
    let rock=blend(rgb(0x625c6a),rgb(0x978883),.5+.45*noise(x/41,z/37))
    let moss=blend(tone,rock,smooth(220,330,h)*.74)
    let f=smooth(0,160,max(abs(x),abs(z))-1088)
@@ -57,7 +93,7 @@ function* buildTerrainTile(I,J,step){
    row.push(p)
   }
   nodes.push(row)
-  if(b%8===7)yield
+  if(b%4===3)yield
  }
  finish()
  let save=batches.splice(0),water=[]
@@ -72,7 +108,7 @@ function* buildTerrainTile(I,J,step){
    patch(u,v,c,true)
    if(u.w>u[1]||v.w>v[1]||c.w>c[1])water.push(u,v,c)
   }
-  if(a===n-1&&b%6===5)yield
+  if(a===n-1&&b%3===2)yield
  }
  // Skirts hide the small steps where tiles of different spacing meet.
  const skirt=(u,v)=>{
@@ -88,8 +124,10 @@ function* buildTerrainTile(I,J,step){
  for(let p of water)vertex([p[0],p.w,p[2]],[clamp((p.w-p[1])/4),p.lake,0],1)
  finish()
  let wet=batches.splice(0).map(uploadDetail)
+ let waterMin=Infinity,waterMax=-Infinity
+ for(let p of water){waterMin=min(waterMin,p.w);waterMax=max(waterMax,p.w)}
  batches.push(...save)
- return {I,J,step,parts,water:wet,cx:x0+TB/2,cz:z0+TB/2,cy:(low+high)/2,rx:TB/2+2,rz:TB/2+2,ry:(high-low)/2+4,ready:true}
+ return {I,J,step,parts,water:wet,waterMin,waterMax,cx:x0+TB/2,cz:z0+TB/2,cy:(low+high)/2,rx:TB/2+2,rz:TB/2+2,ry:(high-low)/2+4,ready:true}
 }
 // Shoreline dressing, as in the valley: stones half in the water with ripples around them,
 // reeds in the shallows of wet country, lilies on still lake water.
@@ -148,13 +186,16 @@ function runJob(job,ms){
 function startJob(I,J,s,d){return {I,J,s,d,key:I*1000+J,gen:buildTerrainTile(I,J,s),data:new Float32Array(7*3*24000),count:0,batches:[]}}
 function finishJob(job,tile){
  let old=terrainTiles.get(job.key)
+ previousView=null
  terrainTiles.set(job.key,tile)
  if(old)dropTile(old)
  if(job.d<shadowS)shadowWant=true
 }
-// Keep the right spacing of tile around the player// Keep the right spacing of tile around the player, a couple of rebuilds per frame at most.
-let alpineCells=null
+// Keep the right spacing of tile around the player, a couple of rebuilds per frame at most.
+let alpineCells=null,settledX,settledZ
 function streamTerrain(force){
+ if(!force&&x===settledX&&z===settledZ)return
+ settledX=settledZ=undefined
  if(!alpineCells){
   alpineCells=new Set()
   for(let I=0;I<40;I++)for(let J=0;J<40;J++){
@@ -172,11 +213,12 @@ function streamTerrain(force){
   if(!t||t.step!==s)want.push([d,I,J,key,s])
  }
  want.sort((a,b)=>a[0]-b[0])
+ if(!want.length&&!tileJob){settledX=x;settledZ=z;return}
  if(force){
   for(let [d,I,J,key,s] of want.filter(w=>w[4]===4)){let job=startJob(I,J,s,d),tile;while(!(tile=runJob(job,1e9)));finishJob(job,tile)}
   return
  }
  if(!tileJob&&want.length){let [d,I,J,key,s]=want[0];tileJob=startJob(I,J,s,d)}
- if(tileJob){let tile=runJob(tileJob,5);if(tile){finishJob(tileJob,tile);tileJob=null}}
+ if(tileJob){let tile=runJob(tileJob,2);if(tile){finishJob(tileJob,tile);tileJob=null}}
 }
 function dropTile(t){for(let p of t.parts.concat(t.water))gl.deleteBuffer(p.buf)}

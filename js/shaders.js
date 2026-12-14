@@ -98,10 +98,10 @@ vec3 water(vec3 ray,float dist,float light){
  vec3 reflected=texture2D(mirror,uv).rgb;
  float grazing=pow(1.-abs(ray.y),3.);
  float fresnel=(.08+.71*grazing+.06*lake)*(.62+.38*deep);
- float local=1.-smoothstep(.5,5.,abs(loc.y-plane));
+ float local=(1.-smoothstep(.5,5.,abs(loc.y-plane)))*(1.-smoothstep(165.,330.,dist));
  vec3 bed=mix(vec3(.45,.45,.34),vec3(.144,.242,.211),deep);
  bed*=.64+.39*light+.075*roll;
- vec3 c=mix(bed,mix(vec3(.5,.54,.56),reflected*vec3(.94,.96,.91),local),fresnel);
+ vec3 c=mix(bed,mix(mix(vec3(.27,.37,.37),vec3(.65,.69,.76),grazing),reflected*vec3(.94,.96,.91),local),fresnel);
  float gold=pow(max(0.,dot(vec3(ray.x,-ray.y,ray.z),normalize(sunRay))),53.);
  float strokes=smoothstep(.67,.85,chop*.63+ripple*.37);
  c+=vec3(.99,.75,.46)*gold*(.17+strokes*.73)*light;
@@ -131,8 +131,9 @@ void main(){
  if(type>3.5&&type<4.5)col=mix(col,paint*vec3(1.24,1.12,1.)+vec3(.084,.066,.053),.59);
  if(type>4.5&&type<5.5){
   float u=loc.x+loc.z*.45;
-  float flow=drift(vec2(u*5.,loc.y*.58+time*3.))+drift(vec2(1.7*u,loc.y*.27+time))*.49;
-  col=mix(col,vec3(.81,.96,1.),.1+.58*smoothstep(.48,1.13,flow)+.15*smoothstep(.71,.87,drift(vec2(u*8.,loc.y*.58+time*3.7))));
+  if(loc.x>1100.)u=(loc.x-loc.z)*.22;
+  float flow=drift(vec2(u*2.1,loc.y*.22+time*2.7))+drift(vec2(1.2*u,loc.y*.075+time))*.49;
+  col=mix(col,vec3(.81,.96,1.),.1+.58*smoothstep(.48,1.13,flow)+.15*smoothstep(.71,.87,drift(vec2(u*5.,loc.y*.21+time*3.7))));
  }
  if(type>7.5&&type<8.5)col=vec3(.79,.913,1.);
  if(type>6.5&&type<7.5){if(mirrorPass>.5)discard;col=mix(vec3(.236,.405,.49),vec3(.58,.735,.79),.5+.5*sin(time*2.+loc.x*3.+loc.z*4.));}
@@ -148,25 +149,28 @@ void main(){
  // Haze pools between slopes and thins above the summits.
  float haze=1.-exp(-.00043*d-.57*(1.-exp(-.005*d)));
  haze*=1.-.38*smoothstep(320.,860.,loc.y);
- float fogline=220.+44.*sin(loc.x*.005+loc.z*.006)+21.*sin(loc.z*.014+time*.04);
+ float basin=clamp(eye.y+7.,18.,220.);
+ float fogline=basin+44.*sin(loc.x*.005+loc.z*.006)+21.*sin(loc.z*.014+time*.04);
  float mist=exp(-abs(loc.y-fogline)*.027)*smoothstep(32.,365.,d);
  float wisps=drift(loc.xz*.011+time*.013);
- mist+=.76*exp(-abs(loc.y-257.-wisps*34.)*.037)*smoothstep(100.,390.,d);
+ mist+=.76*exp(-abs(loc.y-basin-37.-wisps*34.)*.037)*smoothstep(100.,390.,d);
+ float air=1.-smoothstep(145.,245.,basin);
  haze+=mist*(1.-haze)*.54;
+ haze+=(1.-haze)*air*.36*smoothstep(24.,180.,d);
  vec3 fog=mix(vec3(.474,.536,.714),vec3(.895,.787,.831),smoothstep(510.,2600.,d)*.74);
  fog+=vec3(.16,.128,.115)*mist;
  col=mix(col,fog,haze);
  // Integrate a thin bank of mist over the visible part of the valley.
  if(d>42.){
   float mistLight=0.;
-  for(int i=0;i<5;i++){
-   float depth=(.085+float(i)*.18)*min(480.,d);
+  for(int i=0;i<3;i++){
+   float depth=(.15+float(i)*.30)*min(480.,d);
    vec3 m=eye+ray*depth;
    float curl=drift(m.xz*vec2(.008,.016)+vec2(time*.005,0.));
-   float layer=abs(m.y-(205.+30.*curl+10.*sin(m.z*.018)));
+   float layer=abs(m.y-(basin-15.+30.*curl+10.*sin(m.z*.018)));
    mistLight+=exp(-.091*layer)*smoothstep(37.,226.,depth)*(.56+.44*curl);
   }
-  col=mix(col,vec3(.735,.765,.905),min(.29,.098*mistLight));
+  col=mix(col,vec3(.735,.765,.905),min(.29,.154*mistLight));
  }
  float sunDist=distance(ray,normalize(sunRay));
  col+=vec3(1.,.64,.32)*exp(-5.3*sunDist)*(.081+.371*smoothstep(10.,380.,d));

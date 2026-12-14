@@ -42,7 +42,7 @@ function skyline(x,z){
  let h=0,warp=42*noise(x/130,z/180)+14*noise(x/53,z/82)
  for(let [sx,sz,top] of summits){
   let u=x-sx,v=z-sz
-  if(abs(u)>710||abs(v)>810)continue
+  if(abs(u)>top*1.4||abs(v)>top)continue
   // Steep arêtes, with fluted rock faces between projecting snowfields.
   let d=u+.25*v+warp,s=abs(d)
   let main=max(s*1.24+abs(v)*.55,s*.49+abs(v)*1.21)
@@ -92,7 +92,7 @@ function indexFace(a,b,c){
  }
 }
 function groundY(x,z){
- if(max(abs(x),abs(z))>1088)return terrainNode(x,z,4)[0]
+ if(max(abs(x),abs(z))>1088)return meshGround(x,z)
  let f=faces
  for(let i of groundBins.get(floor(x/8)*512+floor(z/8))||[]){
   let dx=x-f[i],dz=z-f[i+2],ax=f[i+3]-f[i],az=f[i+5]-f[i+2],bx=f[i+6]-f[i],bz=f[i+8]-f[i+2]
