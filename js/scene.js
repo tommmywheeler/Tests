@@ -6,7 +6,9 @@ const blend=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t))
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 const unit=a=>mul(a,1/(hypot(...a)||1))
 const rgb=s=>[s>>16,s>>8&255,s&255].map(v=>v/255)
-const atlas=generate({seed,height:1000,width:25,rough:55,water:60,moist:58,temp:52})
+// The valley's stream leaves through the south edge; the atlas carries it on from there.
+const atlas=generate({seed,height:1000,width:25,rough:55,water:60,moist:58,temp:52},769,
+ {outlet:{pts:[1088,1160,1240,1320].map(z=>[(4840+stream(z))/10,(3080+z)/10]),level:surfaceY(1088)}})
 function sample(x,z,h=atlas.h){
  let u=(4840+x)/10/atlas.d,v=(3080+z)/10/atlas.d
  u=clamp(u/(atlas.N-1))*(atlas.N-1.001);v=clamp(v/(atlas.N-1))*(atlas.N-1.001);let i=floor(u),j=floor(v),k=j*atlas.N+i
@@ -90,7 +92,7 @@ function indexFace(a,b,c){
  }
 }
 function groundY(x,z){
- if(max(abs(x),abs(z))>1088)return outerY(x,z)
+ if(max(abs(x),abs(z))>1088)return terrainNode(x,z,4)[0]
  let f=faces
  for(let i of groundBins.get(floor(x/8)*512+floor(z/8))||[]){
   let dx=x-f[i],dz=z-f[i+2],ax=f[i+3]-f[i],az=f[i+5]-f[i+2],bx=f[i+6]-f[i],bz=f[i+8]-f[i+2]
@@ -226,6 +228,7 @@ function* buildScene(){
  $('loading').textContent='Filling the waterways…'
  yield
  falls();river();finish()
+ thunderFalls();finish()
  yield
  groundShadows()
  yield* continent()

@@ -16,7 +16,7 @@ function gridY(x,z,g){
 }
 const outerY=(x,z)=>gridY(x,z,relief)
 function waterAt(x,z){
- if(outside(x,z))return gridY(x,z,levelGrid)
+ if(outside(x,z))return terrainNode(x,z,4)[1]
  return shore(x,z)<1?surfaceY(z):-100
 }
 function planeAt(x,z){
@@ -32,13 +32,14 @@ function planeAt(x,z){
 }
 const tones=BIOMES.map(b=>rgb(b.ground))
 const squash=v=>v-.56*max(0,v-210)
-function terrainNode(x,z){
+function terrainNode(x,z,step=16){
  let edge=max(abs(x),abs(z))-1088,blendOut=smooth(0,240,edge)
  let coast=sample(x,z,atlas.shore)*10,bank=sample(x,z,atlas.waterEdge)
  let height=squash(sample(x,z))
  let detail=3.5*noise(x/48,z/48)+1.15*noise(x/17,z/17)
  let h=height+detail*smooth(0,120,coast)*smooth(0,30,bank)
  if(z< -890&&height>245&&bank>32)h=max(h,skyline(x,z)*smooth(32,140,bank))
+ h+=rockDetail(x,z,height,step)*smooth(4,25,bank)*smooth(20,80,coast)
  // Rivers and lakes carry their own surface level from the atlas; the sea sits at zero.
  let lv=sample(x,z,atlas.level),water=lv>-50?squash(lv):h-4
  if(coast<60){
@@ -113,7 +114,7 @@ function* continent(){
    }
    const flush=wet=>{
     finish()
-    for(let a of batches.splice(0))mesh.push({...uploadDetail(a),cx,cz,cy:(low+high)/2,rx:130,rz:130,ry:(high-low)/2+3,outer:true,water:wet})
+    for(let a of batches.splice(0))mesh.push({...uploadDetail(a),cx,cz,cy:(low+high)/2,rx:130,rz:130,ry:(high-low)/2+3,outer:true,water:wet,cell:(i/16)*1000+j/16})
    }
    flush(false)
    for(let p of water)vertex([p[0],p.w,p[2]],[clamp((p.w-p[1])/4),p.lake,0],1)
@@ -181,6 +182,6 @@ function streamStands(force){
   if(d<5.9&&!stands.has(key)&&max(abs(i+.5),abs(j+.5))>7.5)pending.push({d,key,i,j})
  }
  pending.sort((a,b)=>a.d-b.d)
- for(let {i,j,key} of pending.slice(0,force?130:3))stands.set(key,growStand(i,j))
+ for(let {i,j,key,d} of pending.slice(0,force?130:3)){stands.set(key,growStand(i,j));if(d<4)shadowWant=true}
  if(pending.length)previousView=null
 }

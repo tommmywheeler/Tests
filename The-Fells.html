@@ -52,7 +52,7 @@ section{position:fixed;border:1px solid #ffffff38;border-radius:18px;background:
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v1.1</span></div><h1>The Fells</h1><button id="styleBtn" title="Choose visual style (V to cycle)" aria-controls="styles" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="9" r="6"/><circle cx="12" cy="15" r="6"/></svg><span id="grade">Alpine dusk</span><kbd>V</kbd><span aria-hidden="true">⌄</span></button></div>
+<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v1.2</span></div><h1>The Fells</h1><button id="styleBtn" title="Choose visual style (V to cycle)" aria-controls="styles" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="9" r="6"/><circle cx="12" cy="15" r="6"/></svg><span id="grade">Alpine dusk</span><kbd>V</kbd><span aria-hidden="true">⌄</span></button></div>
 <div id="compass"><div id="tape"></div></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -176,7 +176,7 @@ function Heap(key){
  }
 }
 
-function generate(settings,N=769){
+function generate(settings,N=769,opts={}){
  const {seed,height,width,rough,water,moist,temp}=settings
  const rand=random(seed),n=noiseField(rand),d=1000/(N-1),size=N*N
  const field=()=>new Float32Array(size),h=field(),shore=field(),wet=field(),flora=field(),ridge=field(),light=field(),slope=field()
@@ -246,7 +246,7 @@ function generate(settings,N=769){
    flora[k]=lat
   }
  }
- const hydro=hydrology(h,shore,mask,level,waterEdge,N,d,vary)
+ const hydro=hydrology(h,shore,mask,level,waterEdge,N,d,vary,opts)
  // Biomes from latitude, height, slope, moisture and two variety fields.
  let peak=0
  for(let k=0;k<size;k++){
@@ -274,7 +274,7 @@ function generate(settings,N=769){
   else b=hk>150+30*m1?B.cloud:wet[k]>.6&&s<.12?B.swamp:B.rainforest
   bio[k]=b
  }
- return {N,d,h,waterEdge,shore,wet,flora,ridge,mask,bio,light,slope,peak,settings,level,lakes:hydro.lakes,rivers:hydro.rivers}
+ return {N,d,h,waterEdge,shore,wet,flora,ridge,mask,bio,light,slope,peak,settings,level,lakes:hydro.lakes,rivers:hydro.rivers,falls:hydro.falls}
 }
 
 // Rivers and lakes from the terrain itself. A priority flood from the sea fills every basin to
@@ -282,7 +282,7 @@ function generate(settings,N=769){
 // same flood gives each cell a downhill route to the sea, so rain is accumulated along it; cells
 // carrying enough water become rivers. River paths are smoothed, given meanders where the ground
 // is flat, then cut into the terrain with banks; levels only ever fall downstream.
-function hydrology(h,shore,mask,level,waterEdge,N,d,rng){
+function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts){
  const size=N*N,F=new Float32Array(size),parent=new Int32Array(size).fill(-1),order=new Int32Array(size)
  const done=new Uint8Array(size),blocked=k=>inInset((k%N)*d,Math.floor(k/N)*d)
  const heap=Heap(F)
@@ -335,10 +335,6 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng){
   acc[k]+=.8+.5*smooth(500,900,y)
   if(parent[k]>=0)acc[parent[k]]+=acc[k]
  }
- // The valley's own stream leaves the inset box at the lowest point of its south edge.
- {let jj=Math.ceil((INSET[3]+2)/d),best=-1
-  for(let i=Math.ceil(INSET[0]/d);i<INSET[1]/d;i++){let k=jj*N+i;if(best<0||h[k]<h[best])best=k}
-  for(let k=best,s=0;k>=0&&s<4000;k=parent[k],s++)acc[k]+=2600}
  const T=1100,isRiver=k=>acc[k]>=T&&shore[k]>0&&lakeId[k]<0
  // Trace river paths from their sources to where they meet the sea, a lake or a bigger river.
  const traced=new Uint8Array(size),hasUp=new Uint8Array(size),paths=[]
@@ -363,9 +359,11 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng){
   if(p.length>3)paths.push(p)
  }
  // Smooth each path, add meanders on flat ground, then cut it into the terrain.
- const riverDist=new Float32Array(size).fill(999),rivers=[]
- for(let p of paths){
-  let pts=p.map(k=>[k%N*d,Math.floor(k/N)*d,F[k],acc[k]])
+ const riverDist=new Float32Array(size).fill(999),rivers=[],outs=[]
+ const lists=paths.map(p=>p.map(k=>[k%N*d,Math.floor(k/N)*d,F[k],acc[k]]))
+ if(opts.outlet)lists.push(...valleyRiver(opts.outlet,h,F,lakeId,lakes,shore,N,d))
+ for(let pts of lists){
+  let forced=pts.forced
   for(let it=0;it<3;it++){
    let q=[pts[0]]
    for(let i=0;i<pts.length-1;i++){
@@ -385,10 +383,14 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng){
    let tx=pb[0]-pa[0],ty=pb[1]-pa[1],tl=Math.hypot(tx,ty)||1
    let drop=Math.abs(pa[2]-pb[2])/(tl*10)
    let flat=smooth(.05,.008,drop),lam=8+hw*9
-   let amp=Math.min(hw*2.4+1.2,6)*flat*smooth(0,lam*.6,len[i])*smooth(0,lam*.6,L-len[i])
+   let amp=(forced?.6:1)*Math.min(hw*2.4+1.2,6)*flat*smooth(0,lam*.6,len[i])*smooth(0,lam*.6,L-len[i])
    let off=amp*Math.sin(len[i]/lam*6.283+phase+.8*Math.sin(len[i]/(lam*2.7)))
    out.push([x-ty/tl*off,y+tx/tl*off,lv,hw])
   }
+  outs.push(out)
+ }
+ const falls=bigFalls(outs,lakeId,N,d)
+ for(let out of outs){
   rivers.push(out.filter((q,i)=>i%8===0))
   for(let i=0;i<out.length-1;i++){
    let [ax,ay,al,ah]=out[i],[bx,by,,]=out[i+1],reach=ah+4
@@ -437,7 +439,7 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng){
   waterEdge[k]=(mask[k]?-Math.max(inside[k]-d*.5,riverDist[k]<0?-riverDist[k]:.1):dist[k])*10
   if(dist[k]>40)wl[k]=-100
  }
- return {lakes:lakes.map(({cells,...l})=>l),rivers}
+ return {lakes:lakes.map(({cells,...l})=>l),rivers,falls}
 }
 function legacyGenerate(settings,N=769,only){
  const {seed,height,width,rough,water,moist,temp}=settings
@@ -547,6 +549,72 @@ function legacyGenerate(settings,N=769,only){
  }
  return h
 }
+
+// The valley's stream carries on south: first along its own line out of the valley, then by the
+// lowest route to the nearest lake below it. Levels fall steadily from the valley to the lake.
+function valleyRiver(outlet,h,F,lakeId,lakes,shore,N,d){
+ let {pts,level}=outlet,[su,sv]=pts[pts.length-1]
+ let target=-1,bd=1e9
+ lakes.forEach((l,i)=>{let dd=Math.hypot(l.x-su,l.y-sv);if(l.level<level-4&&l.y>sv&&l.cells.length*d*d*100>2.5e5&&dd<320&&dd<bd){bd=dd;target=i}})
+ if(target<0)return []
+ let L=lakes[target],i0=Math.round(su/d),j0=Math.round(sv/d)
+ let bx0=Math.max(1,Math.floor((Math.min(su,L.x)-90)/d)),bx1=Math.min(N-2,Math.ceil((Math.max(su,L.x)+90)/d))
+ let by0=Math.max(1,Math.floor((sv-20)/d)),by1=Math.min(N-2,Math.ceil((L.y+90)/d))
+ const size=N*N,cost=new Float32Array(size).fill(1e9),from=new Int32Array(size).fill(-1),heap=Heap(cost)
+ let s=j0*N+i0;cost[s]=0;heap.push(s)
+ const nb=[1,-1,N,-N,N+1,N-1,-N+1,-N-1]
+ let end=-1
+ while(heap.size()){
+  let k=heap.pop(),i=k%N,j=Math.floor(k/N)
+  if(lakeId[k]===target){end=k;break}
+  for(let o of nb){
+   let q=k+o,qi=q%N,qj=Math.floor(q/N)
+   if(qi<bx0||qi>bx1||qj<by0||qj>by1||shore[q]<=0||Math.abs(qi-i)>1)continue
+   let step=(o===1||o===-1||o===N||o===-N)?1:1.414
+   let c=cost[k]+step*(1+Math.max(0,h[q]-h[k])*.6+Math.max(0,h[q]-level)*.25+(qj<j?2:0))
+   if(c<cost[q]){cost[q]=c;from[q]=k;heap.push(q)}
+  }
+ }
+ if(end<0)return []
+ let cells=[]
+ for(let k=end;k>=0;k=from[k])cells.push(k)
+ cells.reverse()
+ let path=pts.map(p=>[p[0],p[1]]).concat(cells.map(k=>[k%N*d,Math.floor(k/N)*d]))
+ let tot=0,len=[0]
+ for(let i=1;i<path.length;i++){tot+=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);len.push(tot)}
+ let out=path.map((p,i)=>[p[0],p[1],mix(level,L.level+.2,Math.pow(len[i]/tot,.85)),14000])
+ out.forced=true
+ return [out]
+}
+// The giant waterfall: on the northern rivers, the place where the water falls furthest over a
+// short distance becomes a sheer drop. Below it the river runs on at the foot of the cliff, so the
+// carving cuts a gorge with a plunge pool, and the drop is recorded for falls geometry.
+function bigFalls(outs,lakeId,N,d){
+ let best=null
+ for(let out of outs){
+  for(let i=0;i<out.length;i++){
+   let [x,y,lv,hw]=out[i]
+   if(y>330||y<95||hw<.85||Math.max(INSET[0]-x,x-INSET[1],INSET[2]-y,y-INSET[3])<40)continue
+   // The river must carry on for a kilometre or more below the falls.
+   let after=0
+   for(let k=i+1;k<out.length;k++)after+=Math.hypot(out[k][0]-out[k-1][0],out[k][1]-out[k-1][1])
+   if(after<100)continue
+   for(let j=i+1;j<out.length;j++){
+    let dd=Math.hypot(out[j][0]-x,out[j][1]-y)
+    if(dd>22)break
+    let drop=lv-out[j][2],sq=v=>v-.56*Math.max(0,v-210)
+    let visible=sq(lv)-sq(out[j][2])
+    if(dd>4&&visible>50&&visible<140&&out[j][2]>25&&(!best||visible*hw>best.score))best={out,i,j,score:visible*hw}
+   }
+  }
+ }
+ if(!best)return null
+ let {out,i,j}=best,top=out[i][2],base=out[j][2]
+ for(let k=i+1;k<=j;k++)out[k][2]=base
+ let a=out[i],b=out[Math.min(out.length-1,i+2)]
+ let dx=b[0]-a[0],dy=b[1]-a[1],dl=Math.hypot(dx,dy)||1
+ return {x:a[0],y:a[1],top,base,dir:[dx/dl,dy/dl],hw:a[3],end:[out[j][0],out[j][1]]}
+}
 </script>
 <script>
 // ===== scene.js =====
@@ -558,7 +626,9 @@ const blend=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t))
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 const unit=a=>mul(a,1/(hypot(...a)||1))
 const rgb=s=>[s>>16,s>>8&255,s&255].map(v=>v/255)
-const atlas=generate({seed,height:1000,width:25,rough:55,water:60,moist:58,temp:52})
+// The valley's stream leaves through the south edge; the atlas carries it on from there.
+const atlas=generate({seed,height:1000,width:25,rough:55,water:60,moist:58,temp:52},769,
+ {outlet:{pts:[1088,1160,1240,1320].map(z=>[(4840+stream(z))/10,(3080+z)/10]),level:surfaceY(1088)}})
 function sample(x,z,h=atlas.h){
  let u=(4840+x)/10/atlas.d,v=(3080+z)/10/atlas.d
  u=clamp(u/(atlas.N-1))*(atlas.N-1.001);v=clamp(v/(atlas.N-1))*(atlas.N-1.001);let i=floor(u),j=floor(v),k=j*atlas.N+i
@@ -642,7 +712,7 @@ function indexFace(a,b,c){
  }
 }
 function groundY(x,z){
- if(max(abs(x),abs(z))>1088)return outerY(x,z)
+ if(max(abs(x),abs(z))>1088)return terrainNode(x,z,4)[0]
  let f=faces
  for(let i of groundBins.get(floor(x/8)*512+floor(z/8))||[]){
   let dx=x-f[i],dz=z-f[i+2],ax=f[i+3]-f[i],az=f[i+5]-f[i+2],bx=f[i+6]-f[i],bz=f[i+8]-f[i+2]
@@ -778,6 +848,7 @@ function* buildScene(){
  $('loading').textContent='Filling the waterways…'
  yield
  falls();river();finish()
+ thunderFalls();finish()
  yield
  groundShadows()
  yield* continent()
@@ -818,10 +889,10 @@ attribute vec3 pos, color;
 attribute float kind;
 uniform vec3 eye,rightV,upV,ahead;
 uniform vec2 focal;
-uniform float time,shadowPass,mirrorPass,plane,objOn;
+uniform float time,shadowPass,mirrorPass,plane,objOn,shadowS,animS;
 uniform mat3 objRot;
-uniform vec3 objPos;
-varying vec3 paint,loc,shade;
+uniform vec3 objPos,shadowC,animC;
+varying vec3 paint,loc,shade,shade2;
 varying float type;
 void main(){
  vec3 p=objOn>.5?objRot*pos+objPos:pos;vec3 pigment=color/112.;
@@ -833,26 +904,40 @@ void main(){
  if(kind>7.5&&kind<8.5){float k=fract(time*(.82+pigment.z*.4)+pigment.x);p.y+=4.*k*(1.-k)*pigment.y;p.z+=k*1.4;}
  if(kind>5.5&&kind<6.5)p.y+=.045*sin(time*4.+pos.x*4.+pos.z*6.);
  loc=p;paint=pigment;type=kind;
- vec3 q=p-vec3(0.,215.,0.);
- shade=vec3(dot(q,vec3(.784,0.,-.621)),dot(q,vec3(.332,.845,.419)),dot(q,vec3(-.524,.534,-.662)))/vec3(1440.,1440.,2100.);
+ // Two sun-aligned shadow maps that follow the player: the world, and a small one for animals.
+ vec3 q=p-shadowC,q2=p-animC;
+ shade=vec3(dot(q,vec3(.784,0.,-.621)),dot(q,vec3(.332,.845,.419)),dot(q,vec3(-.524,.534,-.662)))/vec3(shadowS,shadowS,2100.);
+ shade2=vec3(dot(q2,vec3(.784,0.,-.621)),dot(q2,vec3(.332,.845,.419)),dot(q2,vec3(-.524,.534,-.662)))/vec3(animS,animS,2100.);
  if(shadowPass>.5){gl_Position=vec4(shade.xy,-shade.z,1.);return;}
  if(mirrorPass>.5)p.y=plane*2.-p.y;
  vec3 delta=p-eye;float z=dot(delta,ahead);
  gl_Position=vec4(dot(delta,rightV)*focal.x,dot(delta,upV)*focal.y,z*1.000124-.52,z);
 }`
 const fs=`precision highp float;
-varying vec3 paint,loc,shade;
+varying vec3 paint,loc,shade,shade2;
 varying float type;
 uniform vec3 eye;
 uniform float time,shadowPass,mirrorPass,plane,fade;
 uniform vec2 viewport;
-uniform sampler2D shadows,mirror;
+uniform sampler2D shadows,mirror,animShadows;
+uniform float shadowS,animS;
 ${paletteGL}
-float testShadow(vec2 uv,float z){
- vec3 sampleRG=texture2D(shadows,uv).rgb;
+float testShadow(sampler2D map,vec2 uv,float z){
+ vec3 sampleRG=texture2D(map,uv).rgb;
  // Ground receiving object shadows only needs a sub-metre offset.
  if(type>8.5&&sampleRG.b<.5)z+=.00077;
  return smoothstep(-.00012,.00012,sampleRG.x+sampleRG.y/255.-z);
+}
+float shadowIn(sampler2D map,vec3 s,float texel){
+ float e=max(abs(s.x),abs(s.y));
+ if(e>.999)return 1.;
+ vec2 uv=s.xy*.5+.5;
+ float z=.5-s.z*.5-.00084,l=0.;
+ // 3x3 filtered lookup, rotated a little per pixel so edges stay soft rather than stepped.
+ float r=hash(gl_FragCoord.xy)*6.283;
+ mat2 rot=mat2(cos(r),sin(r),-sin(r),cos(r));
+ for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)l+=testShadow(map,uv+rot*vec2(float(i),float(j))*texel*1.25,z);
+ return mix(l/9.,1.,smoothstep(.8,.99,e));
 }
 vec3 water(vec3 ray,float dist,float light){
  float lake=paint.y,deep=smoothstep(.0,.96,paint.x);
@@ -892,12 +977,7 @@ void main(){
  if(mirrorPass>.5&&(loc.y<plane-.035||abs(type-1.)<.4))discard;
  vec3 dp=loc-eye;float d=length(dp);vec3 ray=dp/d;
  vec3 col=paint;float lit=1.;
- if(max(abs(shade.x),abs(shade.y))<.999){
-  vec2 uv=shade.xy*.5+.5;
-  float z=.5-shade.z*.5-.00084;
-  vec2 q=vec2(.000163,0.);
-  lit=.25*(testShadow(uv+q.xy,z)+testShadow(uv-q.xy,z)+testShadow(uv+q.yx,z)+testShadow(uv-q.yx,z));
- }
+ lit=min(shadowIn(shadows,shade,1./3072.),shadowIn(animShadows,shade2,1./1024.));
  col*=mix(vec3(.606,.664,.84),vec3(1.085,.955,.83),lit);
  col+=vec3(.061,.059,.109)*(1.-smoothstep(.09,.65,col.g));
  if(type>1.5&&type<2.5&&paint.r>paint.b*1.7){
@@ -1231,8 +1311,9 @@ function birch(x,z,h,lean=.11){
    let e=ray(i),f=ray(i+1),l=add(a,mul(e,r)),m=add(a,mul(f,r)),p=add(b,mul(f,q)),s=add(b,mul(e,q))
    let color=mul(c,.93+.1*rand())
    if(marks&&rand()<.64){
-    let k=.14+rand()*.5,L=blend(l,s,k),M=blend(m,p,k+.06),U=blend(l,s,k+.165)
-    quad(l,m,M,L,color);tri(L,M,U,char);quad(U,M,p,s,color)
+    // A lenticel band, flush with the bark.
+    let k=.14+rand()*.5,w=.05+.06*rand(),L=blend(l,s,k),M=blend(m,p,k),U=blend(l,s,k+w),V=blend(m,p,k+w)
+    quad(l,m,M,L,color);quad(L,M,V,U,mul(char,1.05));quad(U,V,p,s,color)
    }else quad(l,m,p,s,color)
   }
  }
@@ -1518,8 +1599,11 @@ function detailCell(i,j){
   }
  }
  for(let k=0;k<144;k++){
-  let x=i*32+(k%12)*2.667+.69+rng()*1.15,z=j*32+floor(k/12)*2.667+.69+rng()*1.15,y=groundY(x,z)
+  let x=i*32+rng()*32,z=j*32+rng()*32,y=groundY(x,z)
   if(y>305||y<waterAt(x,z)+.12||!space(x,z,.69,false))continue
+  // Plants grow in drifts: dense patches, thin ground between them.
+  let drift=smooth(-.35,.5,noise(x/6.3+17,z/5.1)+.45*noise(x/19,z/23+5))
+  if(rng()>.25+.75*drift){if(rng()<.35)pebble(x,z,y,rng,snow(x,y,z));continue}
   let cold=snow(x,y,z),size=.16+rng()*.28,worn=trailDist(x,z)
   let q=blend(rgb(0x67773d),rgb(0xc6a053),clamp(.41+noise(x/9,z/9)*.69+rng()*.24))
   if(cold<.58){
@@ -1528,20 +1612,23 @@ function detailCell(i,j){
    // Game trails stay bare; their edges carry short, trampled grass.
    if(worn<.2&&rng()<.5)continue
    if(worn<1.1)size*=worn<.2?.4:.65
-   for(let a=0;a<2;a++)blades(x+a*.62,z+a*.33,size,rng,q,5)
+   let n=1+floor(rng()*3*drift),big=rng()<.12?1.8:1
+   for(let a=0;a<n;a++){let t=rng()*tau,r=rng()*.9;blades(x+cos(t)*r,z+sin(t)*r,size*big*(.7+.6*rng()),rng,q,4+floor(rng()*4))}
    if(rng()<.16)for(let f=0;f<1;f++)meadowFlower(x+rng()-.5,z+rng()-.5,size*(.87+rng()*.67),rng)
   }
   if(k%16===0&&cold<.61){
    let p=[x,y-.015,z],w=.12+.39*rng(),u=x+w,v=z+w*(rng()-.5)
    twig(p,[u,groundY(u,v)+.02,v],.024,.012,rgb(0x624839))
   }
-  for(let m=0;m<(cold>.62?0:1);m++){
-   let u=x+rng()-.5,v=z+rng()-.5,b=groundY(u,v),r=.046+.13*rng()
-   let tint=blend(blend(rgb(0x726755),rgb(0xab8876),rng()),rgb(0xb1adbb),cold)
-   let top=[u,b+r*.51,v],l=[u+r,b-.02,v],a=[u,b-.02,v+r*.81],c=[u-r,b-.023,v],d=[u,b-.023,v-r*.53]
-   tri(l,a,top,tint);tri(a,c,top,tint);tri(c,d,top,tint);tri(d,l,top,tint)
-  }
+  if(cold<.62&&rng()<.45)pebble(x+rng()-.5,z+rng()-.5,y,rng,cold)
  }
+}
+function pebble(x,z,y,rng,cold){
+ let b=groundY(x,z),r=.046+.13*rng()**1.5,s=rng()*tau
+ let tint=blend(blend(rgb(0x726755),rgb(0xab8876),rng()),rgb(0xb1adbb),cold)
+ let at=(a,k)=>[x+cos(s+a)*r*k,b-.02,z+sin(s+a)*r*k]
+ let top=[x,b+r*(.35+.3*rng()),z],l=at(0,1),a=at(1.6,.81),c=at(3.1,1),d=at(4.7,.6)
+ tri(l,a,top,tint);tri(a,c,top,tint);tri(c,d,top,tint);tri(d,l,top,tint)
 }
 function bankX(z,side){
  let x=stream(z)
@@ -1815,7 +1902,7 @@ function gridY(x,z,g){
 }
 const outerY=(x,z)=>gridY(x,z,relief)
 function waterAt(x,z){
- if(outside(x,z))return gridY(x,z,levelGrid)
+ if(outside(x,z))return terrainNode(x,z,4)[1]
  return shore(x,z)<1?surfaceY(z):-100
 }
 function planeAt(x,z){
@@ -1831,13 +1918,14 @@ function planeAt(x,z){
 }
 const tones=BIOMES.map(b=>rgb(b.ground))
 const squash=v=>v-.56*max(0,v-210)
-function terrainNode(x,z){
+function terrainNode(x,z,step=16){
  let edge=max(abs(x),abs(z))-1088,blendOut=smooth(0,240,edge)
  let coast=sample(x,z,atlas.shore)*10,bank=sample(x,z,atlas.waterEdge)
  let height=squash(sample(x,z))
  let detail=3.5*noise(x/48,z/48)+1.15*noise(x/17,z/17)
  let h=height+detail*smooth(0,120,coast)*smooth(0,30,bank)
  if(z< -890&&height>245&&bank>32)h=max(h,skyline(x,z)*smooth(32,140,bank))
+ h+=rockDetail(x,z,height,step)*smooth(4,25,bank)*smooth(20,80,coast)
  // Rivers and lakes carry their own surface level from the atlas; the sea sits at zero.
  let lv=sample(x,z,atlas.level),water=lv>-50?squash(lv):h-4
  if(coast<60){
@@ -1912,7 +2000,7 @@ function* continent(){
    }
    const flush=wet=>{
     finish()
-    for(let a of batches.splice(0))mesh.push({...uploadDetail(a),cx,cz,cy:(low+high)/2,rx:130,rz:130,ry:(high-low)/2+3,outer:true,water:wet})
+    for(let a of batches.splice(0))mesh.push({...uploadDetail(a),cx,cz,cy:(low+high)/2,rx:130,rz:130,ry:(high-low)/2+3,outer:true,water:wet,cell:(i/16)*1000+j/16})
    }
    flush(false)
    for(let p of water)vertex([p[0],p.w,p[2]],[clamp((p.w-p[1])/4),p.lake,0],1)
@@ -1980,9 +2068,194 @@ function streamStands(force){
   if(d<5.9&&!stands.has(key)&&max(abs(i+.5),abs(j+.5))>7.5)pending.push({d,key,i,j})
  }
  pending.sort((a,b)=>a.d-b.d)
- for(let {i,j,key} of pending.slice(0,force?130:3))stands.set(key,growStand(i,j))
+ for(let {i,j,key,d} of pending.slice(0,force?130:3)){stands.set(key,growStand(i,j));if(d<4)shadowWant=true}
  if(pending.length)previousView=null
 }
+</script>
+<script>
+// ===== terrain.js =====
+// ===== terrain.js =====
+// Detailed terrain for the outer map. The whole island is first built on a 16 m grid
+// (continent.js); here the 256 m blocks around the player are rebuilt finer: 4 m close by,
+// 8 m further out (and on mountains as far as 3.2 km), with crags on high ground, small
+// relief everywhere, colours blended between biomes and rock showing on steep faces. Water is
+// rebuilt at the same spacing, so shores are smooth, and the 4 m tiles dress their shorelines
+// like the valley's lake: stones with ripples, reeds in the shallows, lilies on still water.
+const terrainTiles=new Map()
+const TB=256,TOX=-4960,TOZ=-3200
+// Extra relief, scaled to the tile spacing so coarser tiles never alias it.
+function rockDetail(x,z,height,step){
+ let alp=smooth(232,320,height)
+ let r1=1-abs(noise(x/52,z/47)),d=alp*(9*r1*r1-4.5)
+ if(step<12){let r2=1-abs(noise(x/23+7,z/21));d+=alp*(3.4*r2-1.7)+.55*noise(x/14,z/15)}
+ if(step<6){let r3=1-abs(noise(x/9,z/9.5+3));d+=alp*1.2*r3+.25*noise(x/6,z/6.5)}
+ return d
+}
+// Biome colour blended between the four nearest atlas cells.
+function toneAt(x,z){
+ let u=clamp((4840+x)/10000)*(atlas.N-1.001),v=clamp((3080+z)/10000)*(atlas.N-1.001)
+ let i=floor(u),j=floor(v),fu=u-i,fv=v-j,N=atlas.N,b=atlas.bio
+ let t=k=>tones[b[k]]
+ return blend(blend(t(j*N+i),t(j*N+i+1),fu),blend(t((j+1)*N+i),t((j+1)*N+i+1),fu),fv)
+}
+const terrainCell=(x,z)=>floor((x-TOX)/TB)*1000+floor((z-TOZ)/TB)
+function tileStep(t,d){
+ if(d<520)return 4
+ if(d<1800||t.alpine&&d<3200)return 8
+ return 0
+}
+function* buildTerrainTile(I,J,step){
+ let x0=TOX+I*TB,z0=TOZ+J*TB,n=TB/step,rng=random('shore'+I+','+J)
+ let nodes=[],low=Infinity,high=-Infinity
+ const valleyGrass=(x,z)=>blend(rgb(0x667449),rgb(0xb59953),.52+.37*noise(x/46,z/46))
+ for(let b=0;b<=n;b++){
+  let row=[]
+  for(let a=0;a<=n;a++){
+   let x=x0+a*step,z=z0+b*step,h,w
+   // Interior vertices are nudged off the grid, as in the valley, so slopes don't read as squares.
+   if(a>0&&b>0&&a<n&&b<n){
+    let k=Math.imul(x*7|0,374761393)^Math.imul(z*7|0,668265263)
+    x+=step*.42*(((k>>>8)&255)/255-.5);z+=step*.42*(((k>>>16)&255)/255-.5)
+   }
+   if(!outside(x,z)){h=altitude(x,z);w=shore(x,z)<16?surfaceY(z):h-4}
+   else{
+    [h,w]=terrainNode(x,z,step)
+   }
+   low=min(low,h,w);high=max(high,h,w)
+   let p=[x,h,z]
+   let tone=mul(toneAt(x,z),.93+.09*noise(x/63,z/63)+.06*noise(x/9,z/8))
+   let rock=blend(rgb(0x625c6a),rgb(0x978883),.5+.45*noise(x/41,z/37))
+   let moss=blend(tone,rock,smooth(220,330,h)*.74)
+   let f=smooth(0,160,max(abs(x),abs(z))-1088)
+   if(f<1)moss=blend(valleyGrass(x,z),moss,f)
+   p.biome={rock,ice:snow(x,h,z),moss,bank:smooth(1.1,-.6,h-w)}
+   p.w=w;p.lake=zone(x,z)===B.river?.1:1
+   row.push(p)
+  }
+  nodes.push(row)
+  if(b%8===7)yield
+ }
+ finish()
+ let save=batches.splice(0),water=[]
+ const inInsetCell=(a,b)=>max(abs(x0+(a+.5)*step),abs(z0+(b+.5)*step))<1088
+ for(let b=0;b<n;b++)for(let a=0;a<n;a++){
+  if(inInsetCell(a,b))continue
+  let p=nodes[b][a],q=nodes[b][a+1],r=nodes[b+1][a+1],s=nodes[b+1][a]
+  // Alternate the diagonal with a hash so the grid doesn't read as rows.
+  let flip=((a*73856093)^(b*19349663)^(I*83492791+J))&1
+  let tris=flip?[[p,q,r],[p,r,s]]:[[p,q,s],[q,r,s]]
+  for(let [u,v,c] of tris){
+   patch(u,v,c,true)
+   if(u.w>u[1]||v.w>v[1]||c.w>c[1])water.push(u,v,c)
+  }
+  if(a===n-1&&b%6===5)yield
+ }
+ // Skirts hide the small steps where tiles of different spacing meet.
+ const skirt=(u,v)=>{
+  if(max(abs(u[0]),abs(u[2]))<1088&&max(abs(v[0]),abs(v[2]))<1088)return
+  let d=step*.75,col=mul(u.biome.moss,.72)
+  quad(u,v,[v[0],v[1]-d,v[2]],[u[0],u[1]-d,u[2]],col,9)
+ }
+ for(let a=0;a<n;a++){skirt(nodes[0][a],nodes[0][a+1]);skirt(nodes[n][a],nodes[n][a+1])}
+ for(let b=0;b<n;b++){skirt(nodes[b][0],nodes[b+1][0]);skirt(nodes[b][n],nodes[b+1][n])}
+ if(step===4)dressShores(nodes,n,rng,inInsetCell)
+ finish()
+ let parts=batches.splice(0).map(uploadDetail)
+ for(let p of water)vertex([p[0],p.w,p[2]],[clamp((p.w-p[1])/4),p.lake,0],1)
+ finish()
+ let wet=batches.splice(0).map(uploadDetail)
+ batches.push(...save)
+ return {I,J,step,parts,water:wet,cx:x0+TB/2,cz:z0+TB/2,cy:(low+high)/2,rx:TB/2+2,rz:TB/2+2,ry:(high-low)/2+4,ready:true}
+}
+// Shoreline dressing, as in the valley: stones half in the water with ripples around them,
+// reeds in the shallows of wet country, lilies on still lake water.
+function dressShores(nodes,n,rng,skip){
+ for(let b=1;b<n;b++)for(let a=1;a<n;a++){
+  if(skip(a,b))continue
+  let p=nodes[b][a],dh=p[1]-p.w
+  if(dh>-.5&&dh<.7&&rng()<.16){
+   let x=p[0]+(rng()-.5)*4,z=p[2]+(rng()-.5)*4,r=.25+rng()**2*1.6
+   shoreStone(x,z,r,max(groundY(x,z),p.w-.35*r),p.w,rng)
+   for(let k=0;k<3;k++)if(rng()<.5)shoreStone(x+(rng()-.5)*r*3,z+(rng()-.5)*r*3,r*(.15+.3*rng()),p.w-.1,p.w,rng)
+  }
+  let id=zone(p[0],p[2]),wet=id===B.wetland||id===B.swamp||id===B.rainforest||id===B.meadow||id===B.conifer||id===B.mixed
+  if(dh>-.45&&dh<.35&&wet&&rng()<.2)reeds(p[0]+(rng()-.5)*3,p[2]+(rng()-.5)*3,.9+.7*rng(),rng)
+  if(dh<-.35&&dh>-1.6&&p.lake>.5&&rng()<.05)for(let k=0;k<7;k++)padAt(p[0]+(rng()-.5)*3,p[2]+(rng()-.5)*3,p.w,rng)
+ }
+}
+function shoreStone(x,z,r,base,level,rng){
+ const n=7,angle=rng()*tau,ratio=.53+rng()*.55,skew=rng()-.5,h=r*(.5+rng()*.83)
+ let tint=blend(rgb(0x645c6a),rgb(0xa18b80),rng())
+ let shape=Array.from({length:n},(_,i)=>{let a=angle+tau*(i+rng()*.31)/n,k=r*(.89+rng()*.2);return [k*cos(a),k*sin(a)*ratio]})
+ let shelf=(t,s)=>shape.map(([u,v])=>[x+u*s+.26*r*t*skew,base+h*t+u*.25*skew+h*(rng()-.5)*.18,z+v*s-.14*r*t])
+ let lo=shelf(-1.07,.95),mid=shelf(.31,1),high=shelf(.78,.69)
+ for(let i=0;i<n;i++){
+  let j=(i+1)%n
+  quad(lo[i],lo[j],mid[j],mid[i],mul(tint,.7))
+  quad(mid[i],mid[j],high[j],high[i],mul(tint,.85+.22*rng()))
+  tri(high[i],high[j],[x,base+h*.87,z],mul(tint,1.14))
+ }
+ if(r>.3&&base<level+.2&&base+h>level){
+  for(let band=0;band<2;band++){
+   let phase=tau*rng(),sweep=1.4+rng()*1.6
+   let pt=(i,e)=>{let a=phase+i*sweep/10,d=r*(.98+.19*band+.048*sin(a*3))+e*.085*sin(PI*i/10);return [x+cos(a)*d,level+.022,z+sin(a)*d*ratio]}
+   for(let i=0;i<10;i++)quad(pt(i,0),pt(i+1,0),pt(i+1,1),pt(i,1),rgb(0xa5cede),7)
+  }
+ }
+}
+function padAt(x,z,level,rng){
+ let y=level+.04,r=.095+rng()*.17,phase=tau*rng(),color=blend(rgb(0x687f47),rgb(0xb5ae59),rng())
+ let pt=a=>[x+r*cos(a),y,z+.77*r*sin(a)]
+ for(let i=0;i<7;i++)tri(pt(phase+i*.81),pt(phase+(i+1)*.81),[x,y,z],color)
+ if(rng()<.15)berry([x,y+.03,z],.05,rgb(0xf0e8f0))
+}
+// Tiles are built a few milliseconds at a time. Each job keeps its own vertex buffer, swapped in
+// while it runs, so its triangles never mix with other geometry built in the same frame.
+let tileJob=null
+function runJob(job,ms){
+ let sd=data,sc=count,sb=batches.splice(0)
+ data=job.data;count=job.count;batches.push(...job.batches)
+ let t=performance.now(),r
+ do r=job.gen.next();while(!r.done&&performance.now()-t<ms)
+ job.data=data;job.count=count;job.batches=batches.splice(0)
+ data=sd;count=sc;batches.push(...sb)
+ return r.done?r.value:null
+}
+function startJob(I,J,s,d){return {I,J,s,d,key:I*1000+J,gen:buildTerrainTile(I,J,s),data:new Float32Array(7*3*24000),count:0,batches:[]}}
+function finishJob(job,tile){
+ let old=terrainTiles.get(job.key)
+ terrainTiles.set(job.key,tile)
+ if(old)dropTile(old)
+ if(job.d<shadowS)shadowWant=true
+}
+// Keep the right spacing of tile around the player// Keep the right spacing of tile around the player, a couple of rebuilds per frame at most.
+let alpineCells=null
+function streamTerrain(force){
+ if(!alpineCells){
+  alpineCells=new Set()
+  for(let I=0;I<40;I++)for(let J=0;J<40;J++){
+   let cx=TOX+I*TB+128,cz=TOZ+J*TB+128,top=0
+   for(let k=0;k<9;k++)top=max(top,squash(sample(cx+(k%3-1)*100,cz+(floor(k/3)-1)*100)))
+   if(top>250)alpineCells.add(I*1000+J)
+  }
+ }
+ let want=[]
+ for(let I=0;I<40;I++)for(let J=0;J<40;J++){
+  let key=I*1000+J,cx=TOX+I*TB+128,cz=TOZ+J*TB+128
+  if(max(abs(cx),abs(cz))<=960)continue
+  let d=max(0,hypot(cx-x,cz-z)-150),s=tileStep({alpine:alpineCells.has(key)},d),t=terrainTiles.get(key)
+  if(!s){if(t){dropTile(t);terrainTiles.delete(key)}continue}
+  if(!t||t.step!==s)want.push([d,I,J,key,s])
+ }
+ want.sort((a,b)=>a[0]-b[0])
+ if(force){
+  for(let [d,I,J,key,s] of want.filter(w=>w[4]===4)){let job=startJob(I,J,s,d),tile;while(!(tile=runJob(job,1e9)));finishJob(job,tile)}
+  return
+ }
+ if(!tileJob&&want.length){let [d,I,J,key,s]=want[0];tileJob=startJob(I,J,s,d)}
+ if(tileJob){let tile=runJob(tileJob,5);if(tile){finishJob(tileJob,tile);tileJob=null}}
+}
+function dropTile(t){for(let p of t.parts.concat(t.water))gl.deleteBuffer(p.buf)}
 </script>
 <script>
 // ===== trails.js =====
@@ -2180,7 +2453,7 @@ function streamTrails(force){
  }
 }
 // Trails are worn, not painted: a faint, see-through tint over the ground.
-const TRAIL_OPACITY=.22
+const TRAIL_OPACITY=.3
 function drawTrails(planes,mirror,level){
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)
  gl.uniform1f(geo.fade,DEV.trails?1:TRAIL_OPACITY)
@@ -3083,7 +3356,7 @@ function prepareFauna(){
  }
 }
 const drawRange=sp=>sp.size>1.1?380:sp.size>.7?300:sp.m==='bird'||sp.size<.5?140:220
-function drawFauna(planes,mirror,level){
+function drawFauna(planes,mirror,level,sc,ss){
  if(!faunaOn)return
  gl.uniform1f(geo.objOn,1)
  for(let h of herds.values()){
@@ -3091,7 +3364,8 @@ function drawFauna(planes,mirror,level){
   for(let m of h.members){
    if(!m.gb||m.dist>drawRange(h.sp))continue
    let r=h.sp.L*1.2
-   if(!visible({cx:m.x,cy:m.y+r*.4,cz:m.z,rx:r,ry:r,rz:r},planes,mirror,level))continue
+   if(sc){if(abs(m.x-sc[0])>ss+r||abs(m.z-sc[2])>ss+r)continue}
+   else if(!visible({cx:m.x,cy:m.y+r*.4,cz:m.z,rx:r,ry:r,rz:r},planes,mirror,level))continue
    gl.uniformMatrix3fv(geo.objRot,false,M3(facing(m.yaw),rotX(m.pitch)))
    gl.uniform3f(geo.objPos,m.x,m.y,m.z)
    submit(m.gb)
@@ -3468,9 +3742,15 @@ function flowers(x,z,s,rng,pal){
   for(let j=0;j<4;j++){let t=j*1.57+rng(),p=add(b,[cos(t)*.06,.01,sin(t)*.06]);tri(b,p,add(p,[sin(t)*.04,.02,-cos(t)*.04]),c,2)}
  }
 }
+// A lumpy boulder (like a canopy lobe, but solid stone that doesn't sway).
+function rockLump(p,r,color,rng,flat=.75){
+ let top=add(p,[.15*r,r*flat,.13*r]),base=add(p,[0,-.51*r*flat,0]),ring=[]
+ for(let k=0;k<8;k++){let a=k*tau/8,q=r*(.76+.39*rng());ring.push(add(p,[q*cos(a),r*flat*(rng()-.5)*.49,q*sin(a)]))}
+ for(let i=0;i<8;i++){let a=ring[i],b=ring[(i+1)%8];tri(a,b,base,mul(color,.66));tri(a,b,top,mul(color,.91+.19*rng()))}
+}
 function boulder(u,v,h,rng,solid,big=2.4,tint=0x897879){
  let r=.4+rng()**2*big
- canopy([u,h,v],r,rgb(tint),rng,.7)
+ rockLump([u,h,v],r,rgb(tint),rng,.7)
  solid.push([u,v,r*.69])
 }
 // d: tree density per 12.8 m slot · trees: [builder, weight] · rock, log: chance per slot
@@ -3526,7 +3806,7 @@ function floraSlot(u,v,h,id,rng,solid,k){
   if(V.d>.3&&rng()<.5){let a=rng()*tau,p=u+cos(a)*5,q=v+sin(a)*5;plantTree(pickTree(V.trees,rng),p,q,size*.7,rng,id);solid.push([p,q,.3])}
  }else if(t>1-V.rock)boulder(u,v,h,rng,solid,id===B.mountain||id===B.highland?5:2.4)
  else if(t>1-V.rock-V.log&&h<271)fallenLog(u,v,2+2*rng(),.17+.18*rng(),tau*rng())
- else if(V.cover&&h<330)V.cover(u+(rng()-.5)*6,v+(rng()-.5)*6,rng)
+ else if(V.cover&&h<330&&rng()<.35+.65*smooth(-.3,.4,noise(u/23+5,v/19)))V.cover(u+(rng()-.5)*12,v+(rng()-.5)*12,rng)
 }
 // Close-range ground cover for the outer map (one call per streamed sample point).
 function floraFloor(id,x,z,y,size,rng,k,worn){
@@ -3547,6 +3827,84 @@ function floraFloor(id,x,z,y,size,rng,k,worn){
   twig(p,b,.01,.006,rgb(0x738044))
   for(let j=0;j<5;j++){let t=j*tau/5,o=add(b,[cos(t)*.05,.015,sin(t)*.05]);tri(b,add(o,[sin(t)*.022,0,-cos(t)*.022]),sub(o,[sin(t)*.022,0,-cos(t)*.022]),c,2)}
  }
+}
+</script>
+<script>
+// ===== bigfalls.js =====
+// ===== bigfalls.js =====
+// The giant northern waterfall (its place is chosen by the hydrology in world.js): a wide curtain
+// pouring off a lip of rock, bowing outwards as it falls, with foam along the lip, a churning
+// plunge pool, rising mist, spray and broken rock on both sides. Uses the same animated
+// materials as the valley cascade (5 falling water, 6 foam, 8 droplets).
+function thunderFalls(){
+ const f=atlas.falls
+ if(!f)return
+ const rnd=random(seed+'thunder')
+ const ax=f.x*10-4840,az=f.y*10-3080,top=squash(f.top)+.25,base=squash(f.base),drop=top-base
+ const dir=[f.dir[0],0,f.dir[1]],side=[-f.dir[1],0,f.dir[0]],W=f.hw*20*2.3
+ const at=(u,t)=>{
+  // Water leaves the lip almost level, then falls and bows out from the cliff.
+  let out=2+drop*.16*Math.sqrt(t)+drop*.05*t,y=top-drop*Math.pow(t,1.18)-(t>.98?1.2:0)
+  return add(add([ax,y,az],mul(side,u*(1+.08*t))),mul(dir,out))
+ }
+ const spume=rgb(0xd9ebf2),cols=Math.max(16,Math.round(W/1.6)),segs=14
+ let prev=null
+ for(let c=0;c<=cols;c++){
+  let u=(c/cols-.5)*W,wob=(rnd()-.5)*.35
+  let line=Array.from({length:segs+1},(_,s)=>add(at(u,s/segs),mul(dir,wob*Math.sin(s*.7+c))))
+  let col=blend(rgb(0x5396aa),rgb(0xb5dce4),rnd()**2)
+  if(prev)for(let s=1;s<=segs;s++){
+   let spray=s>segs-3?.55:s<2?.3:0
+   quad(prev[s-1],line[s-1],line[s],prev[s],blend(col,spume,spray),5)
+  }
+  prev=line
+ }
+ // A second, broken sheet behind, so the curtain has depth.
+ prev=null
+ for(let c=0;c<=cols;c+=2){
+  let u=(c/cols-.5)*W*.92
+  let line=Array.from({length:segs+1},(_,s)=>add(at(u,s/segs),mul(dir,-.9)))
+  if(prev&&rnd()<.8)for(let s=1;s<=segs;s++)quad(prev[s-1],line[s-1],line[s],prev[s],rgb(0x4a8aa0),5)
+  prev=line
+ }
+ // Foam along the lip and in the plunge pool.
+ const froth=(p,r,h)=>{
+  let ring=[]
+  for(let a=0;a<7;a++){let t=tau*a/7+rnd();ring.push(add(p,[cos(t)*r,h*.4,sin(t)*r]))}
+  for(let j=0;j<7;j++)tri(add(p,[0,h,0]),ring[j],ring[(j+1)%7],spume,6)
+ }
+ for(let i=0;i<40;i++)froth(add(at((rnd()-.5)*W,0),mul(dir,-1.5*rnd())),.3+rnd()*.7,.2+rnd()*.3)
+ let pool=add([ax,base,az],mul(dir,2+drop*.21))
+ for(let i=0;i<220;i++){
+  let a=rnd()*tau,r=Math.sqrt(rnd())*(W*.75+drop*.15)
+  froth(add(pool,[cos(a)*r,.05,sin(a)*r*.8]),.4+rnd()*1.6*(1-r/(W+drop*.2)),.2+rnd()*.8)
+ }
+ // Mist: loose, rising billows of spray over the pool.
+ for(let i=0;i<90;i++){
+  let a=rnd()*tau,r=rnd()*W*.6,h=rnd()**2*drop*.4
+  let c=add(pool,[cos(a)*r,h+1,sin(a)*r*.7]),s=.8+rnd()*1.8,ring=[]
+  for(let k=0;k<8;k++){let t=k*tau/8;ring.push(add(c,[cos(t)*s*(.8+.4*rnd()),(rnd()-.5)*s*.5,sin(t)*s*(.8+.4*rnd())]))}
+  for(let k=0;k<8;k++){
+   tri(ring[k],ring[(k+1)%8],add(c,[0,s*.55,0]),mul(rgb(0xe6f0f4),.95+.1*rnd()),6)
+   tri(ring[k],ring[(k+1)%8],add(c,[0,-s*.3,0]),rgb(0xc8dce4),6)
+  }
+ }
+ // Spray droplets thrown out of the pool.
+ if(count+21>data.length)finish()
+ for(let i=0;i<900;i++){
+  let a=add(pool,[(rnd()-.5)*W,.3+rnd()*2,(rnd()-.5)*W*.6]),r=.02+rnd()**3*.08
+  let dye=[rnd(),.6+rnd()*2.2,rnd()]
+  vertex(a,dye,8);vertex(add(a,[r,r*2.3,0]),dye,8);vertex(add(a,[-r,.3*r,r]),dye,8)
+  if(count+21>data.length)finish()
+ }
+ // Broken rock framing the lip and the pool.
+ const rock=(p,r)=>{rockLump(p,r,blend(rgb(0x5a5662),rgb(0x8a8488),rnd()),rnd,.85);obstacles.push([p[0],p[2],r*.7])}
+ for(let sd of [-1,1]){
+  for(let i=0;i<7;i++)rock(add(at(sd*(W/2+1+rnd()*4),0),add(mul(dir,(rnd()-.6)*6),[0,-1+rnd()*2,0])),2+rnd()*3.5)
+  for(let i=0;i<9;i++)rock(add(pool,add(mul(side,sd*(W*.55+rnd()*W*.5)),[0,rnd()*2-.5,(rnd()-.5)*12])),1.5+rnd()*4)
+  for(let i=0;i<6;i++)rock(add(at(sd*(W/2+2),.3+rnd()*.6),mul(dir,-2-rnd()*3)),2.5+rnd()*3)
+ }
+ for(let i=0;i<14;i++)rock(add(pool,[(rnd()-.5)*W*1.3,-.4,(rnd()-.5)*W]),.6+rnd()*1.6)
 }
 </script>
 <script>
@@ -3658,7 +4016,7 @@ function devPanel(){
  let views=spots.map((s,i)=>`<option value="${i}">${s[4]||'Valley viewpoint '+(i+1)}${s[5]?' · '+s[5]:''}</option>`).join('')
  let p=DEV.panel=document.createElement('section')
  p.id='devpanel'
- p.innerHTML=`<button id="devClose" aria-label="Close">×</button><div class="eyebrow">DEVELOPER · v1.1</div><h2>Developer panel</h2>
+ p.innerHTML=`<button id="devClose" aria-label="Close">×</button><div class="eyebrow">DEVELOPER · v1.2</div><h2>Developer panel</h2>
  <div class="dv"><button data-d="labels">Labels: animals, trails, water, biomes</button><button data-d="info">Info readout</button><button data-d="trails">Trails at full strength</button><button data-d="fauna">Wildlife</button></div>
  <h3>Spawn in front of you</h3><div class="dv"><select id="dvSp">${opts}</select><input id="dvN" type="number" min="1" max="8" value="3"><button data-d="spawn">Spawn</button></div>
  <h3>Teleport</h3><div class="dv"><select id="dvTp">${views}</select><button data-d="tp">Go</button></div>
@@ -3721,6 +4079,22 @@ function placeViewpoints(){
   for(let a=0;a<8;a++){let t=a*PI/4,q=sample(px+sin(t)*220,pz-cos(t)*220);if(q<low){low=q;look=t}}
   spots.push([px,pz,look,-.03,name,BIOMES[id].name])
  }
+ // The giant waterfall, seen from downstream on the bank.
+ if(atlas.falls){
+  let f=atlas.falls,ax=f.x*10-4840,az=f.y*10-3080,drop=squash(f.top)-squash(f.base),W=f.hw*23
+  let best=null,bs=-1e9,mid=squash(f.base)+drop*.5
+  for(let k=0;k<240;k++){
+   let d=110+drop*.6+(k%12)*22,s=((k/12|0)-9.5)*(W*.2+9)
+   let px=ax+f.dir[0]*d-f.dir[1]*s,pz=az+f.dir[1]*d+f.dir[0]*s,g=groundY(px,pz)
+   if(g<waterAt(px,pz)+.3)continue
+   // Clear sight from eye height to the middle of the falls.
+   let clear=true
+   for(let t=.06;t<.9;t+=.04){let u=mix(px,ax,t),v=mix(pz,az,t),gy=groundY(u,v);if(gy>mix(g+1.7,mid,t)||gy>mix(g+1.7,squash(f.base)+3,t))clear=false}
+   let score=(clear?100:0)-abs(g-squash(f.base)-35)*.4-abs(s)*.05-abs(d-200)*.05
+   if(score>bs){bs=score;best=[px,pz]}
+  }
+  if(best)spots.push([best[0],best[1],Math.atan2(ax-best[0],-(az-best[1])),.12,'Thunder Falls','Waterfall'])
+ }
  let list=document.querySelector('#places')
  list.querySelectorAll('[data-spot]').forEach(b=>{if(+b.dataset.spot>=10)b.remove()})
  let first=list.querySelector('[data-spot]')
@@ -3758,7 +4132,7 @@ function program(v,f){
  gl.attachShader(p,shader(v,gl.VERTEX_SHADER));gl.attachShader(p,shader(f,gl.FRAGMENT_SHADER))
  gl.linkProgram(p)
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
- for(let name of ['time','shadowPass','rightV','upV','ahead','eye','focal','styleMode','mirrorPass','mirror','plane','viewport','objOn','objRot','objPos','fade'])p[name]=gl.getUniformLocation(p,name)
+ for(let name of ['time','shadowPass','rightV','upV','ahead','eye','focal','styleMode','mirrorPass','mirror','plane','viewport','objOn','objRot','objPos','fade','shadowC','shadowS','animC','animS','animShadows'])p[name]=gl.getUniformLocation(p,name)
  return p
 }
 function buffer(data){
@@ -3806,6 +4180,7 @@ function visible(block,planes,mirror,level){
 const detailTiles=new Map()
 let lastTile=''
 function refreshDetails(force=false){
+ streamTerrain(force)
  streamTrails(force)
  streamStands(force)
  streamFauna(force)
@@ -3838,18 +4213,27 @@ function refreshDetails(force=false){
  if(pending.length<=budget&&!waiting)lastTile=id
 }
 
+// In the shadow pass only what lies in the current map's square is drawn.
+const inShadow=(b,r=0)=>abs(b.cx-shadowC[0])<shadowS*1.15+(b.rx||r)&&abs(b.cz-shadowC[2])<shadowS*1.15+(b.rz||r)
 function drawWorld(shadow=false,planes=null,mirror=false,level=0){
  gl.enable(gl.DEPTH_TEST);gl.useProgram(geo);gl.uniform1f(geo.shadowPass,shadow?1:0)
  let liquid=[]
  for(let block of mesh){
-  if(block.outer&&shadow||!shadow&&hypot(block.cx-x,block.cz-z)>3900)continue
+  if(shadow&&!inShadow(block)||!shadow&&block.rx<1e4&&hypot(block.cx-x,block.cz-z)>3900)continue
+  if(block.cell!=null&&terrainTiles.get(block.cell)?.ready)continue
   if(!shadow&&!visible(block,planes,mirror,level))continue
   if((shadow||mirror)&&block.water)continue
-  if(block.layer===3&&!shadow&&hypot(block.cx-x,block.cz-z)>248)continue
+  if(block.layer===3&&hypot(block.cx-x,block.cz-z)>(shadow?120:248))continue
   if(block.water)liquid.push(block);else submit(block)
  }
- if(!shadow)for(let t of stands.values()){
-  if(visible(t,planes,mirror,level))for(let part of t.parts)submit(part)
+ for(let t of stands.values()){
+  if(shadow?inShadow(t):visible(t,planes,mirror,level))for(let part of t.parts)submit(part)
+ }
+ if(shadow){for(let t of terrainTiles.values())if(t.ready&&inShadow(t))for(let p of t.parts)submit(p);return}
+ for(let t of terrainTiles.values()){
+  if(!visible(t,planes,mirror,level))continue
+  for(let p of t.parts)submit(p)
+  if(!mirror)liquid.push(...t.water)
  }
  if(!shadow&&y<groundY(x,z)+120){
   for(let tile of detailTiles.values()){
@@ -3870,19 +4254,53 @@ function submit({buf,length}){
  gl.bindBuffer(gl.ARRAY_BUFFER,buf);attribute(geo,'pos',3,16,0);attribute(geo,'color',3,16,12,gl.UNSIGNED_BYTE);attribute(geo,'kind',1,16,15,gl.UNSIGNED_BYTE)
  gl.drawArrays(gl.TRIANGLES,0,length)
 }
-function shadows(){
- let size=min(3072,gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE))
- texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture)
+// Shadows follow the player. The world map is redrawn when you have moved far enough or new
+// trees have streamed in nearby (at most every 1.2 s); flying high widens it and redraws less.
+// Animals have their own small map, redrawn every frame.
+let shadowC=[0,215,0],shadowS=420,animC=[0,0,0],animS=64,shadowMap,animMap,shadowAt=-1e9,shadowWant=true
+function depthTarget(size){
+ let tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex)
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null)
  for(let p of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.NEAREST)
  for(let p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE)
  let fb=gl.createFramebuffer(),depth=gl.createRenderbuffer()
- gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0)
  gl.bindRenderbuffer(gl.RENDERBUFFER,depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,size,size)
  gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth)
- gl.bindTexture(gl.TEXTURE_2D,null);gl.viewport(0,0,size,size);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
- drawWorld(true);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb);gl.deleteRenderbuffer(depth)
- gl.bindTexture(gl.TEXTURE_2D,texture)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,null)
+ return {tex,fb,size}
+}
+function shadows(){
+ let size=min(3072,gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE))
+ shadowMap=depthTarget(size);animMap=depthTarget(1024)
+ gl.useProgram(geo);gl.uniform1i(geo.animShadows,3)
+ updateShadows(true)
+}
+function shadowPass(t,c,s,fauna){
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,null)
+ gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,null)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,t.fb);gl.viewport(0,0,t.size,t.size)
+ gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ gl.useProgram(geo);gl.uniform3f(geo.shadowC,...c);gl.uniform1f(geo.shadowS,s)
+ if(fauna){gl.enable(gl.DEPTH_TEST);gl.uniform1f(geo.shadowPass,1);drawFauna(null,false,0,c,s)}
+ else drawWorld(true)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+}
+function updateShadows(force){
+ let now=performance.now(),g=groundY(x,z),high=y-g>70,S=high?1150:420
+ let ahead=S*.3,cx=x+sin(yaw)*ahead,cz=z-cos(yaw)*ahead
+ if(force||S!==shadowS||hypot(cx-shadowC[0],cz-shadowC[2])>S*.32||shadowWant&&now-shadowAt>1200){
+  shadowC=[cx,g,cz];shadowS=S;shadowAt=now;shadowWant=false
+  shadowPass(shadowMap,shadowC,shadowS,false)
+ }
+ animC=[x,g,z]
+ let near=[...herds.values()].some(h=>!h.none&&h.members.some(m=>abs(m.x-x)<animS&&abs(m.z-z)<animS))
+ if(near||force)shadowPass(animMap,animC,animS,true)
+ gl.useProgram(geo)
+ gl.uniform3f(geo.shadowC,...shadowC);gl.uniform1f(geo.shadowS,shadowS)
+ gl.uniform3f(geo.animC,...animC);gl.uniform1f(geo.animS,near?animS:1e-3)
+ gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,animMap.tex)
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shadowMap.tex)
 }
 function setupReflection(){
  gl.useProgram(geo);gl.uniform1i(geo.mirror,1)
@@ -3947,6 +4365,14 @@ function* prepare(){
    cx:(l+r)*.5,cy:(b+t)*.5,cz:(n+s)*.5,rx:(r-l)*.5+1,ry:(t-b)*.5+3,rz:(s-n)*.5+2})
  }
  groups.clear()
+ // The sea carries on past the edge of the map to the horizon.
+ {let X0=-4960,X1=5280,Z0=-3200,Z1=7040,F=40000
+  for(let [a,b,c,d] of [[-F,X1+F,-F,Z0],[-F,X1+F,Z1,F],[-F,X0,Z0,Z1],[X1,F,Z0,Z1]]){
+   let p=[[a,0,c],[b,0,c],[b,0,d],[a,0,d]],q=[1,1,0]
+   for(let v of [p[0],p[1],p[2],p[2],p[3],p[0]])vertex(v,q,1)
+  }
+  finish()
+  for(let a of batches.splice(0))mesh.push({...uploadDetail(a),cx:0,cz:0,cy:0,rx:F,rz:F,ry:2,outer:true,water:true})}
  $('loading').textContent='Casting shadows…'
  yield
  refreshDetails(true);shadows();setupReflection();ready=true;render(0);$('loading').hidden=true;requestAnimationFrame(frame)
@@ -3975,8 +4401,9 @@ function render(t){
  }
  // Cache the reflected landscape while stationary. Ripples animate in the main pass.
  prepareFauna()
+ updateShadows(false)
  const view=[x,y+eyeHeight+bob,z,yaw,pitch,W,H,styleMode].join()
- if(view!==previousView&&mesh.some(b=>b.water&&b.cy-b.ry<level+6&&b.cy+b.ry>level-6&&visible(b,planes,false,level))){
+ if(view!==previousView&&(mesh.some(b=>b.water&&b.cy-b.ry<level+6&&b.cy+b.ry>level-6&&visible(b,planes,false,level))||[...terrainTiles.values()].some(t=>t.water.length&&t.cy-t.ry<level+6&&visible(t,planes,false,level)))){
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null)
   pass(1)
   gl.bindFramebuffer(gl.FRAMEBUFFER,null)

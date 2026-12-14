@@ -81,7 +81,7 @@ function Heap(key){
  }
 }
 
-function generate(settings,N=769){
+function generate(settings,N=769,opts={}){
  const {seed,height,width,rough,water,moist,temp}=settings
  const rand=random(seed),n=noiseField(rand),d=1000/(N-1),size=N*N
  const field=()=>new Float32Array(size),h=field(),shore=field(),wet=field(),flora=field(),ridge=field(),light=field(),slope=field()
@@ -151,7 +151,7 @@ function generate(settings,N=769){
    flora[k]=lat
   }
  }
- const hydro=hydrology(h,shore,mask,level,waterEdge,N,d,vary)
+ const hydro=hydrology(h,shore,mask,level,waterEdge,N,d,vary,opts)
  // Biomes from latitude, height, slope, moisture and two variety fields.
  let peak=0
  for(let k=0;k<size;k++){
@@ -179,7 +179,7 @@ function generate(settings,N=769){
   else b=hk>150+30*m1?B.cloud:wet[k]>.6&&s<.12?B.swamp:B.rainforest
   bio[k]=b
  }
- return {N,d,h,waterEdge,shore,wet,flora,ridge,mask,bio,light,slope,peak,settings,level,lakes:hydro.lakes,rivers:hydro.rivers}
+ return {N,d,h,waterEdge,shore,wet,flora,ridge,mask,bio,light,slope,peak,settings,level,lakes:hydro.lakes,rivers:hydro.rivers,falls:hydro.falls}
 }
 
 // Rivers and lakes from the terrain itself. A priority flood from the sea fills every basin to
@@ -187,7 +187,7 @@ function generate(settings,N=769){
 // same flood gives each cell a downhill route to the sea, so rain is accumulated along it; cells
 // carrying enough water become rivers. River paths are smoothed, given meanders where the ground
 // is flat, then cut into the terrain with banks; levels only ever fall downstream.
-function hydrology(h,shore,mask,level,waterEdge,N,d,rng){
+function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts){
  const size=N*N,F=new Float32Array(size),parent=new Int32Array(size).fill(-1),order=new Int32Array(size)
  const done=new Uint8Array(size),blocked=k=>inInset((k%N)*d,Math.floor(k/N)*d)
  const heap=Heap(F)
@@ -240,10 +240,6 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng){
   acc[k]+=.8+.5*smooth(500,900,y)
   if(parent[k]>=0)acc[parent[k]]+=acc[k]
  }
- // The valley's own stream leaves the inset box at the lowest point of its south edge.
- {let jj=Math.ceil((INSET[3]+2)/d),best=-1
-  for(let i=Math.ceil(INSET[0]/d);i<INSET[1]/d;i++){let k=jj*N+i;if(best<0||h[k]<h[best])best=k}
-  for(let k=best,s=0;k>=0&&s<4000;k=parent[k],s++)acc[k]+=2600}
  const T=1100,isRiver=k=>acc[k]>=T&&shore[k]>0&&lakeId[k]<0
  // Trace river paths from their sources to where they meet the sea, a lake or a bigger river.
  const traced=new Uint8Array(size),hasUp=new Uint8Array(size),paths=[]
@@ -268,9 +264,11 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng){
   if(p.length>3)paths.push(p)
  }
  // Smooth each path, add meanders on flat ground, then cut it into the terrain.
- const riverDist=new Float32Array(size).fill(999),rivers=[]
- for(let p of paths){
-  let pts=p.map(k=>[k%N*d,Math.floor(k/N)*d,F[k],acc[k]])
+ const riverDist=new Float32Array(size).fill(999),rivers=[],outs=[]
+ const lists=paths.map(p=>p.map(k=>[k%N*d,Math.floor(k/N)*d,F[k],acc[k]]))
+ if(opts.outlet)lists.push(...valleyRiver(opts.outlet,h,F,lakeId,lakes,shore,N,d))
+ for(let pts of lists){
+  let forced=pts.forced
   for(let it=0;it<3;it++){
    let q=[pts[0]]
    for(let i=0;i<pts.length-1;i++){
@@ -290,10 +288,14 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng){
    let tx=pb[0]-pa[0],ty=pb[1]-pa[1],tl=Math.hypot(tx,ty)||1
    let drop=Math.abs(pa[2]-pb[2])/(tl*10)
    let flat=smooth(.05,.008,drop),lam=8+hw*9
-   let amp=Math.min(hw*2.4+1.2,6)*flat*smooth(0,lam*.6,len[i])*smooth(0,lam*.6,L-len[i])
+   let amp=(forced?.6:1)*Math.min(hw*2.4+1.2,6)*flat*smooth(0,lam*.6,len[i])*smooth(0,lam*.6,L-len[i])
    let off=amp*Math.sin(len[i]/lam*6.283+phase+.8*Math.sin(len[i]/(lam*2.7)))
    out.push([x-ty/tl*off,y+tx/tl*off,lv,hw])
   }
+  outs.push(out)
+ }
+ const falls=bigFalls(outs,lakeId,N,d)
+ for(let out of outs){
   rivers.push(out.filter((q,i)=>i%8===0))
   for(let i=0;i<out.length-1;i++){
    let [ax,ay,al,ah]=out[i],[bx,by,,]=out[i+1],reach=ah+4
@@ -342,7 +344,7 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng){
   waterEdge[k]=(mask[k]?-Math.max(inside[k]-d*.5,riverDist[k]<0?-riverDist[k]:.1):dist[k])*10
   if(dist[k]>40)wl[k]=-100
  }
- return {lakes:lakes.map(({cells,...l})=>l),rivers}
+ return {lakes:lakes.map(({cells,...l})=>l),rivers,falls}
 }
 function legacyGenerate(settings,N=769,only){
  const {seed,height,width,rough,water,moist,temp}=settings
@@ -451,4 +453,70 @@ function legacyGenerate(settings,N=769,only){
   })
  }
  return h
+}
+
+// The valley's stream carries on south: first along its own line out of the valley, then by the
+// lowest route to the nearest lake below it. Levels fall steadily from the valley to the lake.
+function valleyRiver(outlet,h,F,lakeId,lakes,shore,N,d){
+ let {pts,level}=outlet,[su,sv]=pts[pts.length-1]
+ let target=-1,bd=1e9
+ lakes.forEach((l,i)=>{let dd=Math.hypot(l.x-su,l.y-sv);if(l.level<level-4&&l.y>sv&&l.cells.length*d*d*100>2.5e5&&dd<320&&dd<bd){bd=dd;target=i}})
+ if(target<0)return []
+ let L=lakes[target],i0=Math.round(su/d),j0=Math.round(sv/d)
+ let bx0=Math.max(1,Math.floor((Math.min(su,L.x)-90)/d)),bx1=Math.min(N-2,Math.ceil((Math.max(su,L.x)+90)/d))
+ let by0=Math.max(1,Math.floor((sv-20)/d)),by1=Math.min(N-2,Math.ceil((L.y+90)/d))
+ const size=N*N,cost=new Float32Array(size).fill(1e9),from=new Int32Array(size).fill(-1),heap=Heap(cost)
+ let s=j0*N+i0;cost[s]=0;heap.push(s)
+ const nb=[1,-1,N,-N,N+1,N-1,-N+1,-N-1]
+ let end=-1
+ while(heap.size()){
+  let k=heap.pop(),i=k%N,j=Math.floor(k/N)
+  if(lakeId[k]===target){end=k;break}
+  for(let o of nb){
+   let q=k+o,qi=q%N,qj=Math.floor(q/N)
+   if(qi<bx0||qi>bx1||qj<by0||qj>by1||shore[q]<=0||Math.abs(qi-i)>1)continue
+   let step=(o===1||o===-1||o===N||o===-N)?1:1.414
+   let c=cost[k]+step*(1+Math.max(0,h[q]-h[k])*.6+Math.max(0,h[q]-level)*.25+(qj<j?2:0))
+   if(c<cost[q]){cost[q]=c;from[q]=k;heap.push(q)}
+  }
+ }
+ if(end<0)return []
+ let cells=[]
+ for(let k=end;k>=0;k=from[k])cells.push(k)
+ cells.reverse()
+ let path=pts.map(p=>[p[0],p[1]]).concat(cells.map(k=>[k%N*d,Math.floor(k/N)*d]))
+ let tot=0,len=[0]
+ for(let i=1;i<path.length;i++){tot+=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);len.push(tot)}
+ let out=path.map((p,i)=>[p[0],p[1],mix(level,L.level+.2,Math.pow(len[i]/tot,.85)),14000])
+ out.forced=true
+ return [out]
+}
+// The giant waterfall: on the northern rivers, the place where the water falls furthest over a
+// short distance becomes a sheer drop. Below it the river runs on at the foot of the cliff, so the
+// carving cuts a gorge with a plunge pool, and the drop is recorded for falls geometry.
+function bigFalls(outs,lakeId,N,d){
+ let best=null
+ for(let out of outs){
+  for(let i=0;i<out.length;i++){
+   let [x,y,lv,hw]=out[i]
+   if(y>330||y<95||hw<.85||Math.max(INSET[0]-x,x-INSET[1],INSET[2]-y,y-INSET[3])<40)continue
+   // The river must carry on for a kilometre or more below the falls.
+   let after=0
+   for(let k=i+1;k<out.length;k++)after+=Math.hypot(out[k][0]-out[k-1][0],out[k][1]-out[k-1][1])
+   if(after<100)continue
+   for(let j=i+1;j<out.length;j++){
+    let dd=Math.hypot(out[j][0]-x,out[j][1]-y)
+    if(dd>22)break
+    let drop=lv-out[j][2],sq=v=>v-.56*Math.max(0,v-210)
+    let visible=sq(lv)-sq(out[j][2])
+    if(dd>4&&visible>50&&visible<140&&out[j][2]>25&&(!best||visible*hw>best.score))best={out,i,j,score:visible*hw}
+   }
+  }
+ }
+ if(!best)return null
+ let {out,i,j}=best,top=out[i][2],base=out[j][2]
+ for(let k=i+1;k<=j;k++)out[k][2]=base
+ let a=out[i],b=out[Math.min(out.length-1,i+2)]
+ let dx=b[0]-a[0],dy=b[1]-a[1],dl=Math.hypot(dx,dy)||1
+ return {x:a[0],y:a[1],top,base,dir:[dx/dl,dy/dl],hw:a[3],end:[out[j][0],out[j][1]]}
 }

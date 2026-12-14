@@ -32,6 +32,22 @@ function placeViewpoints(){
   for(let a=0;a<8;a++){let t=a*PI/4,q=sample(px+sin(t)*220,pz-cos(t)*220);if(q<low){low=q;look=t}}
   spots.push([px,pz,look,-.03,name,BIOMES[id].name])
  }
+ // The giant waterfall, seen from downstream on the bank.
+ if(atlas.falls){
+  let f=atlas.falls,ax=f.x*10-4840,az=f.y*10-3080,drop=squash(f.top)-squash(f.base),W=f.hw*23
+  let best=null,bs=-1e9,mid=squash(f.base)+drop*.5
+  for(let k=0;k<240;k++){
+   let d=110+drop*.6+(k%12)*22,s=((k/12|0)-9.5)*(W*.2+9)
+   let px=ax+f.dir[0]*d-f.dir[1]*s,pz=az+f.dir[1]*d+f.dir[0]*s,g=groundY(px,pz)
+   if(g<waterAt(px,pz)+.3)continue
+   // Clear sight from eye height to the middle of the falls.
+   let clear=true
+   for(let t=.06;t<.9;t+=.04){let u=mix(px,ax,t),v=mix(pz,az,t),gy=groundY(u,v);if(gy>mix(g+1.7,mid,t)||gy>mix(g+1.7,squash(f.base)+3,t))clear=false}
+   let score=(clear?100:0)-abs(g-squash(f.base)-35)*.4-abs(s)*.05-abs(d-200)*.05
+   if(score>bs){bs=score;best=[px,pz]}
+  }
+  if(best)spots.push([best[0],best[1],Math.atan2(ax-best[0],-(az-best[1])),.12,'Thunder Falls','Waterfall'])
+ }
  let list=document.querySelector('#places')
  list.querySelectorAll('[data-spot]').forEach(b=>{if(+b.dataset.spot>=10)b.remove()})
  let first=list.querySelector('[data-spot]')
@@ -69,7 +85,7 @@ function program(v,f){
  gl.attachShader(p,shader(v,gl.VERTEX_SHADER));gl.attachShader(p,shader(f,gl.FRAGMENT_SHADER))
  gl.linkProgram(p)
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
- for(let name of ['time','shadowPass','rightV','upV','ahead','eye','focal','styleMode','mirrorPass','mirror','plane','viewport','objOn','objRot','objPos','fade'])p[name]=gl.getUniformLocation(p,name)
+ for(let name of ['time','shadowPass','rightV','upV','ahead','eye','focal','styleMode','mirrorPass','mirror','plane','viewport','objOn','objRot','objPos','fade','shadowC','shadowS','animC','animS','animShadows'])p[name]=gl.getUniformLocation(p,name)
  return p
 }
 function buffer(data){
@@ -117,6 +133,7 @@ function visible(block,planes,mirror,level){
 const detailTiles=new Map()
 let lastTile=''
 function refreshDetails(force=false){
+ streamTerrain(force)
  streamTrails(force)
  streamStands(force)
  streamFauna(force)
@@ -149,18 +166,27 @@ function refreshDetails(force=false){
  if(pending.length<=budget&&!waiting)lastTile=id
 }
 
+// In the shadow pass only what lies in the current map's square is drawn.
+const inShadow=(b,r=0)=>abs(b.cx-shadowC[0])<shadowS*1.15+(b.rx||r)&&abs(b.cz-shadowC[2])<shadowS*1.15+(b.rz||r)
 function drawWorld(shadow=false,planes=null,mirror=false,level=0){
  gl.enable(gl.DEPTH_TEST);gl.useProgram(geo);gl.uniform1f(geo.shadowPass,shadow?1:0)
  let liquid=[]
  for(let block of mesh){
-  if(block.outer&&shadow||!shadow&&hypot(block.cx-x,block.cz-z)>3900)continue
+  if(shadow&&!inShadow(block)||!shadow&&block.rx<1e4&&hypot(block.cx-x,block.cz-z)>3900)continue
+  if(block.cell!=null&&terrainTiles.get(block.cell)?.ready)continue
   if(!shadow&&!visible(block,planes,mirror,level))continue
   if((shadow||mirror)&&block.water)continue
-  if(block.layer===3&&!shadow&&hypot(block.cx-x,block.cz-z)>248)continue
+  if(block.layer===3&&hypot(block.cx-x,block.cz-z)>(shadow?120:248))continue
   if(block.water)liquid.push(block);else submit(block)
  }
- if(!shadow)for(let t of stands.values()){
-  if(visible(t,planes,mirror,level))for(let part of t.parts)submit(part)
+ for(let t of stands.values()){
+  if(shadow?inShadow(t):visible(t,planes,mirror,level))for(let part of t.parts)submit(part)
+ }
+ if(shadow){for(let t of terrainTiles.values())if(t.ready&&inShadow(t))for(let p of t.parts)submit(p);return}
+ for(let t of terrainTiles.values()){
+  if(!visible(t,planes,mirror,level))continue
+  for(let p of t.parts)submit(p)
+  if(!mirror)liquid.push(...t.water)
  }
  if(!shadow&&y<groundY(x,z)+120){
   for(let tile of detailTiles.values()){
@@ -181,19 +207,53 @@ function submit({buf,length}){
  gl.bindBuffer(gl.ARRAY_BUFFER,buf);attribute(geo,'pos',3,16,0);attribute(geo,'color',3,16,12,gl.UNSIGNED_BYTE);attribute(geo,'kind',1,16,15,gl.UNSIGNED_BYTE)
  gl.drawArrays(gl.TRIANGLES,0,length)
 }
-function shadows(){
- let size=min(3072,gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE))
- texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture)
+// Shadows follow the player. The world map is redrawn when you have moved far enough or new
+// trees have streamed in nearby (at most every 1.2 s); flying high widens it and redraws less.
+// Animals have their own small map, redrawn every frame.
+let shadowC=[0,215,0],shadowS=420,animC=[0,0,0],animS=64,shadowMap,animMap,shadowAt=-1e9,shadowWant=true
+function depthTarget(size){
+ let tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex)
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null)
  for(let p of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.NEAREST)
  for(let p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE)
  let fb=gl.createFramebuffer(),depth=gl.createRenderbuffer()
- gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0)
  gl.bindRenderbuffer(gl.RENDERBUFFER,depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,size,size)
  gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth)
- gl.bindTexture(gl.TEXTURE_2D,null);gl.viewport(0,0,size,size);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
- drawWorld(true);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb);gl.deleteRenderbuffer(depth)
- gl.bindTexture(gl.TEXTURE_2D,texture)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,null)
+ return {tex,fb,size}
+}
+function shadows(){
+ let size=min(3072,gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE))
+ shadowMap=depthTarget(size);animMap=depthTarget(1024)
+ gl.useProgram(geo);gl.uniform1i(geo.animShadows,3)
+ updateShadows(true)
+}
+function shadowPass(t,c,s,fauna){
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,null)
+ gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,null)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,t.fb);gl.viewport(0,0,t.size,t.size)
+ gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ gl.useProgram(geo);gl.uniform3f(geo.shadowC,...c);gl.uniform1f(geo.shadowS,s)
+ if(fauna){gl.enable(gl.DEPTH_TEST);gl.uniform1f(geo.shadowPass,1);drawFauna(null,false,0,c,s)}
+ else drawWorld(true)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+}
+function updateShadows(force){
+ let now=performance.now(),g=groundY(x,z),high=y-g>70,S=high?1150:420
+ let ahead=S*.3,cx=x+sin(yaw)*ahead,cz=z-cos(yaw)*ahead
+ if(force||S!==shadowS||hypot(cx-shadowC[0],cz-shadowC[2])>S*.32||shadowWant&&now-shadowAt>1200){
+  shadowC=[cx,g,cz];shadowS=S;shadowAt=now;shadowWant=false
+  shadowPass(shadowMap,shadowC,shadowS,false)
+ }
+ animC=[x,g,z]
+ let near=[...herds.values()].some(h=>!h.none&&h.members.some(m=>abs(m.x-x)<animS&&abs(m.z-z)<animS))
+ if(near||force)shadowPass(animMap,animC,animS,true)
+ gl.useProgram(geo)
+ gl.uniform3f(geo.shadowC,...shadowC);gl.uniform1f(geo.shadowS,shadowS)
+ gl.uniform3f(geo.animC,...animC);gl.uniform1f(geo.animS,near?animS:1e-3)
+ gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,animMap.tex)
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shadowMap.tex)
 }
 function setupReflection(){
  gl.useProgram(geo);gl.uniform1i(geo.mirror,1)
@@ -258,6 +318,14 @@ function* prepare(){
    cx:(l+r)*.5,cy:(b+t)*.5,cz:(n+s)*.5,rx:(r-l)*.5+1,ry:(t-b)*.5+3,rz:(s-n)*.5+2})
  }
  groups.clear()
+ // The sea carries on past the edge of the map to the horizon.
+ {let X0=-4960,X1=5280,Z0=-3200,Z1=7040,F=40000
+  for(let [a,b,c,d] of [[-F,X1+F,-F,Z0],[-F,X1+F,Z1,F],[-F,X0,Z0,Z1],[X1,F,Z0,Z1]]){
+   let p=[[a,0,c],[b,0,c],[b,0,d],[a,0,d]],q=[1,1,0]
+   for(let v of [p[0],p[1],p[2],p[2],p[3],p[0]])vertex(v,q,1)
+  }
+  finish()
+  for(let a of batches.splice(0))mesh.push({...uploadDetail(a),cx:0,cz:0,cy:0,rx:F,rz:F,ry:2,outer:true,water:true})}
  $('loading').textContent='Casting shadows…'
  yield
  refreshDetails(true);shadows();setupReflection();ready=true;render(0);$('loading').hidden=true;requestAnimationFrame(frame)
@@ -286,8 +354,9 @@ function render(t){
  }
  // Cache the reflected landscape while stationary. Ripples animate in the main pass.
  prepareFauna()
+ updateShadows(false)
  const view=[x,y+eyeHeight+bob,z,yaw,pitch,W,H,styleMode].join()
- if(view!==previousView&&mesh.some(b=>b.water&&b.cy-b.ry<level+6&&b.cy+b.ry>level-6&&visible(b,planes,false,level))){
+ if(view!==previousView&&(mesh.some(b=>b.water&&b.cy-b.ry<level+6&&b.cy+b.ry>level-6&&visible(b,planes,false,level))||[...terrainTiles.values()].some(t=>t.water.length&&t.cy-t.ry<level+6&&visible(t,planes,false,level)))){
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null)
   pass(1)
   gl.bindFramebuffer(gl.FRAMEBUFFER,null)

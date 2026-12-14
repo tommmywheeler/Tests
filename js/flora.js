@@ -82,9 +82,15 @@ function flowers(x,z,s,rng,pal){
   for(let j=0;j<4;j++){let t=j*1.57+rng(),p=add(b,[cos(t)*.06,.01,sin(t)*.06]);tri(b,p,add(p,[sin(t)*.04,.02,-cos(t)*.04]),c,2)}
  }
 }
+// A lumpy boulder (like a canopy lobe, but solid stone that doesn't sway).
+function rockLump(p,r,color,rng,flat=.75){
+ let top=add(p,[.15*r,r*flat,.13*r]),base=add(p,[0,-.51*r*flat,0]),ring=[]
+ for(let k=0;k<8;k++){let a=k*tau/8,q=r*(.76+.39*rng());ring.push(add(p,[q*cos(a),r*flat*(rng()-.5)*.49,q*sin(a)]))}
+ for(let i=0;i<8;i++){let a=ring[i],b=ring[(i+1)%8];tri(a,b,base,mul(color,.66));tri(a,b,top,mul(color,.91+.19*rng()))}
+}
 function boulder(u,v,h,rng,solid,big=2.4,tint=0x897879){
  let r=.4+rng()**2*big
- canopy([u,h,v],r,rgb(tint),rng,.7)
+ rockLump([u,h,v],r,rgb(tint),rng,.7)
  solid.push([u,v,r*.69])
 }
 // d: tree density per 12.8 m slot · trees: [builder, weight] · rock, log: chance per slot
@@ -140,7 +146,7 @@ function floraSlot(u,v,h,id,rng,solid,k){
   if(V.d>.3&&rng()<.5){let a=rng()*tau,p=u+cos(a)*5,q=v+sin(a)*5;plantTree(pickTree(V.trees,rng),p,q,size*.7,rng,id);solid.push([p,q,.3])}
  }else if(t>1-V.rock)boulder(u,v,h,rng,solid,id===B.mountain||id===B.highland?5:2.4)
  else if(t>1-V.rock-V.log&&h<271)fallenLog(u,v,2+2*rng(),.17+.18*rng(),tau*rng())
- else if(V.cover&&h<330)V.cover(u+(rng()-.5)*6,v+(rng()-.5)*6,rng)
+ else if(V.cover&&h<330&&rng()<.35+.65*smooth(-.3,.4,noise(u/23+5,v/19)))V.cover(u+(rng()-.5)*12,v+(rng()-.5)*12,rng)
 }
 // Close-range ground cover for the outer map (one call per streamed sample point).
 function floraFloor(id,x,z,y,size,rng,k,worn){

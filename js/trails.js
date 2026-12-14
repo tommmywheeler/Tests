@@ -192,7 +192,7 @@ function streamTrails(force){
  }
 }
 // Trails are worn, not painted: a faint, see-through tint over the ground.
-const TRAIL_OPACITY=.22
+const TRAIL_OPACITY=.3
 function drawTrails(planes,mirror,level){
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)
  gl.uniform1f(geo.fade,DEV.trails?1:TRAIL_OPACITY)

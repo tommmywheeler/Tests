@@ -178,7 +178,7 @@ function prepareFauna(){
  }
 }
 const drawRange=sp=>sp.size>1.1?380:sp.size>.7?300:sp.m==='bird'||sp.size<.5?140:220
-function drawFauna(planes,mirror,level){
+function drawFauna(planes,mirror,level,sc,ss){
  if(!faunaOn)return
  gl.uniform1f(geo.objOn,1)
  for(let h of herds.values()){
@@ -186,7 +186,8 @@ function drawFauna(planes,mirror,level){
   for(let m of h.members){
    if(!m.gb||m.dist>drawRange(h.sp))continue
    let r=h.sp.L*1.2
-   if(!visible({cx:m.x,cy:m.y+r*.4,cz:m.z,rx:r,ry:r,rz:r},planes,mirror,level))continue
+   if(sc){if(abs(m.x-sc[0])>ss+r||abs(m.z-sc[2])>ss+r)continue}
+   else if(!visible({cx:m.x,cy:m.y+r*.4,cz:m.z,rx:r,ry:r,rz:r},planes,mirror,level))continue
    gl.uniformMatrix3fv(geo.objRot,false,M3(facing(m.yaw),rotX(m.pitch)))
    gl.uniform3f(geo.objPos,m.x,m.y,m.z)
    submit(m.gb)

@@ -1,4 +1,4 @@
-# Tests: The Fells × Outdoor Boys (v1.1)
+# Tests: The Fells × Outdoor Boys (v1.2)
 
 A visual-style test bed. It combines **The Fells**, a 10 × 10 km low-poly island, with the
 **wildlife of Outdoor Boys**. You can walk or fly anywhere and watch the animals move along game
@@ -19,6 +19,26 @@ same thing as a single file; rebuild it with `python3 tools/bundle.py` after edi
 | Viewpoints | `1`–`9`, `0`, or the Viewpoints menu (one per biome) |
 | **Developer panel** | `Ctrl/⌘ S`: labels, info readout, trail overlay, spawn animals, teleport |
 | Visual style · sound · controls · release cursor | `V` · `M` · `H` · `Esc` |
+
+## What's new in v1.2
+
+- **Shadows for everything.** The shadow map now follows you and includes the outer terrain,
+  streamed trees, rocks and logs, with soft filtered edges. It's redrawn when you've moved far
+  enough or new trees stream in nearby, and widens when you fly high. Animals have their own small
+  shadow map, redrawn every frame.
+- **Higher-poly terrain** (`js/terrain.js`). 256 m blocks around you are rebuilt at 4 m, then 8 m
+  (to 1.8 km, and to 3.2 km on mountains), instead of the old 16 m grid. Mountains get ridged crags,
+  lowlands get small relief, biome colours blend and rock shows on steep faces. Vertices are
+  jittered so slopes don't read as squares. Tiles build a few milliseconds per frame.
+- **Shores like the valley lake.** Water and shorelines are built at 4 m, with stones and ripples,
+  reeds in the shallows and lilies on still water. The sea now carries on to the horizon.
+- **The valley river reaches the lake.** The stream past Riverbend continues south out of the
+  valley to the big lake about 2 km away, falling all the way.
+- **Thunder Falls.** A 130 m waterfall in the north-east range, chosen by the hydrology on a
+  river that carries on below it, with a gorge, plunge pool, foam, mist and spray. It has its own
+  viewpoint.
+- Birch bark marks are flush bands (no more spikes), ground cover grows in random drifts rather than
+  a lattice, and trails are drawn at 30% opacity.
 
 ## What's new in v1.1
 
@@ -54,8 +74,8 @@ same thing as a single file; rebuild it with `python3 tools/bundle.py` after edi
 ## Modules
 
 `world.js` (biomes, terrain, hydrology) → `scene.js` (valley inset) → `shaders.js` → `trees.js` →
-`falls.js` → `dressing.js` → `continent.js` (outer map) → `trails.js` → `obmodels.js` →
-`fauna.js` → `jungle.js` → `flora.js` → `dev.js` → `engine.js` → `input.js`.
+`falls.js` → `dressing.js` → `continent.js` (outer map) → `terrain.js` (detail tiles) → `trails.js` → `obmodels.js` →
+`fauna.js` → `jungle.js` → `flora.js` → `bigfalls.js` → `dev.js` → `engine.js` → `input.js`.
 
 The original Fells build was generated with GPT Astra 6.3.
 
@@ -63,5 +83,5 @@ The original Fells build was generated with GPT Astra 6.3.
 
 - The deep rainforest is the heaviest view.
 - Animals don't cast shadows (the shadow map is baked once at load).
-- The outer map is a 16 m grid, so the narrowest rivers are about 16 m wide and shores are
-  slightly angular close up.
+- Beyond 1.8 km (3.2 km on mountains) the outer map falls back to its 16 m grid.
+- Thunder Falls is built in code and is a first pass, ready for a modelling pass.

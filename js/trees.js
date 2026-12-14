@@ -185,8 +185,9 @@ function birch(x,z,h,lean=.11){
    let e=ray(i),f=ray(i+1),l=add(a,mul(e,r)),m=add(a,mul(f,r)),p=add(b,mul(f,q)),s=add(b,mul(e,q))
    let color=mul(c,.93+.1*rand())
    if(marks&&rand()<.64){
-    let k=.14+rand()*.5,L=blend(l,s,k),M=blend(m,p,k+.06),U=blend(l,s,k+.165)
-    quad(l,m,M,L,color);tri(L,M,U,char);quad(U,M,p,s,color)
+    // A lenticel band, flush with the bark.
+    let k=.14+rand()*.5,w=.05+.06*rand(),L=blend(l,s,k),M=blend(m,p,k),U=blend(l,s,k+w),V=blend(m,p,k+w)
+    quad(l,m,M,L,color);quad(L,M,V,U,mul(char,1.05));quad(U,V,p,s,color)
    }else quad(l,m,p,s,color)
   }
  }

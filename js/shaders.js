@@ -31,10 +31,10 @@ attribute vec3 pos, color;
 attribute float kind;
 uniform vec3 eye,rightV,upV,ahead;
 uniform vec2 focal;
-uniform float time,shadowPass,mirrorPass,plane,objOn;
+uniform float time,shadowPass,mirrorPass,plane,objOn,shadowS,animS;
 uniform mat3 objRot;
-uniform vec3 objPos;
-varying vec3 paint,loc,shade;
+uniform vec3 objPos,shadowC,animC;
+varying vec3 paint,loc,shade,shade2;
 varying float type;
 void main(){
  vec3 p=objOn>.5?objRot*pos+objPos:pos;vec3 pigment=color/112.;
@@ -46,26 +46,40 @@ void main(){
  if(kind>7.5&&kind<8.5){float k=fract(time*(.82+pigment.z*.4)+pigment.x);p.y+=4.*k*(1.-k)*pigment.y;p.z+=k*1.4;}
  if(kind>5.5&&kind<6.5)p.y+=.045*sin(time*4.+pos.x*4.+pos.z*6.);
  loc=p;paint=pigment;type=kind;
- vec3 q=p-vec3(0.,215.,0.);
- shade=vec3(dot(q,vec3(.784,0.,-.621)),dot(q,vec3(.332,.845,.419)),dot(q,vec3(-.524,.534,-.662)))/vec3(1440.,1440.,2100.);
+ // Two sun-aligned shadow maps that follow the player: the world, and a small one for animals.
+ vec3 q=p-shadowC,q2=p-animC;
+ shade=vec3(dot(q,vec3(.784,0.,-.621)),dot(q,vec3(.332,.845,.419)),dot(q,vec3(-.524,.534,-.662)))/vec3(shadowS,shadowS,2100.);
+ shade2=vec3(dot(q2,vec3(.784,0.,-.621)),dot(q2,vec3(.332,.845,.419)),dot(q2,vec3(-.524,.534,-.662)))/vec3(animS,animS,2100.);
  if(shadowPass>.5){gl_Position=vec4(shade.xy,-shade.z,1.);return;}
  if(mirrorPass>.5)p.y=plane*2.-p.y;
  vec3 delta=p-eye;float z=dot(delta,ahead);
  gl_Position=vec4(dot(delta,rightV)*focal.x,dot(delta,upV)*focal.y,z*1.000124-.52,z);
 }`
 const fs=`precision highp float;
-varying vec3 paint,loc,shade;
+varying vec3 paint,loc,shade,shade2;
 varying float type;
 uniform vec3 eye;
 uniform float time,shadowPass,mirrorPass,plane,fade;
 uniform vec2 viewport;
-uniform sampler2D shadows,mirror;
+uniform sampler2D shadows,mirror,animShadows;
+uniform float shadowS,animS;
 ${paletteGL}
-float testShadow(vec2 uv,float z){
- vec3 sampleRG=texture2D(shadows,uv).rgb;
+float testShadow(sampler2D map,vec2 uv,float z){
+ vec3 sampleRG=texture2D(map,uv).rgb;
  // Ground receiving object shadows only needs a sub-metre offset.
  if(type>8.5&&sampleRG.b<.5)z+=.00077;
  return smoothstep(-.00012,.00012,sampleRG.x+sampleRG.y/255.-z);
+}
+float shadowIn(sampler2D map,vec3 s,float texel){
+ float e=max(abs(s.x),abs(s.y));
+ if(e>.999)return 1.;
+ vec2 uv=s.xy*.5+.5;
+ float z=.5-s.z*.5-.00084,l=0.;
+ // 3x3 filtered lookup, rotated a little per pixel so edges stay soft rather than stepped.
+ float r=hash(gl_FragCoord.xy)*6.283;
+ mat2 rot=mat2(cos(r),sin(r),-sin(r),cos(r));
+ for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)l+=testShadow(map,uv+rot*vec2(float(i),float(j))*texel*1.25,z);
+ return mix(l/9.,1.,smoothstep(.8,.99,e));
 }
 vec3 water(vec3 ray,float dist,float light){
  float lake=paint.y,deep=smoothstep(.0,.96,paint.x);
@@ -105,12 +119,7 @@ void main(){
  if(mirrorPass>.5&&(loc.y<plane-.035||abs(type-1.)<.4))discard;
  vec3 dp=loc-eye;float d=length(dp);vec3 ray=dp/d;
  vec3 col=paint;float lit=1.;
- if(max(abs(shade.x),abs(shade.y))<.999){
-  vec2 uv=shade.xy*.5+.5;
-  float z=.5-shade.z*.5-.00084;
-  vec2 q=vec2(.000163,0.);
-  lit=.25*(testShadow(uv+q.xy,z)+testShadow(uv-q.xy,z)+testShadow(uv+q.yx,z)+testShadow(uv-q.yx,z));
- }
+ lit=min(shadowIn(shadows,shade,1./3072.),shadowIn(animShadows,shade2,1./1024.));
  col*=mix(vec3(.606,.664,.84),vec3(1.085,.955,.83),lit);
  col+=vec3(.061,.059,.109)*(1.-smoothstep(.09,.65,col.g));
  if(type>1.5&&type<2.5&&paint.r>paint.b*1.7){

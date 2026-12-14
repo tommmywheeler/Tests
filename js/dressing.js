@@ -134,8 +134,11 @@ function detailCell(i,j){
   }
  }
  for(let k=0;k<144;k++){
-  let x=i*32+(k%12)*2.667+.69+rng()*1.15,z=j*32+floor(k/12)*2.667+.69+rng()*1.15,y=groundY(x,z)
+  let x=i*32+rng()*32,z=j*32+rng()*32,y=groundY(x,z)
   if(y>305||y<waterAt(x,z)+.12||!space(x,z,.69,false))continue
+  // Plants grow in drifts: dense patches, thin ground between them.
+  let drift=smooth(-.35,.5,noise(x/6.3+17,z/5.1)+.45*noise(x/19,z/23+5))
+  if(rng()>.25+.75*drift){if(rng()<.35)pebble(x,z,y,rng,snow(x,y,z));continue}
   let cold=snow(x,y,z),size=.16+rng()*.28,worn=trailDist(x,z)
   let q=blend(rgb(0x67773d),rgb(0xc6a053),clamp(.41+noise(x/9,z/9)*.69+rng()*.24))
   if(cold<.58){
@@ -144,20 +147,23 @@ function detailCell(i,j){
    // Game trails stay bare; their edges carry short, trampled grass.
    if(worn<.2&&rng()<.5)continue
    if(worn<1.1)size*=worn<.2?.4:.65
-   for(let a=0;a<2;a++)blades(x+a*.62,z+a*.33,size,rng,q,5)
+   let n=1+floor(rng()*3*drift),big=rng()<.12?1.8:1
+   for(let a=0;a<n;a++){let t=rng()*tau,r=rng()*.9;blades(x+cos(t)*r,z+sin(t)*r,size*big*(.7+.6*rng()),rng,q,4+floor(rng()*4))}
    if(rng()<.16)for(let f=0;f<1;f++)meadowFlower(x+rng()-.5,z+rng()-.5,size*(.87+rng()*.67),rng)
   }
   if(k%16===0&&cold<.61){
    let p=[x,y-.015,z],w=.12+.39*rng(),u=x+w,v=z+w*(rng()-.5)
    twig(p,[u,groundY(u,v)+.02,v],.024,.012,rgb(0x624839))
   }
-  for(let m=0;m<(cold>.62?0:1);m++){
-   let u=x+rng()-.5,v=z+rng()-.5,b=groundY(u,v),r=.046+.13*rng()
-   let tint=blend(blend(rgb(0x726755),rgb(0xab8876),rng()),rgb(0xb1adbb),cold)
-   let top=[u,b+r*.51,v],l=[u+r,b-.02,v],a=[u,b-.02,v+r*.81],c=[u-r,b-.023,v],d=[u,b-.023,v-r*.53]
-   tri(l,a,top,tint);tri(a,c,top,tint);tri(c,d,top,tint);tri(d,l,top,tint)
-  }
+  if(cold<.62&&rng()<.45)pebble(x+rng()-.5,z+rng()-.5,y,rng,cold)
  }
+}
+function pebble(x,z,y,rng,cold){
+ let b=groundY(x,z),r=.046+.13*rng()**1.5,s=rng()*tau
+ let tint=blend(blend(rgb(0x726755),rgb(0xab8876),rng()),rgb(0xb1adbb),cold)
+ let at=(a,k)=>[x+cos(s+a)*r*k,b-.02,z+sin(s+a)*r*k]
+ let top=[x,b+r*(.35+.3*rng()),z],l=at(0,1),a=at(1.6,.81),c=at(3.1,1),d=at(4.7,.6)
+ tri(l,a,top,tint);tri(a,c,top,tint);tri(c,d,top,tint);tri(d,l,top,tint)
 }
 function bankX(z,side){
  let x=stream(z)
