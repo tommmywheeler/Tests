@@ -1,6 +1,6 @@
 # Tests — low-poly snow biome
 
-## Frostpeak tests (v0.19, `index.html`)
+## Frostpeak tests (v0.20, `index.html`)
 
 Movement: WASD to fly at 120 m/s (double-tap W or hold Q for ×4), arrow keys turn the camera, and scroll steps the speed
 (30–1200 m/s, shown on screen; small trackpad touches are ignored). Long frames are split into small steps, so movement never
@@ -35,12 +35,20 @@ dusted rock  if f > t - dust
 rock         otherwise
 ```
 
+**Facets (`facet`, default 20°)**: neighbouring triangles that face within 20° of their group's average direction are grouped
+into one facet, and snow/rock is decided for the whole facet from its average slope and height. Noisy little triangles no longer
+flip back and forth, so snowfields and rock bands come out clean, like a hand-painted low-poly mountain. Set it to 0 for per-triangle.
+
+**Tidied mesh** (`tools/clean_mountain.py`): the Meshy mesh has lots of small noisy triangles on the lower slopes. Quadric
+edge-collapse simplification merges them into larger flat facets and keeps ridges and cliffs. The panel's "mesh" menu switches
+between the tidied 7k (default), the tidied 4k and the original 18.6k (`?mesh=clean|4k|full`).
+
 Clean-up:
 1. Majority passes (`smooth`): a lone triangle takes its neighbours' class.
 2. Patch clean-up (`minRock`): every connected patch of rock is measured. A patch smaller than `minRock` m² whose border is
    (almost) all snow becomes snow. This removes the small rock specks inside snowfields and leaves big rock bands and cliffs untouched.
 
-Defaults (hand-tuned): slope 0.95, altitude 0.5, shade 0, noise 0, dust 0, snowline 0, smooth 3, minRock 120 m².
+Defaults (hand-tuned): slope 0.95, altitude 0.5, shade 0, noise 0, dust 0, snowline 0, smooth 3, minRock 120 m², facet 20°, tidied 7k mesh.
 
 ### Trails and the world editor
 

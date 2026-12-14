@@ -27,6 +27,7 @@ export const SNOW_DEFAULTS = {
   snowline: 0,       // below this fraction of the height, less snow
   smooth: 3,         // majority-filter passes (0-3)
   minRock: 120,      // rock patches smaller than this (m^2) that are surrounded by snow become snow
+  facet: 20,         // group neighbouring triangles that face within this many degrees into one facet (0 = off)
 };
 
 const SNOW = [new THREE.Color('#f1f0fb'), new THREE.Color('#ebeaf8'), new THREE.Color('#f4f2fc')];
@@ -72,6 +73,42 @@ export function buildSnowMountain(srcGeo, { sunDir = new THREE.Vector3(0.75, 0.5
     area[f] = e1.cross(e2).length() / 2;
   }
 
+  // facets: grow regions of neighbouring triangles whose normals stay within `tol` degrees of
+  // the region's (area-weighted) average normal. Snow/rock is then decided per facet.
+  const regionCache = new Map();
+  function facets(tol) {
+    if (regionCache.has(tol)) return regionCache.get(tol);
+    const reg = new Int32Array(n).fill(-1);
+    const cosT = Math.cos(THREE.MathUtils.degToRad(tol));
+    const order = [...Array(n).keys()].sort((x, y) => area[y] - area[x]);
+    const regions = [];
+    for (const seed of order) {
+      if (reg[seed] >= 0) continue;
+      const id = regions.length;
+      const sum = face[seed].n.clone().multiplyScalar(area[seed]);
+      const mean = face[seed].n.clone();
+      const members = [seed];
+      reg[seed] = id;
+      const queue = [seed];
+      while (queue.length) {
+        const f = queue.shift();
+        for (const g of nbr[f]) {
+          if (reg[g] >= 0) continue;
+          if (face[g].n.dot(mean) < cosT) continue;
+          reg[g] = id; members.push(g); queue.push(g);
+          sum.addScaledVector(face[g].n, area[g]);
+          mean.copy(sum).normalize();
+        }
+      }
+      let a = 0, cy = 0;
+      for (const f of members) { a += area[f]; cy += face[f].c.y * area[f]; }
+      regions.push({ members, n: mean.clone(), y: cy / a, area: a });
+    }
+    const out = { reg, regions };
+    regionCache.set(tol, out);
+    return out;
+  }
+
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
   geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
@@ -93,6 +130,17 @@ export function buildSnowMountain(srcGeo, { sunDir = new THREE.Vector3(0.75, 0.5
       let t = p.slope - p.altitude * h - p.shade * shade + p.noise * r;
       if (h < p.snowline) t += 0.25 * (1 - h / Math.max(1e-3, p.snowline));
       cls[f] = nn.y > t ? 2 : nn.y > t - p.dust ? 1 : 0;
+    }
+    if (p.facet > 0) {
+      const { regions } = facets(p.facet);
+      for (const r of regions) {
+        const h = Math.max(0, r.y / maxY);
+        const shade = Math.max(0, -(r.n.x * sun.x + r.n.z * sun.z)) * (1 - r.n.y);
+        let t = p.slope - p.altitude * h - p.shade * shade;
+        if (h < p.snowline) t += 0.25 * (1 - h / Math.max(1e-3, p.snowline));
+        const k = r.n.y > t ? 2 : r.n.y > t - p.dust ? 1 : 0;
+        for (const f of r.members) cls[f] = k;
+      }
     }
     for (let pass = 0; pass < p.smooth; pass++) {
       const next = cls.slice();
@@ -159,24 +207,31 @@ export function snowPanel(onChange, params = { ...SNOW_DEFAULTS }) {
       #snowpanel button { margin-top: 8px; width: 100%; background: rgba(255,255,255,.08); color: inherit; border: 1px solid rgba(255,255,255,.14); border-radius: 7px; padding: 6px; cursor: pointer; font: inherit; }
     </style>
     <h2>Snow formula</h2>
-    <div class="f">t = slope − altitude·h − shade·s + noise·r<br>snow if n.y &gt; t · dusted if n.y &gt; t − dust · else rock<br>rock patches &lt; minRock m² inside snow → snow</div>
+    <label style="grid-template-columns:78px 1fr"><span>mesh</span><select id="sp-mesh" style="background:#2b2840;color:#f1edfb;border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:3px">
+      <option value="clean">tidied · 7k triangles</option><option value="4k">tidied · 4k triangles</option><option value="full">original · 18.6k triangles</option></select></label>
+    <div class="f">t = slope − altitude·h − shade·s + noise·r<br>snow if n.y &gt; t · dusted if n.y &gt; t − dust · else rock<br>rock patches &lt; minRock m² inside snow → snow<br>facet &gt; 0: decide per facet (triangles facing within facet°)</div>
     <div id="sp-rows"></div>
     <div class="st" id="sp-stats"></div>
     <button id="sp-reset">Reset to defaults</button>`;
   document.body.appendChild(el);
   const rows = el.querySelector('#sp-rows');
+  const meshSel = el.querySelector('#sp-mesh');
+  const q = new URLSearchParams(location.search);
+  meshSel.value = q.get('mesh') || 'clean';
+  meshSel.addEventListener('change', () => { q.set('mesh', meshSel.value); location.search = q.toString() + '#test3'; });
+  meshSel.addEventListener('keydown', (e) => e.stopPropagation());
   const spec = [
     ['slope', 0.4, 0.95, 0.01], ['altitude', 0, 0.5, 0.01], ['shade', 0, 0.3, 0.01],
     ['noise', 0, 0.2, 0.01], ['dust', 0, 0.3, 0.01], ['snowline', 0, 0.4, 0.01], ['smooth', 0, 3, 1],
-    ['minRock', 0, 400, 5],
+    ['minRock', 0, 400, 5], ['facet', 0, 40, 1],
   ];
   const inputs = {};
   for (const [k, mn, mx, st] of spec) {
     const lab = document.createElement('label');
     lab.innerHTML = `<span>${k}</span><input type="range" min="${mn}" max="${mx}" step="${st}"><span class="v"></span>`;
     const inp = lab.querySelector('input'), v = lab.querySelector('.v');
-    inp.value = params[k]; v.textContent = (+params[k]).toFixed(st < 1 ? 2 : 0) + (k === 'minRock' ? ' m²' : '');
-    inp.addEventListener('input', () => { params[k] = +inp.value; v.textContent = (+inp.value).toFixed(st < 1 ? 2 : 0) + (k === 'minRock' ? ' m²' : ''); onChange(params); });
+    inp.value = params[k]; v.textContent = (+params[k]).toFixed(st < 1 ? 2 : 0) + (k === 'minRock' ? ' m²' : k === 'facet' ? '°' : '');
+    inp.addEventListener('input', () => { params[k] = +inp.value; v.textContent = (+inp.value).toFixed(st < 1 ? 2 : 0) + (k === 'minRock' ? ' m²' : k === 'facet' ? '°' : ''); onChange(params); });
     inp.addEventListener('keydown', (e) => e.stopPropagation());
     rows.appendChild(lab);
     inputs[k] = [inp, v, st];

@@ -6,17 +6,17 @@ import { bakeAO, styledMaterial, makeHeightmap } from './stylize.js?v=0.9';
 import { planPath, carvePaths, buildPathMesh, buildPebbles, pathMaterial, flattenSummit } from './path.js?v=0.17';
 import { WorldEditor } from './editor.js?v=0.17';
 import { loadCabin } from './cabin.js?v=0.15';
-import { buildSnowMountain, snowPanel, SNOW_DEFAULTS } from './snow.js?v=0.19';
+import { buildSnowMountain, snowPanel, SNOW_DEFAULTS } from './snow.js?v=0.20';
 
 // Frostpeak test: one Meshy mountain shown two ways, side by side in the world.
 //   /test 1  -> the model with its original Meshy texture
 //   /test 2  -> the same mesh, every triangle filled with one solid flat colour (stone or snow),
 //               picked by sampling the original texture under that triangle
-const VERSION = 'v0.19';
+const VERSION = 'v0.20';
 const SCALE = 420;          // model is ~1 unit wide -> ~400 m wide, ~120 m tall
 const SPACING = 650;        // distance between the test copies
 const SHOT = new URLSearchParams(location.search).has('shot');
-const bust = '?v=0.19';
+const bust = '?v=0.20';
 
 // ------------------------------------------------------------ renderer / scene
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: SHOT, logarithmicDepthBuffer: true });
@@ -93,7 +93,7 @@ async function loadGeoOnly(dir, name) {
 const [M2, cabinProto, geo3] = await Promise.all([
   loadModel('frostpeak2', 'frostpeak2'),
   loadCabin('./assets/cabin/cabin.obj' + bust, './assets/cabin/cabin_4k.jpg' + bust, { size: 14 }),
-  loadGeoOnly('frostpeak3', 'frostpeak3'),
+  loadGeoOnly('frostpeak3', { clean: 'frostpeak3_clean', '4k': 'frostpeak3_4k', full: 'frostpeak3_full' }[new URLSearchParams(location.search).get('mesh')] || 'frostpeak3_clean'),
 ]);
 // flat pad on the summit for the house (both worlds use this mountain)
 const pad = flattenSummit(M2.geo, { radius: 8 });
@@ -416,7 +416,7 @@ addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
-goTest(0, true);
+if (location.hash === '#test3') goTest(2, true); else goTest(0, true);
 log('Press T: /test path, /test world, /walk, /top, /edit');
 
 // ------------------------------------------------------------ loop
