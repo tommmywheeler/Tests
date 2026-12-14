@@ -3,19 +3,20 @@ import { OBJLoader } from 'three/addons/OBJLoader.js';
 import { createSky } from './sky.js?v=0.9';
 import { FlyControls } from './fly.js?v=0.15';
 import { bakeAO, styledMaterial, makeHeightmap } from './stylize.js?v=0.9';
-import { planPath, carvePaths, buildPathMesh, buildPebbles, pathMaterial, flattenSummit } from './path.js?v=0.16';
-import { WorldEditor } from './editor.js?v=0.16';
+import { planPath, carvePaths, buildPathMesh, buildPebbles, pathMaterial, flattenSummit } from './path.js?v=0.17';
+import { WorldEditor } from './editor.js?v=0.17';
 import { loadCabin } from './cabin.js?v=0.15';
+import { buildSnowMountain, snowPanel, SNOW_DEFAULTS } from './snow.js?v=0.17';
 
 // Frostpeak test: one Meshy mountain shown two ways, side by side in the world.
 //   /test 1  -> the model with its original Meshy texture
 //   /test 2  -> the same mesh, every triangle filled with one solid flat colour (stone or snow),
 //               picked by sampling the original texture under that triangle
-const VERSION = 'v0.16';
+const VERSION = 'v0.17';
 const SCALE = 420;          // model is ~1 unit wide -> ~400 m wide, ~120 m tall
 const SPACING = 650;        // distance between the test copies
 const SHOT = new URLSearchParams(location.search).has('shot');
-const bust = '?v=0.16';
+const bust = '?v=0.17';
 
 // ------------------------------------------------------------ renderer / scene
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: SHOT, logarithmicDepthBuffer: true });
@@ -77,9 +78,22 @@ async function loadModel(dir, name) {
   tex.needsUpdate = true;
   return { geo, img, tex, H: geo.boundingBox.max.y };
 }
-const [M2, cabinProto] = await Promise.all([
+async function loadGeoOnly(dir, name) {
+  const obj = await new OBJLoader().loadAsync(`./assets/${dir}/${name}.obj` + bust);
+  let geo = null;
+  obj.traverse((o) => { if (o.isMesh && !geo) geo = o.geometry; });
+  geo = geo.index ? geo.toNonIndexed() : geo;
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox;
+  geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
+  geo.scale(SCALE, SCALE, SCALE);
+  geo.computeBoundingBox();
+  return geo;
+}
+const [M2, cabinProto, geo3] = await Promise.all([
   loadModel('frostpeak2', 'frostpeak2'),
   loadCabin('./assets/cabin/cabin.obj' + bust, './assets/cabin/cabin_4k.jpg' + bust, { size: 14 }),
+  loadGeoOnly('frostpeak3', 'frostpeak3'),
 ]);
 // flat pad on the summit for the house (both worlds use this mountain)
 const pad = flattenSummit(M2.geo, { radius: 8 });
@@ -220,9 +234,21 @@ const cabinA = placeCabin(worldPath, { x: arrive.x, z: arrive.y });
 const worldEdit = new THREE.Group();
 const cabinB = placeCabin(worldEdit, { x: pad.x + 0.45, z: pad.z + 0.89 });
 
+// world 3: new mountain, snow placed purely by a slope/altitude formula (tunable live)
+const worldSnow = new THREE.Group();
+const snowM = buildSnowMountain(geo3);
+bakeAO(snowM.geo);
+const snowMat = styledMaterial({ height: geo3.boundingBox.max.y });
+snowMat.side = THREE.DoubleSide;
+const mountain3 = new THREE.Mesh(snowM.geo, snowMat);
+mountain3.castShadow = mountain3.receiveShadow = true;
+worldSnow.add(mountain3);
+const H3 = makeHeightmap(snowM.geo, 1024);
+
 const TESTS = [
   { key: 'path', name: 'Trail test · natural path along the snow ledges', mesh: worldPath, tris: 30698 },
   { key: 'world', name: 'Test world · draw your own paths (E for the editor)', mesh: worldEdit, tris: 30698 },
+  { key: 'snow', name: 'Test 3 · snow by formula (flat = snow, steep = rock)', mesh: worldSnow, tris: snowM.faces },
 ];
 TESTS.forEach((t, i) => { t.x = i * SPACING; });
 for (const t of TESTS) {
@@ -250,12 +276,13 @@ const cabinHB = (() => {
 })();
 const inCabin = (x, z) => Math.hypot(x - pad.x, z - pad.z) < cabinProto.userData.footprint * 0.75;
 function groundAt(x, z) {
-  const i = Math.abs(x - TESTS[1].x) < Math.abs(x - TESTS[0].x) ? 1 : 0;
+  let i = 0;
+  for (let k = 1; k < TESTS.length; k++) if (Math.abs(x - TESTS[k].x) < Math.abs(x - TESTS[i].x)) i = k;
   const lx = x - TESTS[i].x;
-  const mh = i === 0 ? carvedH : (editor?.groundH || carvedH);
+  const mh = i === 0 ? carvedH : i === 1 ? (editor?.groundH || carvedH) : H3;
   const size = mh.size, inside = lx > mh.ox && lx < mh.ox + size && z > mh.oz && z < mh.oz + size;
   let h = inside ? mh.sample(lx, z) : 0;
-  if (inCabin(lx, z)) h = Math.max(h, (i === 0 ? cabinH : cabinHB).sample(lx, z));
+  if (i < 2 && inCabin(lx, z)) h = Math.max(h, (i === 0 ? cabinH : cabinHB).sample(lx, z));
   return h;
 }
 let editor = null;
@@ -300,9 +327,10 @@ function runCommand(line) {
   if (name === 'test') {
     const arg = (parts[1] || '').toLowerCase();
     const i = TESTS.findIndex((t) => t.key === arg || String(TESTS.indexOf(t) + 1) === arg);
-    if (i < 0) { log('Usage: /test path  or  /test world'); return; }
+    if (i < 0) { log('Usage: /test path, /test world or /test 3'); return; }
     goTest(i);
     if (TESTS[i].key === 'world') log('Test world. Press E (or /edit) to open the editor and draw paths');
+    if (TESTS[i].key === 'snow') log('Snow formula: tune it with the sliders (free the mouse with Esc)');
   } else if (name === 'view') {
     goTest(current);
   } else if (name === 'edit') {
@@ -358,6 +386,12 @@ editor = new WorldEditor({ renderer, camera, controls, group: worldEdit, baseGeo
 window.__pad = pad;
 controls.onToggle.KeyE = () => runCommand('/edit');
 controls.onSpeed = (v) => log(`Fly speed: ${v} m/s`);
+let snowTimer = 0;
+const panel = snowPanel((p) => {
+  clearTimeout(snowTimer);
+  snowTimer = setTimeout(() => panel.stats(snowM.recolor(p), snowM.faces), 30);
+}, { ...SNOW_DEFAULTS });
+panel.stats(snowM.stats, snowM.faces);
 editor.onToggle = (on) => {
   start.classList.add('hidden');
   if (on) log('Editor open: left-drag on the mountain to draw, right-drag to look');
@@ -398,6 +432,7 @@ function frame() {
   const near = TESTS.reduce((a, t) => (Math.abs(t.x - p.x) < Math.abs(a.x - p.x) ? t : a));
   sun.target.position.set(near.x, 0, 0);
   sun.position.copy(sky.uniforms.uSunDir.value).multiplyScalar(900).add(sun.target.position);
+  panel.show(near.key === 'snow' && !editor.open);
   renderer.render(scene, camera);
   acc += dt; frames++;
   if (acc > 0.5) { fps = frames / acc; acc = 0; frames = 0; }
@@ -409,4 +444,4 @@ function frame() {
 }
 if (!SHOT) renderer.setAnimationLoop(frame);
 
-window.__app = { goTest, runCommand, render: frame, camera, controls, TESTS, path, scene, sky, get editor() { return editor; }, setSun(a, e) { sunAz = THREE.MathUtils.degToRad(a); sunEl = THREE.MathUtils.degToRad(e); placeSun(); }, ready: true };
+window.__app = { goTest, runCommand, render: frame, camera, controls, TESTS, path, scene, sky, snowM, get panel() { return panel; }, get editor() { return editor; }, setSun(a, e) { sunAz = THREE.MathUtils.degToRad(a); sunEl = THREE.MathUtils.degToRad(e); placeSun(); }, ready: true };
