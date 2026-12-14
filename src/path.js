@@ -252,60 +252,66 @@ export function flattenSummit(geo, { radius = 8 } = {}) {
 // Simple and flat like the hiker reference: a clean brown band made of big faceted triangles in
 // 3 close tones, slightly irregular edges, a few small grey pebbles. Same stylised lighting as the
 // mountain.
-// tones (sRGB) from the reference: pale worn centre, mid band, darker compacted rim
+// tones (sRGB) from the reference: warm pale centre fading to a slightly darker, browner edge
 const T = (arr) => arr.map((c) => new THREE.Color(c));
-const CENTRE = T(['#c8ad90', '#c2a587', '#ceb497', '#bc9f82']);
-const CENTRE_PATCH = T(['#ad8e70', '#a98a6b']);
-const MID = T(['#a88866', '#a28260', '#ad8d6b']);
-const RIM = T(['#7c5c47', '#755743', '#83634d']);
-const PEBBLE_TONES = T(['#cbc4cb', '#b9b1b9', '#a79fa8', '#d6d0d6']);
+const CENTRE = T(['#c3a689', '#bea184', '#c8ab8e']);
+const MID = T(['#b39478', '#ae8f72', '#b7987b']);
+const EDGE = T(['#9c7c63', '#977860', '#a08066']);
+const PEBBLE_TONES = T(['#cfc5c0', '#bdb2ad', '#aa9f9b', '#d8cfca']);
+
+// smooth 1D noise along the path (for edges that wander naturally)
+function noise1(seed) {
+  const r = mulberry(seed), k = [];
+  for (let i = 0; i < 4096; i++) k.push(r() * 2 - 1);
+  return (x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return k[i & 4095] * (1 - u) + k[(i + 1) & 4095] * u; };
+}
 
 export function buildPathMesh(path, H) {
-  const half = (path.width ?? 2.4) / 2 + 0.45;
+  const half = (path.width ?? 2.2) / 2;
   const pts = path.points;
-  const rnd = mulberry(Math.floor(pts[0].p.x * 13 + pts[0].p.y * 7) >>> 0);
-  // 9 strips across: rim | mid | centre ... centre | mid | rim
-  const cols = [-1, -0.84, -0.64, -0.36, 0, 0.36, 0.64, 0.84, 1];
-  const lift = [0.02, 0.06, 0.04, 0.03, 0.03, 0.03, 0.04, 0.06, 0.02]; // rim slightly raised
+  const seed = Math.floor(Math.abs(pts[0].p.x * 13 + pts[0].p.y * 7)) + 1;
+  const rnd = mulberry(seed);
+  const nL = noise1(seed + 1), nR = noise1(seed + 2), nC = noise1(seed + 3);
+  // 7 strips: edge | mid | centre | centre | mid | edge. The outer edge sits at ground level
+  // (sunk in, no curb); the centre is very slightly worn/raised just to stay above the snow.
+  const cols = [-1, -0.7, -0.35, 0, 0.35, 0.7, 1];
+  const lift = [0.0, 0.07, 0.1, 0.1, 0.1, 0.07, 0.0];
   const rows = [];
-  let wobL = 1, wobR = 1;
+  let dist = 0;
   for (let i = 0; i < pts.length; i++) {
+    if (i) dist += pts[i].p.distanceTo(pts[i - 1].p);
     const a = pts[Math.max(0, i - 1)].p, b = pts[Math.min(pts.length - 1, i + 1)].p;
     const t = new THREE.Vector2(b.x - a.x, b.y - a.y).normalize();
     const n = new THREE.Vector2(-t.y, t.x);
-    // edges wander slowly (not per-vertex noise) so the outline is organic, not jagged
-    wobL = THREE.MathUtils.clamp(wobL + (rnd() - 0.5) * 0.12, 0.82, 1.15);
-    wobR = THREE.MathUtils.clamp(wobR + (rnd() - 0.5) * 0.12, 0.82, 1.15);
+    // each edge wanders independently and slowly: path narrows/widens like a real trail
+    const wL = 1 + 0.28 * nL(dist / 5) + 0.1 * nL(dist / 1.7 + 50);
+    const wR = 1 + 0.28 * nR(dist / 5) + 0.1 * nR(dist / 1.7 + 50);
+    const shift = 0.25 * nC(dist / 9) * half;            // centre-line drifts a little too
     rows.push(cols.map((c, k) => {
-      const w = c < 0 ? wobL : wobR;
-      const inner = Math.abs(c) > 0 && Math.abs(c) < 1 ? (rnd() - 0.5) * 0.18 : 0;
-      const off = (c + inner) * half * w;
-      const x = pts[i].p.x + n.x * off, z = pts[i].p.y + n.y * off;
-      const y = Math.max(H.sample(x, z), H.sample(x + 0.5, z), H.sample(x - 0.5, z), H.sample(x, z + 0.5), H.sample(x, z - 0.5));
-      return new THREE.Vector3(x, y + 0.1 + lift[k], z);
+      const w = c < 0 ? wL : wR;
+      // stagger vertices along the path so the triangles don't form a grid
+      const along = (k % 2 ? 0.35 : -0.35) * (rnd() * 0.8 + 0.2);
+      const off = c * half * w + shift + (Math.abs(c) < 1 && c !== 0 ? (rnd() - 0.5) * 0.15 : 0);
+      const x = pts[i].p.x + n.x * off + t.x * along, z = pts[i].p.y + n.y * off + t.y * along;
+      let y = H.sample(x, z);
+      if (Math.abs(c) < 1) y = Math.max(y, H.sample(x + 0.4, z), H.sample(x - 0.4, z), H.sample(x, z + 0.4), H.sample(x, z - 0.4));
+      return new THREE.Vector3(x, y + lift[k] + 0.03, z);
     }));
   }
   const P = [], N = [], C = [], AO = [], SN = [];
   const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nn = new THREE.Vector3();
-  const tri = (a, b, c, tone, ao) => {
+  const tri = (a, b, c, tone) => {
     e1.subVectors(b, a); e2.subVectors(c, a); nn.crossVectors(e1, e2).normalize();
     if (nn.y < 0) { const t = b; b = c; c = t; nn.negate(); }
-    for (const v of [a, b, c]) { P.push(v.x, v.y, v.z); N.push(nn.x, nn.y, nn.z); C.push(tone.r, tone.g, tone.b); AO.push(ao); SN.push(0); }
+    for (const v of [a, b, c]) { P.push(v.x, v.y, v.z); N.push(nn.x, nn.y, nn.z); C.push(tone.r, tone.g, tone.b); AO.push(1); SN.push(0); }
   };
-  // blotchy patches: a slow random field along the path decides where the centre is darker
-  const patch = [];
-  let pv = 0;
-  for (let i = 0; i < rows.length; i++) { pv = pv * 0.8 + (rnd() - 0.5) * 0.9; patch.push(pv); }
   const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
   for (let i = 0; i < rows.length - 1; i++) for (let k = 0; k < cols.length - 1; k++) {
     const a = rows[i][k], b = rows[i][k + 1], c = rows[i + 1][k], d = rows[i + 1][k + 1];
     const band = Math.max(Math.abs(cols[k]), Math.abs(cols[k + 1]));
-    let tone, ao = 1;
-    if (band >= 1) { tone = pick(RIM); ao = 0.9; }
-    else if (band > 0.7) tone = pick(MID);
-    else tone = (patch[i] + (k % 2 ? 0.1 : -0.1) > 0.28) ? pick(CENTRE_PATCH) : pick(CENTRE);
-    const t2 = rnd() < 0.6 ? tone : (band >= 1 ? pick(RIM) : band > 0.7 ? pick(MID) : pick(CENTRE));
-    if ((i + k) % 2) { tri(a, c, b, tone, ao); tri(b, c, d, t2, ao); } else { tri(a, c, d, tone, ao); tri(a, d, b, t2, ao); }
+    const set = band >= 1 ? EDGE : band > 0.4 ? MID : CENTRE;
+    const t1 = pick(set), t2 = rnd() < 0.7 ? t1 : pick(set);
+    if (rnd() < 0.5) { tri(a, c, b, t1); tri(b, c, d, t2); } else { tri(a, c, d, t1); tri(a, d, b, t2); }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
@@ -319,7 +325,7 @@ export function buildPathMesh(path, H) {
 
 // small pale low-poly stones, mostly scattered along the edges (like the reference)
 export function buildPebbles(path, H) {
-  const half = (path.width ?? 2.4) / 2 + 0.45;
+  const half = (path.width ?? 2.2) / 2;
   const rnd = mulberry(99 + path.points.length);
   const geo = new THREE.IcosahedronGeometry(1, 0);
   const items = [];
@@ -328,7 +334,7 @@ export function buildPebbles(path, H) {
   for (let i = 1; i < pts.length; i++) {
     acc += pts[i].p.distanceTo(pts[i - 1].p);
     if (acc < next) continue;
-    acc = 0; next = 0.4 + rnd() * 1.1;
+    acc = 0; next = 0.6 + rnd() * 1.6;
     const a = pts[i - 1].p, b = pts[i].p;
     const t = new THREE.Vector2(b.x - a.x, b.y - a.y).normalize();
     const edge = rnd() < 0.75;
@@ -336,8 +342,8 @@ export function buildPebbles(path, H) {
     const off = edge ? side * half * (0.85 + rnd() * 0.45) : (rnd() * 2 - 1) * half * 0.6;
     const along = (rnd() - 0.5) * 1.2;
     const x = b.x - t.y * off + t.x * along, z = b.y + t.x * off + t.y * along;
-    const big = rnd() < 0.08;
-    items.push({ x, z, y: H.sample(x, z), s: big ? 0.3 + rnd() * 0.25 : 0.07 + rnd() ** 2 * 0.16, r: rnd() * 6, flat: 0.45 + rnd() * 0.3 });
+    const big = rnd() < 0.03;
+    items.push({ x, z, y: H.sample(x, z), s: big ? 0.22 + rnd() * 0.15 : 0.06 + rnd() ** 2 * 0.13, r: rnd() * 6, flat: 0.45 + rnd() * 0.3 });
   }
   const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ flatShading: true }), items.length);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
