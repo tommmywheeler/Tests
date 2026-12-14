@@ -252,13 +252,11 @@ export function flattenSummit(geo, { radius = 8 } = {}) {
 // Simple and flat like the hiker reference: a clean brown band made of big faceted triangles in
 // 3 close tones, slightly irregular edges, a few small grey pebbles. Same stylised lighting as the
 // mountain.
-// tones (sRGB) taken from the hiker references: a warm brown band, a lighter worn streak along the
-// middle, and the mountain's own snow for the chunky drifts that bite into the edges.
-const T = (arr) => arr.map((c) => new THREE.Color(c));
-const DIRT = T(['#9a785f', '#a17f65', '#957359']);
-const WORN = T(['#b08f74', '#aa896e']);
-const SNOW = T(['#ebe9f6', '#e5e3f3']);
-const PEBBLE_TONES = T(['#cfc5c0', '#bdb2ad', '#aa9f9b', '#d8cfca']);
+// tones (sRGB) from the hiker references
+const C3 = (c) => new THREE.Color(c);
+const DIRT_DARK = C3('#957059'), DIRT = C3('#a07b62'), DIRT_LIGHT = C3('#ab876d'), SNOW_C = C3('#eceaf7'), SNOW_SHADE = C3('#dcdaee');
+const PEBBLE_TONES = ['#cfc5c0', '#bdb2ad', '#aa9f9b', '#d8cfca'].map(C3);
+const CLOD_TONES = ['#6f5545', '#7b604e', '#65503f'].map(C3);
 
 // smooth 1D noise along the path (for edges that wander naturally)
 function noise1(seed) {
@@ -267,105 +265,143 @@ function noise1(seed) {
   return (x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return k[i & 4095] * (1 - u) + k[(i + 1) & 4095] * u; };
 }
 
+// 2D smooth noise for soft colour variation on the trail surface
+function noise2(seed) {
+  const n1 = noise1(seed), n2 = noise1(seed + 17);
+  return (x, y) => 0.5 * (n1(x + y * 0.37) + n2(y * 1.3 - x * 0.21 + 40));
+}
+
+// smooth a trail centre-line: relax it, then resample every `step` metres along a Catmull-Rom spline
+function smoothLine(points, step = 0.8) {
+  let p = points.map((q) => ({ p: q.p.clone(), y: q.y }));
+  for (let it = 0; it < 10; it++) {
+    p = p.map((q, i) => {
+      if (i === 0 || i === p.length - 1) return q;
+      const a = p[i - 1], b = p[i + 1];
+      return { p: q.p.clone().multiplyScalar(0.5).add(a.p.clone().add(b.p).multiplyScalar(0.25)), y: q.y * 0.5 + (a.y + b.y) * 0.25 };
+    });
+  }
+  const curve = new THREE.CatmullRomCurve3(p.map((q) => new THREE.Vector3(q.p.x, q.y, q.p.y)), false, 'centripetal');
+  const n = Math.max(2, Math.round(curve.getLength() / step));
+  return curve.getSpacedPoints(n).map((v) => ({ p: new THREE.Vector2(v.x, v.z), y: v.y }));
+}
+
 export function buildPathMesh(path, H) {
   const half = (path.width ?? 2.2) / 2;
-  const pts = path.points;
+  const pts = smoothLine(path.points, 0.8);
   const seed = Math.floor(Math.abs(pts[0].p.x * 13 + pts[0].p.y * 7)) + 1;
-  const rnd = mulberry(seed);
-  const nL = noise1(seed + 1), nR = noise1(seed + 2), nC = noise1(seed + 3), nB = noise1(seed + 5), nS = noise1(seed + 6);
-  // few, big facets: 6 strips across, a row every ~3 m. The outer strips are where snow bites in.
-  const cols = [-1.35, -0.9, -0.35, 0.35, 0.9, 1.35];
-  const lift = [0.03, 0.06, 0.09, 0.09, 0.06, 0.03];
-  const step = 2;               // path points are ~1.6 m apart -> rows every ~3.2 m
-  const rows = [], dists = [];
+  const nW = noise1(seed + 1), nB = noise1(seed + 5), col = noise2(seed + 9), nLip = noise1(seed + 12);
+  const N = pts.length;
+  const T = [], Nn = [], D = [], W = [], DR = [];
   let dist = 0;
-  for (let i = 0; i < pts.length; i++) {
+  for (let i = 0; i < N; i++) {
     if (i) dist += pts[i].p.distanceTo(pts[i - 1].p);
-    if (i % step && i !== pts.length - 1) continue;
-    dists.push(dist);
-    const a = pts[Math.max(0, i - 1)].p, b = pts[Math.min(pts.length - 1, i + 1)].p;
+    const a = pts[Math.max(0, i - 1)].p, b = pts[Math.min(N - 1, i + 1)].p;
     const t = new THREE.Vector2(b.x - a.x, b.y - a.y).normalize();
-    const n = new THREE.Vector2(-t.y, t.x);
-    const wL = 1 + 0.22 * nL(dist / 7), wR = 1 + 0.22 * nR(dist / 7);
-    const shift = 0.2 * nC(dist / 11) * half;
-    rows.push(cols.map((c, k) => {
-      const w = c < 0 ? wL : wR;
-      // stagger alternate vertices along the trail so facets are irregular triangles, not a grid
-      const along = (k % 2 ? 0.6 : -0.6) * (0.4 + rnd() * 0.6);
-      const off = c * half * w + shift + (rnd() - 0.5) * 0.18 * half;
-      const x = pts[i].p.x + n.x * off + t.x * along, z = pts[i].p.y + n.y * off + t.y * along;
-      let y = H.sample(x, z);
-      if (Math.abs(c) < 1) y = Math.max(y, H.sample(x + 0.5, z), H.sample(x - 0.5, z), H.sample(x, z + 0.5), H.sample(x, z - 0.5));
-      return new THREE.Vector3(x, y + lift[k] + 0.04, z);
-    }));
+    T.push(t); Nn.push(new THREE.Vector2(-t.y, t.x)); D.push(dist);
+    // snow drifts across the trail every so often: the dirt narrows and pales, then comes back
+    const drift = Math.min(1, Math.max(0, (0.5 + 0.5 * nB(dist / 16) - 0.64) / 0.2));
+    DR.push(drift * drift * (3 - 2 * drift));
+    W.push(half * (1 + 0.14 * nW(dist / 6)) * (1 - 0.82 * DR[i]));
   }
-  const P = [], N = [], C = [], AO = [], SN = [];
+  // sideways tilt that follows the slope (smoothed), then the height: a smooth upper envelope of
+  // the ground measured relative to that tilt, so the trail hugs the hillside instead of riding on it
+  let Bk = pts.map((q, i) => {
+    const l = H.sample(q.p.x - Nn[i].x * half * 1.2, q.p.y - Nn[i].y * half * 1.2), r = H.sample(q.p.x + Nn[i].x * half * 1.2, q.p.y + Nn[i].y * half * 1.2);
+    return THREE.MathUtils.clamp((r - l) / (2.4 * half), -0.5, 0.5);
+  });
+  for (let it = 0; it < 8; it++) Bk = Bk.map((b, i) => (Bk[Math.max(0, i - 1)] + 2 * b + Bk[Math.min(N - 1, i + 1)]) / 4);
+  const env = pts.map((q, i) => {
+    let m = -1e9;
+    for (const o of [-1.2, -0.8, -0.4, 0, 0.4, 0.8, 1.2]) m = Math.max(m, H.sample(q.p.x + Nn[i].x * o * half, q.p.y + Nn[i].y * o * half) - Bk[i] * o * half);
+    return m;
+  });
+  let Y = env.slice();
+  for (let it = 0; it < 10; it++) {
+    const s2 = Y.map((y, i) => { let acc = 0, w = 0; for (let k = -3; k <= 3; k++) { const j = Math.min(N - 1, Math.max(0, i + k)); const g = 4 - Math.abs(k); acc += Y[j] * g; w += g; } return acc / w; });
+    Y = s2.map((y, i) => Math.max(y, env[i] - 0.05));
+  }
+
+  // cross-section: skirt | snow bank | dirt x7 | snow bank | skirt
+  const dirtCols = [-1, -0.66, -0.33, 0, 0.33, 0.66, 1];
+  const surfaceY = (i, o) => Y[i] + Bk[i] * o + 0.03 * (1 - Math.min(1, (o / W[i]) ** 2)) + 0.05;
+  const rows = [];
+  for (let i = 0; i < N; i++) {
+    const c = pts[i].p, n = Nn[i], w = W[i];
+    const lipW = 0.35 + 0.25 * (0.5 + 0.5 * nLip(D[i] / 2.5));
+    const at = (o, y) => new THREE.Vector3(c.x + n.x * o, y, c.y + n.y * o);
+    const skirtO = w + lipW + 1.0;
+    const skirt = (o) => { const x = c.x + n.x * o, z = c.y + n.y * o; return Math.min(H.sample(x, z) - 0.15, surfaceY(i, o) - 0.05); };
+    const r = [at(-skirtO, skirt(-skirtO)), at(-(w + lipW), surfaceY(i, -(w + lipW)) + 0.1)];
+    for (const f of dirtCols) r.push(at(f * w, surfaceY(i, f * w)));
+    r.push(at(w + lipW, surfaceY(i, w + lipW) + 0.1), at(skirtO, skirt(skirtO)));
+    rows.push(r);
+  }
+  // per-face tones: three close dirt tones from a smooth noise field (soft patches, crisp facets)
+  const DT = [DIRT_DARK, DIRT, DIRT_LIGHT];
+  const P = [], Nr = [], C = [], AO = [], SN = [];
   const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nn = new THREE.Vector3();
-  const tri = (a, b, c, tone, snow) => {
+  const tri = (a, b, c, color, snow) => {
     e1.subVectors(b, a); e2.subVectors(c, a); nn.crossVectors(e1, e2).normalize();
     if (nn.y < 0) { const t = b; b = c; c = t; nn.negate(); }
-    for (const v of [a, b, c]) { P.push(v.x, v.y, v.z); N.push(nn.x, nn.y, nn.z); C.push(tone.r, tone.g, tone.b); AO.push(1); SN.push(snow); }
+    for (const v of [a, b, c]) { P.push(v.x, v.y, v.z); Nr.push(nn.x, nn.y, nn.z); C.push(color.r, color.g, color.b); AO.push(1); SN.push(snow); }
   };
-  const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
-  // snow drifts over the trail every so often (the fade-outs)
-  const drift = (d) => Math.min(1, Math.max(0, (0.5 + 0.5 * nB(d / 14) - 0.62) / 0.2));
-  for (let i = 0; i < rows.length - 1; i++) {
-    const d = dists[i], dr = drift(d);
-    for (let k = 0; k < cols.length - 1; k++) {
-      const a = rows[i][k], b = rows[i][k + 1], c = rows[i + 1][k], e = rows[i + 1][k + 1];
-      const outer = k === 0 || k === cols.length - 2;
-      const centre = k === 2;
-      // chunky snow bites: an outer quad is snow when a slow noise says so (in runs, not speckles)
-      const bite = 0.5 + 0.5 * nS(d / 4 + k * 11.3);
-      let snowA, snowB;
-      if (outer) { snowA = bite > 0.35 - dr * 0.4; snowB = bite > 0.5 - dr * 0.4; }
-      else { const s = dr > 0.55 + (centre ? 0.25 : 0) * (1 - bite) || (dr > 0.2 && bite > 0.75); snowA = s; snowB = s || (dr > 0.3 && rnd() < 0.5); }
-      const dirtTone = centre && bite > 0.35 ? pick(WORN) : pick(DIRT);
-      const toneA = snowA ? pick(SNOW) : dirtTone, toneB = snowB ? pick(SNOW) : (rnd() < 0.75 ? dirtTone : pick(DIRT));
-      if ((i + k) % 2) { tri(a, c, b, toneA, snowA ? 1 : 0); tri(b, c, e, toneB, snowB ? 1 : 0); }
-      else { tri(a, c, e, toneA, snowA ? 1 : 0); tri(a, e, b, toneB, snowB ? 1 : 0); }
+  const ROW = rows[0].length;
+  for (let i = 0; i < N - 1; i++) {
+    for (let k = 0; k < ROW - 1; k++) {
+      const a = rows[i][k], b = rows[i][k + 1], c = rows[i + 1][k], d = rows[i + 1][k + 1];
+      const isSnow = k < 2 || k >= ROW - 3;
+      let ca, cb, sa = isSnow ? 1 : 0, sb = sa;
+      if (isSnow) { ca = SNOW_C; cb = (k + i) % 3 ? SNOW_C : SNOW_SHADE; }
+      else {
+        const f = ((k - 2) + 0.5) / (dirtCols.length - 1) * 2 - 1;      // -1..1 across the dirt
+        const v1 = col(D[i] / 3, f * 1.5) + 0.22 * (1 - Math.abs(f)), v2 = col(D[i] / 3 + 0.4, f * 1.5 + 0.3) + 0.22 * (1 - Math.abs(f));
+        const q = (v) => (v < -0.12 ? 0 : v > 0.2 ? 2 : 1);
+        ca = DT[q(v1)]; cb = (Math.abs(v1 - v2) < 0.25) ? ca : DT[q(v2)];   // mostly one tone per quad
+        // deep in a drift the last strip of dirt is snowed over too
+        if (DR[i] > 0.92 && DR[i + 1] > 0.92) { ca = cb = SNOW_C; sa = sb = 1; }
+      }
+      if ((i + k) % 2) { tri(a, c, b, ca, sa); tri(b, c, d, cb, sb); } else { tri(a, c, d, ca, sa); tri(a, d, b, cb, sb); }
     }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(Nr, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
   g.setAttribute('ao', new THREE.Float32BufferAttribute(AO, 1));
   g.setAttribute('snow', new THREE.Float32BufferAttribute(SN, 1));
   g.computeBoundingSphere();
+  // what the stones need to sit on the trail surface
+  g.userData.trail = { pts, Nn, T, W, D, DR, surfaceY };
   return g;
 }
 
 // small pale low-poly stones, mostly scattered along the edges (like the reference)
-export function buildPebbles(path, H) {
-  const half = (path.width ?? 2.2) / 2;
+export function buildPebbles(path, H, pathGeo) {
+  const tr = pathGeo?.userData.trail;
   const rnd = mulberry(99 + path.points.length);
   const geo = new THREE.IcosahedronGeometry(1, 0);
   const items = [];
-  let acc = 0, next = 1;
-  const pts = path.points;
-  for (let i = 1; i < pts.length; i++) {
-    acc += pts[i].p.distanceTo(pts[i - 1].p);
-    if (acc < next) continue;
-    acc = 0; next = 0.6 + rnd() * 1.6;
-    const a = pts[i - 1].p, b = pts[i].p;
-    const t = new THREE.Vector2(b.x - a.x, b.y - a.y).normalize();
-    const edge = rnd() < 0.75;
-    const side = rnd() < 0.5 ? -1 : 1;
-    const off = edge ? side * half * (0.85 + rnd() * 0.45) : (rnd() * 2 - 1) * half * 0.6;
-    const along = (rnd() - 0.5) * 1.2;
-    const x = b.x - t.y * off + t.x * along, z = b.y + t.x * off + t.y * along;
-    const big = rnd() < 0.03;
-    items.push({ x, z, y: H.sample(x, z), s: big ? 0.22 + rnd() * 0.15 : 0.06 + rnd() ** 2 * 0.13, r: rnd() * 6, flat: 0.45 + rnd() * 0.3 });
+  if (tr) {
+    for (let i = 1; i < tr.pts.length; i++) {
+      if (rnd() > 0.55) continue;                         // ~1 stone per 1.5 m
+      const w = tr.W[i], c = tr.pts[i].p, n = tr.Nn[i];
+      const clod = rnd() < 0.45;                          // dark earth clods on the trail, pale stones at the edges
+      const o = clod ? (rnd() * 2 - 1) * w * 0.9 : (rnd() < 0.5 ? -1 : 1) * w * (0.85 + rnd() * 0.5);
+      const y = Math.abs(o) <= w ? tr.surfaceY(i, o) : Math.max(tr.surfaceY(i, o), H.sample(c.x + n.x * o, c.y + n.y * o)) + 0.1;
+      const big = !clod && rnd() < 0.06;
+      items.push({ x: c.x + n.x * o, z: c.y + n.y * o, y, s: big ? 0.2 + rnd() * 0.15 : (clod ? 0.05 + rnd() * 0.08 : 0.06 + rnd() ** 2 * 0.12), r: rnd() * 6, flat: 0.45 + rnd() * 0.3, clod });
+    }
   }
-  const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ flatShading: true }), items.length);
+  const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ flatShading: true }), Math.max(1, items.length));
+  mesh.count = items.length;
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
   items.forEach((it, i) => {
     q.setFromEuler(new THREE.Euler(rnd() * 0.5, it.r, rnd() * 0.5));
     sc.set(it.s * (1 + rnd() * 0.5), it.s * it.flat, it.s);
-    m.compose(new THREE.Vector3(it.x, it.y + 0.12 + it.s * it.flat * 0.3, it.z), q, sc);
+    m.compose(new THREE.Vector3(it.x, it.y + it.s * it.flat * 0.3, it.z), q, sc);
     mesh.setMatrixAt(i, m);
-    mesh.setColorAt(i, PEBBLE_TONES[i % PEBBLE_TONES.length]);
+    mesh.setColorAt(i, (it.clod ? CLOD_TONES : PEBBLE_TONES)[i % 3]);
   });
   mesh.castShadow = true;
   mesh.receiveShadow = true;

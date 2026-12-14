@@ -27,11 +27,14 @@ Both worlds use version 5 (30k Frostpeak, flat colours + stylised shading). Pres
 Flat snow ledges are cheap, walking along rock faces is expensive and grades over 30% are ruled out, so the
 cheapest route uses the natural ledges and wraps round the peak instead of zig-zagging up one face.
 
-**Path look** (`buildPathMesh`, `buildPebbles`), after the hiker references:
-- It's a calm warm-brown band of a few big facets (6 strips across, a row every ~3 m), with a lighter worn streak along the middle.
-- Chunky snow polygons bite into the edges in runs, using the mountain's own snow colour.
-- Every 30–60 m snow drifts over the trail, so it fades out and reappears.
-- Small warm-grey stones sit along the edges.
+**Path look** (`buildPathMesh`, `buildPebbles`), matched against the hiker references:
+- **Smooth route**: the centre-line is relaxed and resampled every 0.8 m along a Catmull-Rom spline, so bends flow and there are no kinks.
+- **Sits in the hillside**: it tilts with the slope, and its height is a smooth upper envelope of the ground (never sinks into it, never rides high).
+- **Crisp low-poly look at higher detail**: 7 dirt strips plus a snow bank and skirt on each side, with a row every 0.8 m.
+  Each facet is one flat colour from 3 close dirt tones laid out by a soft noise field, with a lighter middle.
+- **Snow banks**: a raised snow lip on both edges, then a skirt that tucks into the mountain's snow.
+- **Drifts**: every so often the banks close in smoothly, the path tapers under the snow and then comes back.
+- **Stones**: dark earth clods on the trail and pale stones along the edges.
 
 **Mountain surface** (`tools/solidify_obj.py`): the Meshy shell was stitched inconsistently (gaps, cracks, back-to-front
 triangles), so its top surface is rebuilt as **one watertight sheet**. Every vertex of the model is connected by a 2D Delaunay
