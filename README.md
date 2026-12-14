@@ -1,6 +1,6 @@
 # Tests — low-poly snow biome
 
-## Frostpeak tests (v0.21, `index.html`)
+## Frostpeak tests (v0.22, `index.html`)
 
 Movement: WASD to fly at 120 m/s (double-tap W or hold Q for ×4), arrow keys turn the camera, and scroll steps the speed
 (30–1200 m/s, shown on screen; small trackpad touches are ignored). Long frames are split into small steps, so movement never
@@ -20,8 +20,15 @@ Press **T** (or **/**) for commands:
 
 ### /test 3 · snow by formula
 
-A second Frostpeak mountain and the Jagged Stone Summit (`assets/jagged/`), both geometry only, rebuilt watertight and tidied,
-are coloured purely by a rule in `src/snow.js`. The sliders drive both. Per triangle:
+A second Frostpeak mountain and the Jagged Stone Summit (`assets/jagged/`), both geometry only, are coloured purely by a rule
+in `src/snow.js`. The sliders drive both.
+
+Processing keeps the **full 3D shape**:
+- `tools/repair_obj.py` flips back-to-front triangles and closes the few real gaps.
+- `tools/clean_mountain.py` tidies the mesh in 3D to 7k or 4k triangles.
+
+The top-down single-sheet rebuild (`tools/solidify_obj.py`) is *not* used here: it turns sheer walls and overhangs into needle
+artefacts, which made the Jagged Stone Summit look glitched. With `?holes`, both mountains show essentially no pink. Per triangle:
 
 ```
 f = n.y                      flatness (1 flat, 0 vertical)
@@ -41,7 +48,7 @@ into one facet, and snow/rock is decided for the whole facet from its average sl
 flip back and forth, so snowfields and rock bands come out clean, like a hand-painted low-poly mountain. Set it to 0 for per-triangle.
 
 **Tidied mesh** (`tools/clean_mountain.py`): the Meshy mesh has lots of small noisy triangles on the lower slopes. Quadric
-edge-collapse simplification merges them into larger flat facets and keeps ridges and cliffs. The panel's "mesh" menu switches
+edge-collapse simplification (in full 3D) merges them into larger flat facets and keeps ridges and cliffs. The panel's "mesh" menu switches
 between the tidied 7k (default), the tidied 4k and the original 18.6k (`?mesh=clean|4k|full`).
 
 Clean-up:

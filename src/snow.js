@@ -44,8 +44,7 @@ export function buildSnowMountain(srcGeo, { sunDir = new THREE.Vector3(0.75, 0.5
   for (let f = 0; f < n; f++) {
     a.fromBufferAttribute(pos, f * 3); b.fromBufferAttribute(pos, f * 3 + 1); c.fromBufferAttribute(pos, f * 3 + 2);
     const nn = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a)).normalize();
-    let vs = [a.clone(), b.clone(), c.clone()];
-    if (nn.y < 0) { nn.negate(); vs = [vs[0], vs[2], vs[1]]; }
+    const vs = [a.clone(), b.clone(), c.clone()]; // keep the model's own winding (overhangs face down)
     vs.forEach((v, k) => { P.set([v.x, v.y, v.z], f * 9 + k * 3); N.set([nn.x, nn.y, nn.z], f * 9 + k * 3); });
     const cen = new THREE.Vector3().add(a).add(b).add(c).multiplyScalar(1 / 3);
     face.push({ n: nn, c: cen });

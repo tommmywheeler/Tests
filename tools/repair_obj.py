@@ -15,7 +15,8 @@ for l in open(src):
     elif l.startswith('f '):
         t = [[int(x) - 1 if x else -1 for x in (p.split('/') + ['', ''])[:3]] for p in l.split()[1:]]
         for k in range(1, len(t) - 1): F.append([t[0], t[k], t[k + 1]])
-V, VT, VN = np.array(V), np.array(VT), np.array(VN)
+V, VT, VN = np.array(V), np.array(VT).reshape(-1, 2), np.array(VN).reshape(-1, 3)
+if len(VT) == 0: VT = np.array([[0.5, 0.5]])  # models without UVs: one dummy UV
 
 # 1) winding
 flipped = 0
@@ -77,6 +78,6 @@ with open(dst, 'w') as o:
     for v in V: o.write(f'v {v[0]:.6f} {v[1]:.6f} {v[2]:.6f}\n')
     for t in VT: o.write(f'vt {t[0]:.6f} {t[1]:.6f}\n')
     for n in VN: o.write(f'vn {n[0]:.6f} {n[1]:.6f} {n[2]:.6f}\n')
-    for f in F: o.write('f ' + ' '.join(f'{p[0]+1}/{p[1]+1}/{p[2]+1}' for p in f) + '\n')
+    for f in F: o.write('f ' + ' '.join(f'{p[0]+1}/{max(p[1],0)+1}/{p[2]+1}' for p in f) + '\n')
 nonman = sum(1 for c in edges.values() if c > 2)
 print(f'non-manifold edges {nonman}; flipped {flipped} triangles, closed {filled} holes ({len(loops)} open loops incl. base rim), faces {len(F)}')

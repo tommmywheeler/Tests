@@ -6,17 +6,17 @@ import { bakeAO, styledMaterial, makeHeightmap } from './stylize.js?v=0.9';
 import { planPath, carvePaths, buildPathMesh, buildPebbles, pathMaterial, flattenSummit } from './path.js?v=0.17';
 import { WorldEditor } from './editor.js?v=0.17';
 import { loadCabin } from './cabin.js?v=0.15';
-import { buildSnowMountain, snowPanel, SNOW_DEFAULTS } from './snow.js?v=0.21';
+import { buildSnowMountain, snowPanel, SNOW_DEFAULTS } from './snow.js?v=0.22';
 
 // Frostpeak test: one Meshy mountain shown two ways, side by side in the world.
 //   /test 1  -> the model with its original Meshy texture
 //   /test 2  -> the same mesh, every triangle filled with one solid flat colour (stone or snow),
 //               picked by sampling the original texture under that triangle
-const VERSION = 'v0.21';
+const VERSION = 'v0.22';
 const SCALE = 420;          // model is ~1 unit wide -> ~400 m wide, ~120 m tall
 const SPACING = 650;        // distance between the test copies
 const SHOT = new URLSearchParams(location.search).has('shot');
-const bust = '?v=0.21';
+const bust = '?v=0.22';
 
 // ------------------------------------------------------------ renderer / scene
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: SHOT, logarithmicDepthBuffer: true });
@@ -203,6 +203,7 @@ const mountainMat = styledMaterial({ height: M2.H });
 mountainMat.side = THREE.DoubleSide; // safety net: no stray back-facing triangle can show as a hole
 const HOLES = new URLSearchParams(location.search).has('holes');
 if (HOLES) mountainMat.side = THREE.FrontSide;
+const HOLES_FRONT = HOLES;
 const holeMat = new THREE.MeshBasicMaterial({ color: 0xff2bd6, side: THREE.BackSide, fog: false });
 const buildMountain = (geo) => { const b = buildFlat({ ...M2, geo }, 'styled', PAL_STYLED); bakeAO(b.geo); return b.geo; };
 
@@ -241,7 +242,7 @@ const worldSnow = new THREE.Group();
 const snowM = buildSnowMountain(geo3);
 bakeAO(snowM.geo);
 const snowMat = styledMaterial({ height: geo3.boundingBox.max.y });
-snowMat.side = THREE.DoubleSide;
+snowMat.side = HOLES ? THREE.FrontSide : THREE.DoubleSide;
 const mountain3 = new THREE.Mesh(snowM.geo, snowMat);
 mountain3.castShadow = mountain3.receiveShadow = true;
 worldSnow.add(mountain3);
@@ -251,7 +252,7 @@ const JAG_X = 470;
 const snowJ = buildSnowMountain(geo4);
 bakeAO(snowJ.geo);
 const matJ = styledMaterial({ height: geo4.boundingBox.max.y });
-matJ.side = THREE.DoubleSide;
+matJ.side = HOLES ? THREE.FrontSide : THREE.DoubleSide;
 const mountainJ = new THREE.Mesh(snowJ.geo, matJ);
 mountainJ.position.x = JAG_X;
 mountainJ.castShadow = mountainJ.receiveShadow = true;
@@ -272,7 +273,7 @@ for (const t of TESTS) {
   scene.add(t.mesh);
 }
 // ?holes: draw the inside of each mountain bright pink so any gap is obvious
-if (HOLES) for (const m of [mountainCarved]) { const pink = new THREE.Mesh(m.geometry, holeMat); m.parent.add(pink); }
+if (HOLES) for (const m of [mountainCarved, mountain3, mountainJ]) { const pink = new THREE.Mesh(m.geometry, holeMat); pink.position.copy(m.position); m.parent.add(pink); }
 const wireMat = new THREE.MeshBasicMaterial({ color: 0x1a1830, wireframe: true, transparent: true, opacity: 0.3 });
 const wires = [mountainCarved].map((m) => { const w = new THREE.Mesh(m.geometry, wireMat); w.visible = false; worldPath.add(w); return w; });
 
