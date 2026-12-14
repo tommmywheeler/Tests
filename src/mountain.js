@@ -1,18 +1,19 @@
 import * as THREE from 'three';
 import { OBJLoader } from 'three/addons/OBJLoader.js';
-import { createSky } from './sky.js?v=0.4';
-import { FlyControls } from './fly.js?v=0.4';
-import { bakeAO, styledMaterial } from './stylize.js?v=0.4';
+import { createSky } from './sky.js?v=0.5';
+import { FlyControls } from './fly.js?v=0.5';
+import { bakeAO, styledMaterial, toonMaterial } from './stylize.js?v=0.5';
+import { Filters } from './filters.js?v=0.5';
 
 // Frostpeak test: one Meshy mountain shown two ways, side by side in the world.
 //   /test 1  -> the model with its original Meshy texture
 //   /test 2  -> the same mesh, every triangle filled with one solid flat colour (stone or snow),
 //               picked by sampling the original texture under that triangle
-const VERSION = 'v0.4';
+const VERSION = 'v0.5';
 const SCALE = 420;          // model is ~1 unit wide -> ~400 m wide, ~120 m tall
 const SPACING = 650;        // distance between the test copies
 const SHOT = new URLSearchParams(location.search).has('shot');
-const bust = '?v=0.4';
+const bust = '?v=0.5';
 
 // ------------------------------------------------------------ renderer / scene
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: SHOT });
@@ -178,6 +179,8 @@ const TESTS = [
   { name: 'Test 3 · Frostpeak (30k) · original texture', mesh: texturedMesh(M2), tris: 30698 },
   { name: 'Test 4 · Frostpeak (30k) · flat colour per triangle', mesh: new THREE.Mesh(flat2.geo, flatMat()), tris: 30698, snow: flat2.snowFrac },
   { name: 'Test 5 · Frostpeak (30k) · flat colours + stylised shading', mesh: new THREE.Mesh(styled.geo, styledMaterial({ height: M2.H })), tris: 30698, snow: styled.snowFrac },
+  { name: 'Test 6 · Frostpeak (30k) · stylised + "Painted" filter', mesh: new THREE.Mesh(styled.geo, styledMaterial({ height: M2.H })), tris: 30698, snow: styled.snowFrac, filter: 'painted' },
+  { name: 'Test 7 · Frostpeak (30k) · cel shading + "Ink" filter', mesh: new THREE.Mesh(styled.geo, toonMaterial({ height: M2.H })), tris: 30698, snow: styled.snowFrac, filter: 'ink' },
 ];
 TESTS.forEach((t, i) => { t.x = i * SPACING; });
 for (const t of TESTS) {
@@ -285,9 +288,11 @@ controls.onLockChange = (locked) => {
   hud.classList.toggle('hidden', !locked);
   cross.classList.toggle('hidden', !locked);
 };
+const filters = new Filters(renderer);
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  filters.setSize();
 });
 goTest(0, true);
 log('Press T and type /test 1 or /test 2');
@@ -305,7 +310,8 @@ function frame() {
   const near = TESTS.reduce((a, t) => (Math.abs(t.x - p.x) < Math.abs(a.x - p.x) ? t : a));
   sun.target.position.set(near.x, 0, 0);
   sun.position.copy(sky.uniforms.uSunDir.value).multiplyScalar(900).add(sun.target.position);
-  renderer.render(scene, camera);
+  if (near.filter) filters.render(scene, camera, near.filter);
+  else renderer.render(scene, camera);
   acc += dt; frames++;
   if (acc > 0.5) { fps = frames / acc; acc = 0; frames = 0; }
   if (!hud.classList.contains('hidden')) {

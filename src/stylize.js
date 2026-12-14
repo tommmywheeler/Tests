@@ -71,7 +71,18 @@ export function bakeAO(geo, { res = 512, dirs = 16, strength = 1.15 } = {}) {
 }
 
 export function styledMaterial({ height = 125 } = {}) {
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  return applyStyle(new THREE.MeshLambertMaterial({ vertexColors: true }), height);
+}
+
+// Cel-shaded version: three hard light bands (toon ramp) + the same colour/AO treatment
+export function toonMaterial({ height = 125 } = {}) {
+  const ramp = new THREE.DataTexture(new Uint8Array([70, 70, 70, 255, 150, 150, 150, 255, 255, 255, 255, 255]), 3, 1);
+  ramp.minFilter = ramp.magFilter = THREE.NearestFilter;
+  ramp.needsUpdate = true;
+  return applyStyle(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp }), height);
+}
+
+export function applyStyle(mat, height = 125) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uH = { value: height };
     sh.vertexShader = sh.vertexShader
@@ -109,5 +120,6 @@ export function styledMaterial({ height = 125 } = {}) {
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(0.10, 0.10, 0.14);`);
   };
+  mat.customProgramCacheKey = () => 'styled-' + mat.type;
   return mat;
 }

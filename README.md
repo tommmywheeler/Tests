@@ -1,6 +1,6 @@
 # Tests — low-poly snow biome
 
-## Frostpeak mountain tests (v0.4, `index.html`)
+## Frostpeak mountain tests (v0.5, `index.html`)
 
 Two Meshy mountains, each shown in a row of variants. Press **T** (or **/**) and type a command:
 
@@ -11,6 +11,10 @@ Two Meshy mountains, each shown in a row of variants. Press **T** (or **/**) and
 | `/test 3` | Frostpeak 30k with its original Meshy texture |
 | `/test 4` | Frostpeak 30k with flat stone/snow colour per triangle |
 | `/test 5` | Frostpeak 30k with flat colours plus stylised shading (`src/stylize.js`), aimed at the reference render |
+| `/test 6` | test 5 + **Painted** filter: oil-paint (Kuwahara) smoothing, hand-painted wobble, watercolour edge pooling, paper texture, colour grade, vignette |
+| `/test 7` | cel shading (3 hard light bands) + **Ink** filter: violet ink outlines from normal and depth edges, pen hatching in shadow, paper texture |
+
+The filters (`src/filters.js`) are full-screen effects that switch on when you're nearest test 6 or 7.
 
 What `/test 5` adds on top of the flat colours:
 - Snow is placed by slope as well as by the texture: it sits on ledges and gentle slopes, and cliffs stay rock.
