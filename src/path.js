@@ -88,15 +88,19 @@ export function planPath(geo, {
   for (let k = goal; k !== -1; k = came[k]) cells.push(k);
   cells.reverse();
   const raw = cells.map((k) => new THREE.Vector2(H.ox + ((k % N) + 0.5) * cell, H.oz + (Math.floor(k / N) + 0.5) * cell));
-  const path = finishPath(raw, H, 3);
+  const path = finishPath(raw, H, 4);
   path.points = path.points.filter((q) => q.p.distanceTo(S) > stopRadius);
   path.summit = { x: S.x, y: sy, z: S.y };
   return path;
 }
 
 // smooth a raw xz polyline, resample ~1.6 m, heights from the ground smoothed along the trail
-export function finishPath(raw, H, chaikin = 3) {
+export function finishPath(raw, H, chaikin = 4) {
   let pts = raw;
+  // relax the grid staircase / hand jitter first (keeps the ends fixed)
+  for (let it = 0; it < 4; it++) {
+    pts = pts.map((p, i) => (i === 0 || i === pts.length - 1) ? p : p.clone().multiplyScalar(0.5).add(pts[i - 1].clone().add(pts[i + 1]).multiplyScalar(0.25)));
+  }
   for (let it = 0; it < chaikin; it++) {
     const q = [pts[0]];
     for (let i = 0; i < pts.length - 1; i++) q.push(pts[i].clone().lerp(pts[i + 1], 0.25), pts[i].clone().lerp(pts[i + 1], 0.75));
@@ -126,7 +130,7 @@ export function pathFromStroke(stroke, H, opts = {}) {
     if (!raw.length || raw[raw.length - 1].distanceTo(v) > 0.8) raw.push(v);
   }
   if (raw.length < 2) return null;
-  const p = finishPath(raw, H, 3);
+  const p = finishPath(raw, H, 4);
   p.width = opts.width ?? 2.4;
   return p;
 }
@@ -218,109 +222,90 @@ export function carvePaths(geo, paths, { maxCut = 2.5, maxFill = 2.0, summit = n
 // ------------------------------------------------------------------ summit pad
 // Flatten the top of the mountain into a pad for the house: a level disc at a height that is
 // mostly cut (not built up), blended into the slopes around it.
-export function flattenSummit(geo, { radius = 11, shoulder = 1.0, cut = 3 } = {}) {
-  // geo must be non-indexed. 1) find the summit, 2) subdivide triangles near it so there are
-  // enough vertices to shape a plateau, 3) level a disc and let its edge fall away at ~45 deg
-  // until it meets the original slope (cutting the spike, filling the low side).
+export function flattenSummit(geo, { radius = 8 } = {}) {
+  // Keep the original low-poly triangles: just slice the peak off. The cut height is chosen so
+  // the flat cap comes out roughly `radius` metres across; only vertices above it are lowered.
   const H0 = makeHeightmap(geo, 512);
   let best = -1, bi = 0;
   for (let k = 0; k < H0.hm.length; k++) if (H0.hm[k] > best) { best = H0.hm[k]; bi = k; }
-  const sx = H0.ox + ((bi % H0.res) + 0.5) * H0.cell, sz = H0.oz + (Math.floor(bi / H0.res) + 0.5) * H0.cell;
-  const padY = best - cut;
-  const reach = radius + (best - padY + 40) / shoulder; // beyond this the shoulder is below the slope anyway
-  subdivideNear(geo, sx, sz, reach + 8, 2.2);
+  let sx = H0.ox + ((bi % H0.res) + 0.5) * H0.cell, sz = H0.oz + (Math.floor(bi / H0.res) + 0.5) * H0.cell;
+  const ring = [];
+  for (let a = 0; a < Math.PI * 2; a += 0.15) ring.push(H0.sample(sx + Math.cos(a) * radius, sz + Math.sin(a) * radius));
+  ring.sort((x, y) => x - y);
+  const padY = ring[Math.floor(ring.length * 0.5)];
   const pos = geo.getAttribute('position');
+  let cx = 0, cz = 0, n = 0;
   for (let i = 0; i < pos.count; i++) {
-    const d = Math.hypot(pos.getX(i) - sx, pos.getZ(i) - sz);
-    if (d > reach) continue;
-    const y = pos.getY(i);
-    const lid = d <= radius ? padY : padY - (d - radius) * shoulder; // plateau + falling shoulder
-    let ny;
-    if (d <= radius) ny = lid;                                   // the pad: level (cut + fill)
-    else if (y > lid) ny = lid;                                  // shoulder: cut the spike away
-    else ny = y + (lid - y) * (1 - smooth(radius, radius + 7, d)); // short fill so the edge rolls off
-    pos.setY(i, ny);
+    if (pos.getY(i) > padY && Math.hypot(pos.getX(i) - sx, pos.getZ(i) - sz) < radius * 3) {
+      cx += pos.getX(i); cz += pos.getZ(i); n++;
+      pos.setY(i, padY);
+    }
   }
+  if (n) { sx = cx / n; sz = cz / n; } // centre of the flat cap
   pos.needsUpdate = true;
   geo.computeBoundingBox();
   geo.computeBoundingSphere();
   return { x: sx, y: padY, z: sz, radius };
 }
 
-// split every triangle with a vertex within `r` of (cx, cz) into 4 until edges are < maxEdge
-function subdivideNear(geo, cx, cz, r, maxEdge) {
-  for (let pass = 0; pass < 4; pass++) {
-    const names = Object.keys(geo.attributes);
-    const src = names.map((n) => geo.getAttribute(n));
-    const pos = geo.getAttribute('position');
-    const out = names.map(() => []);
-    let split = 0;
-    for (let f = 0; f < pos.count / 3; f++) {
-      const i0 = f * 3, i1 = i0 + 1, i2 = i0 + 2;
-      let near = false, maxL = 0;
-      for (const [a, b] of [[i0, i1], [i1, i2], [i2, i0]]) {
-        maxL = Math.max(maxL, Math.hypot(pos.getX(a) - pos.getX(b), pos.getY(a) - pos.getY(b), pos.getZ(a) - pos.getZ(b)));
-      }
-      for (const i of [i0, i1, i2]) if (Math.hypot(pos.getX(i) - cx, pos.getZ(i) - cz) < r) near = true;
-      const doSplit = near && maxL > maxEdge;
-      names.forEach((n, k) => {
-        const A = src[k], sz = A.itemSize, o = out[k];
-        const get = (i) => { const v = []; for (let c = 0; c < sz; c++) v.push(A.array[i * sz + c]); return v; };
-        const v0 = get(i0), v1 = get(i1), v2 = get(i2);
-        if (!doSplit) { o.push(...v0, ...v1, ...v2); return; }
-        const m = (a, b) => a.map((x, c) => (x + b[c]) / 2);
-        const m01 = m(v0, v1), m12 = m(v1, v2), m20 = m(v2, v0);
-        o.push(...v0, ...m01, ...m20, ...m01, ...v1, ...m12, ...m20, ...m12, ...v2, ...m01, ...m12, ...m20);
-      });
-      if (doSplit) split++;
-    }
-    names.forEach((n, k) => geo.setAttribute(n, new THREE.BufferAttribute(new Float32Array(out[k]), src[k].itemSize)));
-    if (!split) break;
-  }
-}
-
 // ------------------------------------------------------------------ low-poly path (reference style)
 // Simple and flat like the hiker reference: a clean brown band made of big faceted triangles in
 // 3 close tones, slightly irregular edges, a few small grey pebbles. Same stylised lighting as the
 // mountain.
-const PATH_TONES = ['#a8836a', '#9e7a63', '#b08b71', '#98755f'].map((c) => new THREE.Color(c));
-const PEBBLE_TONES = ['#a29aa3', '#8f8791', '#b3abb3'].map((c) => new THREE.Color(c));
+// tones (sRGB) from the reference: pale worn centre, mid band, darker compacted rim
+const T = (arr) => arr.map((c) => new THREE.Color(c));
+const CENTRE = T(['#c8ad90', '#c2a587', '#ceb497', '#bc9f82']);
+const CENTRE_PATCH = T(['#ad8e70', '#a98a6b']);
+const MID = T(['#a88866', '#a28260', '#ad8d6b']);
+const RIM = T(['#7c5c47', '#755743', '#83634d']);
+const PEBBLE_TONES = T(['#cbc4cb', '#b9b1b9', '#a79fa8', '#d6d0d6']);
 
 export function buildPathMesh(path, H) {
-  const half = (path.width ?? 2.4) / 2 + 0.35;
+  const half = (path.width ?? 2.4) / 2 + 0.45;
   const pts = path.points;
   const rnd = mulberry(Math.floor(pts[0].p.x * 13 + pts[0].p.y * 7) >>> 0);
-  // cross-section columns; edges wobble a little so the outline isn't ruler-straight
-  const cols = [-1, -0.35, 0.35, 1];
+  // 9 strips across: rim | mid | centre ... centre | mid | rim
+  const cols = [-1, -0.84, -0.64, -0.36, 0, 0.36, 0.64, 0.84, 1];
+  const lift = [0.02, 0.06, 0.04, 0.03, 0.03, 0.03, 0.04, 0.06, 0.02]; // rim slightly raised
   const rows = [];
-  for (let i = 0; i < pts.length; i += 2) {
+  let wobL = 1, wobR = 1;
+  for (let i = 0; i < pts.length; i++) {
     const a = pts[Math.max(0, i - 1)].p, b = pts[Math.min(pts.length - 1, i + 1)].p;
     const t = new THREE.Vector2(b.x - a.x, b.y - a.y).normalize();
     const n = new THREE.Vector2(-t.y, t.x);
-    const wobL = 0.85 + rnd() * 0.3, wobR = 0.85 + rnd() * 0.3;
-    rows.push(cols.map((c) => {
-      const off = c * half * (c < 0 ? wobL : wobR) + (Math.abs(c) < 1 ? (rnd() - 0.5) * 0.5 : 0);
+    // edges wander slowly (not per-vertex noise) so the outline is organic, not jagged
+    wobL = THREE.MathUtils.clamp(wobL + (rnd() - 0.5) * 0.12, 0.82, 1.15);
+    wobR = THREE.MathUtils.clamp(wobR + (rnd() - 0.5) * 0.12, 0.82, 1.15);
+    rows.push(cols.map((c, k) => {
+      const w = c < 0 ? wobL : wobR;
+      const inner = Math.abs(c) > 0 && Math.abs(c) < 1 ? (rnd() - 0.5) * 0.18 : 0;
+      const off = (c + inner) * half * w;
       const x = pts[i].p.x + n.x * off, z = pts[i].p.y + n.y * off;
-      // sit on the highest ground under this vertex and its neighbours so snow can't poke through
-      const y = Math.max(H.sample(x, z), H.sample(x + 0.6, z), H.sample(x - 0.6, z), H.sample(x, z + 0.6), H.sample(x, z - 0.6));
-      return new THREE.Vector3(x, y + 0.12, z);
+      const y = Math.max(H.sample(x, z), H.sample(x + 0.5, z), H.sample(x - 0.5, z), H.sample(x, z + 0.5), H.sample(x, z - 0.5));
+      return new THREE.Vector3(x, y + 0.1 + lift[k], z);
     }));
   }
   const P = [], N = [], C = [], AO = [], SN = [];
   const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nn = new THREE.Vector3();
-  let f = 0;
-  const tri = (a, b, c, tone) => {
+  const tri = (a, b, c, tone, ao) => {
     e1.subVectors(b, a); e2.subVectors(c, a); nn.crossVectors(e1, e2).normalize();
     if (nn.y < 0) { const t = b; b = c; c = t; nn.negate(); }
-    for (const v of [a, b, c]) { P.push(v.x, v.y, v.z); N.push(nn.x, nn.y, nn.z); C.push(tone.r, tone.g, tone.b); AO.push(1); SN.push(0); }
-    f++;
+    for (const v of [a, b, c]) { P.push(v.x, v.y, v.z); N.push(nn.x, nn.y, nn.z); C.push(tone.r, tone.g, tone.b); AO.push(ao); SN.push(0); }
   };
+  // blotchy patches: a slow random field along the path decides where the centre is darker
+  const patch = [];
+  let pv = 0;
+  for (let i = 0; i < rows.length; i++) { pv = pv * 0.8 + (rnd() - 0.5) * 0.9; patch.push(pv); }
+  const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
   for (let i = 0; i < rows.length - 1; i++) for (let k = 0; k < cols.length - 1; k++) {
     const a = rows[i][k], b = rows[i][k + 1], c = rows[i + 1][k], d = rows[i + 1][k + 1];
-    // big faceted patches: neighbouring triangles often share a tone
-    const t1 = PATH_TONES[Math.floor(rnd() * PATH_TONES.length)];
-    const t2 = rnd() < 0.55 ? t1 : PATH_TONES[Math.floor(rnd() * PATH_TONES.length)];
-    if (rnd() < 0.5) { tri(a, c, b, t1); tri(b, c, d, t2); } else { tri(a, c, d, t1); tri(a, d, b, t2); }
+    const band = Math.max(Math.abs(cols[k]), Math.abs(cols[k + 1]));
+    let tone, ao = 1;
+    if (band >= 1) { tone = pick(RIM); ao = 0.9; }
+    else if (band > 0.7) tone = pick(MID);
+    else tone = (patch[i] + (k % 2 ? 0.1 : -0.1) > 0.28) ? pick(CENTRE_PATCH) : pick(CENTRE);
+    const t2 = rnd() < 0.6 ? tone : (band >= 1 ? pick(RIM) : band > 0.7 ? pick(MID) : pick(CENTRE));
+    if ((i + k) % 2) { tri(a, c, b, tone, ao); tri(b, c, d, t2, ao); } else { tri(a, c, d, tone, ao); tri(a, d, b, t2, ao); }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
@@ -332,30 +317,34 @@ export function buildPathMesh(path, H) {
   return g;
 }
 
-// a few small low-poly stones along the path (sparse, like the reference)
+// small pale low-poly stones, mostly scattered along the edges (like the reference)
 export function buildPebbles(path, H) {
-  const half = (path.width ?? 2.4) / 2;
+  const half = (path.width ?? 2.4) / 2 + 0.45;
   const rnd = mulberry(99 + path.points.length);
   const geo = new THREE.IcosahedronGeometry(1, 0);
   const items = [];
-  let acc = 0;
+  let acc = 0, next = 1;
   const pts = path.points;
   for (let i = 1; i < pts.length; i++) {
     acc += pts[i].p.distanceTo(pts[i - 1].p);
-    if (acc < 3 + rnd() * 6) continue;
-    acc = 0;
+    if (acc < next) continue;
+    acc = 0; next = 0.4 + rnd() * 1.1;
     const a = pts[i - 1].p, b = pts[i].p;
     const t = new THREE.Vector2(b.x - a.x, b.y - a.y).normalize();
-    const off = (rnd() * 2 - 1) * half * 1.1;
-    const x = b.x - t.y * off, z = b.y + t.x * off;
-    items.push({ x, z, y: H.sample(x, z), s: 0.12 + rnd() ** 2 * 0.28, r: rnd() * 6, flat: 0.5 + rnd() * 0.3 });
+    const edge = rnd() < 0.75;
+    const side = rnd() < 0.5 ? -1 : 1;
+    const off = edge ? side * half * (0.85 + rnd() * 0.45) : (rnd() * 2 - 1) * half * 0.6;
+    const along = (rnd() - 0.5) * 1.2;
+    const x = b.x - t.y * off + t.x * along, z = b.y + t.x * off + t.y * along;
+    const big = rnd() < 0.08;
+    items.push({ x, z, y: H.sample(x, z), s: big ? 0.3 + rnd() * 0.25 : 0.07 + rnd() ** 2 * 0.16, r: rnd() * 6, flat: 0.45 + rnd() * 0.3 });
   }
   const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ flatShading: true }), items.length);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
   items.forEach((it, i) => {
     q.setFromEuler(new THREE.Euler(rnd() * 0.5, it.r, rnd() * 0.5));
-    sc.set(it.s * (1 + rnd() * 0.4), it.s * it.flat, it.s);
-    m.compose(new THREE.Vector3(it.x, it.y + it.s * it.flat * 0.4, it.z), q, sc);
+    sc.set(it.s * (1 + rnd() * 0.5), it.s * it.flat, it.s);
+    m.compose(new THREE.Vector3(it.x, it.y + 0.12 + it.s * it.flat * 0.3, it.z), q, sc);
     mesh.setMatrixAt(i, m);
     mesh.setColorAt(i, PEBBLE_TONES[i % PEBBLE_TONES.length]);
   });
