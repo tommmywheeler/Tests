@@ -78,9 +78,14 @@ function suitableSpawn(sp,u,v){
 // One herd per 128 m cell at most, rolled from the cell's seed against the local zone.
 const herds=new Map()
 let faunaOn=true
-function rollHerd(i,j){
- let rng=random('herd'+i+','+j)
- if(rng()>.55)return null
+// /animals N (developer view) multiplies how many herds the land holds: each 128 m cell gets N chances at a
+// herd instead of one, each its own roll (a fraction gives the last chance only partly).
+let FAUNA_MULT=1
+const faunaLayers=()=>Math.ceil(FAUNA_MULT)
+function rollHerd(i,j,layer=0){
+ let rng=random('herd'+i+','+j+(layer?'#'+layer:''))
+ let chance=.55*(layer<Math.floor(FAUNA_MULT)?1:FAUNA_MULT%1||1)
+ if(rng()>chance)return null
  let hx=i*128+16+96*rng(),hz=j*128+16+96*rng()
  // As in Outdoor Boys, animals start out on their trails.
  let on=joinTrail(hx,hz,48,rng)
@@ -108,14 +113,15 @@ function rollHerd(i,j){
 }
 function streamFauna(force){
  let a=floor(x/128),b=floor(z/128),made=0
- for(let [key,h] of herds)if((abs(h.i-a)>4||abs(h.j-b)>4)&&(h.none||h.members.every(m=>hypot(m.x-x,m.z-z)>425))){dropHerd(h);herds.delete(key)}
+ let L=faunaLayers()
+ for(let [key,h] of herds)if(typeof key==='number'&&key>=1048576*L||(abs(h.i-a)>4||abs(h.j-b)>4)&&(h.none||h.members.every(m=>hypot(m.x-x,m.z-z)>425))){dropHerd(h);herds.delete(key)}
  let want=[]
- for(let i=a-3;i<=a+3;i++)for(let j=b-3;j<=b+3;j++){let key=i*512+j;if(!herds.has(key))want.push([hypot(i-a,j-b),i,j,key])}
+ for(let l=0;l<L;l++)for(let i=a-3;i<=a+3;i++)for(let j=b-3;j<=b+3;j++){let key=i*512+j+l*1048576;if(!herds.has(key))want.push([hypot(i-a,j-b)+l*.01,i,j,key,l])}
  want.sort((p,q)=>p[0]-q[0])
- for(let [d,i,j,key] of want){
-  if(made>=(force?99:2))break
+ for(let [d,i,j,key,l] of want){
+  if(made>=(force?99:2+L))break
   if(!trailsReady(i*128,j*128,i*128+128,j*128+128))continue
-  let h=rollHerd(i,j)
+  let h=rollHerd(i,j,l)
   if(h&&active&&!force){
    let m=h.members[0],dx=m.x-x,dz=m.z-z,d=hypot(dx,dz)
    if(d<42||d<drawRange(h.sp)+15&&(dx*sin(yaw)-dz*cos(yaw))>d*.19)continue

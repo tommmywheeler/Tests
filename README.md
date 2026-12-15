@@ -1,4 +1,8 @@
-# The Last Expedition (v2.18)
+# The Last Expedition (v2.19)
+
+## v2.19
+
+In the developer view, `/animals N` sets how many animals the land holds: `/animals 3` gives three times as many, and `/animals 1` is back to normal (up to 10, and fractions work). Every 128 m square gets N chances at a herd instead of one, each rolled separately, so the extra herds still follow the habitats and trails. Lowering it removes the extras straight away. The old species list is now `/species`.
 
 ## v2.18
 
