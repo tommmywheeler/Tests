@@ -122,8 +122,7 @@ body.sleeping>*:not(#view):not(#fade):not(#sleepcap):not(#hudcv){visibility:hidd
 #hurt{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 40%,#c0000099 85%);transition:opacity .4s;z-index:3}
 
 /* Hacker view extras: night vision on the 3D view, and U to hide everything but the view and the labels. */
-body.nv #view{filter:grayscale(1) brightness(2.3) contrast(1.2) sepia(1) hue-rotate(58deg) saturate(2.4)}
-body.nv::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 55%,#000c 100%),repeating-linear-gradient(0deg,#0000 0 2px,#00140a33 2px 3px)}
+body.nv::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 60%,#000b 100%)}
 body.hideui>*:not(#view):not(#devcv):not(#chat):not(#chatlog):not(#notice){visibility:hidden!important}
 /* ===== v2.12 interface ===== */
 /* Landing page: a live view, the name big and centred, a Play button, the version small at the top left. */
@@ -142,7 +141,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 #clock{position:fixed;right:18px;top:192px;width:172px;justify-content:center;display:none;align-items:center;gap:6px;font-size:16px;color:#fff6df;text-shadow:1px 1px 0 #000,0 0 6px #0008;z-index:4}
 .active #clock{display:flex}#clock img{width:20px;height:20px;image-rendering:pixelated}
 #forecast{background:none!important;backdrop-filter:none!important;padding:0!important;text-shadow:1px 1px 0 #000,0 0 6px #0008}
-#task{top:224px!important}
+#task{top:50%!important;left:3%!important;right:auto!important;transform:translateY(-50%);text-align:left}#task div{background:none!important;border:none!important;padding:2px 0!important;text-shadow:1px 1px 0 #000,0 0 6px #000a!important}
 /* Health, hunger and water sit above the hotbar; the warmth bar under them is gone. */
 #needs{margin:0 4px 5px!important}#warm{display:none!important}
 /* The quest target on the compass tape: a yellow marker with its distance. */
@@ -156,7 +155,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.14</div>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.15</div>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>

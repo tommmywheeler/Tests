@@ -95,7 +95,6 @@ function devDraw(){
  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,innerWidth,innerHeight)
  if(DEV.labels){
   devBoxes=[]
-  if(DEV.nv)nightVision(c)
   // A faint green wash and scanlines.
   c.fillStyle='#00000018';for(let yy=0;yy<innerHeight;yy+=3)c.fillRect(0,yy,innerWidth,1)
   let eye=[x,y+eyeHeight,z]
@@ -205,25 +204,7 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyB'){DEV.nv=!DEV.nv;devSync();notice(DEV.nv?'Night vision on (B)':'Night vision off');e.preventDefault();e.stopImmediatePropagation()}
  if(e.code==='KeyU'){DEV.hideUI=!DEV.hideUI;devSync();e.preventDefault();e.stopImmediatePropagation()}
 },true)
-// Night vision: the scene goes green and bright (a filter on the 3D view), and every animal and bird near
-// you glows through it, sized to the animal, with its label on top as usual.
-function nightVision(c){
- let f=cameraFocal(innerWidth,innerHeight)*innerHeight/2
- c.globalCompositeOperation='lighter'
- const glow=(p,r,core)=>{
-  let s=devProject(p);if(!s||s[2]>320)return
-  let R=max(4,r*f/s[2])*1.6,g=c.createRadialGradient(s[0],s[1],0,s[0],s[1],R)
-  g.addColorStop(0,core);g.addColorStop(.35,'rgba(170,255,170,.45)');g.addColorStop(1,'rgba(80,255,120,0)')
-  c.fillStyle=g;c.beginPath();c.arc(s[0],s[1],R,0,tau);c.fill()
- }
- for(let h of herds.values()){
-  if(h.none||!h.members)continue
-  for(let m of h.members){let sz=h.sp.size*(m.size||1);glow([m.x,m.y+sz*.55,m.z],sz*.75,h.dead?'rgba(255,190,150,.5)':'rgba(240,255,240,.95)')}
- }
- for(let fl of flocks)for(let b of fl.mem)glow([b.x,b.y+.15,b.z],.35,'rgba(240,255,240,.8)')
- for(let p of typeof PEOPLE!=='undefined'?PEOPLE:[])glow([p.u,groundY(p.u,p.v)+1,p.v],.8,'rgba(255,240,200,.7)')
- c.globalCompositeOperation='source-over'
-}
+// Night vision lives in the shaders (nightv): the world in grey, animals and birds solid green.
 // The AI event log was retired in v2.7; calls to it (bear fishing, charges, seals, the Pale King) are kept as
 // no-ops so turning on the hacker view can never stop the game.
 function devLog(){}

@@ -119,7 +119,7 @@ function program(v,f){
  gl.attachShader(p,shader(v,gl.VERTEX_SHADER));gl.attachShader(p,shader(f,gl.FRAGMENT_SHADER))
  gl.linkProgram(p)
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
- for(let name of ['tint','fires','climate2','weather','time','shadowPass','rightV','upV','ahead','eye','focal','mirrorPass','mirror','plane','viewport','objOn','objRot','objPos','fade','shadowC','shadowS','animC','animS','animShadows'])p[name]=gl.getUniformLocation(p,name)
+ for(let name of ['tint','fires','climate2','weather','time','shadowPass','rightV','upV','ahead','eye','focal','mirrorPass','mirror','plane','viewport','objOn','objRot','objPos','fade','shadowC','shadowS','animC','animS','animShadows','nightv'])p[name]=gl.getUniformLocation(p,name)
  return p
 }
 function buffer(data){
@@ -451,7 +451,7 @@ function render(t){
  let sn=sin(yaw),cs=cos(yaw),sp=sin(pitch),cp=cos(pitch),f=cameraFocal(W,H)
  for(let p of [geo,sky]){
   gl.useProgram(p);gl.uniform3f(p.rightV,cs,0,sn);gl.uniform3f(p.ahead,sn*cp,sp,-cs*cp);gl.uniform3f(p.upV,-sn*sp,cp,cs*sp)
-  gl.uniform2f(p.focal,f*H/W,f);gl.uniform1f(p.time,t);gl.uniform3f(p.weather,climate.night,climate.storm,+climate.snow);gl.uniform4f(p.climate2,climate.dusk,climate.fog,climate.cloud,climate.flash)
+  gl.uniform2f(p.focal,f*H/W,f);gl.uniform1f(p.time,t);gl.uniform3f(p.weather,climate.night,climate.storm,+climate.snow);gl.uniform4f(p.climate2,climate.dusk,climate.fog,climate.cloud,climate.flash);gl.uniform2f(p.nightv,DEV.nv?1:0,0)
  }
  gl.useProgram(geo);gl.uniform3f(geo.eye,x,y+eyeHeight+bob,z);gl.uniform4fv(geo.fires,fireLights())
  if(slot===1&&BUILD.on&&!act)BUILD.ghost=ghostCalc();else BUILD.ghost=null

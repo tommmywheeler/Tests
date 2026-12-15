@@ -286,7 +286,7 @@ function prepareFauna(planes,needsMirror,level,t){
 const drawRange=sp=>sp.size>1.1?380:sp.size>.7?300:sp.m==='bird'||sp.size<.5?140:220
 function drawFauna(planes,mirror,level,sc,ss){
  if(!faunaOn)return
- gl.uniform1f(geo.objOn,1)
+ gl.uniform1f(geo.objOn,1);if(DEV.nv)gl.uniform2f(geo.nightv,1,1)
  for(let h of herds.values()){
   if(h.none)continue
   for(let m of h.members){
@@ -306,7 +306,7 @@ function drawFauna(planes,mirror,level,sc,ss){
    if(!sc&&alpha<1){gl.uniform1f(geo.fade,0);gl.disable(gl.BLEND)}
   }
  }
- gl.uniform1f(geo.objOn,0)
+ gl.uniform1f(geo.objOn,0);if(DEV.nv)gl.uniform2f(geo.nightv,1,0)
 }
 function dropHerd(h){if(h&&!h.none)for(let m of h.members)if(m.gb)gl.deleteBuffer(m.gb.buf)}
 // The nearest animal under the crosshair, for the name label.

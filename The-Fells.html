@@ -122,8 +122,7 @@ body.sleeping>*:not(#view):not(#fade):not(#sleepcap):not(#hudcv){visibility:hidd
 #hurt{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 40%,#c0000099 85%);transition:opacity .4s;z-index:3}
 
 /* Hacker view extras: night vision on the 3D view, and U to hide everything but the view and the labels. */
-body.nv #view{filter:grayscale(1) brightness(2.3) contrast(1.2) sepia(1) hue-rotate(58deg) saturate(2.4)}
-body.nv::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 55%,#000c 100%),repeating-linear-gradient(0deg,#0000 0 2px,#00140a33 2px 3px)}
+body.nv::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 60%,#000b 100%)}
 body.hideui>*:not(#view):not(#devcv):not(#chat):not(#chatlog):not(#notice){visibility:hidden!important}
 /* ===== v2.12 interface ===== */
 /* Landing page: a live view, the name big and centred, a Play button, the version small at the top left. */
@@ -142,7 +141,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 #clock{position:fixed;right:18px;top:192px;width:172px;justify-content:center;display:none;align-items:center;gap:6px;font-size:16px;color:#fff6df;text-shadow:1px 1px 0 #000,0 0 6px #0008;z-index:4}
 .active #clock{display:flex}#clock img{width:20px;height:20px;image-rendering:pixelated}
 #forecast{background:none!important;backdrop-filter:none!important;padding:0!important;text-shadow:1px 1px 0 #000,0 0 6px #0008}
-#task{top:224px!important}
+#task{top:50%!important;left:3%!important;right:auto!important;transform:translateY(-50%);text-align:left}#task div{background:none!important;border:none!important;padding:2px 0!important;text-shadow:1px 1px 0 #000,0 0 6px #000a!important}
 /* Health, hunger and water sit above the hotbar; the warmth bar under them is gone. */
 #needs{margin:0 4px 5px!important}#warm{display:none!important}
 /* The quest target on the compass tape: a yellow marker with its distance. */
@@ -156,7 +155,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.14</div>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.15</div>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -1095,6 +1094,10 @@ const paletteGL=`
 
 uniform vec3 weather;
 uniform vec4 climate2;
+// Night vision (developer view): x on, y drawing something warm-blooded.
+uniform vec2 nightv;
+// The scene in brightened black and white, lifted out of the dark the way an image intensifier does.
+vec3 nvGrey(vec3 c){float l=dot(c,vec3(.299,.587,.114));l=pow(clamp(l*(1.5+2.2*weather.x),0.,1.),.8);return vec3(l*.8+.04);}
 float hash(vec2 p){
  vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));
  q+=dot(q,q.yzx+33.33);
@@ -1314,8 +1317,12 @@ void main(){
   vec3 q=fires[i].xyz-loc;float r=length(q);
   glow+=vec3(1.,.5,.2)*fires[i].w*(1.4/(1.+r*r*.09))*(.55+.45*clamp(q.y/max(r,.01)+.6,0.,1.));
  }
+ // Night vision: animals and birds glow solid green, unfogged, so they stand out at any distance and in
+ // any light; everything else is grey.
+ if(nightv.x>.5&&nightv.y>.5){float l=dot(col,vec3(.299,.587,.114));gl_FragColor=vec4(vec3(.25,1.,.32)*(.75+.5*l),1.);return;}
  vec3 outc=mirrorPass>.5?col:finishColor(atmosphere(col,d,time));
  outc+=paint*glow*(.12+.88*weather.x);
+ if(nightv.x>.5)outc=nvGrey(outc);
  gl_FragColor=vec4(outc,opacity);
 }`
 const skyVS=`attribute vec2 xy;varying vec2 uv;void main(){uv=xy;gl_Position=vec4(xy,0.,1.);}`
@@ -1347,7 +1354,8 @@ void main(){
  float m=distance(ray,normalize(vec3(.45,.5,.74)));
  col+=weather.x*(1.-cov)*(vec3(.85,.88,.95)*(1.-smoothstep(.018,.022,m))+vec3(.12,.14,.2)*exp(-9.*m));
  col+=weather.x*(1.-cov)*step(.997,hash(floor(ray.xy*390.+ray.z*50.)))*smoothstep(.02,.45,h);
- gl_FragColor=vec4(mirrorPass>.5?col:finishColor(atmosphere(col,1600.,time)),1.);
+ vec3 sc=mirrorPass>.5?col:finishColor(atmosphere(col,1600.,time));
+ gl_FragColor=vec4(nightv.x>.5?nvGrey(sc)*.85:sc,1.);
 }`
 
 // Print treatments operate on the antialiased scene, leaving the HUD untouched.
@@ -4430,7 +4438,7 @@ function prepareFauna(planes,needsMirror,level,t){
 const drawRange=sp=>sp.size>1.1?380:sp.size>.7?300:sp.m==='bird'||sp.size<.5?140:220
 function drawFauna(planes,mirror,level,sc,ss){
  if(!faunaOn)return
- gl.uniform1f(geo.objOn,1)
+ gl.uniform1f(geo.objOn,1);if(DEV.nv)gl.uniform2f(geo.nightv,1,1)
  for(let h of herds.values()){
   if(h.none)continue
   for(let m of h.members){
@@ -4450,7 +4458,7 @@ function drawFauna(planes,mirror,level,sc,ss){
    if(!sc&&alpha<1){gl.uniform1f(geo.fade,0);gl.disable(gl.BLEND)}
   }
  }
- gl.uniform1f(geo.objOn,0)
+ gl.uniform1f(geo.objOn,0);if(DEV.nv)gl.uniform2f(geo.nightv,1,0)
 }
 function dropHerd(h){if(h&&!h.none)for(let m of h.members)if(m.gb)gl.deleteBuffer(m.gb.buf)}
 // The nearest animal under the crosshair, for the name label.
@@ -4891,7 +4899,9 @@ function prepareBirds(t){
 }
 function drawBirds(){
  if(!faunaOn||!birdGB||!birdGB.length)return
+ if(DEV.nv)gl.uniform2f(geo.nightv,1,1)
  submit(birdGB)
+ if(DEV.nv)gl.uniform2f(geo.nightv,1,0)
 }
 function drawRoosts(shadow){for(let p of roostParts)submit(p)}
 // The bird under the crosshair, for the label.
@@ -7439,7 +7449,6 @@ function devDraw(){
  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,innerWidth,innerHeight)
  if(DEV.labels){
   devBoxes=[]
-  if(DEV.nv)nightVision(c)
   // A faint green wash and scanlines.
   c.fillStyle='#00000018';for(let yy=0;yy<innerHeight;yy+=3)c.fillRect(0,yy,innerWidth,1)
   let eye=[x,y+eyeHeight,z]
@@ -7549,25 +7558,7 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyB'){DEV.nv=!DEV.nv;devSync();notice(DEV.nv?'Night vision on (B)':'Night vision off');e.preventDefault();e.stopImmediatePropagation()}
  if(e.code==='KeyU'){DEV.hideUI=!DEV.hideUI;devSync();e.preventDefault();e.stopImmediatePropagation()}
 },true)
-// Night vision: the scene goes green and bright (a filter on the 3D view), and every animal and bird near
-// you glows through it, sized to the animal, with its label on top as usual.
-function nightVision(c){
- let f=cameraFocal(innerWidth,innerHeight)*innerHeight/2
- c.globalCompositeOperation='lighter'
- const glow=(p,r,core)=>{
-  let s=devProject(p);if(!s||s[2]>320)return
-  let R=max(4,r*f/s[2])*1.6,g=c.createRadialGradient(s[0],s[1],0,s[0],s[1],R)
-  g.addColorStop(0,core);g.addColorStop(.35,'rgba(170,255,170,.45)');g.addColorStop(1,'rgba(80,255,120,0)')
-  c.fillStyle=g;c.beginPath();c.arc(s[0],s[1],R,0,tau);c.fill()
- }
- for(let h of herds.values()){
-  if(h.none||!h.members)continue
-  for(let m of h.members){let sz=h.sp.size*(m.size||1);glow([m.x,m.y+sz*.55,m.z],sz*.75,h.dead?'rgba(255,190,150,.5)':'rgba(240,255,240,.95)')}
- }
- for(let fl of flocks)for(let b of fl.mem)glow([b.x,b.y+.15,b.z],.35,'rgba(240,255,240,.8)')
- for(let p of typeof PEOPLE!=='undefined'?PEOPLE:[])glow([p.u,groundY(p.u,p.v)+1,p.v],.8,'rgba(255,240,200,.7)')
- c.globalCompositeOperation='source-over'
-}
+// Night vision lives in the shaders (nightv): the world in grey, animals and birds solid green.
 // The AI event log was retired in v2.7; calls to it (bear fishing, charges, seals, the Pale King) are kept as
 // no-ops so turning on the hacker view can never stop the game.
 function devLog(){}
@@ -9013,7 +9004,7 @@ function program(v,f){
  gl.attachShader(p,shader(v,gl.VERTEX_SHADER));gl.attachShader(p,shader(f,gl.FRAGMENT_SHADER))
  gl.linkProgram(p)
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
- for(let name of ['tint','fires','climate2','weather','time','shadowPass','rightV','upV','ahead','eye','focal','mirrorPass','mirror','plane','viewport','objOn','objRot','objPos','fade','shadowC','shadowS','animC','animS','animShadows'])p[name]=gl.getUniformLocation(p,name)
+ for(let name of ['tint','fires','climate2','weather','time','shadowPass','rightV','upV','ahead','eye','focal','mirrorPass','mirror','plane','viewport','objOn','objRot','objPos','fade','shadowC','shadowS','animC','animS','animShadows','nightv'])p[name]=gl.getUniformLocation(p,name)
  return p
 }
 function buffer(data){
@@ -9345,7 +9336,7 @@ function render(t){
  let sn=sin(yaw),cs=cos(yaw),sp=sin(pitch),cp=cos(pitch),f=cameraFocal(W,H)
  for(let p of [geo,sky]){
   gl.useProgram(p);gl.uniform3f(p.rightV,cs,0,sn);gl.uniform3f(p.ahead,sn*cp,sp,-cs*cp);gl.uniform3f(p.upV,-sn*sp,cp,cs*sp)
-  gl.uniform2f(p.focal,f*H/W,f);gl.uniform1f(p.time,t);gl.uniform3f(p.weather,climate.night,climate.storm,+climate.snow);gl.uniform4f(p.climate2,climate.dusk,climate.fog,climate.cloud,climate.flash)
+  gl.uniform2f(p.focal,f*H/W,f);gl.uniform1f(p.time,t);gl.uniform3f(p.weather,climate.night,climate.storm,+climate.snow);gl.uniform4f(p.climate2,climate.dusk,climate.fog,climate.cloud,climate.flash);gl.uniform2f(p.nightv,DEV.nv?1:0,0)
  }
  gl.useProgram(geo);gl.uniform3f(geo.eye,x,y+eyeHeight+bob,z);gl.uniform4fv(geo.fires,fireLights())
  if(slot===1&&BUILD.on&&!act)BUILD.ghost=ghostCalc();else BUILD.ghost=null

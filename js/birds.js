@@ -307,7 +307,9 @@ function prepareBirds(t){
 }
 function drawBirds(){
  if(!faunaOn||!birdGB||!birdGB.length)return
+ if(DEV.nv)gl.uniform2f(geo.nightv,1,1)
  submit(birdGB)
+ if(DEV.nv)gl.uniform2f(geo.nightv,1,0)
 }
 function drawRoosts(shadow){for(let p of roostParts)submit(p)}
 // The bird under the crosshair, for the label.

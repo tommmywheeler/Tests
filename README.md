@@ -1,4 +1,8 @@
-# The Last Expedition (v2.14)
+# The Last Expedition (v2.15)
+
+## v2.15
+
+Night vision (B in the developer view) is rebuilt to work like a thermal or night-vision scope. The world is drawn in brightened black and white, lifted out of the dark. Animals and birds are drawn solid green, without fog, so they stand out at any distance and in any light. The quest tracker now sits on the left, vertically centred, with no background.
 
 ## v2.14
 

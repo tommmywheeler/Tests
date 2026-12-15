@@ -2,6 +2,10 @@ const paletteGL=`
 
 uniform vec3 weather;
 uniform vec4 climate2;
+// Night vision (developer view): x on, y drawing something warm-blooded.
+uniform vec2 nightv;
+// The scene in brightened black and white, lifted out of the dark the way an image intensifier does.
+vec3 nvGrey(vec3 c){float l=dot(c,vec3(.299,.587,.114));l=pow(clamp(l*(1.5+2.2*weather.x),0.,1.),.8);return vec3(l*.8+.04);}
 float hash(vec2 p){
  vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));
  q+=dot(q,q.yzx+33.33);
@@ -221,8 +225,12 @@ void main(){
   vec3 q=fires[i].xyz-loc;float r=length(q);
   glow+=vec3(1.,.5,.2)*fires[i].w*(1.4/(1.+r*r*.09))*(.55+.45*clamp(q.y/max(r,.01)+.6,0.,1.));
  }
+ // Night vision: animals and birds glow solid green, unfogged, so they stand out at any distance and in
+ // any light; everything else is grey.
+ if(nightv.x>.5&&nightv.y>.5){float l=dot(col,vec3(.299,.587,.114));gl_FragColor=vec4(vec3(.25,1.,.32)*(.75+.5*l),1.);return;}
  vec3 outc=mirrorPass>.5?col:finishColor(atmosphere(col,d,time));
  outc+=paint*glow*(.12+.88*weather.x);
+ if(nightv.x>.5)outc=nvGrey(outc);
  gl_FragColor=vec4(outc,opacity);
 }`
 const skyVS=`attribute vec2 xy;varying vec2 uv;void main(){uv=xy;gl_Position=vec4(xy,0.,1.);}`
@@ -254,7 +262,8 @@ void main(){
  float m=distance(ray,normalize(vec3(.45,.5,.74)));
  col+=weather.x*(1.-cov)*(vec3(.85,.88,.95)*(1.-smoothstep(.018,.022,m))+vec3(.12,.14,.2)*exp(-9.*m));
  col+=weather.x*(1.-cov)*step(.997,hash(floor(ray.xy*390.+ray.z*50.)))*smoothstep(.02,.45,h);
- gl_FragColor=vec4(mirrorPass>.5?col:finishColor(atmosphere(col,1600.,time)),1.);
+ vec3 sc=mirrorPass>.5?col:finishColor(atmosphere(col,1600.,time));
+ gl_FragColor=vec4(nightv.x>.5?nvGrey(sc)*.85:sc,1.);
 }`
 
 // Print treatments operate on the antialiased scene, leaving the HUD untouched.
