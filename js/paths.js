@@ -50,6 +50,19 @@ function* buildPaths(){
  }
  // The mountain path (summitpath.js) leaves the network at the junction under the mountain and climbs to the door.
  if(lk){PATHS.lines.push(drape(SUMMIT_ROUTE.map(p=>[p[0]+crown.u,p[1]+crown.v]).reverse()));PATHS.lookout=PATHS.lines[PATHS.lines.length-1]}
+ // Step round trees and boulders: the valley's were placed long before the paths, and a path ran straight
+ // through a trunk or over a boulder here and there. Each point is eased sideways out of the way.
+ for(let L of PATHS.lines)for(let p of L){
+  for(let pass=0;pass<3;pass++){
+   let moved=false
+   for(let o of collisions.get(cell(p[0],p[1]))||[]){
+    let dx=p[0]-o[0],dz=p[1]-o[1],d=hypot(dx,dz)||.01,need=o[2]+1.15
+    if(d<need){p[0]=o[0]+dx/d*need;p[1]=o[1]+dz/d*need;moved=true}
+   }
+   if(!moved)break
+  }
+  if(p.length>2)p[2]=groundY(p[0],p[1])
+ }
  for(let L of PATHS.lines){let n=L.length,x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(let p of L){x0=min(x0,p[0]);z0=min(z0,p[1]);x1=max(x1,p[0]);z1=max(z1,p[1])}L.box=[x0,z0,x1,z1]}
  PATHS.grid={hgt,wet,G,X0,Z0,W,H}  // kept for routing you home (travel.js)
  PATHS.ready=true

@@ -250,7 +250,9 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
  drawCamps();drawShelters(shadow)
  let liquid=[]
  for(let block of mesh){
-  if(shadow&&!inShadow(block)||!shadow&&block.rx<1e4&&(block.cx-x)**2+(block.cz-z)**2>(cpuRaster?1460:3900)**2)continue
+  // Far land drops out into the haze, but the sea is kept to the horizon: culling far water left a hole in
+  // the sea, showing the sky as a pale slab on the skyline, between the island's water and the open sea beyond.
+  if(shadow&&!inShadow(block)||!shadow&&block.rx<1e4&&(block.cx-x)**2+(block.cz-z)**2>(block.water?12000:cpuRaster?1460:3900)**2)continue
   if(block.cell!=null&&terrainTiles.has(block.cell)&&
      !(mirror&&(block.cx-x)**2+(block.cz-z)**2>440**2))continue
   if(!shadow&&!visible(block,planes,mirror,level))continue

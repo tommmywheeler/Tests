@@ -1,4 +1,18 @@
-# The Last Expedition (v2.30)
+# The Last Expedition (v2.31)
+
+## v2.31 — Glitch sweep: floating water and the hole in the sea
+
+I scanned the whole island on an 8 m grid for water standing above dry ground, small ponds perched on slopes, terrain seams, and trees or rocks on the paths. I checked what the scans flagged with screenshots, then fixed what was wrong:
+- **Rivers no longer float.** Along some reaches, the atlas held the river surface several metres above the fields either side, so the river looked like a slab of water standing on the land. The worst was the outlet river south of the valley, which sat up to 7 m proud. Each river cell is now held at least half a metre under the lowest dry ground within 20 m. This affected about 9,100 cells. Lakes keep their single flat level.
+- **No more ponds stuck on hillsides.**
+  - Scraps of river a few cells across, left where an atlas river fades out on a slope, are dried out.
+  - Where the valley blends into the outer terrain, dry ground's hidden water level was measured from the blended ground. In places this made it come out above the surface, as a flat green pond tilted on the slope. This is fixed.
+  - The valley's stream now keeps a level surface as it leaves the valley, instead of a sheet tilted across the hill.
+- **The mountain path had ponds in it.** Cutting the ledge into dry ground left the hidden water level above the new tread. The water level is now lowered with the cut, so no point on the path is wet. The ledge also fades out over the last 40 m before the valley, where the ground can't be cut, which removes a 1.7 m step at the edge.
+- **The hole in the sea is gone.** Beyond about 4 km, far water was dropped along with far land. That left a gap between the island's own sea and the open sea, which showed the sky as a pale slab on the horizon. Water is now kept out to 12 km.
+- **Nothing stands on the footpaths.**
+  - Outside the valley, trees and boulders no longer grow within about 3.5 m of a footpath. Before, about one in forty landed on a path.
+  - In the valley, where the trees and stones were placed long before the paths, the paths now step round them. 67 were in the way before; now 2 remain, and those are where two sit side by side.
 
 ## v2.30 — The Three Fingers, and the long way up
 

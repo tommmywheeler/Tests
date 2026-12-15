@@ -46,6 +46,8 @@ function summitCarve(x,z,h){
  // The tread, then a cut bank going up into the slope or a shoulder falling away below it.
  // Banks slope back about as far as they are high, so a deep cut is a bank, not a wall.
  let k=1-smooth(2.1,2.1+(h>e?max(2.5,(h-e)*.9):max(4.4,(e-h)*1.4)),best)
+ // The valley's ground can't be cut, so the ledge fades out over the last forty metres before it.
+ k*=smooth(0,40,max(abs(x),abs(z))-1088)
  return k>0?h+(e-.05*best-h)*k:h
 }
 // A boulder that would land on the path is set down beside it instead.

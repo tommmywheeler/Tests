@@ -168,7 +168,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.30</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.31</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -2213,6 +2213,8 @@ function summitCarve(x,z,h){
  // The tread, then a cut bank going up into the slope or a shoulder falling away below it.
  // Banks slope back about as far as they are high, so a deep cut is a bank, not a wall.
  let k=1-smooth(2.1,2.1+(h>e?max(2.5,(h-e)*.9):max(4.4,(e-h)*1.4)),best)
+ // The valley's ground can't be cut, so the ledge fades out over the last forty metres before it.
+ k*=smooth(0,40,max(abs(x),abs(z))-1088)
  return k>0?h+(e-.05*best-h)*k:h
 }
 // A boulder that would land on the path is set down beside it instead.
@@ -2345,6 +2347,40 @@ const riverEdge=atlas.waterEdge.slice(),riverLevel=atlas.level.slice()
  }
  riverEdge.carved=carved
 })()
+// A river must sit below its banks. In places the atlas level ran a few metres above the land either side, so
+// the river showed as a slab of water standing on the field. Each river cell's surface is held at least half a
+// metre under the lowest dry ground within twenty metres. Lakes keep their single flat level.
+;(()=>{
+ const {N,waterEdge,bio}=atlas,n=N*N,unsquash=m=>m<=210?m:(m-117.6)/.44
+ const wet=k=>riverEdge[k]<0&&riverLevel[k]>-50
+ let fixed=0
+ for(let k=0;k<n;k++){
+  if(!wet(k)||bio[k]===B.lake||atlas.shore[k]<=0)continue
+  let i=k%N,j=(k-i)/N,low=Infinity
+  for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){
+   let u=i+a,v=j+b;if(u<0||v<0||u>=N||v>=N)continue
+   let m=v*N+u;if(!wet(m)&&atlas.shore[m]>0)low=min(low,landSurface[m])
+  }
+  let lv=squash(riverLevel[k])
+  if(low<Infinity&&lv>low-.5){riverLevel[k]=unsquash(low-.5);fixed++}
+ }
+ riverLevel.banked=fixed
+ // Scraps of river a few cells across, left on a hillside where the atlas's river fades out, showed as little
+ // flat ponds perched on the slope. Anything that small on sloping ground is dried out.
+ let seen=new Uint8Array(n),dried=0
+ const L=k=>landSurface[k]
+ for(let k=0;k<n;k++){
+  if(!wet(k)||seen[k]||atlas.shore[k]<=0)continue
+  let st=[k],cells=[];seen[k]=1
+  while(st.length){let c=st.pop();cells.push(c);let i=c%N,j=(c-i)/N;for(let [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){let u=i+a,v=j+b;if(u<0||v<0||u>=N||v>=N)continue;let m=v*N+u;if(wet(m)&&!seen[m]&&atlas.shore[m]>0){seen[m]=1;st.push(m)}}}
+  if(cells.length>6)continue
+  let i=k%N,j=(k-i)/N,cell=10000/(N-1)
+  let slope=i>0&&j>0&&i<N-1&&j<N-1?hypot(L(k+1)-L(k-1),L(k+N)-L(k-N))/(2*cell):0
+  if(slope<.18)continue
+  for(let c of cells){riverEdge[c]=30;riverLevel[c]=-100;dried++}
+ }
+ riverLevel.dried=dried
+})()
 // Where a river runs down a steep hillside the atlas still gives it its full lowland width, so it showed as a
 // tilted sheet of water across the slope. On steep reaches the channel narrows to a cascade a few metres wide,
 // cut into the hill, and widens again as the ground levels out.
@@ -2473,10 +2509,14 @@ function terrainNode(x,z,step=16){
  if(depth<0)water=h-max(.25,-depth*.18)
  else h=min(h,water-min(8,.35+depth*.14))
  if(edge<240){
-  let valley=altitude(x,z)
+  let valley=altitude(x,z),hOut=h
   h=mix(valley,h,blendOut)
-  let local=shore(x,z),outlet=surfaceY(z)-valley
-  water=h+mix(local<16?outlet:-4,water-h,blendOut)
+  // The valley's stream keeps its own level surface as it runs out of the valley, rather than a sheet
+  // tilted across the hillside following the ground (which showed as little green slabs on the slope).
+  let local=shore(x,z)
+  // (Where the outer ground is dry, keep it dry: measured from the blended ground, its hidden water table
+  // could come out above the lower valley ground and show as a pond perched on the slope.)
+  water=local<16?mix(surfaceY(z),water,blendOut):h+mix(-4,water<hOut?water-hOut:water-h,blendOut)
  }
  if(z>1088&&z<1328&&abs(x)<340){
   let i=outletProfile.findIndex(p=>p[1]>=z)
@@ -2490,7 +2530,9 @@ function terrainNode(x,z,step=16){
   }
  }
  if(coast>55&&edge>240&&bank<32)[h,water]=runnel(x,z,h,water)
- h=summitCarve(x,z,crownHeight(x,z,h,step))
+ // The mountain path is cut down into dry ground: take the hidden water table down with it, or the cut
+ // filled with little ponds all along the path.
+ {let h1=crownHeight(x,z,h,step),h2=summitCarve(x,z,h1);if(h2<h1&&water<h1)water=min(water,h2-(h1-water));h=h2}
  return gorgeProfile(x,z,h,water)
 }
 // The atlas is too coarse to resolve a vertical drop. Use the same
@@ -7194,6 +7236,19 @@ function* buildPaths(){
  }
  // The mountain path (summitpath.js) leaves the network at the junction under the mountain and climbs to the door.
  if(lk){PATHS.lines.push(drape(SUMMIT_ROUTE.map(p=>[p[0]+crown.u,p[1]+crown.v]).reverse()));PATHS.lookout=PATHS.lines[PATHS.lines.length-1]}
+ // Step round trees and boulders: the valley's were placed long before the paths, and a path ran straight
+ // through a trunk or over a boulder here and there. Each point is eased sideways out of the way.
+ for(let L of PATHS.lines)for(let p of L){
+  for(let pass=0;pass<3;pass++){
+   let moved=false
+   for(let o of collisions.get(cell(p[0],p[1]))||[]){
+    let dx=p[0]-o[0],dz=p[1]-o[1],d=hypot(dx,dz)||.01,need=o[2]+1.15
+    if(d<need){p[0]=o[0]+dx/d*need;p[1]=o[1]+dz/d*need;moved=true}
+   }
+   if(!moved)break
+  }
+  if(p.length>2)p[2]=groundY(p[0],p[1])
+ }
  for(let L of PATHS.lines){let n=L.length,x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(let p of L){x0=min(x0,p[0]);z0=min(z0,p[1]);x1=max(x1,p[0]);z1=max(z1,p[1])}L.box=[x0,z0,x1,z1]}
  PATHS.grid={hgt,wet,G,X0,Z0,W,H}  // kept for routing you home (travel.js)
  PATHS.ready=true
@@ -7463,7 +7518,7 @@ function rainforestFan(x,z,h,rng,fern){
  }
 }
 function jungleSlot(u,v,h,rng,solid,k){
- if(trailDist(u,v)<2||summitNear(u,v,6)||abs(groundY(u+3,v)-h)>1.8||abs(groundY(u,v+3)-h)>1.8)return
+ if(trailDist(u,v)<2||summitNear(u,v,6)||PATHS.ready&&nearPath(u,v,3.6)||abs(groundY(u+3,v)-h)>1.8||abs(groundY(u,v+3)-h)>1.8)return
  let cloud=zone(u,v)===B.cloud,grove=smooth(-.54,.38,noise(u/64,v/57)+.38*noise(v/23,u/21))
  if(rng()>.47+.5*grove){
   if(rng()<.24)boulder(u,v,h,rng,solid,3.6,0x68655b)
@@ -7685,7 +7740,8 @@ function pickTree(list,rng){
 // One stand slot (about 12.8 m square) on the outer map.
 function floraSlot(u,v,h,id,rng,solid,k){
  if(id===B.rainforest||id===B.cloud){jungleSlot(u,v,h,rng,solid,k);return}
- if(trailDist(u,v)<2||inVillage(u,v,58)||summitNear(u,v,6)){rng();rng();return}
+ // Nothing grows on the footpaths either: trees and boulders used to stand right in them.
+ if(trailDist(u,v)<2||inVillage(u,v,58)||summitNear(u,v,6)||PATHS.ready&&nearPath(u,v,3.6)){rng();rng();return}
  let V=VEG[id]||VEG.default,t=rng(),size=7+11*rng()
  let grove=noise(u/86,v/94)+.53*noise(u/28,v/31)
  let open=V.d<.1,stone=smooth(.11,.61,noise(v/55,u/47))
@@ -9945,7 +10001,9 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
  drawCamps();drawShelters(shadow)
  let liquid=[]
  for(let block of mesh){
-  if(shadow&&!inShadow(block)||!shadow&&block.rx<1e4&&(block.cx-x)**2+(block.cz-z)**2>(cpuRaster?1460:3900)**2)continue
+  // Far land drops out into the haze, but the sea is kept to the horizon: culling far water left a hole in
+  // the sea, showing the sky as a pale slab on the skyline, between the island's water and the open sea beyond.
+  if(shadow&&!inShadow(block)||!shadow&&block.rx<1e4&&(block.cx-x)**2+(block.cz-z)**2>(block.water?12000:cpuRaster?1460:3900)**2)continue
   if(block.cell!=null&&terrainTiles.has(block.cell)&&
      !(mirror&&(block.cx-x)**2+(block.cz-z)**2>440**2))continue
   if(!shadow&&!visible(block,planes,mirror,level))continue

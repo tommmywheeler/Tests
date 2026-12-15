@@ -117,6 +117,40 @@ const riverEdge=atlas.waterEdge.slice(),riverLevel=atlas.level.slice()
  }
  riverEdge.carved=carved
 })()
+// A river must sit below its banks. In places the atlas level ran a few metres above the land either side, so
+// the river showed as a slab of water standing on the field. Each river cell's surface is held at least half a
+// metre under the lowest dry ground within twenty metres. Lakes keep their single flat level.
+;(()=>{
+ const {N,waterEdge,bio}=atlas,n=N*N,unsquash=m=>m<=210?m:(m-117.6)/.44
+ const wet=k=>riverEdge[k]<0&&riverLevel[k]>-50
+ let fixed=0
+ for(let k=0;k<n;k++){
+  if(!wet(k)||bio[k]===B.lake||atlas.shore[k]<=0)continue
+  let i=k%N,j=(k-i)/N,low=Infinity
+  for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){
+   let u=i+a,v=j+b;if(u<0||v<0||u>=N||v>=N)continue
+   let m=v*N+u;if(!wet(m)&&atlas.shore[m]>0)low=min(low,landSurface[m])
+  }
+  let lv=squash(riverLevel[k])
+  if(low<Infinity&&lv>low-.5){riverLevel[k]=unsquash(low-.5);fixed++}
+ }
+ riverLevel.banked=fixed
+ // Scraps of river a few cells across, left on a hillside where the atlas's river fades out, showed as little
+ // flat ponds perched on the slope. Anything that small on sloping ground is dried out.
+ let seen=new Uint8Array(n),dried=0
+ const L=k=>landSurface[k]
+ for(let k=0;k<n;k++){
+  if(!wet(k)||seen[k]||atlas.shore[k]<=0)continue
+  let st=[k],cells=[];seen[k]=1
+  while(st.length){let c=st.pop();cells.push(c);let i=c%N,j=(c-i)/N;for(let [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){let u=i+a,v=j+b;if(u<0||v<0||u>=N||v>=N)continue;let m=v*N+u;if(wet(m)&&!seen[m]&&atlas.shore[m]>0){seen[m]=1;st.push(m)}}}
+  if(cells.length>6)continue
+  let i=k%N,j=(k-i)/N,cell=10000/(N-1)
+  let slope=i>0&&j>0&&i<N-1&&j<N-1?hypot(L(k+1)-L(k-1),L(k+N)-L(k-N))/(2*cell):0
+  if(slope<.18)continue
+  for(let c of cells){riverEdge[c]=30;riverLevel[c]=-100;dried++}
+ }
+ riverLevel.dried=dried
+})()
 // Where a river runs down a steep hillside the atlas still gives it its full lowland width, so it showed as a
 // tilted sheet of water across the slope. On steep reaches the channel narrows to a cascade a few metres wide,
 // cut into the hill, and widens again as the ground levels out.
@@ -245,10 +279,14 @@ function terrainNode(x,z,step=16){
  if(depth<0)water=h-max(.25,-depth*.18)
  else h=min(h,water-min(8,.35+depth*.14))
  if(edge<240){
-  let valley=altitude(x,z)
+  let valley=altitude(x,z),hOut=h
   h=mix(valley,h,blendOut)
-  let local=shore(x,z),outlet=surfaceY(z)-valley
-  water=h+mix(local<16?outlet:-4,water-h,blendOut)
+  // The valley's stream keeps its own level surface as it runs out of the valley, rather than a sheet
+  // tilted across the hillside following the ground (which showed as little green slabs on the slope).
+  let local=shore(x,z)
+  // (Where the outer ground is dry, keep it dry: measured from the blended ground, its hidden water table
+  // could come out above the lower valley ground and show as a pond perched on the slope.)
+  water=local<16?mix(surfaceY(z),water,blendOut):h+mix(-4,water<hOut?water-hOut:water-h,blendOut)
  }
  if(z>1088&&z<1328&&abs(x)<340){
   let i=outletProfile.findIndex(p=>p[1]>=z)
@@ -262,7 +300,9 @@ function terrainNode(x,z,step=16){
   }
  }
  if(coast>55&&edge>240&&bank<32)[h,water]=runnel(x,z,h,water)
- h=summitCarve(x,z,crownHeight(x,z,h,step))
+ // The mountain path is cut down into dry ground: take the hidden water table down with it, or the cut
+ // filled with little ponds all along the path.
+ {let h1=crownHeight(x,z,h,step),h2=summitCarve(x,z,h1);if(h2<h1&&water<h1)water=min(water,h2-(h1-water));h=h2}
  return gorgeProfile(x,z,h,water)
 }
 // The atlas is too coarse to resolve a vertical drop. Use the same
