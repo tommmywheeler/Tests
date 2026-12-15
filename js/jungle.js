@@ -14,9 +14,9 @@ function lobe(p,r,flat,color,rng,n=6){
  }
  for(let i=0;i<n;i++){
   let j=(i+1)%n
-  tri(ring[i],ring[j],base,mul(color,.58),2)
-  quad(ring[i],ring[j],upper[j],upper[i],mul(color,.86+.2*rng()),2)
-  tri(upper[i],upper[j],top,mul(color,1.06+.12*rng()),2)
+  tri(ring[i],ring[j],base,mul(color,.58),2.5)
+  quad(ring[i],ring[j],upper[j],upper[i],mul(color,.86+.2*rng()),2.5)
+  tri(upper[i],upper[j],top,mul(color,1.06+.12*rng()),2.5)
  }
 }
 function bole(foot,top,r0,r1,col,rng,n=7){
@@ -42,8 +42,8 @@ function jungleLeaf(p,a,len,width,rise,bend,c,split=false){
   let lip=add(q,[0,-.28*w,0])
   let l=add(lip,mul(side,w*(split&&i===2?.33:1))),r=sub(lip,mul(side,w*(split&&i===3?.51:.86)))
   let tone=mul(c,.66+.43*t),lit=mul(tone,1.16)
-  if(i>1){tri(last,left,q,tone,2);tri(last,q,right,lit,2)}
-  if(i<4){tri(q,left,l,tone,2);tri(q,r,right,lit,2)}
+  if(i>1){tri(last,left,q,tone,2.5);tri(last,q,right,lit,2.5)}
+  if(i<4){tri(q,left,l,tone,2.5);tri(q,r,right,lit,2.5)}
   last=q;left=l;right=r
  }
 }

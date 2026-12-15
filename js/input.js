@@ -63,11 +63,9 @@ canvas.onpointermove=e=>{
 canvas.onlostpointercapture=()=>dragging=false
 canvas.onpointerup=e=>{if(e.button===0)bowUp()}
 addEventListener('mouseup',e=>{if(e.button===0)bowUp()})
-$('start').onclick=()=>{leaveSpectator();setFlight(false);enter(!touch)}
+$('start').onclick=()=>{leaveSpectator();enter(!touch)}
 // Back to Hollowmere, where you arrived.
-$('home').onclick=()=>{goHome();enter(!touch)}
 function goHome(){if(spectator)leaveSpectator();if(typeof seated!=='undefined'&&seated)standUp();x=VILLAGE.u+9;z=VILLAGE.v+16;y=floorY(x,z);vy=0;yaw=Math.atan2(VILLAGE.u-x,-(VILLAGE.v-z));setFlight(false);refreshDetails(true);notice('Back in Hollowmere')}
-$('fly').onclick=()=>{leaveSpectator();setFlight(true);enter(!touch)}
 $('pause').onclick=pause
 $('sound').onclick=toggleAudio
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
@@ -76,7 +74,6 @@ function panel(id){
  let show=$(id).hidden;pause();closePanels();$(id).hidden=!show
 }
 $('guide').onclick=()=>panel('help');$('close').onclick=()=>panel('help')
-$('jumpTo').onclick=()=>panel('places')
 document.querySelectorAll('[data-spot]').forEach(b=>b.onclick=()=>visit(+b.dataset.spot))
 function jump(){if(!flight&&grounded){vy=9.35;grounded=false}}
 window.onkeydown=e=>{

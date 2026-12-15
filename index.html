@@ -100,7 +100,7 @@ body:not(.active) #notice{display:block}
 #field #belt button,#packGrid button{width:var(--slot);height:var(--slot);padding:0;justify-content:center}
 #belt button img,#packGrid img{width:74%;height:74%;object-fit:contain}
 .packing #field{display:block;z-index:8}
-.packing #intent,.packing #commands,.packing footer,.packing header{display:none!important}
+.packing #intent,.packing #commands{display:none!important}
 #pack{position:relative;inset:auto;transform:none;width:100%;padding:4px;margin-bottom:3px;border-radius:12px;white-space:normal;animation:unpack .16s ease-out;transform-origin:bottom}
 @keyframes unpack{from{transform:translateY(8px) scaleY(.85);opacity:0}}
 #pack h2{font-size:21px;margin:4px 0 6px 28px}
@@ -114,12 +114,35 @@ body:not(.active) #notice{display:block}
 body.sleeping>*:not(#view):not(#fade):not(#sleepcap):not(#hudcv){visibility:hidden}
 #sleepcap{position:fixed;left:50%;bottom:8%;transform:translateX(-50%);font:26px RSQuill,RS,serif;color:#f4e8c8;text-shadow:2px 2px 0 #000;letter-spacing:.04em;z-index:6}
 @media(min-width:751px){.active #compass{position:fixed;top:2px}}
-#biome{position:fixed;left:50%;top:44px;transform:translateX(-50%);font:30px RSQuill,RS,serif;color:#f4e8c8;text-shadow:1px 1px 0 #000,0 0 8px #0008;letter-spacing:.04em;pointer-events:none;display:none;white-space:nowrap}.active #biome{display:block}
+#biome{position:fixed;left:50%;top:48px;transform:translateX(-50%);font:30px RSQuill,RS,serif;color:#f4e8c8;text-shadow:1px 1px 0 #000,0 0 8px #0008;letter-spacing:.04em;pointer-events:none;display:none;white-space:nowrap}.active #biome{display:block}
 @media(min-width:851px){.active #position{position:fixed;left:14px;top:12px;bottom:auto;font-size:12px;padding:4px 10px;opacity:.85;z-index:4}.active #position svg{width:14px;height:14px}}
 #task{position:fixed;right:18px;top:200px;width:min(300px,30vw);display:none;flex-direction:column;gap:6px;z-index:4;pointer-events:none}.active #task:not([hidden]){display:flex}#task div{background:#0b111bcc;border:1px solid #fff2;border-radius:8px;padding:6px 10px;font-size:14px;line-height:1.3;text-shadow:1px 1px 0 #000}#task b{display:block;color:#ffe9a8;font-weight:normal;font-size:15px}#task .qmain{border-color:#ffb43a66}#task .qmain b{color:#ffb43a;font-family:RSQuill,RS,serif;font-size:18px}#task small{display:block;opacity:.7;font-size:11px;letter-spacing:.08em;text-transform:uppercase}#task i{display:block;font-style:normal;opacity:.7;font-size:12px;margin-top:2px}
 #talk{left:50%;top:58%;transform:translate(-50%,-50%);width:min(520px,92vw);z-index:7;padding:18px 22px}#talk h2{margin:0 0 8px;color:#ffd23a}#talk h2 small{color:#d8c8a0;font-size:15px}#talk p{font-size:17px;line-height:1.45}#talk b{color:#ffe9a8;font-weight:normal}
 #talkButtons{display:flex;gap:10px;flex-wrap:wrap}#talkButtons button{padding:8px 14px;border-radius:7px;border:1px solid #ffd79688;background:#ebbd6222;color:#fff;font-size:16px}#talkButtons button:hover{background:#ebbd6255}
 #hurt{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 40%,#c0000099 85%);transition:opacity .4s;z-index:3}
+
+/* ===== v2.12 interface ===== */
+/* Landing page: a live view, the name big and centred, a Play button, the version small at the top left. */
+#title{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:26px;text-align:center;pointer-events:none}
+#title h1{font-size:clamp(54px,8vw,118px)!important;margin:0;color:#fff7e6;text-shadow:0 3px 0 #0006,0 0 30px #0005;white-space:nowrap}
+#title #start{position:static;transform:none;pointer-events:auto;height:58px;padding:0 54px;border-radius:40px;font:28px RSQuill,RS,serif!important;background:#fff4dc;color:#302e2a;border:1px solid #fffbec;box-shadow:0 6px 26px #1a142855}
+#title #start:hover{transform:translateY(-2px);filter:brightness(1.06)}
+header>nav{position:fixed;right:3%;top:4%}
+#ver{position:fixed;left:16px;top:12px;font:12px RSSmall,RS,monospace;color:#fff;opacity:.75;text-shadow:1px 1px 0 #000}
+.active #ver,.active #title{display:none!important}
+body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,body:not(.active) #forecast,body:not(.active) #clock{display:none!important}
+/* Coordinates small at the top left, no icon, no box. */
+#position{background:none!important;padding:0!important}
+.active #position{position:fixed!important;left:14px!important;top:10px!important;bottom:auto!important;font-size:12px!important;opacity:.85;z-index:4}
+/* Time top right, under the minimap; weather bottom left; neither on a background. */
+#clock{position:fixed;right:18px;top:192px;width:172px;justify-content:center;display:none;align-items:center;gap:6px;font-size:16px;color:#fff6df;text-shadow:1px 1px 0 #000,0 0 6px #0008;z-index:4}
+.active #clock{display:flex}#clock img{width:20px;height:20px;image-rendering:pixelated}
+#forecast{background:none!important;backdrop-filter:none!important;padding:0!important;text-shadow:1px 1px 0 #000,0 0 6px #0008}
+#task{top:224px!important}
+/* Health, hunger and water sit above the hotbar; the warmth bar under them is gone. */
+#needs{margin:0 4px 5px!important}#warm{display:none!important}
+/* The quest target on the compass tape: a yellow marker with its distance. */
+#tape #qmark{position:absolute;top:7px;height:auto;width:auto;border:none;background:none;transform:translateX(-50%);font:bold 10px RSSmall,RS,monospace;color:#ffd23a;text-shadow:1px 1px 0 #000;white-space:nowrap;padding-top:8px}#tape #qmark:after{content:'';position:absolute;left:50%;top:0;transform:translateX(-50%);border:5px solid transparent;border-bottom:7px solid #ffd23a;border-top:0;filter:drop-shadow(0 1px 0 #000)}#tape #qmark:before{display:none}
 </style></head><body>
 <canvas id="view" aria-label="10 km × 10 km island exploration"></canvas>
 <div id="shading"></div>
@@ -129,7 +152,7 @@ body.sleeping>*:not(#view):not(#fade):not(#sleepcap):not(#hudcv){visibility:hidd
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v2.11.1</span></div><h1>The Last Expedition</h1></div>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.12</div>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -137,14 +160,10 @@ body.sleeping>*:not(#view):not(#fade):not(#sleepcap):not(#hudcv){visibility:hidd
 <button id="full" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
 <button id="pause" aria-label="Pause">Ⅱ</button></nav></header>
 <div id="frost"></div><div id="flash"></div><div id="fade"></div><div id="sleepcap" hidden></div><div id="watching" hidden></div><div id="chatlog" hidden></div><div id="chat" hidden><input id="chatIn" autocomplete="off" spellcheck="false" placeholder="Type a command, e.g. /time 16 · /help"><div id="chatHint"></div></div><div id="task" hidden></div><section id="talk" hidden><h2 id="talkName"></h2><p id="talkText"></p><div id="talkButtons"></div></section><div id="hurt"></div><div id="notice" hidden></div><div id="animal" hidden></div><div id="aim"></div>
-<div id="forecast"></div><footer>
-<button class="height" id="position" title="Copy coordinates"><svg><use href="#mount"/></svg><span id="altitude"></span></button>
-<div id="modes"><button id="fly"><svg viewBox="0 0 24 24"><path d="M2 10 22 2 14 22l-3-9zM11 13 22 2"/></svg><span id="flyLabel">Fly</span></button>
-<button id="start"><svg><use href="#mouse"/></svg>Walk</button><button id="home" title="Return to Hollowmere"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/></svg>Hollowmere</button></div>
-<div id="flytips">WASD move　 Space up　 C down　 Shift or double-tap W boost　 F land</div>
-<button id="jumpTo"><svg><use href="#pin"/></svg>Viewpoints <span>⌃</span></button>
+<div id="forecast"></div><div id="clock"></div><footer>
+<button class="height" id="position" title="Copy coordinates"><span id="altitude"></span></button>
 </footer>
-<div id="field"><div id="intent"></div><div id="commands"><button id="action">Use</button><button id="plans">Interact</button><button id="sleep">Sleep</button></div><section id="pack" hidden><button id="packClose" aria-label="Close">×</button><h2>Pack</h2><div id="packGrid"></div><div id="packTip"></div><div id="packInfo"></div></section><div id="belt"></div><div id="needs"><span id="health">Health</span><span id="food">Hunger</span><span id="water">Water</span></div><div id="warm" title="Warmth"></div></div>
+<div id="field"><div id="intent"></div><div id="commands"><button id="action">Use</button><button id="plans">Interact</button><button id="sleep">Sleep</button></div><section id="pack" hidden><button id="packClose" aria-label="Close">×</button><h2>Pack</h2><div id="packGrid"></div><div id="packTip"></div><div id="packInfo"></div></section><div id="needs"><span id="health">Health</span><span id="food">Hunger</span><span id="water">Water</span></div><div id="belt"></div><div id="warm" hidden></div></div>
 
 <section id="places" hidden><h2>Viewpoints</h2><button data-spot="0">Birchwater</button>
 <button data-spot="1">Twin Falls</button>

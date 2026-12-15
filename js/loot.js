@@ -95,7 +95,8 @@ function harvest(h){
 let invDirty=true
 function toggleInventory(){
  let p=$('pack')
- if(p.hidden){pause();document.body.classList.add('packing');p.hidden=false;invDirty=true;drawInventory();if(document.pointerLockElement)document.exitPointerLock();keys.clear()}
+ // The game pauses under the pack, but the rest of the interface stays up.
+ if(p.hidden){pause();document.body.classList.add('packing','active');p.hidden=false;invDirty=true;drawInventory();if(document.pointerLockElement)document.exitPointerLock();keys.clear()}
  else{document.body.classList.remove('packing');p.hidden=true;enter(!touch)}
 }
 function drawInventory(){

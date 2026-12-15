@@ -1,4 +1,20 @@
-# The Last Expedition (v2.11.1)
+# The Last Expedition (v2.12)
+
+## v2.12 — Interface, landing page and performance
+
+**Landing page.** The landing page is now a live view of Birchwater lake. Animals move, the water ripples, and the light follows your own clock. It shows the big title, a Play button, the version at the top left and the sound, controls and fullscreen buttons at the top right. Play takes you to where you left off, or to Hollowmere on a new game. The Fly, Walk and Hollowmere buttons and the Viewpoints menu are gone. Use `/fly` to fly, `/tp home` to go back to Hollowmere, and `/tp` with a place name for anywhere else.
+
+**HUD.** Coordinates are small at the top left, with no icon. The time is under the minimap. Weather and temperature stay at the bottom left; neither panel has a background. Health, hunger and water sit above the hotbar. The warmth bar and the flight-controls strip are gone. The HUD stays up while the pack is open. The main quest's target shows as a yellow marker on the compass with its distance, in place of the arrows on the minimap's rim. Place names appear only as you approach and fade as you arrive.
+
+**Weather.** It changes gradually as you cross into new country: the temperature over about half a minute, and the sky, fog and rain over about ten seconds.
+
+**Camp.** Shelter and fire bars have no frame. Their fill runs green, then yellow, then red, and is slightly transparent. On the log seat, fast-forward is now ×20 and is controlled from the prompt line above the health bars.
+
+**Trees.** Tree canopies sway noticeably more in the wind, and more again in storms. Shrubs and grass stay gentle.
+
+**Hacker view.** `/dev` (or `` ` ``) toggles the hacker view. The developer panel (Ctrl/⌘+S) and the system readout are gone. Game trails now show as dotted white lines.
+
+**Performance.** The hand-built start valley (about 6 million vertices) used to be drawn in full from anywhere on the island. Beyond 1.3 km it is now drawn from a light stand-in made from its own heights, without trees, just like the rest of the island beyond tree range. Per frame, Hollowmere drops from about 7.2 million vertices to 3.7 million, and Pine Hollow from 5.6 million to 4.0 million. The minimap redraws 15 times a second instead of every frame. Small events (a bird landing, a bed taken, a tile finishing) can no longer redraw the whole shadow map more than once every 2.5 seconds. `node tools/soak.cjs [minutes]` stands still and reports the work per frame and the size of everything the game keeps. Over 20 minutes nothing grew.
 
 ## v2.11.1 — Three Fingers
 

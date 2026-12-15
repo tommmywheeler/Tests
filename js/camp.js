@@ -10,7 +10,7 @@ try{let state=JSON.parse(localStorage.getItem(saveKey));if(state?.logs)expeditio
 for(let s of expedition.shelters||[]){delete s.gb;delete s.gkey}
 function saveCamp(){
  expedition.hour=climate.hour
- if(!flight&&!spectator&&typeof sleeping!=='undefined'&&!sleeping&&isFinite(x))expedition.pos=[+x.toFixed(1),+z.toFixed(1),+yaw.toFixed(2)]
+ if(!flight&&!spectator&&typeof sleeping!=='undefined'&&!sleeping&&isFinite(x)&&!(typeof LANDING!=='undefined'&&LANDING.on))expedition.pos=[+x.toFixed(1),+z.toFixed(1),+yaw.toFixed(2)]
  try{localStorage.setItem(saveKey,JSON.stringify(expedition,(k,v)=>k==='gb'||k==='gkey'?undefined:v))}catch{notice('Session only · storage unavailable')}
 }
 function woodBuilder(fn,hard=false,log=false){

@@ -447,8 +447,11 @@ function villageHud(c){
   if(d<14){c.fillStyle='#000';c.fillText(n.name,s[0]+1,s[1]+21);c.fillStyle='#ffe9a8';c.fillText(n.name,s[0],s[1]+20)}
  }
  for(let p of PLACES){
-  let d=hypot(p.u-x,p.v-z);if(d>(p.kind==='lookout'?1500:500)||d<40)continue
+  // A place's name shows only as you come up to it, and fades as you get close.
+  let near=p.kind==='village'?170:p.kind==='lookout'?80:110,d=hypot(p.u-x,p.v-z);if(d>near||d<(p.clear||20)+6)continue
+  c.globalAlpha=min(1,(near-d)/30)
   let s=devProject([p.u,(p.g||groundY(p.u,p.v))+(p.kind==='lookout'?10:14),p.v])
   if(s){c.font='18px RSQuill,RS,serif';c.fillStyle='#000';c.fillText(p.name,s[0]+1,s[1]+1);c.fillStyle='#f4e8c8';c.fillText(p.name,s[0],s[1]);c.font='16px RS,system-ui'}
+  c.globalAlpha=1
  }
 }

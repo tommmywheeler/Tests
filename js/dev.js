@@ -1,5 +1,5 @@
 // ===== dev.js =====
-// Developer mode, as in Outdoor Boys: Ctrl/⌘+S opens the panel. "Labels" draws names over
+// Developer mode: /dev in the command box (or `) turns on the hacker view, which draws names over
 // animals (species and what they are doing), trail hubs, lakes, rivers, viewpoints and the
 // biome under the ground around you, plus a readout of where you are.
 const DEV={panel:null,labels:false,info:false,trails:false,cv:null,cx:null,spawned:0}
@@ -113,6 +113,12 @@ function devDraw(){
   for(let b of BEDS.near)if(hypot(b.u-x,b.v-z)<300)devMark(c,[b.u,b.v],'#c89a60','bed'+(b.cover!=='open'?' · '+b.cover:''))
   for(let {b} of watering.values())if(hypot(b[0]-x,b[1]-z)<300)devMark(c,b,HK.blue,'drink')
   // Hubs: where game trails meet. The more trails cross, the busier it is.
+  // The game trails themselves, dotted white, near you.
+  for(let L of trailLines){
+   let b=L.box;if(b[0]>x+220||b[2]<x-220||b[1]>z+220||b[3]<z-220)continue
+   let pts=L.pts.filter((p,i)=>i%2===0&&abs(p[0]-x)<220&&abs(p[1]-z)<220)
+   if(pts.length>1)devPath(c,pts,'#ffffffcc',[2,6],.25,1.6)
+  }
   for(let [key,hb] of hubs){
    if(!hb||hypot(hb[0]-x,hb[1]-z)>450)continue
    let ways=(hubLines.get(key)||[]).length;if(!ways)continue
@@ -152,45 +158,11 @@ function devSpawn(key,count,off=0){
  let slot='dev'+(DEV.spawned++)
  herds.set(slot,{slot,i:floor(u/128),j:floor(v/128),sp,members,home:[u,v],route:null,hub:null,line:-1,fear:0,rng:random('dev'+DEV.spawned)})
 }
-function devPanel(){
- if(DEV.panel){DEV.panel.remove();DEV.panel=null;return}
- pause()
- let opts=Object.values(SPECIES).sort((a,b)=>a.n<b.n?-1:1).map(s=>`<option value="${s.key}">${s.n}</option>`).join('')
- let views=spots.map((s,i)=>`<option value="${i}">${s[4]||'Valley viewpoint '+(i+1)}${s[5]?' · '+s[5]:''}</option>`).join('')
- let p=DEV.panel=document.createElement('section')
- p.id='devpanel'
- p.innerHTML=`<button id="devClose" aria-label="Close">×</button><div class="eyebrow">DEVELOPER · v2.10</div><h2>Developer panel</h2>
- <div class="dv"><button data-d="labels">Hacker view: AI goals and lines</button><button data-d="info">System readout</button><button data-d="trails">Trails at full strength</button><button data-d="fauna">Wildlife</button></div>
- <h3>Spawn in front of you</h3><div class="dv"><select id="dvSp">${opts}</select><input id="dvN" type="number" min="1" max="8" value="3"><button data-d="spawn">Spawn</button></div>
- <h3>Weather and time</h3><div class="dv"><select id="dvLevel">${['Clear','Fair','Cloudy','Rain or snow','Storm 1','Storm 2','Storm 3','Storm 4','Storm 5','Storm 6'].map((n,i)=>'<option value="'+(i+1)+'" '+(climate.level===i+1?'selected':'')+'>'+(i+1)+' · '+n+'</option>').join('')}</select><input aria-label="Hour" type="number" min="0" max="23" id="dvHour" value="${floor(climate.hour)}"><button data-d="weather">Apply</button></div>
- <h3>Teleport</h3><div class="dv"><select id="dvTp">${views}</select><button data-d="tp">Go</button></div>
- <p>\` (backquote) toggles hacker view. Ctrl/⌘+S toggles this panel. N jumps to the nearest herd. T opens the command box (/help).</p>`
- document.body.appendChild(p)
- let sync=()=>{for(let b of p.querySelectorAll('[data-d]')){let k=b.dataset.d;b.classList.toggle('on',k==='fauna'?faunaOn:!!DEV[k])}}
- sync()
- p.onclick=e=>{
-  let k=e.target.dataset&&e.target.dataset.d
-  if(e.target.id==='devClose')return devPanel()
-  if(!k)return
-  if(k==='labels'||k==='info')DEV[k]=!DEV[k]
-  if(k==='trails'){DEV.trails=!DEV.trails}
-  if(k==='fauna')faunaOn=!faunaOn
-  if(k==='spawn')devSpawn(p.querySelector('#dvSp').value,+p.querySelector('#dvN').value||1)
-  if(k==='weather'){
-   setHour(min(23.99,max(0,+p.querySelector('#dvHour').value||0)))
-   setWeather(+p.querySelector('#dvLevel').value)
-   devPanel();return
-  }
-  if(k==='tp'){visit(+p.querySelector('#dvTp').value);devPanel();return}
-  try{localStorage.setItem('fells_dev',JSON.stringify({labels:DEV.labels,info:DEV.info}))}catch(_){}
-  sync()
- }
- p.onkeydown=e=>e.stopPropagation()
-}
 try{Object.assign(DEV,JSON.parse(localStorage.getItem('fells_dev')||'{}'))}catch(_){}
+DEV.info=false
+// /dev (or the backquote key) toggles the hacker view. The developer panel and the system readout are gone.
 addEventListener('keydown',e=>{
- if(e.code==='Backquote'&&ready&&!(e.target&&e.target.tagName==='INPUT')){DEV.labels=DEV.info=!DEV.labels;try{localStorage.setItem('fells_dev',JSON.stringify({labels:DEV.labels,info:DEV.info}))}catch(_){};e.preventDefault();return}
- if((e.metaKey||e.ctrlKey)&&(e.key==='s'||e.key==='S')){e.preventDefault();e.stopImmediatePropagation();if(ready)devPanel()}
+ if(e.code==='Backquote'&&ready&&!(e.target&&e.target.tagName==='INPUT')){DEV.labels=!DEV.labels;try{localStorage.setItem('fells_dev',JSON.stringify({labels:DEV.labels}))}catch(_){};e.preventDefault();return}
 },true)
 // The AI event log was retired in v2.7; calls to it (bear fishing, charges, seals, the Pale King) are kept as
 // no-ops so turning on the hacker view can never stop the game.

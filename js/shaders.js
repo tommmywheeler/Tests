@@ -54,14 +54,20 @@ varying vec3 paint,loc,shade,shade2;
 varying float type;
 void main(){
  vec3 p=objOn>.5?objRot*pos+objPos:pos;vec3 pigment=color/112.;
- if(kind>1.5&&kind<2.5)p.x+=.02*(1.+weather.y*1.4)*sin(time*(.9+weather.y*.6)+p.z*.51+p.y*.53);
- if(kind>2.5&&kind<3.5){
+ // The material is in the low 4 bits; 16 marks a tree canopy, which sways more than scrub and grass do,
+ // swinging further the higher it is in the crown.
+ float kd=mod(kind,16.);bool crown=kind>15.5;
+ if(kd>1.5&&kd<2.5){
+  if(crown){float w=.075*(1.+weather.y*2.2);p.x+=w*sin(time*(.55+weather.y*.7)+p.z*.07+p.x*.05)+w*.35*sin(time*1.7+p.y*.6+p.z*.4);p.z+=w*.5*sin(time*(.47+weather.y*.6)+p.x*.06);}
+  else p.x+=.02*(1.+weather.y*1.4)*sin(time*(.9+weather.y*.6)+p.z*.51+p.y*.53);
+ }
+ if(kd>2.5&&kd<3.5){
   p.x+=.014*sin(time*1.7+p.x*.92+p.z*.7+p.y*2.);
   if(shadowPass<.5)p.y-=.94*smoothstep(67.,99.,length(pos-eye));
  }
- if(kind>7.5&&kind<8.5){float k=fract(time*(.82+pigment.z*.4)+pigment.x);p.y+=4.*k*(1.-k)*pigment.y;p.z+=k*1.4;}
- if(kind>5.5&&kind<6.5)p.y+=.045*sin(time*4.+pos.x*4.+pos.z*6.);
- loc=p;paint=pigment;type=kind;
+ if(kd>7.5&&kd<8.5){float k=fract(time*(.82+pigment.z*.4)+pigment.x);p.y+=4.*k*(1.-k)*pigment.y;p.z+=k*1.4;}
+ if(kd>5.5&&kd<6.5)p.y+=.045*sin(time*4.+pos.x*4.+pos.z*6.);
+ loc=p;paint=pigment;type=kd;
  // Two sun-aligned shadow maps that follow the player: the world, and a small one for animals.
  vec3 q=p-shadowC,q2=p-animC;
  shade=vec3(dot(q,vec3(.784,0.,-.621)),dot(q,vec3(.332,.845,.419)),dot(q,vec3(-.524,.534,-.662)))/vec3(shadowS,shadowS,2100.);

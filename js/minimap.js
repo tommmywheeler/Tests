@@ -34,9 +34,11 @@ function drawMinimap(){
   document.body.appendChild(MINI.cv);MINI.cx=MINI.cv.getContext('2d')
   MINI.cv.addEventListener('wheel',e=>{e.preventDefault();MINI.scale=clamp(MINI.scale*(e.deltaY>0?.85:1.18),.6,8)},{passive:false})
  }
- let show=active&&!sleeping&&!spectator&&PATHS.ready&&PLACES.length
+ let show=(active||packOpen())&&!sleeping&&!spectator&&PATHS.ready&&PLACES.length
  MINI.cv.style.display=show?'block':'none'
  if(!show)return
+ // Fifteen times a second is plenty for the map, and it's a big image to redraw.
+ let now=performance.now();if(now-(MINI.t||0)<66&&MINI.yaw===yaw)return;MINI.t=now;MINI.yaw=yaw
  let dpr=min(2,devicePixelRatio||1),S=MINI.size,W=Math.round(S*dpr)
  if(MINI.cv.width!==W){MINI.cv.width=MINI.cv.height=W;MINI.cv.style.width=MINI.cv.style.height=S+'px'}
  let c=MINI.cx,R=S/2-8,k=MINI.scale/10 // screen px per metre = scale/10 … at scale 2.2, the map covers ±350 m
@@ -80,22 +82,13 @@ function drawMinimap(){
  for(let f of flocks)for(let b of f.mem){let [p,q]=P(b.x,b.z);if(p*p+q*q<R*R)c.fillRect(p-1,q-1,2,2)}
  // People with something for you.
  for(let id in NPCS){let n=NPCS[id],mk=npcMark(n);if(!mk)continue;let [p,q]=P(n.u,n.v);if(p*p+q*q>R*R)continue;c.save();c.translate(p,q);c.rotate(yaw);c.font='bold 13px RS,system-ui';c.fillStyle='#000';c.fillText(mk==='main'?'!':mk,-2,5);c.fillStyle=mk==='main'?'#ffb43a':'#ffd23a';c.fillText(mk==='main'?'!':mk,-3,4);c.restore()}
- // Where your quests send you: a pulsing ring, or an arrow on the rim pointing the way with the distance.
- let pulse=.5+.5*sin(performance.now()/260),edges=[]
+ // Where your quests send you: a pulsing ring when it's on the map. (Further off, a yellow marker on the
+ // compass tape shows the way and the distance.)
+ let pulse=.5+.5*sin(performance.now()/260)
  for(let {main,t} of trackedTargets()){
   let [p,q]=P(t[0],t[1]),d=hypot(p,q),col=main?'#ffb43a':'#ffe46a'
   if(t[3]){c.strokeStyle=col+'aa';c.lineWidth=1.5;c.setLineDash([4,4]);c.beginPath();c.arc(p,q,t[3]*k,0,tau);c.stroke();c.setLineDash([])}
   if(d<R-8){c.strokeStyle=col;c.lineWidth=2;c.beginPath();c.arc(p,q,5+pulse*4,0,tau);c.stroke()}
-  else edges.push([Math.atan2(q,p),col,hypot(t[0]-x,t[1]-z)])
- }
- c.restore()
- // Rim arrows sit outside the clip so they stay whole.
- c.save();c.translate(S/2,S/2)
- for(let [a,col,dist] of edges){
-  let ang=a-yaw,ex=cos(ang)*(R-7),ey=sin(ang)*(R-7)
-  c.save();c.translate(ex,ey);c.rotate(ang);c.beginPath();c.moveTo(7,0);c.lineTo(-5,-5);c.lineTo(-2,0);c.lineTo(-5,5);c.closePath();c.fillStyle=col;c.strokeStyle='#000';c.lineWidth=1;c.fill();c.stroke();c.restore()
-  let tx=cos(ang)*(R-22),ty=sin(ang)*(R-22),label=dist>950?(dist/1000).toFixed(1)+' km':Math.round(dist)+' m'
-  c.font='bold 10px system-ui';c.textAlign='center';c.fillStyle='#000';c.fillText(label,tx+1,ty+4);c.fillStyle=col;c.fillText(label,tx,ty+3);c.textAlign='left'
  }
  c.restore()
  // You: a white arrow, always pointing up.

@@ -341,30 +341,30 @@ function clearScrub(u,v){
 
 // --- the log seat ----------------------------------------------------------------------------------
 // Every finished shelter has a cut log to sit on, out front beside where the fire goes. Sit on it (F) and you
-// can wait the time away: Space runs the world thirty times faster while you watch, and stops again when you
+// can wait the time away: Space runs the world twenty times faster while you watch, and stops again when you
 // press it or when animals come into view. Set up camp by a game trail and wait for them to come to you.
 const shelterFront=s=>[-sin(s.a),cos(s.a)]
 function seatOf(s){let [fx,fz]=shelterFront(s),[u,v]=toWorld(s,2.1,PITOFF[s.tier]+.4);return [u,v,Math.atan2(fx,-fz)]}
 function nearSeat(){for(let s of expedition.shelters){if(s.prog<1)continue;let [u,v]=seatOf(s);if(hypot(u-x,v-z)<1.4)return s}return null}
 let seated=null
-const WAITX=30
+const WAITX=20
 function sitDown(s){
  let [u,v,a]=seatOf(s)
  seated={s,ff:false,seen:new Set(),u,v}
  setFlight(false);keys.clear();sprinting=false
  x=u;z=v;y=floorY(u,v);yaw=a;vy=0
- notice('You sit on the log. Space to wait, F to get up')
+
 }
 function standUp(){
  if(!seated)return
- seated=null;$('sleepcap').hidden=true;notice('You get up')
+ seated=null;notice('You get up')
  eyeHeight=1.72
 }
 function toggleWait(){
  if(!seated)return
  seated.ff=!seated.ff
  if(seated.ff){seated.seen=new Set([...herds.values()].filter(h=>!h.none&&!h.dead&&h.members[0]&&hypot(h.members[0].x-x,h.members[0].z-z)<110))}
- notice(seated.ff?'Waiting… (×'+WAITX+', Space to stop)':'You stop and watch')
+
 }
 function sitStep(dt){
  let S=seated
@@ -379,9 +379,6 @@ function sitStep(dt){
    if(d<90){S.seen.add(h);S.ff=false;let a=Math.atan2(m.x-x,-(m.z-z)),dir=COMPASS8[(Math.round(a/(PI/4))+8)%8];notice((h.members.length>1?h.members.length+' ':'A ')+(h.members.length>1?plural(h.sp.n):h.sp.n.toLowerCase())+', '+Math.round(d)+' m to the '+dir);break}
   }
  }
- let hr=climate.hour,label=(S.ff?'Waiting  ▶▶ ×'+WAITX:'Sitting')+'  ·  '+String(floor(hr)).padStart(2,'0')+':'+String(floor(hr%1*60)).padStart(2,'0')+'  ·  Space '+(S.ff?'stop':'wait')+'  ·  F stand'
- if($('sleepcap').textContent!==label)$('sleepcap').textContent=label
- $('sleepcap').hidden=false
 }
 // The seats themselves: a cut log on its side, drawn in the effects pass.
 function seatModel(){

@@ -63,14 +63,18 @@ function weatherNow(dt){
  if(dt<0||c.Lx==null||hypot(x-c.Lx,z-c.Lz)>300)c.L=tgt
  else c.L+=max(-dt/30,min(dt/30,tgt-c.L))
  c.Lx=x;c.Lz=z
- c.temp=Math.round(airTemp(x,z,g,c.L))
+ // Crossing into new country the air changes gradually: temperature over about half a minute, the sky,
+ // fog and rain over ten seconds or so, rather than all at once at the biome line.
+ let snap=dt<0||c.tempS==null,ta=airTemp(x,z,g,c.L)
+ c.tempS=snap?ta:c.tempS+(ta-c.tempS)*min(1,dt/25)
+ c.temp=Math.round(c.tempS)
  if(c.force!=null&&c.forceCold!=null)c.temp=c.forceCold?min(c.temp,-4):max(c.temp,4)
  let C=condFor(c.L,c.temp);c.cond=C.c;c.lv=C.lv;c.level=Math.round(c.L)
  c.snow=c.cond==='snow'||c.cond==='blizzard'
  c.night=darkness(c.hour)
  c.dusk=max(0,1-abs(c.hour-6.2)/1.6)+max(0,1-abs(c.hour-19.4)/1.8)
  let wet=c.cond==='rain'||c.cond==='snow'?1:c.lv?1:0
- let k=dt<0?1:min(1,dt*.4)
+ let k=dt<0?1:min(1,dt*.09)
  c.storm=mix(c.storm,c.lv?.3+c.lv*.11:c.cond==='rain'||c.cond==='snow'?.22:c.cond==='cloudy'||c.cond==='fog'?.08:0,k)
  c.cloud=mix(c.cloud,clamp((c.L-1.2)/3.2),k)
  c.fog=mix(c.fog,c.cond==='fog'?.75:c.lv?.12+c.lv*.07:c.snow?.25:wet?.12:0,k)

@@ -84,7 +84,6 @@ function setFlight(on){
   vy=0;grounded=false;flight=on
  }
  document.body.classList[flight?'add':'remove']('flying')
- $('flyLabel').textContent=flight?'Resume flight':'Fly'
 }
 // Check the actual generated trunks and stones, keeping the chosen
 // downhill bearing. Do not move the handcrafted valley or waterfall views.
@@ -138,7 +137,7 @@ function put(g,a,i){
  if(id&&!trackWood(g,id,b)){g.offset+=4;return}
  g.xyz[n]=a[i];g.xyz[n+1]=a[i+1];g.xyz[n+2]=a[i+2]
  g.bytes[b+12]=112*a[i+3];g.bytes[b+13]=112*a[i+4];g.bytes[b+14]=112*a[i+5]
- g.bytes[b+15]=a[i+6]%10;g.offset+=4
+ let mt=a[i+6]%10;g.bytes[b+15]=floor(mt)+(mt%1>=.4?16:0);g.offset+=4 // .5 on a material marks a tree canopy
 }
 function uploadDetail(a){
  let g=packed(a.length/7)
@@ -218,6 +217,32 @@ function refreshDetails(force=false){
 
 // In the shadow pass only what lies in the current map's square is drawn.
 const inShadow=(b,r=0)=>abs(b.cx-shadowC[0])<shadowS*1.15+(b.rx||r)&&abs(b.cz-shadowC[2])<shadowS*1.15+(b.rz||r)
+// The hand-built start valley is far denser than anywhere else (about 6 million vertices) and used to be
+// drawn in full from anywhere on the island. Beyond CORE_FAR its ground is drawn from a light stand-in, a
+// 16 m grid in 256 m squares built from the valley's own heights, without trees, the same as the rest of
+// the island beyond the tree streaming range. Its lakes keep their own water.
+const CORE_FAR=1300,CORE_CELL=256,CORE_N=9
+let coreProxy=[]
+const coreCellOf=(u,v)=>{let i=floor((u+1088)/CORE_CELL),j=floor((v+1088)/CORE_CELL);return i>=0&&j>=0&&i<CORE_N&&j<CORE_N?i*CORE_N+j:-1}
+function buildCoreProxies(){
+ finish()
+ let save=batches.splice(0),step=16
+ coreProxy=[]
+ for(let i=0;i<CORE_N;i++)for(let j=0;j<CORE_N;j++){
+  let x0=-1088+i*CORE_CELL,z0=-1088+j*CORE_CELL,lo=1e9,hi=-1e9,P=[]
+  for(let a=0;a<=CORE_CELL/step;a++){P[a]=[];for(let b=0;b<=CORE_CELL/step;b++){let u=min(1088,x0+a*step),v=min(1088,z0+b*step),h=groundY(u,v);lo=min(lo,h);hi=max(hi,h);P[a][b]=[u,h,v]}}
+  for(let a=0;a<CORE_CELL/step;a++)for(let b=0;b<CORE_CELL/step;b++){
+   let p=P[a][b],q=P[a+1][b],r=P[a+1][b+1],s=P[a][b+1],cu=(p[0]+r[0])/2,cv=(p[2]+r[2])/2,h=(p[1]+r[1])/2
+   quad(p,s,r,q,landTint(cu,cv,h,bankDistance(cu,cv),toneAt(cu,cv)),9)
+  }
+  finish()
+  let parts=batches.splice(0).map(uploadDetail)
+  coreProxy.push({parts,cx:x0+CORE_CELL/2,cz:z0+CORE_CELL/2,cy:(lo+hi)/2,rx:CORE_CELL/2+2,rz:CORE_CELL/2+2,ry:(hi-lo)/2+4})
+ }
+ batches.push(...save)
+}
+const anyTile=f=>{for(let t of terrainTiles.values())if(f(t))return true;return false}
+const coreFar=k=>{let p=coreProxy[k];return p&&(p.cx-x)**2+(p.cz-z)**2>CORE_FAR**2}
 function drawWorld(shadow=false,planes=null,mirror=false,level=0){
  gl.enable(gl.DEPTH_TEST);gl.useProgram(geo);gl.uniform1f(geo.shadowPass,shadow?1:0)
  drawCamps();drawShelters(shadow)
@@ -229,7 +254,13 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
   if(!shadow&&!visible(block,planes,mirror,level))continue
   if((shadow||mirror)&&block.water)continue
   if(block.layer===3&&hypot(block.cx-x,block.cz-z)>(shadow?120:248))continue
+  if(!block.water&&block.cell==null&&block.rx<1e4){block.pc??=coreCellOf(block.cx,block.cz);if(block.pc>=0&&coreFar(block.pc))continue}
   if(block.water)liquid.push(block);else submit(block)
+ }
+ for(let k=0;k<coreProxy.length;k++){
+  if(!coreFar(k))continue
+  let p=coreProxy[k]
+  if(shadow?inShadow(p):visible(p,planes,mirror,level))for(let q of p.parts)submit(q)
  }
  for(let t of stands.values()){
   if(shadow?inShadow(t):visible(t,planes,mirror,level))for(let part of t.parts)submit(part)
@@ -295,12 +326,13 @@ function shadowPass(t,c,s,fauna){
 function updateShadows(force){
  let now=performance.now(),g=groundY(x,z),high=y-g>70,S=high?1150:420
  let ahead=S*.3,cx=x+sin(yaw)*ahead,cz=z-cos(yaw)*ahead
- if(force||S!==shadowS||hypot(cx-shadowC[0],cz-shadowC[2])>S*.32||shadowWant&&now-shadowAt>1200){
+ if(force||S!==shadowS||hypot(cx-shadowC[0],cz-shadowC[2])>S*.32||shadowWant&&now-shadowAt>2500){
   shadowC=[cx,g,cz];shadowS=S;shadowAt=now;shadowWant=false
   shadowPass(shadowMap,shadowC,shadowS,false)
  }
  animC=[x,g,z]
- let near=faunaOn&&[...herds.values()].some(h=>!h.none&&h.members.some(m=>abs(m.x-x)<animS&&abs(m.z-z)<animS))
+ let near=false
+ if(faunaOn)for(let h of herds.values())if(!h.none&&h.members&&h.members.some(m=>abs(m.x-x)<animS&&abs(m.z-z)<animS)){near=true;break}
  if(near||force)shadowPass(animMap,animC,animS,true)
  gl.useProgram(geo)
  gl.uniform3f(geo.shadowC,...shadowC);gl.uniform1f(geo.shadowS,shadowS)
@@ -398,8 +430,12 @@ function* prepare(){
  yield
  buildPlaces()
  // You arrive in Hollowmere on a new expedition; after that you carry on from where you last were.
- if(expedition.pos&&isFinite(expedition.pos[0])){[x,z,yaw]=expedition.pos;y=floorY(x,z)}
- else if(!expedition.story?.started){x=VILLAGE.u+9;z=VILLAGE.v+16;y=floorY(x,z);yaw=Math.atan2(VILLAGE.u-x,-(VILLAGE.v-z));pitch=0}
+ // The landing page is a live view of Birchwater lake at your own time of day; Play takes you there.
+ if(expedition.pos&&isFinite(expedition.pos[0]))LANDING.start=[expedition.pos[0],expedition.pos[1],expedition.pos[2],0]
+ else LANDING.start=[VILLAGE.u+9,VILLAGE.v+16,Math.atan2(-9,16),0]
+ LANDING.hour=climate.hour;LANDING.on=true
+ visit(0);climate.hour=realHour()
+ buildCoreProxies()
  $('loading').textContent='Casting shadows…'
  yield
  refreshDetails(true);shadows();setupReflection();ready=true;render(0);$('loading').hidden=true;requestAnimationFrame(frame)
@@ -437,7 +473,7 @@ function render(t){
  const needsMirror=view!==previousView&&(
   mesh.some(b=>b.water&&!terrainTiles.has(b.cell)&&b.cy-b.ry<level+6&&b.cy+b.ry>level-6&&
    (b.rx<10000||x<-4630||x>4950||z<-2870||z>6710)&&nearWater(b))||
-  [...terrainTiles.values()].some(t=>t.waterMin<level+6&&t.waterMax>level-6&&nearWater(t)))
+  anyTile(t=>t.waterMin<level+6&&t.waterMax>level-6&&nearWater(t)))
  prepareFauna(planes,needsMirror,level,t);prepareBirds(t);prepareFish();prepareFx(t);precipitation(t)
  updateShadows(false)
  if(needsMirror){
@@ -452,6 +488,7 @@ function render(t){
  if(cpuRaster)gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,syncPixel)
  let a=(yaw*180/PI%360+360)%360
  $('tape').style.transform='translateX('+(-a*2)+'px)'
+ questMarker(a)
  // The country you're in, under the compass (or the place, if you're in one).
  let ms=performance.now();if(!(render.bt>0)||ms-render.bt>400){render.bt=ms;let pl=PLACES.find(p=>hypot(p.u-x,p.v-z)<(p.kind==='lookout'?40:p.clear+10)),name=pl?pl.name:BIOMES[zone(x,z)]?.name||'';if($('biome').textContent!==name)$('biome').textContent=name}
  // Your position, so you can name a place: x runs west to east, z north to south (the same numbers /tp takes).
@@ -552,6 +589,29 @@ function slopeLimit(nx,nz){
  let k=mix(1,.3,(grade-.55)/.65)
  return [x+(nx-x)*k,z+(nz-z)*k]
 }
+// The main quest's target as a yellow marker on the compass tape, with the distance to it.
+function questMarker(a){
+ let el=$('qmark')
+ if(!el){el=document.createElement('span');el.id='qmark';$('tape').append(el)}
+ let t=typeof trackedTargets==='function'&&(trackedTargets().find(q=>q.main)||trackedTargets()[0])
+ if(!t||!active&&!packOpen()){el.hidden=true;return}
+ let [u,v]=t.t,d=hypot(u-x,v-z),b=(Math.atan2(u-x,-(v-z))*180/PI+360)%360
+ if(b-a>180)b-=360;if(a-b>180)b+=360
+ el.hidden=d<8;el.style.left=b*2+'px'
+ let label=d>950?(d/1000).toFixed(1)+' km':Math.round(d)+' m'
+ if(el.textContent!==label)el.textContent=label
+}
+const LANDING={on:false,start:null,hour:12}
+const realHour=()=>{let d=new Date();return d.getHours()+d.getMinutes()/60}
+// Leave the landing view for wherever your expedition is.
+function endLanding(){
+ if(!LANDING.on)return
+ LANDING.on=false
+ let [u,v,a,p]=LANDING.start||[x,z,yaw,pitch]
+ x=u;z=v;yaw=a;pitch=p;y=floorY(x,z);vy=0;setFlight(false)
+ climate.hour=LANDING.hour;if(typeof setHour==='function')setHour(LANDING.hour)
+ refreshDetails(true);roostCell="";streamRoosts()
+}
 let previous=0
 function frame(ms){
  let dt=min(.10,(ms-previous)*.001);previous=ms
@@ -559,6 +619,9 @@ function frame(ms){
  magnification=target*(magnification/target)**exp(-dt*19)
  if(abs(target-magnification)<.01)magnification=target
  // /speed runs the world faster (or slower) in small steps; you still move at your own pace.
+ if(active&&LANDING.on)endLanding()
+ // The landing page lives: animals graze and wander, water moves, the light follows your clock.
+ if(!active&&LANDING.on&&ready){let s=min(dt,.05);fieldStep(s);faunaStep(s);folkStep(s);if(ms-(LANDING.t||0)>2000){LANDING.t=ms;setHour(realHour())}else climate.hour=realHour()}
  if(active&&sleeping){sleepStep(dt);dt=0}
  else if(active){
   let s=dt*simSpeed
@@ -570,7 +633,7 @@ function frame(ms){
  else if(active&&seated)sitStep(dt)
  else if(active&&spectator)watchStep(dt)
  else if(active)while(dt>.00001){let t=min(dt,.015);step(t);dt-=t}
- if(active||ms-lastDraw>80){render(ms/1000);lastDraw=ms;audioUpdate()}
+ if(active||LANDING.on||ms-lastDraw>80){render(ms/1000);lastDraw=ms;audioUpdate()}
  requestAnimationFrame(frame)
 }
 let lastDraw=0

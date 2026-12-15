@@ -60,15 +60,15 @@ function pine(x,z,h,kind){
   }
   for(let i=0;i<sides;i++){
    let j=(i+1)%sides,a=edge[i],b=edge[j],c=neck[j],d=neck[i]
-   if(collar)quad(collar[i],collar[j],b,a,mul(dark,1+.21*f),2)
-   else tri(a,b,axis(start+.03),dark,2)
+   if(collar)quad(collar[i],collar[j],b,a,mul(dark,1+.21*f),2.5)
+   else tri(a,b,axis(start+.03),dark,2.5)
    let col=mul(tint,(.84+.31*f)*(.91+.17*rng()))
    if(load>.18){
-    quad(a,b,line[j],line[i],col,2)
+    quad(a,b,line[j],line[i],col,2.5)
     a=line[i];b=line[j];col=mul(rgb(0xdce1f4),.89+.08*f)
    }
-   if(k===steps-1)tri(a,b,top,col,2)
-   else quad(a,b,c,d,col,2)
+   if(k===steps-1)tri(a,b,top,col,2.5)
+   else quad(a,b,c,d,col,2.5)
   }
   collar=neck
  }

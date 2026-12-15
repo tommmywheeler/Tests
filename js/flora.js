@@ -26,8 +26,8 @@ function forkTree(x,z,h,rng,kind){
    let root=add(b,mul(axis,w*.39)),edge=add(b,mul(axis,w*.9))
    edge[1]-=w*.27
    let tip=add(edge,[.12,-h*(.22+.24*rng()),.1])
-   quad(sub(root,side),add(root,side),add(edge,side),sub(edge,side),col,2)
-   tri(sub(edge,side),add(edge,side),tip,mul(col,.89),2)
+   quad(sub(root,side),add(root,side),add(edge,side),sub(edge,side),col,2.5)
+   tri(sub(edge,side),add(edge,side),tip,mul(col,.89),2.5)
   }
  }
 }

@@ -66,7 +66,8 @@ function prompts(){
    }
   }else out.push(['Click','Plan a shelter'])
  }
- if(seated)return []
+ // On the log seat: the fast-forward control, in the same line as every other prompt.
+ if(seated){let hr=climate.hour,t=String(floor(hr)).padStart(2,'0')+':'+String(floor(hr%1*60)).padStart(2,'0');return seated.ff?[['Space','Stop  ·  ▶▶ Fast forwarding ×'+WAITX+'  ·  '+t],['F','Stand up']]:[['Space','Fast forward ×'+WAITX],['F','Stand up']]}
  {let n=nearNPC();if(n)out.push(['F','Talk to '+n.name])}
  if(nearSeat())out.push(['F','Sit on the log'])
  {let c=nearClue();if(c)out.push(['F',story().clues[c]?'Look again':'Examine'])}
@@ -146,7 +147,10 @@ function fieldHud(){
  }
  let c=climate
  let hh=String(floor(c.hour)).padStart(2,'0'),mm=String(floor(c.hour*60)%60).padStart(2,'0')
- let sky='<span>'+icon('status/clock')+'Day '+(expedition.day||1)+' · '+hh+':'+mm+'</span><span>'+icon('weather/'+weatherIcon(c))+c.name+'</span><span>'+
+ // The time sits top right under the minimap; weather and temperature stay bottom left.
+ let time=icon('status/clock')+'Day '+(expedition.day||1)+' · '+hh+':'+mm
+ if(fieldHud.time!==time)$('clock').innerHTML=fieldHud.time=time
+ let sky='<span>'+icon('weather/'+weatherIcon(c))+c.name+'</span><span>'+
   icon('status/'+(c.temp<3?'cold':c.temp>24?'hot':'mild')+'-temperature')+c.temp+'°C'+(c.feel!=null&&abs(c.feel-c.temp)>2?' <small>feels '+c.feel+'°'+(c.fireHeat?' · fire +'+c.fireHeat:'')+(c.shelterHeat?' · '+SHELTERS[c.inside.tier].n.toLowerCase()+' +'+c.shelterHeat:'')+'</small>':'')+'</span>'+(simSpeed!==1?'<span class="fast">▶▶ ×'+simSpeed+'</span>':'')
  if(lastSky!==sky)$('forecast').innerHTML=lastSky=sky
  let w=Math.round(warmth),bar=slot+'/'+expedition.logs.join()
@@ -211,20 +215,22 @@ function ambience(dt){
 
 // --- labels over the world: how much life each shelter has left, building progress, and fires -------
 let hudCv=null,hudCx=null
+const packOpen=()=>document.body.classList.contains('packing')
 function worldHud(){
  if(!hudCv){hudCv=document.createElement('canvas');hudCv.id='hudcv';hudCv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4';document.body.appendChild(hudCv);hudCx=hudCv.getContext('2d')}
  let c=hudCx,dpr=min(2,devicePixelRatio||1)
  if(!c)return
  if(hudCv.width!==Math.round(innerWidth*dpr)){hudCv.width=Math.round(innerWidth*dpr);hudCv.height=Math.round(innerHeight*dpr)}
  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,innerWidth,innerHeight)
- if(!active||sleeping||spectator)return
+ if(!(active||packOpen())||sleeping||spectator)return
  c.font='16px RS,system-ui';c.textAlign='center'
+ const barColour=f=>{f=clamp(f);let r=f>.5?Math.round(255*(1-f)*2):255,g=f>.5?220:Math.round(220*f*2);return `rgba(${r},${g},60,.72)`}
  const bar=(p,label,frac,col,sub)=>{
   let s=devProject(p);if(!s||s[2]>60)return
   let w=86,a=s[2]>40?(60-s[2])/20:1;c.globalAlpha=a
-  c.fillStyle='#000a';c.fillRect(s[0]-w/2-3,s[1]-3,w+6,12)
-  c.fillStyle='#3a1a14';c.fillRect(s[0]-w/2,s[1],w,6)
-  c.fillStyle=col;c.fillRect(s[0]-w/2,s[1],w*clamp(frac),6)
+  // No frame: a faint track, and a fill that runs green to yellow to red as it drains, slightly see-through.
+  c.fillStyle='#00000040';c.fillRect(s[0]-w/2,s[1],w,6)
+  c.fillStyle=col||barColour(frac);c.fillRect(s[0]-w/2,s[1],w*clamp(frac),6)
   c.fillStyle='#000';c.fillText(label,s[0]+1,s[1]-6);c.fillStyle='#ffe9a8';c.fillText(label,s[0],s[1]-7)
   if(sub){c.font='14px RSSmall,system-ui';c.fillStyle='#000';c.fillText(sub,s[0]+1,s[1]+22);c.fillStyle='#e8dcc0';c.fillText(sub,s[0],s[1]+21);c.font='16px RS,system-ui'}
   c.globalAlpha=1
@@ -232,12 +238,12 @@ function worldHud(){
  for(let s of expedition.shelters){
   if(hypot(s.u-x,s.v-z)>60)continue
   let top=s.g+(s.tier===2?3.6:2.7)
-  if(s.prog<1)bar([s.u,top,s.v],SHELTERS[s.tier].n+' · building',s.prog,'#e8c060',Math.round(s.prog*100)+'%')
-  else{let f=s.dur/WOODDUR[s.wood];bar([s.u,top,s.v],SHELTERS[s.tier].n,f,f>.5?'#6ad060':f>.25?'#e8c040':'#e85a40',Math.round(s.dur)+' / '+WOODDUR[s.wood]+(climate.lv?'  · storm damage':''))}
+  if(s.prog<1)bar([s.u,top,s.v],SHELTERS[s.tier].n+' · building',s.prog,'rgba(232,192,96,.72)',Math.round(s.prog*100)+'%')
+  else{let f=s.dur/WOODDUR[s.wood];bar([s.u,top,s.v],SHELTERS[s.tier].n,f,null,Math.round(s.dur)+' / '+WOODDUR[s.wood]+(climate.lv?'  · storm damage':''))}
  }
  for(let f of expedition.fires){
   if(hypot(f.u-x,f.v-z)>25)continue
-  bar([f.u,f.g+1.6,f.v],'Fire',f.t/1800,'#ff8a30',(f.t>=60?Math.round(f.t/60)+' min':Math.round(f.t)+' s'))
+  bar([f.u,f.g+1.6,f.v],'Fire',f.t/1800,null,(f.t>=60?Math.round(f.t/60)+' min':Math.round(f.t)+' s'))
  }
  if(typeof villageHud==='function')villageHud(c)
 }
