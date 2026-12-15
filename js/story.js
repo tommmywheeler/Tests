@@ -369,7 +369,7 @@ function talkTo(n){
 // A conversation: pages of speech, then a choice.
 function dialog(n,pages,choices){
  let p=$('talk'),i=0
- p.hidden=false;pause()
+ p.hidden=false;pause();document.body.classList.add('talking')
  $('talkName').innerHTML=n.name+(n.title?' <small>· '+n.title+'</small>':'')
  const show=()=>{
   $('talkText').innerHTML=pages[i]
@@ -379,7 +379,7 @@ function dialog(n,pages,choices){
  }
  show()
 }
-function closeTalk(){$('talk').hidden=true;enter(!touch)}
+function closeTalk(){$('talk').hidden=true;document.body.classList.remove('talking');enter(!touch)}
 function invTake(id,n){for(let s of expedition.inv){if(!n)break;if(s&&s.id===id){let k=min(s.n,n);s.n-=k;n-=k}}expedition.inv=expedition.inv.map(s=>s&&s.n>0?s:null);invDirty=true;drawInventory()}
 // ---- Aldric's contracts --------------------------------------------------------------------------------------
 const TASKS=[

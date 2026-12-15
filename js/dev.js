@@ -25,7 +25,8 @@ function devTag(c,p,text,col,size=12,force){
  if(!force&&devBoxes.some(b=>bx[0]<b[0]+b[2]+3&&b[0]<bx[0]+bx[2]+3&&bx[1]<b[1]+b[3]+2&&b[1]<bx[1]+bx[3]+2))return
  devBoxes.push(bx)
  // Everything in the hacker view is white; only the diamonds carry colour.
- c.fillStyle='#000c';c.fillRect(...bx);c.strokeStyle='#ffffff66';c.lineWidth=1;c.strokeRect(bx[0]+.5,bx[1]+.5,bx[2]-1,bx[3]-1)
+ // No box: white text with a dark edge reads over anything.
+ c.fillStyle='#000';lines.forEach((l,i)=>{c.fillText(l,bx[0]+6,bx[1]+size+2+i*(size+2));c.fillText(l,bx[0]+4,bx[1]+size+i*(size+2))})
  c.fillStyle='#fff';lines.forEach((l,i)=>c.fillText(l,bx[0]+5,bx[1]+size+1+i*(size+2)))
  c.fillRect(s[0]-1,s[1]-6,2,6)
 }
@@ -44,6 +45,11 @@ function devPath(c,pts,col,dash=[4,4],lift=.4,width=1.5){
 // spot (a herd's goal and a drinking place, say) become one diamond with one label, and no two labels
 // overlap. Each label sits centred above its diamond.
 let devMarks=[]
+// A small diamond for each animal in a group, in the group's colour.
+function devDot(c,p,col){
+ let s=devProject([p[0],p[2],p[1]]);if(!s)return
+ c.fillStyle=col;c.beginPath();c.moveTo(s[0],s[1]-3.5);c.lineTo(s[0]+3.5,s[1]);c.lineTo(s[0],s[1]+3.5);c.lineTo(s[0]-3.5,s[1]);c.closePath();c.fill()
+}
 function devMark(c,p,col,txt){
  let y_=p[2]??(max(groundY(p[0],p[1]),waterAt(p[0],p[1]))+.4),s=devProject([p[0],y_,p[1]])
  if(!s||s[0]<-20||s[0]>innerWidth+20||s[1]<-20||s[1]>innerHeight+20)return
@@ -83,7 +89,8 @@ function devDraw(){
  let now=performance.now()
  if(now-devT>500){devFps=devFrames*1000/(now-devT);devFrames=0;devT=now}
  if(DEV.labels)for(let h of herds.values())if(!h.none&&!h.dead)h.id??=++devIds
- if(!DEV.labels&&!DEV.info){if(DEV.cv)DEV.cv.style.display='none';return}
+ // Never on the landing page.
+ if(!DEV.labels&&!DEV.info||LANDING.on){if(DEV.cv)DEV.cv.style.display='none';return}
  if(!DEV.cv){
   DEV.cv=document.createElement('canvas');DEV.cv.id='devcv'
   DEV.cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5'
@@ -120,7 +127,7 @@ function devDraw(){
    let m=h.members[0],d=hypot(m.x-x,m.z-z)
    if(h.dead){devMark(c,[m.x,m.z,m.y+.3],'#8a2020');devTag(c,[m.x,m.y+1,m.z],`${h.sp.key} · CARCASS`,HK.dim,11);continue}
    let col=stateCol(h)
-   for(let n of h.members)devMark(c,[n.x,n.z,n.y+h.sp.size*(n.size||1)*.6],col)
+   for(let n of h.members)devDot(c,[n.x,n.z,n.y+h.sp.size*(n.size||1)*.6],col)
    const quarry=h.quarry&&!h.quarry.none&&h.quarry.members[0]
    const target=quarry?' → '+h.quarry.sp.n+' #'+(h.quarry.id??h.quarry.slot)+' · '+Math.round(hypot(quarry.x-m.x,quarry.z-m.z))+' m':''
    devTag(c,[m.x,m.y+h.sp.size*1.3+.6,m.z],
@@ -188,8 +195,8 @@ function devSpawn(key,count,off=0){
  let slot='dev'+(DEV.spawned++)
  herds.set(slot,{slot,i:floor(u/128),j:floor(v/128),sp,members,home:[u,v],route:null,hub:null,line:-1,fear:0,rng:random('dev'+DEV.spawned)})
 }
-try{Object.assign(DEV,JSON.parse(localStorage.getItem('fells_dev')||'{}'))}catch(_){}
-DEV.info=false
+// Every session starts outside the developer view: /dev turns it on.
+DEV.labels=false;DEV.info=false
 // /dev, and only /dev, toggles the developer (hacker) view; flying is part of it. In it, B toggles night vision and U hides the rest of
 // the interface. The developer panel and the system readout are gone.
 function devSync(){

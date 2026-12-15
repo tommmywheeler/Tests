@@ -111,7 +111,7 @@ assert(pack.quarry===prey&&prey.fear>0)
  assert(spectator.m!==first)
  window.onkeydown({code:'ArrowLeft',ctrlKey:true,preventDefault:()=>{}})
  assert(spectator.m===first)
- window.onkeydown({code:'Escape'})
+ runCommand('/spectate') // Esc now only pauses; /spectate again leaves
  assert(!spectator);assert.deepEqual([x,y,z,yaw,pitch,flight],anchor)
  // Find a real alpine step steeper than 45 degrees.
  let cliff=false

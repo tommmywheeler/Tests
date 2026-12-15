@@ -124,11 +124,23 @@ body.sleeping>*:not(#view):not(#fade):not(#sleepcap):not(#hudcv){visibility:hidd
 /* Hacker view extras: night vision on the 3D view, and U to hide everything but the view and the labels. */
 body.nv::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 60%,#000b 100%)}
 body.hideui>*:not(#view):not(#devcv):not(#chat):not(#chatlog):not(#notice){visibility:hidden!important}
+/* Pause: the game stays on screen as it was; a pause icon in the middle turns into play under the pointer. */
+#resume{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:88px;height:88px;border-radius:50%;background:#0b111b66;border:2px solid #fff9;color:#fff;z-index:9;backdrop-filter:blur(4px)}
+#resume svg{width:40px;height:40px;stroke-width:2.6}#resume .ic-play{display:none;fill:#fff}#resume:hover .ic-play{display:block}#resume:hover .ic-pause{display:none}
+body.paused:not(.packing):not(.talking) #resume{display:flex}
+body.paused #view{filter:brightness(.78)}
+/* The spectating readout is gone; the command box is small, bottom right, in the label font. */
+#watching{display:none!important}
+#chat{left:auto!important;right:18px;bottom:18px!important;width:min(340px,80vw)!important}
+#chat input{font:13px RSSmall,RS,monospace!important;padding:5px 9px!important;border-radius:6px!important;border:1px solid #fff4!important;background:#0b111b70!important}
+#chatHint{font-size:12px!important;text-align:right}
+#chatlog{left:auto!important;right:18px;bottom:62px!important;width:min(300px,24vw)!important;font:13px RSSmall,RS,monospace!important;display:flex;flex-direction:column;align-items:flex-end}
+#chatlog div{background:#0b111b55!important;padding:2px 7px!important}
 /* ===== v2.12 interface ===== */
 /* Landing page: a live view, the name big and centred, a Play button, the version small at the top left. */
 #title{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:26px;text-align:center;pointer-events:none}
 #title h1{font-size:clamp(54px,8vw,118px)!important;margin:0;color:#fff7e6;text-shadow:0 3px 0 #0006,0 0 30px #0005;white-space:nowrap}
-#title #start{position:static;transform:none;pointer-events:auto;height:auto;padding:4px 26px 6px;border-radius:30px;font:28px RSQuill,RS,serif!important;line-height:1.15;background:#ffd23a;color:#2e2412;border:1px solid #ffe88a;box-shadow:0 5px 20px #1a142855}
+#title #start{position:static;transform:none;pointer-events:auto;height:auto;padding:4px 26px 6px;border-radius:30px;font:28px RSQuill,RS,serif!important;line-height:1.15;background:#e9d49a;color:#2e2412;border:1px solid #f4e7c2;box-shadow:0 5px 20px #1a142855}
 #title #start:hover{transform:translateY(-2px);filter:brightness(1.06)}
 header>nav{position:fixed;right:3%;top:4%}
 #ver{position:fixed;left:16px;top:12px;font:12px RSSmall,RS,monospace;color:#fff;opacity:.75;text-shadow:1px 1px 0 #000}
@@ -155,7 +167,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.15</div>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.16</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>

@@ -1,4 +1,16 @@
-# The Last Expedition (v2.15)
+# The Last Expedition (v2.16)
+
+## v2.16
+
+**Pause.** Esc now pauses the game exactly as it is, with nothing else changed: you stay in the developer view, flying, sitting or spectating. The interface stays up, and a pause icon in the middle turns into play under the pointer; click to carry on. The landing page appears only when the game first starts, and never shows the developer view. Every session starts outside it.
+
+**Night vision.** It now has a green phosphor tint, with animals and birds white-hot against it.
+
+**Developer view.** Labels have no background boxes, and each animal in a group gets a small diamond in the group's colour.
+
+**Interface.** "Free flight" is no longer shown with the coordinates, and the spectating readout is gone. The command box is small, sits at the bottom right and uses the label font, with its messages above it on a see-through background. The Play button is a softer yellow.
+
+**The lookout beacon.** After dark, the keeper's fire on the Three Fingers glows on the summit from up to 6.5 km away, wherever the ground doesn't block your line of sight to it.
 
 ## v2.15
 

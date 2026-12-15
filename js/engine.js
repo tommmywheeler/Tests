@@ -492,7 +492,7 @@ function render(t){
  // The country you're in, under the compass (or the place, if you're in one).
  let ms=performance.now();if(!(render.bt>0)||ms-render.bt>400){render.bt=ms;let pl=PLACES.find(p=>hypot(p.u-x,p.v-z)<(p.kind==='lookout'?40:p.clear+10)),name=pl?pl.name:BIOMES[zone(x,z)]?.name||'';if($('biome').textContent!==name)$('biome').textContent=name}
  // Your position, so you can name a place: x runs west to east, z north to south (the same numbers /tp takes).
- let label=(spectator?'Spectating  ·  ':flight?'Free flight  ·  ':'')+'X '+Math.round(x)+'  Z '+Math.round(z)+'  ·  '+Math.round(y)+' m'
+ let label=(spectator?'Spectating  ·  ':'')+'X '+Math.round(x)+'  Z '+Math.round(z)+'  ·  '+Math.round(y)+' m'
  if($('altitude').textContent!==label)$('altitude').textContent=label
  // The developer overlay must never stop the game.
  drawInventory();worldHud();questHud();if(typeof drawMinimap==='function')drawMinimap()

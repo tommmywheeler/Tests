@@ -22,15 +22,21 @@ function audioUpdate(){
  wind.setTargetAtTime(sound?.095+.022*sin(t*.9):0,t,.16)
  brook.setTargetAtTime(sound?.097*exp(-abs(groundY(x,z)-waterAt(x,z))*5/15)+.19*exp(-hypot(x+48,z+245)/27):0,t,.14)
 }
+// Pausing freezes the game exactly as it is (developer view, flying, sitting, spectating, all of it) with the
+// interface still up and a pause icon in the middle; click it, or the view, to carry on. Before the first
+// Play it's the landing page instead.
+const hudOn=()=>active||document.body.classList.contains('paused')||document.body.classList.contains('packing')
 function pause(){
- resetLens();sprinting=false;keys.clear();stickX=stickY=0;active=false;dragging=false;document.body.classList.remove('active')
+ resetLens();sprinting=false;keys.clear();stickX=stickY=0;active=false;dragging=false
+ if(typeof LANDING!=='undefined'&&!LANDING.on&&ready)document.body.classList.add('paused')
+ else document.body.classList.remove('active')
  if(document.pointerLockElement)document.exitPointerLock()
 }
 function enter(lock){
  if(!ready)return
  if(!$('pack').hidden){$('pack').hidden=true;document.body.classList.remove('packing')}
  if(active&&!lock)return
- active=true;document.body.classList.add('active');closePanels()
+ active=true;document.body.classList.add('active');document.body.classList.remove('paused');closePanels()
  if(lock&&canvas.requestPointerLock){
   try{canvas.requestPointerLock()?.catch(()=>{})}catch{}
  }
@@ -43,8 +49,7 @@ function turn(dx,dy){
  yaw+=dx*.0025/magnification;pitch=max(-1.49,min(1.49,pitch-dy*.0025/magnification))}
 document.onpointerlockchange=()=>{
  if(!document.pointerLockElement){
-  // Browsers may consume Escape when releasing the mouse.
-  if(active&&spectator)leaveSpectator()
+  // Browsers may consume Escape when releasing the mouse: that pauses, and leaves everything else as it was.
   pause()
  }
 }
@@ -63,7 +68,8 @@ canvas.onpointermove=e=>{
 canvas.onlostpointercapture=()=>dragging=false
 canvas.onpointerup=e=>{if(e.button===0)bowUp()}
 addEventListener('mouseup',e=>{if(e.button===0)bowUp()})
-$('start').onclick=()=>{leaveSpectator();enter(!touch)}
+$('start').onclick=()=>{enter(!touch)}
+$('resume').onclick=()=>enter(!touch)
 // Back to Hollowmere, where you arrived.
 function goHome(){if(spectator)leaveSpectator();if(typeof seated!=='undefined'&&seated)standUp();x=VILLAGE.u+9;z=VILLAGE.v+16;y=floorY(x,z);vy=0;yaw=Math.atan2(VILLAGE.u-x,-(VILLAGE.v-z));setFlight(false);refreshDetails(true);notice('Back in Hollowmere')}
 $('pause').onclick=pause
@@ -84,7 +90,6 @@ window.onkeydown=e=>{
   return
  }
  if(!ready||e.repeat)return
- if(spectator&&k==='Escape'){leaveSpectator();return}
  if(spectator&&!['KeyT','Slash','Enter','KeyR','KeyM','Backquote'].includes(k))return
  if(sleeping)return
  // On the log seat: Space fast-forwards (and stops it), F or a step in any direction gets you up.

@@ -215,7 +215,7 @@ function ambience(dt){
 
 // --- labels over the world: how much life each shelter has left, building progress, and fires -------
 let hudCv=null,hudCx=null
-const packOpen=()=>document.body.classList.contains('packing')
+const packOpen=()=>hudOn()
 function worldHud(){
  if(!hudCv){hudCv=document.createElement('canvas');hudCv.id='hudcv';hudCv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4';document.body.appendChild(hudCv);hudCx=hudCv.getContext('2d')}
  let c=hudCx,dpr=min(2,devicePixelRatio||1)
@@ -246,4 +246,28 @@ function worldHud(){
   bar([f.u,f.g+1.6,f.v],'Fire',f.t/1800,null,(f.t>=60?Math.round(f.t/60)+' min':Math.round(f.t)+' s'))
  }
  if(typeof villageHud==='function')villageHud(c)
+ summitBeacon(c)
+}
+
+// The keeper's fire on the Three Fingers is a beacon after dark: from anywhere it can be seen (not behind a
+// hill or the mountain itself) a warm point of light flickers on the summit, out to the far side of the island.
+let beaconSeen=false,beaconAt=0
+function summitBeacon(c){
+ let f=typeof summitFire!=='undefined'&&summitFire;if(!f)return
+ let dark=smooth(.25,.7,climate.night);if(dark<=0)return
+ let d=hypot(f.u-x,f.v-z);if(d<120||d>6500)return
+ let top=f.g+1.6,s=devProject([f.u,top,f.v]);if(!s)return
+ // Line of sight against the ground, re-checked a few times a second.
+ let now=performance.now()
+ if(now-beaconAt>250){
+  beaconAt=now;beaconSeen=true
+  let ey=y+eyeHeight
+  for(let i=1;i<48&&beaconSeen;i++){let t=i/48,u=x+(f.u-x)*t,v=z+(f.v-z)*t;if(groundY(u,v)>ey+(top-ey)*t+.5)beaconSeen=false}
+ }
+ if(!beaconSeen)return
+ let fl=.85+.15*sin(now/90)*sin(now/53),fog=1-.6*climate.fog,r=max(3,min(26,900/Math.sqrt(d)))*fl
+ c.save();c.globalCompositeOperation='lighter';c.globalAlpha=dark*fog
+ let g=c.createRadialGradient(s[0],s[1],0,s[0],s[1],r*3)
+ g.addColorStop(0,'rgba(255,236,190,1)');g.addColorStop(.15,'rgba(255,170,70,.9)');g.addColorStop(.5,'rgba(255,110,30,.25)');g.addColorStop(1,'rgba(255,90,20,0)')
+ c.fillStyle=g;c.beginPath();c.arc(s[0],s[1],r*3,0,tau);c.fill();c.restore()
 }

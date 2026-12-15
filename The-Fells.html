@@ -124,11 +124,23 @@ body.sleeping>*:not(#view):not(#fade):not(#sleepcap):not(#hudcv){visibility:hidd
 /* Hacker view extras: night vision on the 3D view, and U to hide everything but the view and the labels. */
 body.nv::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 60%,#000b 100%)}
 body.hideui>*:not(#view):not(#devcv):not(#chat):not(#chatlog):not(#notice){visibility:hidden!important}
+/* Pause: the game stays on screen as it was; a pause icon in the middle turns into play under the pointer. */
+#resume{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:88px;height:88px;border-radius:50%;background:#0b111b66;border:2px solid #fff9;color:#fff;z-index:9;backdrop-filter:blur(4px)}
+#resume svg{width:40px;height:40px;stroke-width:2.6}#resume .ic-play{display:none;fill:#fff}#resume:hover .ic-play{display:block}#resume:hover .ic-pause{display:none}
+body.paused:not(.packing):not(.talking) #resume{display:flex}
+body.paused #view{filter:brightness(.78)}
+/* The spectating readout is gone; the command box is small, bottom right, in the label font. */
+#watching{display:none!important}
+#chat{left:auto!important;right:18px;bottom:18px!important;width:min(340px,80vw)!important}
+#chat input{font:13px RSSmall,RS,monospace!important;padding:5px 9px!important;border-radius:6px!important;border:1px solid #fff4!important;background:#0b111b70!important}
+#chatHint{font-size:12px!important;text-align:right}
+#chatlog{left:auto!important;right:18px;bottom:62px!important;width:min(300px,24vw)!important;font:13px RSSmall,RS,monospace!important;display:flex;flex-direction:column;align-items:flex-end}
+#chatlog div{background:#0b111b55!important;padding:2px 7px!important}
 /* ===== v2.12 interface ===== */
 /* Landing page: a live view, the name big and centred, a Play button, the version small at the top left. */
 #title{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:26px;text-align:center;pointer-events:none}
 #title h1{font-size:clamp(54px,8vw,118px)!important;margin:0;color:#fff7e6;text-shadow:0 3px 0 #0006,0 0 30px #0005;white-space:nowrap}
-#title #start{position:static;transform:none;pointer-events:auto;height:auto;padding:4px 26px 6px;border-radius:30px;font:28px RSQuill,RS,serif!important;line-height:1.15;background:#ffd23a;color:#2e2412;border:1px solid #ffe88a;box-shadow:0 5px 20px #1a142855}
+#title #start{position:static;transform:none;pointer-events:auto;height:auto;padding:4px 26px 6px;border-radius:30px;font:28px RSQuill,RS,serif!important;line-height:1.15;background:#e9d49a;color:#2e2412;border:1px solid #f4e7c2;box-shadow:0 5px 20px #1a142855}
 #title #start:hover{transform:translateY(-2px);filter:brightness(1.06)}
 header>nav{position:fixed;right:3%;top:4%}
 #ver{position:fixed;left:16px;top:12px;font:12px RSSmall,RS,monospace;color:#fff;opacity:.75;text-shadow:1px 1px 0 #000}
@@ -155,7 +167,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.15</div>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.16</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -1097,7 +1109,7 @@ uniform vec4 climate2;
 // Night vision (developer view): x on, y drawing something warm-blooded.
 uniform vec2 nightv;
 // The scene in brightened black and white, lifted out of the dark the way an image intensifier does.
-vec3 nvGrey(vec3 c){float l=dot(c,vec3(.299,.587,.114));l=pow(clamp(l*(1.5+2.2*weather.x),0.,1.),.8);return vec3(l*.8+.04);}
+vec3 nvGrey(vec3 c){float l=dot(c,vec3(.299,.587,.114));l=pow(clamp(l*(1.5+2.2*weather.x),0.,1.),.8);return vec3(.16,.62,.22)*l*1.15+vec3(.01,.04,.015);}
 float hash(vec2 p){
  vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));
  q+=dot(q,q.yzx+33.33);
@@ -1319,7 +1331,7 @@ void main(){
  }
  // Night vision: animals and birds glow solid green, unfogged, so they stand out at any distance and in
  // any light; everything else is grey.
- if(nightv.x>.5&&nightv.y>.5){float l=dot(col,vec3(.299,.587,.114));gl_FragColor=vec4(vec3(.25,1.,.32)*(.75+.5*l),1.);return;}
+ if(nightv.x>.5&&nightv.y>.5){float l=dot(col,vec3(.299,.587,.114));gl_FragColor=vec4(mix(vec3(.62,1.,.6),vec3(.95,1.,.92),l),1.);return;}
  vec3 outc=mirrorPass>.5?col:finishColor(atmosphere(col,d,time));
  outc+=paint*glow*(.12+.88*weather.x);
  if(nightv.x>.5)outc=nvGrey(outc);
@@ -6255,7 +6267,7 @@ function talkTo(n){
 // A conversation: pages of speech, then a choice.
 function dialog(n,pages,choices){
  let p=$('talk'),i=0
- p.hidden=false;pause()
+ p.hidden=false;pause();document.body.classList.add('talking')
  $('talkName').innerHTML=n.name+(n.title?' <small>· '+n.title+'</small>':'')
  const show=()=>{
   $('talkText').innerHTML=pages[i]
@@ -6265,7 +6277,7 @@ function dialog(n,pages,choices){
  }
  show()
 }
-function closeTalk(){$('talk').hidden=true;enter(!touch)}
+function closeTalk(){$('talk').hidden=true;document.body.classList.remove('talking');enter(!touch)}
 function invTake(id,n){for(let s of expedition.inv){if(!n)break;if(s&&s.id===id){let k=min(s.n,n);s.n-=k;n-=k}}expedition.inv=expedition.inv.map(s=>s&&s.n>0?s:null);invDirty=true;drawInventory()}
 // ---- Aldric's contracts --------------------------------------------------------------------------------------
 const TASKS=[
@@ -7379,7 +7391,8 @@ function devTag(c,p,text,col,size=12,force){
  if(!force&&devBoxes.some(b=>bx[0]<b[0]+b[2]+3&&b[0]<bx[0]+bx[2]+3&&bx[1]<b[1]+b[3]+2&&b[1]<bx[1]+bx[3]+2))return
  devBoxes.push(bx)
  // Everything in the hacker view is white; only the diamonds carry colour.
- c.fillStyle='#000c';c.fillRect(...bx);c.strokeStyle='#ffffff66';c.lineWidth=1;c.strokeRect(bx[0]+.5,bx[1]+.5,bx[2]-1,bx[3]-1)
+ // No box: white text with a dark edge reads over anything.
+ c.fillStyle='#000';lines.forEach((l,i)=>{c.fillText(l,bx[0]+6,bx[1]+size+2+i*(size+2));c.fillText(l,bx[0]+4,bx[1]+size+i*(size+2))})
  c.fillStyle='#fff';lines.forEach((l,i)=>c.fillText(l,bx[0]+5,bx[1]+size+1+i*(size+2)))
  c.fillRect(s[0]-1,s[1]-6,2,6)
 }
@@ -7398,6 +7411,11 @@ function devPath(c,pts,col,dash=[4,4],lift=.4,width=1.5){
 // spot (a herd's goal and a drinking place, say) become one diamond with one label, and no two labels
 // overlap. Each label sits centred above its diamond.
 let devMarks=[]
+// A small diamond for each animal in a group, in the group's colour.
+function devDot(c,p,col){
+ let s=devProject([p[0],p[2],p[1]]);if(!s)return
+ c.fillStyle=col;c.beginPath();c.moveTo(s[0],s[1]-3.5);c.lineTo(s[0]+3.5,s[1]);c.lineTo(s[0],s[1]+3.5);c.lineTo(s[0]-3.5,s[1]);c.closePath();c.fill()
+}
 function devMark(c,p,col,txt){
  let y_=p[2]??(max(groundY(p[0],p[1]),waterAt(p[0],p[1]))+.4),s=devProject([p[0],y_,p[1]])
  if(!s||s[0]<-20||s[0]>innerWidth+20||s[1]<-20||s[1]>innerHeight+20)return
@@ -7437,7 +7455,8 @@ function devDraw(){
  let now=performance.now()
  if(now-devT>500){devFps=devFrames*1000/(now-devT);devFrames=0;devT=now}
  if(DEV.labels)for(let h of herds.values())if(!h.none&&!h.dead)h.id??=++devIds
- if(!DEV.labels&&!DEV.info){if(DEV.cv)DEV.cv.style.display='none';return}
+ // Never on the landing page.
+ if(!DEV.labels&&!DEV.info||LANDING.on){if(DEV.cv)DEV.cv.style.display='none';return}
  if(!DEV.cv){
   DEV.cv=document.createElement('canvas');DEV.cv.id='devcv'
   DEV.cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5'
@@ -7474,7 +7493,7 @@ function devDraw(){
    let m=h.members[0],d=hypot(m.x-x,m.z-z)
    if(h.dead){devMark(c,[m.x,m.z,m.y+.3],'#8a2020');devTag(c,[m.x,m.y+1,m.z],`${h.sp.key} · CARCASS`,HK.dim,11);continue}
    let col=stateCol(h)
-   for(let n of h.members)devMark(c,[n.x,n.z,n.y+h.sp.size*(n.size||1)*.6],col)
+   for(let n of h.members)devDot(c,[n.x,n.z,n.y+h.sp.size*(n.size||1)*.6],col)
    const quarry=h.quarry&&!h.quarry.none&&h.quarry.members[0]
    const target=quarry?' → '+h.quarry.sp.n+' #'+(h.quarry.id??h.quarry.slot)+' · '+Math.round(hypot(quarry.x-m.x,quarry.z-m.z))+' m':''
    devTag(c,[m.x,m.y+h.sp.size*1.3+.6,m.z],
@@ -7542,8 +7561,8 @@ function devSpawn(key,count,off=0){
  let slot='dev'+(DEV.spawned++)
  herds.set(slot,{slot,i:floor(u/128),j:floor(v/128),sp,members,home:[u,v],route:null,hub:null,line:-1,fear:0,rng:random('dev'+DEV.spawned)})
 }
-try{Object.assign(DEV,JSON.parse(localStorage.getItem('fells_dev')||'{}'))}catch(_){}
-DEV.info=false
+// Every session starts outside the developer view: /dev turns it on.
+DEV.labels=false;DEV.info=false
 // /dev, and only /dev, toggles the developer (hacker) view; flying is part of it. In it, B toggles night vision and U hides the rest of
 // the interface. The developer panel and the system readout are gone.
 function devSync(){
@@ -8400,7 +8419,7 @@ const viewBasis=()=>{
  return [cs,0,sn, -sn*sp,cp,cs*sp, -sn*cp,-sp,cs*cp]
 }
 function drawHand(){
- if(flight||!active||sleeping||DEV.hideUI||(slot>=8&&!heldItem()))return
+ if(flight||!hudOn()||sleeping||DEV.hideUI||(slot>=8&&!heldItem()))return
  let now=performance.now()
  OBM.setBow(drawStart)
  let r=OBM.draw(()=>handModel(now))
@@ -8796,7 +8815,7 @@ function ambience(dt){
 
 // --- labels over the world: how much life each shelter has left, building progress, and fires -------
 let hudCv=null,hudCx=null
-const packOpen=()=>document.body.classList.contains('packing')
+const packOpen=()=>hudOn()
 function worldHud(){
  if(!hudCv){hudCv=document.createElement('canvas');hudCv.id='hudcv';hudCv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4';document.body.appendChild(hudCv);hudCx=hudCv.getContext('2d')}
  let c=hudCx,dpr=min(2,devicePixelRatio||1)
@@ -8827,6 +8846,30 @@ function worldHud(){
   bar([f.u,f.g+1.6,f.v],'Fire',f.t/1800,null,(f.t>=60?Math.round(f.t/60)+' min':Math.round(f.t)+' s'))
  }
  if(typeof villageHud==='function')villageHud(c)
+ summitBeacon(c)
+}
+
+// The keeper's fire on the Three Fingers is a beacon after dark: from anywhere it can be seen (not behind a
+// hill or the mountain itself) a warm point of light flickers on the summit, out to the far side of the island.
+let beaconSeen=false,beaconAt=0
+function summitBeacon(c){
+ let f=typeof summitFire!=='undefined'&&summitFire;if(!f)return
+ let dark=smooth(.25,.7,climate.night);if(dark<=0)return
+ let d=hypot(f.u-x,f.v-z);if(d<120||d>6500)return
+ let top=f.g+1.6,s=devProject([f.u,top,f.v]);if(!s)return
+ // Line of sight against the ground, re-checked a few times a second.
+ let now=performance.now()
+ if(now-beaconAt>250){
+  beaconAt=now;beaconSeen=true
+  let ey=y+eyeHeight
+  for(let i=1;i<48&&beaconSeen;i++){let t=i/48,u=x+(f.u-x)*t,v=z+(f.v-z)*t;if(groundY(u,v)>ey+(top-ey)*t+.5)beaconSeen=false}
+ }
+ if(!beaconSeen)return
+ let fl=.85+.15*sin(now/90)*sin(now/53),fog=1-.6*climate.fog,r=max(3,min(26,900/Math.sqrt(d)))*fl
+ c.save();c.globalCompositeOperation='lighter';c.globalAlpha=dark*fog
+ let g=c.createRadialGradient(s[0],s[1],0,s[0],s[1],r*3)
+ g.addColorStop(0,'rgba(255,236,190,1)');g.addColorStop(.15,'rgba(255,170,70,.9)');g.addColorStop(.5,'rgba(255,110,30,.25)');g.addColorStop(1,'rgba(255,90,20,0)')
+ c.fillStyle=g;c.beginPath();c.arc(s[0],s[1],r*3,0,tau);c.fill();c.restore()
 }
 </script>
 <script>
@@ -9377,7 +9420,7 @@ function render(t){
  // The country you're in, under the compass (or the place, if you're in one).
  let ms=performance.now();if(!(render.bt>0)||ms-render.bt>400){render.bt=ms;let pl=PLACES.find(p=>hypot(p.u-x,p.v-z)<(p.kind==='lookout'?40:p.clear+10)),name=pl?pl.name:BIOMES[zone(x,z)]?.name||'';if($('biome').textContent!==name)$('biome').textContent=name}
  // Your position, so you can name a place: x runs west to east, z north to south (the same numbers /tp takes).
- let label=(spectator?'Spectating  ·  ':flight?'Free flight  ·  ':'')+'X '+Math.round(x)+'  Z '+Math.round(z)+'  ·  '+Math.round(y)+' m'
+ let label=(spectator?'Spectating  ·  ':'')+'X '+Math.round(x)+'  Z '+Math.round(z)+'  ·  '+Math.round(y)+' m'
  if($('altitude').textContent!==label)$('altitude').textContent=label
  // The developer overlay must never stop the game.
  drawInventory();worldHud();questHud();if(typeof drawMinimap==='function')drawMinimap()
@@ -9549,15 +9592,21 @@ function audioUpdate(){
  wind.setTargetAtTime(sound?.095+.022*sin(t*.9):0,t,.16)
  brook.setTargetAtTime(sound?.097*exp(-abs(groundY(x,z)-waterAt(x,z))*5/15)+.19*exp(-hypot(x+48,z+245)/27):0,t,.14)
 }
+// Pausing freezes the game exactly as it is (developer view, flying, sitting, spectating, all of it) with the
+// interface still up and a pause icon in the middle; click it, or the view, to carry on. Before the first
+// Play it's the landing page instead.
+const hudOn=()=>active||document.body.classList.contains('paused')||document.body.classList.contains('packing')
 function pause(){
- resetLens();sprinting=false;keys.clear();stickX=stickY=0;active=false;dragging=false;document.body.classList.remove('active')
+ resetLens();sprinting=false;keys.clear();stickX=stickY=0;active=false;dragging=false
+ if(typeof LANDING!=='undefined'&&!LANDING.on&&ready)document.body.classList.add('paused')
+ else document.body.classList.remove('active')
  if(document.pointerLockElement)document.exitPointerLock()
 }
 function enter(lock){
  if(!ready)return
  if(!$('pack').hidden){$('pack').hidden=true;document.body.classList.remove('packing')}
  if(active&&!lock)return
- active=true;document.body.classList.add('active');closePanels()
+ active=true;document.body.classList.add('active');document.body.classList.remove('paused');closePanels()
  if(lock&&canvas.requestPointerLock){
   try{canvas.requestPointerLock()?.catch(()=>{})}catch{}
  }
@@ -9570,8 +9619,7 @@ function turn(dx,dy){
  yaw+=dx*.0025/magnification;pitch=max(-1.49,min(1.49,pitch-dy*.0025/magnification))}
 document.onpointerlockchange=()=>{
  if(!document.pointerLockElement){
-  // Browsers may consume Escape when releasing the mouse.
-  if(active&&spectator)leaveSpectator()
+  // Browsers may consume Escape when releasing the mouse: that pauses, and leaves everything else as it was.
   pause()
  }
 }
@@ -9590,7 +9638,8 @@ canvas.onpointermove=e=>{
 canvas.onlostpointercapture=()=>dragging=false
 canvas.onpointerup=e=>{if(e.button===0)bowUp()}
 addEventListener('mouseup',e=>{if(e.button===0)bowUp()})
-$('start').onclick=()=>{leaveSpectator();enter(!touch)}
+$('start').onclick=()=>{enter(!touch)}
+$('resume').onclick=()=>enter(!touch)
 // Back to Hollowmere, where you arrived.
 function goHome(){if(spectator)leaveSpectator();if(typeof seated!=='undefined'&&seated)standUp();x=VILLAGE.u+9;z=VILLAGE.v+16;y=floorY(x,z);vy=0;yaw=Math.atan2(VILLAGE.u-x,-(VILLAGE.v-z));setFlight(false);refreshDetails(true);notice('Back in Hollowmere')}
 $('pause').onclick=pause
@@ -9611,7 +9660,6 @@ window.onkeydown=e=>{
   return
  }
  if(!ready||e.repeat)return
- if(spectator&&k==='Escape'){leaveSpectator();return}
  if(spectator&&!['KeyT','Slash','Enter','KeyR','KeyM','Backquote'].includes(k))return
  if(sleeping)return
  // On the log seat: Space fast-forwards (and stops it), F or a step in any direction gets you up.
