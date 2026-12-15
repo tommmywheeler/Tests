@@ -168,7 +168,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.24</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.25</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -9674,10 +9674,9 @@ function* prepare(){
  $('loading').textContent='Building Hollowmere…'
  yield
  buildPlaces()
- // You arrive in Hollowmere on a new expedition; after that you carry on from where you last were.
- // The landing page is a live view of Birchwater lake at your own time of day; Play takes you there.
- if(expedition.pos&&isFinite(expedition.pos[0]))LANDING.start=[expedition.pos[0],expedition.pos[1],expedition.pos[2],0]
- else LANDING.start=[VILLAGE.u+9,VILLAGE.v+16,Math.atan2(-9,16),0]
+ // The landing page is a live view of Birchwater lake at your own time of day, and Play starts you right
+ // there, on the shore, looking out the same way: the title view simply becomes the game.
+ LANDING.start=spots[0].slice(0,4)
  LANDING.hour=climate.hour;LANDING.on=true
  visit(0);climate.hour=realHour()
  buildCoreProxies()
@@ -10123,7 +10122,8 @@ const COMMANDS={
   let u=parseFloat(a[0]),v=parseFloat(a[1])
   if(isFinite(u)&&isFinite(v)){x=clamp((u+4800)/9920)*9920-4800;z=clamp((v+3040)/9920)*9920-3040;y=floorY(x,z);vy=0;refreshDetails(true);return say('Teleported to '+Math.round(x)+', '+Math.round(z))}
   let q=a.join(' ').toLowerCase()
-  if(/village|hollowmere|market|town|home|spawn/.test(q)){goHome();return say('Teleported to '+VILLAGE.name)}
+  if(/spawn|birchwater|lake/.test(q)){visit(0);return say('Teleported to Birchwater, where you start')}
+  if(/village|hollowmere|market|town|home/.test(q)){goHome();return say('Teleported to '+VILLAGE.name)}
   {let p=PLACES.find(p=>p.name.toLowerCase().includes(q)||p.id===q);if(p){let s=p.kind==='lookout'?[p.u+2,p.v+8]:[p.u+6,p.v+8];x=s[0];z=s[1];y=floorY(x,z);vy=0;setFlight(false);refreshDetails(true);return say('Teleported to '+p.name)}}
   let i=spots.findIndex(s=>(s[4]||'').toLowerCase().includes(q)||(s[5]||'').toLowerCase().includes(q))
   if(i<0){let id=BIOMES.find(b=>b.name.toLowerCase().includes(q));if(id)i=spots.findIndex(s=>s[5]===id.name)}

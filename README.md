@@ -1,4 +1,8 @@
-# The Last Expedition (v2.24)
+# The Last Expedition (v2.25)
+
+## v2.25
+
+**You start at Birchwater.** Play now puts you on the lake shore where the title screen looks out, facing the same way, so the title view simply becomes the game. This applies every time you press Play, not only on a new expedition. Hollowmere is about 2 km north, and O walks you there. Being knocked out still brings you round in Hollowmere. `/tp spawn` (or `/tp lake`) takes you back to the shore.
 
 ## v2.24
 

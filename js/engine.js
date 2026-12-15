@@ -437,10 +437,9 @@ function* prepare(){
  $('loading').textContent='Building Hollowmere…'
  yield
  buildPlaces()
- // You arrive in Hollowmere on a new expedition; after that you carry on from where you last were.
- // The landing page is a live view of Birchwater lake at your own time of day; Play takes you there.
- if(expedition.pos&&isFinite(expedition.pos[0]))LANDING.start=[expedition.pos[0],expedition.pos[1],expedition.pos[2],0]
- else LANDING.start=[VILLAGE.u+9,VILLAGE.v+16,Math.atan2(-9,16),0]
+ // The landing page is a live view of Birchwater lake at your own time of day, and Play starts you right
+ // there, on the shore, looking out the same way: the title view simply becomes the game.
+ LANDING.start=spots[0].slice(0,4)
  LANDING.hour=climate.hour;LANDING.on=true
  visit(0);climate.hour=realHour()
  buildCoreProxies()

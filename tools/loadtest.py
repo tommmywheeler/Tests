@@ -1,3 +1,4 @@
+import os
 # Usage: serve this folder (python3 -m http.server 8765) and run python3 tools/loadtest.py. Needs Playwright and Chrome.
 import asyncio,json,sys,shutil,tempfile,os
 from playwright.async_api import async_playwright
@@ -51,7 +52,9 @@ async def main():
                 errs=list(dict.fromkeys(errs))
                 print(('OK  ' if ok and not errs else 'FAIL'),url.split('/')[-1],name,errs[:5],flush=True)
                 return not(ok and not errs)
-        bad=sum(await asyncio.gather(*(case('http://localhost:8765/'+file,name,setup)
-            for file in ['index.html','The-Fells.html'] for name,setup in SCEN.items())))
+        # Three runs cover it: a fresh start, the heaviest save (shelters, fire, developer view) and the
+        # single-file build. ALL=1 runs every scenario on both files (eight runs).
+        cases=[(f,n) for f in ['index.html','The-Fells.html'] for n in SCEN] if os.environ.get('ALL') else [('index.html','fresh'),('index.html','v20save'),('The-Fells.html','fresh')]
+        bad=sum(await asyncio.gather(*(case('http://localhost:8765/'+file,name,SCEN[name]) for file,name in cases)))
         print('FAILURES',bad);sys.exit(1 if bad else 0)
 asyncio.run(main())
