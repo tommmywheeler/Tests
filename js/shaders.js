@@ -1,5 +1,5 @@
 const paletteGL=`
-uniform float styleMode;
+
 uniform vec3 weather;
 uniform vec4 climate2;
 float hash(vec2 p){
@@ -27,17 +27,16 @@ float drift(vec2 p){
  return mix(mix(hash(i),hash(i+vec2(1,0)),v.x),mix(hash(i+vec2(0,1)),hash(i+1.),v.x),v.y);
 }
 vec3 finishColor(vec3 c){
- if(styleMode<.5)return c;
+
  float l=dot(c,vec3(.26,.61,.13));
- if(styleMode<1.5){
+ {
   // Warm paper highlights, ink-blue half tones and a restrained pigment texture.
   c=mix(vec3(l),c,.99);
   c=c*(1.135-.118*c)-.038;
   c+=vec3(.072,.056,.099)*pow(1.-clamp(l,0.,1.),3.);
   c+=vec3(.027,.012,.009)*smoothstep(.5,1.,l);
   c=mix(c,floor(c*19.+.5)/19.,.13);
- }else{
-  c=mix(vec3(l),c,.79)*vec3(.83,.96,1.12)+vec3(.027,.029,.048);
+
  }
  return c+.016*(hash(gl_FragCoord.xy)-.5);
 }
@@ -127,6 +126,12 @@ vec3 water(vec3 ray,float dist,float light){
  c+=vec3(.52,.66,.72)*strokes*smoothstep(.67,.93,line)*fade*(.25-.19*lake);
  float edge=1.-smoothstep(.009,.066,abs(deep-.08-.025*phase));
  c=mix(c,vec3(.68,.81,.84),edge*smoothstep(.3,.72,roll)*(.36-.24*lake)*fade);
+ // Elevation is a downstream phase coordinate on sloping water.
+ if(paint.z>.01){
+  float surge=drift(vec2(.47*p.x+.33*p.y,loc.y*2.1+time*2.5+chop));
+  float foam=smoothstep(.53,.84,.55*surge+.3*roll+.15*ripple);
+  c=mix(c,vec3(.78,.87,.86),paint.z*(.1+.71*foam));
+ }
  return c;
 }
 void main(){
@@ -150,9 +155,10 @@ void main(){
  if(type>3.5&&type<4.5)col=mix(col,paint*vec3(1.24,1.12,1.)+vec3(.084,.066,.053),.59);
  if(type>4.5&&type<5.5){
   float u=loc.x+loc.z*.45;
-  if(loc.x>1100.)u=(loc.x-loc.z)*.22;
-  float flow=drift(vec2(u*2.1,loc.y*.22+time*2.7))+drift(vec2(1.2*u,loc.y*.075+time))*.49;
-  col=mix(col,vec3(.81,.96,1.),.1+.58*smoothstep(.48,1.13,flow)+.15*smoothstep(.71,.87,drift(vec2(u*5.,loc.y*.21+time*3.7))));
+  float swell=drift(vec2(.29*u,loc.y*.092+time*.94));
+  float strands=drift(vec2(u*2.2+.52*swell,loc.y*.27+time*3.));
+  float air=smoothstep(.28,.93,swell*.53+strands*.47);
+  col=mix(col,vec3(.82,.92,.93),.17+.62*air);
  }
  if(type>7.5&&type<8.5)col=vec3(.79,.913,1.);
  if(type>6.5&&type<7.5){if(mirrorPass>.5)discard;col=mix(vec3(.236,.405,.49),vec3(.58,.735,.79),.5+.5*sin(time*2.+loc.x*3.+loc.z*4.));}
@@ -245,65 +251,3 @@ void main(){
 }`
 
 // Print treatments operate on the antialiased scene, leaving the HUD untouched.
-const printFS=`precision highp float;
-varying vec2 uv;
-uniform sampler2D sourceImage;
-uniform vec2 viewport;
-${paletteGL}
-float luma(vec3 c){return dot(c,vec3(.235,.66,.105));}
-float linework(float p,float strength){
- float stroke=abs(fract(p)-.5);
- return (1.-smoothstep(.025,.205,stroke))*strength;
-}
-vec3 sampleAt(vec2 v){return texture2D(sourceImage,v).rgb;}
-void main(){
- vec2 pixel=gl_FragCoord.xy;
- float scale=clamp(viewport.y/815.,.82,2.2);
- vec2 pt=pixel/scale,stepUV=scale/viewport;
- float fibre=hash(pixel)-.5;
- float paper=drift(pt*.34)-.5;
- float tooth=drift(pt*.069)-.5;
- vec2 wander=vec2(paper,drift(pt*.24+28.)-.5)+tooth*.62;
- vec2 u=uv*.5+.5+stepUV*wander*(styleMode<3.5?1.7:1.05);
- vec2 dx=vec2(stepUV.x,0.),dy=vec2(0.,stepUV.y);
- vec3 c=sampleAt(u),a=sampleAt(u+dx),b=sampleAt(u-dx),l=sampleAt(u+dy),r=sampleAt(u-dy);
- vec3 mean=(c*2.+a+b+l+r)/6.;
- float v=luma(mean),e=length(vec2(luma(a-b),luma(l-r)));
- float wide=length(vec2(luma(sampleAt(u+2.3*dx)-sampleAt(u-2.3*dx)),luma(sampleAt(u+2.3*dy)-sampleAt(u-2.3*dy))));
- float edge=smoothstep(.062,.30,e*.9+wide*.33);
- vec3 ink=vec3(.116,.126,.173),stock=vec3(.987,.935,.824);
- vec3 outColor;
- if(styleMode<3.5){
-  // Broken graphite contours, crossing pencil strokes and a translucent wash.
-  float tilt=dot(pt,vec2(.83,-.55))+.53*paper+1.1*tooth;
-  float h=linework(tilt/4.65,.41*(1.-smoothstep(.31,.6,v)));
-  h+=linework(dot(pt,vec2(.36,.93))/6.2+.17*tooth,.30*(1.-smoothstep(.19,.41,v)));
-  h*=.84+.42*drift(pt*.053);
-  float trace=edge*(.74+.3*paper)+.24*smoothstep(.11,.34,wide);
-  vec3 wash=mix(stock,mean,.44+.33*(1.-v));
-  outColor=mix(wash,ink,clamp(h+trace+.062*paper,0.,.95));
-  outColor+=.047*fibre+.034*paper+.026*tooth;
- }else if(styleMode<4.5){
-  // Two cool printing inks, vermilion, ochre and unprinted paper.
-  float level=v+.012*paper+.006*fibre;
-  vec3 deep=vec3(.069,.14,.197),teal=vec3(.115,.354,.396);
-  outColor=mix(deep,teal,smoothstep(.27,.295,level));
-  outColor=mix(outColor,vec3(.422,.611,.586),smoothstep(.442,.471,level));
-  outColor=mix(outColor,vec3(.865,.771,.562),smoothstep(.601,.619,level));
-  outColor=mix(outColor,stock,smoothstep(.738,.761,level));
-  float warm=smoothstep(.055,.14,mean.r-mean.b);
-  outColor=mix(outColor,mix(vec3(.69,.241,.125),vec3(.942,.583,.247),step(.54,v)),warm*.91);
-  outColor=mix(outColor,deep,.59*edge)+.043*fibre+.021*tooth;
- }else{
-  // Opaque washes with a dry, dragged edge. Select the less varied side.
-  vec3 t=sampleAt(u+dx*3.2+dy),s=sampleAt(u-dx*3.2-dy);
-  vec3 nearColor=length(t-mean)<length(s-mean)?t:s;
-  vec3 pigment=mix(mean,nearColor,.47);
-  pigment=mix(vec3(luma(pigment)),pigment,1.24);
-  pigment=mix(pigment,floor(pigment*12.+.5+tooth*.3)/12.,.58);
-  outColor=pigment*vec3(.97,.943,.91)+vec3(.051,.04,.07);
-  outColor+=.032*(drift(pt*vec2(.055,.57)+tooth)-.5)+.028*fibre;
-  outColor-=edge*vec3(.063,.054,.032);
- }
- gl_FragColor=vec4(mix(sampleAt(uv*.5+.5),outColor,styleMode<3.5?.24:styleMode<4.5?.19:.37),1.);
-}`

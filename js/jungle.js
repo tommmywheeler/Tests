@@ -3,7 +3,7 @@
 // emergent giants with buttress roots, umbrella crowns and hanging lianas; a closed canopy of
 // rounded, layered crowns; palms and tree ferns in the gaps; and, streamed close to the player,
 // an understory of big-leaved plants (banana, monstera, heliconia, elephant ear) and seedlings.
-const JG=[0x284643,0x365b49,0x4b6c45,0x648040,0x879349].map(rgb)
+const JG=[0x193b39,0x21533e,0x417345,0x71913f,0xa2aa4b].map(rgb)
 function lobe(p,r,flat,color,rng,n=6){
  // A faceted crown lobe: flattened underside, raised irregular top.
  let top=add(p,[.46*r*(rng()-.5),r*flat,.46*r*(rng()-.5)]),base=add(p,[0,-.35*r*flat,0]),ring=[],upper=[]
@@ -63,6 +63,33 @@ function vineArc(p,q,s,rng){
   last=b
  }
 }
+// Paired leaflets share a bent rachis. A few broad planes keep the
+// frond recognisable against sky without building every individual leaf.
+function pennate(p,a,len,c){
+ const axis=[cos(a),0,sin(a)],side=[-sin(a),0,cos(a)]
+ const point=t=>add(add(p,mul(axis,len*t)),[0,len*t*(.98-1.21*t),0])
+ for(let i=0;i<6;i++){
+  let t=i/6,root=point(t),tip=point(t+1/6)
+  for(let sign of [-1,1]){
+   let w=len*(.04+.17*sin(PI*(t+.1)))
+   let blade=add(add(tip,mul(side,w*sign)),[0,-.62*w,0])
+   let edge=add(blend(root,tip,.48),mul(side,sign*w*.74))
+   quad(root,tip,blade,edge,mul(c,(sign>0?.97:.73)+t*.22),2)
+  }
+ }
+}
+function liana(p,h,a){
+ let prev=p
+ for(let i=1;i<=6;i++){
+  let t=i/6,q=add(p,[.34*sin(a+6*t),-h*t,.38*cos(a+t*4)])
+  let w=[.05,0,.035]
+  quad(prev,q,add(q,w),add(prev,w),JG[0],4)
+  let b=[-.04,0,.05]
+  quad(prev,q,add(q,b),add(prev,b),JG[1],4)
+  if(i>2)tri(q,add(q,[.24*sin(a+i*2),-.16,.19*cos(a+i*2)]),add(q,[.06,-.38,.03]),JG[3],2)
+  prev=q
+ }
+}
 function jungleTree(x,z,h,rng,cloud){
  let y=groundY(x,z),big=h>23,wood=blend(rgb(0x463536),rgb(0x87654b),rng())
  let foot=[x,y-.45,z],a=tau*rng(),r=h*(big?.039:.029)
@@ -77,6 +104,10 @@ function jungleTree(x,z,h,rng,cloud){
   }
   rosette(add(elbow,[r*.8,0,0]),min(1.3,r*2),6,JG[3],rng)
  }
+ if(h>12){
+  let p=blend(foot,elbow,.42+.17*sin(x))
+  for(let j=0;j<5;j++)jungleLeaf(p,a+2.4*j,r+1.2,.31,.68+.18*j,1.02,JG[1+j%3],true)
+ }
  let tint=blend(JG[1],JG[3],rng())
  if(cloud)tint=blend(tint,rgb(0x456b60),.49)
  let prev,n=big?5:h<10?3:4
@@ -85,8 +116,12 @@ function jungleTree(x,z,h,rng,cloud){
   let tip=add(fork,[h*d*cos(t),h*(.025+.24*i/n+.067*rng()),h*d*sin(t)])
   let base=blend(elbow,fork,.58+.42*i/(n-1))
   twig(base,tip,r*.57,r*.18,wood)
-  lobe(tip,h*(.165+.094*rng()),cloud?.89:big?.51:.7,mul(tint,.76+.47*i/n),rng,big?7:5)
+  lobe(tip,h*(.227+.105*rng()),cloud?.89:big?.51:.7,mul(tint,.76+.47*i/n),rng,big?7:5)
   if(prev&&i===1&&rng()<.37)vineArc(prev,tip,h,rng)
+  if(i===0||big&&i===2){
+   liana(tip,h*(.39+.12*sin(x+z)),t)
+   liana(add(tip,[.58,0,.33]),h*.29,t+1)
+  }
   prev=tip
  }
 }
@@ -96,18 +131,18 @@ function rainforestFan(x,z,h,rng,fern){
  bole(p,q,h*.024+.064,h*.016+.049,rgb(fern?0x53413a:0x785941),rng,5)
  for(let i=0;i<9;i++){
   let d=(fern?.63:.36)*h*(.75+.38*rng())
-  jungleLeaf(q,a+i*2.4,d,d*(fern?.16:.126),.64+i*.113,1.13,blend(JG[1],JG[4],i/10),true)
+  if(i<4)pennate(q,a+i*2.4,d,JG[1+i%3]);else jungleLeaf(q,a+i*2.4,d,d*(fern?.16:.126),.64+i*.113,1.13,blend(JG[1],JG[4],i/10),true)
  }
 }
 function jungleSlot(u,v,h,rng,solid,k){
  if(trailDist(u,v)<2||abs(groundY(u+3,v)-h)>1.8||abs(groundY(u,v+3)-h)>1.8)return
  let cloud=zone(u,v)===B.cloud,grove=smooth(-.54,.38,noise(u/64,v/57)+.38*noise(v/23,u/21))
- if(rng()>.22+.78*grove){
+ if(rng()>.55+.45*grove){
   if(rng()<.24)boulder(u,v,h,rng,solid,3.6,0x68655b)
   else if(rng()<.18)fallenLog(u,v,2+3*rng(),.19+.14*rng(),tau*rng())
   return
  }
- let t=rng(),s=(t<.15?26+10*rng():t<.72?12+10*rng():t<.89?6+5*rng():3+2*rng())*(cloud?.81:1)
+ let t=rng(),s=(t<.19?26+10*rng():t<.72?14+10*rng():t<.89?6+5*rng():3+2*rng())*(cloud?.81:1)
  if(t<.72)jungleTree(u,v,s,rng,cloud)
  else rainforestFan(u,v,s,rng,cloud||t>=.89)
  solid.push([u,v,.18+s*.036])
@@ -117,21 +152,25 @@ function jungleSlot(u,v,h,rng,solid,k){
  }
  let a=tau*rng(),p=u+5*cos(a),q=v+5*sin(a),y=groundY(p,q)
  if(trailDist(p,q)<1.5||y<waterAt(p,q)+.16||abs(y-h)>1.75)return
- if(grove>.6&&rng()<.49){
+ if(grove>.36&&rng()<.61){
   jungleTree(p,q,5+5*rng(),rng,cloud);solid.push([p,q,.41])
- }else rosette([p,y-.1,q],.84+.79*rng(),6,JG[2],rng)
+ }else if(trailDist(p,q)>2.6){
+  let stem=[p,y-.13,q],crown=add(stem,[.22,1.18+rng(),.13])
+  beam(stem,crown,.13,.13,JG[1])
+  for(let j=0;j<7;j++)jungleLeaf(crown,a+2.4*j,1.25+rng(),.41,.58+.16*j,1.14,JG[1+j%4],true)
+ }else rosette([p,y-.1,q],.94,5,JG[2],rng)
 }
 function jungleFloor(x,z,k,rng){
  if(trailDist(x,z)<.65)return
  let t=rng(),s=.55+.76*rng(),p=[x,groundY(x,z)-.055,z]
  if(t<.41){
   rosette(p,s,5,blend(JG[1],JG[4],rng()),rng)
-  if(t<.026){
+  if(t<.052){
    let tip=add(p,[.09,s,0])
    beam(p,tip,.018,.018,JG[2])
    for(let i=0;i<4;i++)jungleLeaf(blend(p,tip,1-i*.11),i*3,.16,.052,1.4,.51,rgb(i?0xbb5235:0xefa33d))
   }
- }else if(t<.69)bushMesh(x,z,s*.61,k%7?7:1)
+ }else if(t<.69)rosette(p,s*.69,4,JG[k%3+1],rng)
  else if(t<.93)blades(x,z,s*.65,rng,JG[3],7)
  else litter(x,z,rng)
 }

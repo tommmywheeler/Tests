@@ -91,8 +91,8 @@ function harvest(h){
 let invDirty=true
 function toggleInventory(){
  let p=$('pack')
- if(p.hidden){p.hidden=false;invDirty=true;drawInventory();if(document.pointerLockElement)document.exitPointerLock();keys.clear()}
- else{p.hidden=true;enter(!touch)}
+ if(p.hidden){pause();document.body.classList.add('packing');p.hidden=false;invDirty=true;drawInventory();if(document.pointerLockElement)document.exitPointerLock();keys.clear()}
+ else{document.body.classList.remove('packing');p.hidden=true;enter(!touch)}
 }
 function drawInventory(){
  if(!invDirty||$('pack').hidden)return
@@ -102,6 +102,17 @@ function drawInventory(){
  $('packGrid').innerHTML=cells
  $('packInfo').innerHTML=(logs||'<span>No logs</span>')+'<span>'+expedition.inv.filter(Boolean).length+' / '+PACK_SLOTS+' slots</span>'
 }
-$('packGrid').onmousemove=e=>{let b=e.target.closest('button');let s=b&&expedition.inv[+b.dataset.i];$('packTip').textContent=s?ITEMS[s.id].n+(s.n>1?' × '+s.n:'')+'  ·  right-click to drop':''}
+$('packGrid').onmousemove=e=>{let b=e.target.closest('button');let s=b&&expedition.inv[+b.dataset.i];$('packTip').textContent=s?ITEMS[s.id].n+(s.n>1?' × '+s.n:'')+(s.id.endsWith('_meat')?' · click to cook by fire':'')+' · right-click to drop':''}
 $('packGrid').oncontextmenu=e=>{e.preventDefault();let b=e.target.closest('button');if(!b)return;let i=+b.dataset.i,s=expedition.inv[i];if(!s)return;expedition.inv[i]=null;invDirty=true;drawInventory();saveCamp();$('packTip').textContent='Dropped '+ITEMS[s.id].n.toLowerCase()}
 $('packClose').onclick=toggleInventory
+
+$('packGrid').onclick=e=>{
+ const i=e.target.closest('button')?.dataset.i,s=expedition.inv[i]
+ if(!s?.id.endsWith('_meat'))return
+ const hint=$('packTip')
+ if(!expedition.fires.some(f=>f.t>0&&hypot(f.u-x,f.v-z)<4.5)){hint.textContent='Stand by a fire to cook meat';return}
+ if(vitals.food>=99){hint.textContent='Already full';return}
+ vitals.food=min(100,vitals.food+({small_meat:22,game_meat:38,large_meat:56}[s.id]||20))
+ if(--s.n===0)expedition.inv[i]=null
+ invDirty=true;drawInventory();saveCamp();hint.textContent='Cooked and ate '+ITEMS[s.id].n.toLowerCase()
+}

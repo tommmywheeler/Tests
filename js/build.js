@@ -1,6 +1,6 @@
 // ===== build.js =====
 // Outdoor Boys' building: hold the hammer and click to show a see-through plan of the shelter in front of
-// you (red when it can't go there, with the reason). R turns it a quarter, click again to set out the frame,
+// you (red when it can't go there, with the reason). V turns it a quarter, click again to set out the frame,
 // then you build it a log at a time, hammering, with chips flying; walk away and the frame stands half-built
 // until you come back. Every shelter starts as a lean-to and is upgraded where it stands: a bivouac, then a
 // log cabin, each from the same kind of wood. Better wood lasts longer; storms wear shelters down and a

@@ -1,12 +1,20 @@
-# Tests: The Fells × Outdoor Boys (v2.4)
+# Tests: The Fells × Outdoor Boys (v2.5)
 
-A visual-style test bed. It combines **The Fells**, a 10 × 10 km low-poly island, with the
+A browser survival prototype. It combines **The Fells**, a 10 × 10 km low-poly island, with the
 **wildlife of Outdoor Boys**. You can walk or fly anywhere and watch the animals move along game
 trails. You can chop trees, build and upgrade shelters, light fires, keep warm, shoot a bow, and use cheats. Shelters,
 fires, felled trees and your logs save in the browser.
 
 Open `index.html` in a desktop browser with WebGL (GitHub Pages works). `The-Fells.html` is the
 same thing as a single file; rebuild it with `python3 tools/bundle.py` after editing.
+
+## v2.5 field notes
+
+Press R to toggle 10× zoom. V rotates a building plan. Pause and click the coordinates to copy them. I or Tab unfolds three rows of ten slots above the hotbar. Click meat near a burning fire to cook and eat it. Face fresh water within reach and press E to drink. Sprinting increases consumption. Empty reserves or extreme cold cause damage. High reserves and warmth allow recovery. Exhaustion returns you to Birchwater with your gear.
+
+Coastal slopes are graded before basin filling. River segments interpolate their levels, with rock and foam density driven by slope. This is a static drainage model. Lake volume does not change over time. Check old shoreline camps after the update. Thunder Falls can move as drainage changes.
+
+Run `node expedition-check.cjs` for gameplay checks. Run `node bench.cjs` for a 240-frame simulated flight with a stub graphics context. Columns show samples, median, p95, p99 and worst times in milliseconds. Timings include nested work and exclude GPU costs.
 
 ## Controls
 
@@ -17,12 +25,12 @@ same thing as a single file; rebuild it with `python3 tools/bundle.py` after edi
 | Hotbar | `1` axe · `2` hammer · `3` knife · `4` bow · `5` tinderbox · `6–8` your logs (`Q` previous) |
 | Use what you hold | click (hold and release to shoot the bow) |
 | Use what you look at | `E`: light or feed a fire, sleep in a shelter |
-| Shelter plan | `R` turn it · right-click cancel · `G` repair |
+| Shelter plan | `V` turn it · right-click cancel · `G` repair |
 | **Commands and cheats** | `T`, `/` or `Enter` opens the command box. `/help` lists them all |
 | Free flight · find wildlife | `F` · `N` |
 | Viewpoints | `Shift` + digit, or the Viewpoints menu |
 | Hacker view (AI goals, lines, decision log) · developer panel | `` ` `` · `Ctrl/⌘ S` |
-| Visual style · sound · controls · release cursor | `V` · `M` · `H` · `Esc` |
+| 10× zoom · sound · controls · release cursor | `R` · `M` · `H` · `Esc` |
 
 ### Commands
 
@@ -32,7 +40,7 @@ same thing as a single file; rebuild it with `python3 tools/bundle.py` after edi
 `/spawn deer 3`, `/spawn animals 2`, `/spawn birds`, `/spawn eagle`, `/spawn fish`, `/spawn pike`, `/spawn geese`,
 `/spawn starlings` · `/despawn` · `/tp 200 -400` or `/tp thunder falls` · `/pos` · `/fly` · `/walkspeed 3` · `/dev` ·
 `/give all 30` · `/build cabin` · `/fire` · `/warm` · `/clear` · `/wildlife` · `/labels` · `/fps` ·
-`/animals` · `/style gouache`. Up and down recall earlier commands; Tab completes.
+`/animals`. Up and down recall earlier commands; Tab completes.
 
 ## What's new in v2.4
 
@@ -121,7 +129,7 @@ Most of this comes from Outdoor Boys (OB), ported into The Fells.
   get closer, sprint and they go); panic spreads from herd to herd; fleeing animals run straight away and
   only bend round water and drops; hunters tire and give up; grazers bed down at night.
 - **OB's building** (`js/build.js`): hold the hammer and click for a see-through plan (red, with the reason,
-  when it can't go there). `R` turns it; click again to set out the frame, then build it a log at a time.
+  when it can't go there). `V` turns it; click again to set out the frame, then build it a log at a time.
   Walk off and it stands half-built. Click a finished shelter to upgrade it, lean-to → bivouac → log cabin,
   from the same wood. Better wood lasts longer, storms wear shelters down, `G` repairs. Each has a fire
   patch in front; sleep in it after 19:00 to wake at dawn.

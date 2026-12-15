@@ -23,18 +23,19 @@ function audioUpdate(){
  brook.setTargetAtTime(sound?.097*exp(-abs(groundY(x,z)-waterAt(x,z))*5/15)+.19*exp(-hypot(x+48,z+245)/27):0,t,.14)
 }
 function pause(){
- keys.clear();stickX=stickY=0;active=false;dragging=false;document.body.classList.remove('active')
+ resetLens();sprinting=false;keys.clear();stickX=stickY=0;active=false;dragging=false;document.body.classList.remove('active')
  if(document.pointerLockElement)document.exitPointerLock()
 }
 function enter(lock){
  if(!ready)return
+ if(!$('pack').hidden){$('pack').hidden=true;document.body.classList.remove('packing')}
  if(active&&!lock)return
  active=true;document.body.classList.add('active');closePanels()
  if(lock&&canvas.requestPointerLock){
   try{canvas.requestPointerLock()?.catch(()=>{})}catch{}
  }
 }
-function turn(dx,dy){yaw+=dx*.0025;pitch=max(-1.49,min(1.49,pitch-dy*.0025))}
+function turn(dx,dy){yaw+=dx*.0025/magnification;pitch=max(-1.49,min(1.49,pitch-dy*.0025/magnification))}
 document.onpointerlockchange=()=>{if(!document.pointerLockElement)pause()}
 window.addEventListener('blur',pause)
 document.onmousemove=e=>{if(document.pointerLockElement===canvas||active&&!dragging&&!touch)turn(e.movementX,e.movementY)}
@@ -58,7 +59,7 @@ $('sound').onclick=toggleAudio
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 if(!document.fullscreenEnabled)$('full').hidden=true
 function panel(id){
- let show=$(id).hidden;pause();closePanels();$(id).hidden=!show;syncMenu()
+ let show=$(id).hidden;pause();closePanels();$(id).hidden=!show
 }
 $('guide').onclick=()=>panel('help');$('close').onclick=()=>panel('help')
 $('jumpTo').onclick=()=>panel('places')
@@ -68,13 +69,14 @@ window.onkeydown=e=>{
  if(!ready||e.repeat)return
  let k=e.code
  if(k==='Escape'){if(!$('pack').hidden){toggleInventory();return}pause();closePanels();return}
+ if(!$('pack').hidden&&k!=='KeyI'&&k!=='Tab')return
  if(k==='KeyT'||k==='Slash'||k==='Enter'){e.preventDefault();openChat(k==='Slash'?'/':'');return}
  if(k==='KeyE'){interact();return}
- if(k==='KeyR'){if(BUILD.on)BUILD.rot=(BUILD.rot+1)%4;else interact();return}
+ if(k==='KeyR'){if(active&&!e.ctrlKey&&!e.metaKey)zoomed=!zoomed;return}
  if(k==='KeyG'){let s=lookShelter();if(slot===1&&s&&s.prog>=1)repair(s);return}
  if(k==='KeyQ'){selectSlot((slot+9)%10);return}
  if(k==='KeyH'){panel('help');return}
- if(k==='KeyV'){cycleStyle(e.shiftKey?-1:1);return}
+ if(k==='KeyV'){if(BUILD.on)BUILD.rot=(BUILD.rot+1)%4;return}
  if(k==='KeyM'){toggleAudio();return}
  if(k==='KeyN'){findWildlife();return}
  if(k==='KeyF'){setFlight(!flight);enter(!touch&&!active);return}
@@ -130,29 +132,21 @@ function footstep(){
 }
 
 let messageTimer
-const lookOrder=[1,3,4,5,2,0]
-const looks=['Natural','Alpine dusk','Silver mist','Field sketch','Woodblock','Gouache']
-function syncMenu(){
- $('styleBtn').ariaExpanded=String(!$('styles').hidden)
- document.querySelectorAll('[data-look]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.look===styleMode)))
+function closePanels(){$('help').hidden=$('places').hidden=true}
+$('position').onclick=async()=>{
+ if(active)return
+ const coords='X '+Math.round(x)+'  Z '+Math.round(z)+'  ·  '+Math.round(y)+' m'
+ try{await navigator.clipboard.writeText(coords)}
+ catch{
+  const box=document.createElement('textarea')
+  box.value=coords;document.body.append(box);box.select()
+  let ok=false
+  try{ok=document.execCommand('copy')}catch{}
+  box.remove()
+  if(!ok){window.prompt('Copy coordinates',coords);return}
+ }
+ notice('Copied '+coords)
 }
-function closePanels(){
- $('help').hidden=$('places').hidden=$('styles').hidden=true
- syncMenu()
-}
-function setStyle(i){
- styleMode=i
- $('grade').textContent=$('notice').textContent=looks[i]
- $('notice').hidden=false
- clearTimeout(messageTimer);messageTimer=setTimeout(()=>$('notice').hidden=true,1500)
- syncMenu()
-}
-function cycleStyle(step=1){
- setStyle(lookOrder[(lookOrder.indexOf(styleMode)+step+lookOrder.length)%lookOrder.length])
-}
-document.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>setStyle(+b.dataset.look))
-$('styleClose').onclick=closePanels
-$('styleBtn').onclick=()=>panel('styles')
 $('belt').onclick=e=>{let b=e.target.closest('button');if(b)selectSlot(+b.dataset.slot)}
 $('action').onclick=useSlot
 $('plans').onclick=interact

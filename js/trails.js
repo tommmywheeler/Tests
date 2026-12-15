@@ -169,7 +169,7 @@ function streamTrails(force){
   pending.push([hypot(i-ci,j-cj),i,j])
  }
  pending.sort((a,b)=>a[0]-b[0])
- for(let [d,i,j] of pending.slice(0,force?999:3))linkCell(i,j)
+ for(let [d,i,j] of pending.slice(0,force?999:1))linkCell(i,j)
  // Ribbon tiles within ~3 tiles of the player once the surrounding links exist.
  let a=floor(x/128),b=floor(z/128),built=0
  for(let [key,t] of trailTiles)if(abs(t.i-a)>4||abs(t.j-b)>4){
@@ -183,7 +183,7 @@ function streamTrails(force){
  }
  want.sort((p,q)=>p[0]-q[0])
  for(let [d,i,j,key] of want){
-  if(built>=(force?99:2))break
+  if(built>=(force?99:1))break
   if(!trailsReady(i*128,j*128,i*128+128,j*128+128))continue
   finish()
   let save=batches.splice(0)

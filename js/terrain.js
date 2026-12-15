@@ -98,7 +98,7 @@ function* buildTerrainTile(I,J,step){
    row.push(p)
   }
   nodes.push(row)
-  if(b%4===3)yield
+  if(b%2===1)yield
  }
  finish()
  let save=batches.splice(0),water=[]
@@ -123,10 +123,10 @@ function* buildTerrainTile(I,J,step){
  }
  for(let a=0;a<n;a++){skirt(nodes[0][a],nodes[0][a+1]);skirt(nodes[n][a],nodes[n][a+1])}
  for(let b=0;b<n;b++){skirt(nodes[b][0],nodes[b+1][0]);skirt(nodes[b][n],nodes[b+1][n])}
- if(step===4)dressShores(nodes,n,rng,inInsetCell)
+ if(step===4)yield* dressShores(nodes,n,rng,inInsetCell)
  finish()
  let parts=batches.splice(0).map(uploadDetail)
- for(let p of water)vertex([p[0],p.w,p[2]],[clamp((p.w-p[1])/4),p.lake,0],1)
+ for(let p of water)vertex([p[0],p.w,p[2]],[clamp((p.w-p[1])/4),p.lake,p.swift||0],1)
  finish()
  let wet=batches.splice(0).map(uploadDetail)
  let waterMin=Infinity,waterMax=-Infinity
@@ -136,10 +136,29 @@ function* buildTerrainTile(I,J,step){
 }
 // Shoreline dressing, as in the valley: stones half in the water with ripples around them,
 // reeds in the shallows of wet country, lilies on still lake water.
-function dressShores(nodes,n,rng,skip){
+function* dressShores(nodes,n,rng,skip){
  for(let b=1;b<n;b++)for(let a=1;a<n;a++){
+  if(a===1&&b%5===0)yield
   if(skip(a,b))continue
   let p=nodes[b][a],dh=p[1]-p.w
+  // Only use submerged neighbours. Dry vertices carry a buried
+  // water plane and would falsely classify flat lake margins as rapids.
+  if(dh<-.1&&p.lake<.5){
+   const u=p[0],v=p[2]
+   let grade=0
+   for(let q of [nodes[b][a+1],nodes[b][a-1],nodes[b-1][a],nodes[b+1][a]]){
+    if(q.w>q[1])grade=max(grade,abs(q.w-p.w)/hypot(q[0]-u,q[2]-v))
+   }
+   p.swift=smooth(.038,.21,grade)
+   if(grade<.65&&rng()<p.swift*.34){
+    let r=.56+1.62*rng()**2
+    // Foam follows the local water plane, including diagonal rapids.
+    let dx=nodes[b][a+1],dz=nodes[b+1][a]
+    let sx=dx.w>dx[1]?(dx.w-p.w)/(dx[0]-u):0
+    let sz=dz.w>dz[1]?(dz.w-p.w)/(dz[2]-v):0
+    shoreStone(u,v,r,p.w-r*.22,p.w,rng,sx,sz)
+   }
+  }
   if(dh>-.5&&dh<.7&&rng()<.16){
    let x=p[0]+(rng()-.5)*4,z=p[2]+(rng()-.5)*4,r=.25+rng()**2*1.6
    shoreStone(x,z,r,max(groundY(x,z),p.w-.35*r),p.w,rng)
@@ -150,7 +169,7 @@ function dressShores(nodes,n,rng,skip){
   if(dh<-.35&&dh>-1.6&&p.lake>.5&&rng()<.05)for(let k=0;k<7;k++)padAt(p[0]+(rng()-.5)*3,p[2]+(rng()-.5)*3,p.w,rng)
  }
 }
-function shoreStone(x,z,r,base,level,rng){
+function shoreStone(x,z,r,base,level,rng,sx=0,sz=0){
  const n=7,angle=rng()*tau,ratio=.53+rng()*.55,skew=rng()-.5,h=r*(.5+rng()*.83)
  let tint=blend(rgb(0x645c6a),rgb(0xa18b80),rng())
  let shape=Array.from({length:n},(_,i)=>{let a=angle+tau*(i+rng()*.31)/n,k=r*(.89+rng()*.2);return [k*cos(a),k*sin(a)*ratio]})
@@ -165,7 +184,7 @@ function shoreStone(x,z,r,base,level,rng){
  if(r>.3&&base<level+.2&&base+h>level){
   for(let band=0;band<2;band++){
    let phase=tau*rng(),sweep=1.4+rng()*1.6
-   let pt=(i,e)=>{let a=phase+i*sweep/10,d=r*(.98+.19*band+.048*sin(a*3))+e*.085*sin(PI*i/10);return [x+cos(a)*d,level+.022,z+sin(a)*d*ratio]}
+   let pt=(i,e)=>{let a=phase+i*sweep/10,d=r*(.98+.19*band+.048*sin(a*3))+e*.085*sin(PI*i/10);return [x+cos(a)*d,level+.022+sx*cos(a)*d+sz*sin(a)*d*ratio,z+sin(a)*d*ratio]}
    for(let i=0;i<10;i++)quad(pt(i,0),pt(i+1,0),pt(i+1,1),pt(i,1),rgb(0xa5cede),7)
   }
  }
@@ -179,6 +198,10 @@ function padAt(x,z,level,rng){
 // Tiles are built a few milliseconds at a time. Each job keeps its own vertex buffer, swapped in
 // while it runs, so its triangles never mix with other geometry built in the same frame.
 let tileJob=null
+// finish() copies the populated prefix. Reuse the scratch array once
+// the generator is done, without retaining references to uploaded tiles.
+const jobBuffers=[]
+function jobBuffer(){return jobBuffers.pop()||new Float32Array(7*3*24000)}
 function runJob(job,ms){
  let sd=data,sc=count,sb=batches.splice(0)
  data=job.data;count=job.count;batches.push(...job.batches)
@@ -186,9 +209,10 @@ function runJob(job,ms){
  do r=job.gen.next();while(!r.done&&performance.now()-t<ms)
  job.data=data;job.count=count;job.batches=batches.splice(0)
  data=sd;count=sc;batches.push(...sb)
+ if(r.done&&jobBuffers.length<4)jobBuffers.push(job.data)
  return r.done?r.value:null
 }
-function startJob(I,J,s,d){return {I,J,s,d,key:I*1000+J,gen:buildTerrainTile(I,J,s),data:new Float32Array(7*3*24000),count:0,batches:[]}}
+function startJob(I,J,s,d){return {I,J,s,d,key:I*1000+J,gen:buildTerrainTile(I,J,s),data:jobBuffer(),count:0,batches:[]}}
 function finishJob(job,tile){
  let old=terrainTiles.get(job.key)
  previousView=null
@@ -199,7 +223,7 @@ function finishJob(job,tile){
 // Keep the right spacing of tile around the player, a couple of rebuilds per frame at most.
 let alpineCells=null,settledX,settledZ
 function streamTerrain(force){
- if(!force&&x===settledX&&z===settledZ)return
+ if(!force&&abs(x-settledX)<8&&abs(z-settledZ)<8)return
  settledX=settledZ=undefined
  if(!alpineCells){
   alpineCells=new Set()
@@ -220,10 +244,11 @@ function streamTerrain(force){
  want.sort((a,b)=>a[0]-b[0])
  if(!want.length&&!tileJob){settledX=x;settledZ=z;return}
  if(force){
+  tileJob=null
   for(let [d,I,J,key,s] of want.filter(w=>w[4]===4)){let job=startJob(I,J,s,d),tile;while(!(tile=runJob(job,1e9)));finishJob(job,tile)}
   return
  }
  if(!tileJob&&want.length){let [d,I,J,key,s]=want[0];tileJob=startJob(I,J,s,d)}
- if(tileJob){let tile=runJob(tileJob,2);if(tile){finishJob(tileJob,tile);tileJob=null}}
+ if(tileJob){let tile=runJob(tileJob,1.35);if(tile){finishJob(tileJob,tile);tileJob=null}}
 }
 function dropTile(t){for(let p of t.parts.concat(t.water))gl.deleteBuffer(p.buf)}

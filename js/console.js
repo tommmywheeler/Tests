@@ -60,7 +60,6 @@ const COMMANDS={
  dev:['','Same as /labels',()=>{DEV.labels=DEV.info=!DEV.labels;say(DEV.labels?'Hacker view on':'Hacker view off')}],
  fps:['','Frame rate readout',()=>{DEV.info=!DEV.info;say(DEV.info?'Info on':'Info off')}],
  animals:['','List the animals',()=>say(Object.values(SPECIES).map(s=>s.key).sort().join(', '))],
- style:['<name>','Visual style',a=>{let q=(a.join(' ')||'').toLowerCase(),i=looks.findIndex(l=>l.toLowerCase().includes(q));if(i<0)return say('Styles: '+looks.join(', '));setStyle(i);say(looks[i])}],
 }
 const ALIAS={t:'time',w:'weather',teleport:'tp',s:'spawn',kill:'despawn',h:'help','?':'help',goto:'tp',where:'pos',settime:'time'}
 let speedK=1,cmdHistory=[],cmdAt=0

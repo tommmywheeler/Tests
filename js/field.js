@@ -35,6 +35,7 @@ function interact(){
   return sleepHere()
  }
  if(s&&s.prog<1)return notice('Hold the hammer and click to carry on building')
+ if(canDrink()){vitals.water=100;saveCamp();return notice('Drank fresh water')}
  if(lookWood())return notice('Hold the axe (1) and click to chop')
  notice('Nothing to use here')
 }
@@ -49,7 +50,7 @@ function prompts(){
   if(BUILD.on){
    let g=BUILD.ghost
    if(g)out.push(g.ok?['Click','Build a lean-to · '+SHELTERS[0].cost+' '+woodNames[g.wood].toLowerCase()+' logs']:['','<span class="bad">Can\'t build: '+g.why+'</span>'])
-   out.push(['R','Rotate'],['Right-click','Cancel'])
+   out.push(['V','Rotate'],['Right-click','Cancel'])
   }else if(s){
    if(s.prog<1)out.push(['Click','Carry on building ('+Math.round(s.prog*100)+'%)'])
    else{
@@ -68,6 +69,7 @@ function prompts(){
   if(!lit&&(climate.hour>=17||climate.hour<6))out.push(['E','Light the fire'])
   else out.push(['E',climate.hour>=19||climate.hour<5.5?'Sleep until dawn':'Sleep (from 19:00)'])
  }
+ if(!f&&!s&&!carc&&canDrink())out.push(['E','Drink'])
  return out
 }
 // --- warmth ----------------------------------------------------------------------------------------
@@ -98,32 +100,51 @@ function weatherIcon(c){
  if(k==='fair')return 'partly-cloudy'
  return 'clear-sun'
 }
-function fieldHud(seen){
+const vitals=expedition.vitals??={health:100,food:100,water:100}
+function canDrink(){
+ if(flight)return false
+ for(let d of [0,1.3,2.6]){
+  let u=x+sin(yaw)*d,v=z-cos(yaw)*d,w=waterAt(u,v)
+  if(w>.1&&abs(y-w)<2&&groundY(u,v)<w)return true
+ }
+ return false
+}
+function vitalStep(dt){
+ if(flight)return
+ let v=vitals,effort=sprinting&&keys.has('KeyW')?2:1
+ v.food=max(0,v.food-dt*.049*effort)
+ v.water=max(0,v.water-dt*.073*effort*(climate.temp>25?1.4:1))
+ let loss=(!v.water?1:0)+(!v.food ? .5 : 0)+(warmth<5 ? .65 : 0)
+ v.health=min(100,max(0,v.health+dt*(loss?-loss:v.food>60&&v.water>60&&warmth>35 ? .35 : 0)))
+ if(!v.health){
+  Object.assign(v,{health:60,food:50,water:50});warmth=65
+  visit(0);saveCamp();notice('Exhausted · recovered at Birchwater')
+ }
+}
+let lastWarmth=-1,lastSky=''
+function fieldHud(){
+ for(let k of ['health','food','water']){
+  let el=$(k),value=Math.ceil(vitals[k])
+  if(el.amount!==value){el.amount=value;el.style.setProperty('--value',value+'%');el.textContent=({health:'Health',food:'Hunger',water:'Water'})[k]+' '+value}
+ }
  let c=climate
  let hh=String(floor(c.hour)).padStart(2,'0'),mm=String(floor(c.hour*60)%60).padStart(2,'0')
  let sky='<span>'+icon('status/clock')+'Day '+(expedition.day||1)+' · '+hh+':'+mm+'</span><span>'+icon('weather/'+weatherIcon(c))+c.name+'</span><span>'+
   icon('status/'+(c.temp<3?'cold':c.temp>24?'hot':'mild')+'-temperature')+c.temp+'°C'+(c.feel!=null&&abs(c.feel-c.temp)>2?' <small>feels '+c.feel+'°</small>':'')+'</span>'+(simSpeed!==1?'<span class="fast">▶▶ ×'+simSpeed+'</span>':'')
- if($('forecast').innerHTML!==sky)$('forecast').innerHTML=sky
- let w=Math.round(warmth),bar=slot+'/'+expedition.logs.join()+'/'+w
+ if(lastSky!==sky)$('forecast').innerHTML=lastSky=sky
+ let w=Math.round(warmth),bar=slot+'/'+expedition.logs.join()
  if(lastBar!==bar){
   lastBar=bar
   $('belt').innerHTML=SLOTS.map(([n,p],i)=>'<button title="'+n+'" data-slot="'+i+'" aria-pressed="'+(i===slot)+'"><small>'+((i+1)%10)+'</small>'+icon(p)+
    (i>=5&&i<8?'<strong>'+expedition.logs[i-5]+'</strong>':'')+'</button>').join('')
+ }
+ if(lastWarmth!==w){
+  lastWarmth=w
   $('warm').style.setProperty('--w',w+'%');$('warm').className=w<30?'low':''
   $('warm').title='Warmth '+w+'%'
  }
- let p=prompts().map(([k,t])=>(k?'<kbd>'+k+'</kbd>':'')+t).join('<i></i>')
+ let p=(zoomed?[['R','10× · zoom out']]:prompts()).map(([k,t])=>(k?'<kbd>'+k+'</kbd>':'')+t).join('<i></i>')
  if(p!==lastPrompt){$('intent').innerHTML=p;$('intent').hidden=!p;lastPrompt=p}
- let tag=''
- if(false){
-  if(seen.bird)tag=BIRDS[seen.bird.k].n+(seen.bird.mem.length>1?' · flock of '+seen.bird.mem.length:'')
-  else{
-   let [sp,d,m,h]=seen;senses(h)
-   tag=(m.dead?'Dead ':'')+sp.n+(h.members.length>1&&!m.dead?' · '+h.members.length:'')+'  ·  '+Math.round(d)+' m'
-   if(!m.dead)tag+='<div>'+h.state+' · Food <meter max="1" value="'+h.food.toFixed(2)+'"></meter> Water <meter max="1" value="'+h.water.toFixed(2)+'"></meter></div>'
-  }
- }
- if(lastAnimal!==tag){$('animal').innerHTML=tag;$('animal').hidden=!tag;lastAnimal=tag}
  document.body.classList.toggle('cold',warmth<30)
  $('frost').style.opacity=warmth<30?(1-warmth/30)*.8:0
  $('flash').style.opacity=climate.flash*.55

@@ -212,7 +212,7 @@ function river(){
    let x=stream(z)+radius*i/12,y=surfaceY(z)
    let a=[x,y,z],j=row.length
    // Encode bank depth and the change from stream to still water per vertex.
-   let q=[smooth(1,-5,shore(x,z)),smooth(11,31,breadth(z)),0]
+   let q=[smooth(1,-5,shore(x,z)),smooth(11,31,breadth(z)),smooth(.045,.16,surfaceY(z-.5)-surfaceY(z+.5))]
    if(j&&prev){
     let b=row[j-1],c=prev[j-1],d=prev[j]
     if(count+42>data.length)finish()

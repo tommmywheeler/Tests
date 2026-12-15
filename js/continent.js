@@ -84,7 +84,7 @@ function terrainNode(x,z,step=16){
  let lv=sample(x,z,atlas.level),water=lv>-50?squash(lv):h-4
  if(coast<60){
   h=mix(max(-12,coast*.082),h,smooth(0,60,coast))
-  if(coast<0||lv<=-50)water=mix(0,water,smooth(0,60,coast))
+  water=mix(0,water,smooth(0,38,coast))
  }
  let depth=max(-coast,-bank)
  if(depth<0)water=h-max(.25,-depth*.18)
@@ -167,11 +167,13 @@ function* continent(){
 
 // Local stands are reproducible from cell coordinates, including after eviction.
 const stands=new Map()
-function growStand(i,j){
+let standJob=null
+function* growStand(i,j){
  let cx=i*128+64,cz=j*128+64,rng=random('canopy'+i+','+j),solid=[]
  let low=Infinity,high=-Infinity
  streaming=true
  for(let k=0;k<100;k++){
+  if(k%5===4){streaming=false;yield;streaming=true}
   let u=cx-64+(k%10+.09+.82*rng())*12.8,v=cz-64+(floor(k/10)+.09+.82*rng())*12.8
   if(max(abs(u),abs(v))<1075)continue
   let id=zone(u,v),h=groundY(u,v)
@@ -195,6 +197,20 @@ function streamStands(force){
   if(d<5.9&&!stands.has(key)&&max(abs(i+.5),abs(j+.5))>7.5&&trailsReady(i*128,j*128,i*128+128,j*128+128))pending.push({d,key,i,j})
  }
  pending.sort((a,b)=>a.d-b.d)
- for(let {i,j,key,d} of pending.slice(0,force?130:3)){stands.set(key,growStand(i,j));if(d<4)shadowWant=true}
+ // Finish the current stand before changing jobs so wood IDs never leak.
+ if(standJob){
+  let t=runJob(standJob,force?Infinity:1.55)
+  if(!t)return
+  stands.set(standJob.key,t);standJob=null;previousView=null;shadowWant=true
+  if(!force)return
+ }
+ for(let {i,j,key,d} of pending.slice(0,force?130:1)){
+  if(stands.has(key))continue
+  standJob=meshJob(growStand(i,j),key)
+  let t=runJob(standJob,force?Infinity:1.55)
+  if(!t)return
+  stands.set(key,t);standJob=null
+  if(d<4)shadowWant=true
+ }
  if(pending.length)previousView=null
 }

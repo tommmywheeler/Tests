@@ -145,6 +145,11 @@ function generate(settings,N=769,opts={}){
     if(q<2.4)z-=bd*smooth(2.2,.3,q+.35*vb(x/9+bx,y/9))
    }
    z=Math.max(0,z*smooth(0,55,coast))
+   // Grade the coastal apron before filling basins. The spill saddle
+   // and its lake are solved together, leaving the high interior intact.
+   let metres=Math.max(0,coast*10)
+   let apron=.042*metres+.000034*metres*metres
+   z=mix(Math.min(z,apron),z,smooth(390,1220,metres))
    let w=insetWeight(x,y)
    h[k]=w>0?mix(z,old[k],w):z
    ridge[k]=belt*gap
@@ -294,9 +299,23 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts){
   }
   outs.push(out)
  }
+ // Keep endpoints at confluences. Spread sudden drops over nearby
+ // reaches, retaining the main cataract and level pool outlets.
+ for(let out of outs){
+  if(out.length<10)continue
+  const src=out.map(p=>p[2])
+  for(let i=1;i<out.length-1;i++){
+   let p=out[i],k=Math.round(p[1]/d)*N+Math.round(p[0]/d)
+   if(shore[k]>110||lakeId[k]>=0)continue
+   let r=Math.min(28,i,out.length-1-i),v=0
+   for(let j=i-r;j<=i+r;j++)v+=src[j]
+   p[2]=mix(src[i],v/(2*r+1),1-smooth(65,110,shore[k]))
+  }
+  for(let i=1;i<out.length;i++)out[i][2]=Math.min(out[i-1][2],out[i][2])
+ }
  const falls=bigFalls(outs,lakeId,N,d)
  for(let out of outs){
-  rivers.push(out.filter((q,i)=>i%8===0))
+  rivers.push(out.filter((q,i)=>i%8===0||i===out.length-1))
   for(let i=0;i<out.length-1;i++){
    let [ax,ay,al,ah]=out[i],[bx,by,,]=out[i+1],reach=ah+4
    for(let j=Math.floor((Math.min(ay,by)-reach)/d);j<=Math.ceil((Math.max(ay,by)+reach)/d);j++)
@@ -304,7 +323,7 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts){
      if(ii<0||j<0||ii>=N||j>=N)continue
      let k=j*N+ii,px=ii*d,py=j*d,ex=bx-ax,ey=by-ay,t=clamp(((px-ax)*ex+(py-ay)*ey)/(ex*ex+ey*ey||1))
      let dd=Math.hypot(px-ax-ex*t,py-ay-ey*t)-ah
-     if(dd<riverDist[k]){riverDist[k]=dd;if(lakeId[k]<0)level[k]=al}
+     if(dd<riverDist[k]){riverDist[k]=dd;if(lakeId[k]<0)level[k]=shore[k]<=0?0:mix(al,out[i+1][2],t)}
     }
   }
  }

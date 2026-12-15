@@ -68,7 +68,9 @@ function placeViewpoints(){
  }
 }
 placeViewpoints()
-let styleMode=1
+let magnification=1,zoomed=false
+function cameraFocal(w,h){return min(1.64,1.23*w/h+.47)*(1-.09*sprintFov)*magnification}
+function resetLens(){zoomed=false;magnification=1}
 let takeoff=0
 function setFlight(on){
  if(on!==flight){
@@ -96,9 +98,10 @@ function clearArrival(){
  }
 }
 function visit(i){
+ resetLens()
  ;[x,z,yaw,pitch]=spots[i];y=floorY(x,z);eyeHeight=1.72;vy=bob=0;setFlight(false);grounded=true
  if(ready){refreshDetails(true);roostCell="";streamRoosts();if(i>=10&&spots[i][5]!=='Waterfall')clearArrival()}
- $('places').hidden=true;$('styles').hidden=true;keys.clear()
+ $('places').hidden=true;keys.clear()
 }
 visit(0)
 function shader(code,type){
@@ -111,7 +114,7 @@ function program(v,f){
  gl.attachShader(p,shader(v,gl.VERTEX_SHADER));gl.attachShader(p,shader(f,gl.FRAGMENT_SHADER))
  gl.linkProgram(p)
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
- for(let name of ['tint','fires','climate2','weather','time','shadowPass','rightV','upV','ahead','eye','focal','styleMode','mirrorPass','mirror','plane','viewport','objOn','objRot','objPos','fade','shadowC','shadowS','animC','animS','animShadows'])p[name]=gl.getUniformLocation(p,name)
+ for(let name of ['tint','fires','climate2','weather','time','shadowPass','rightV','upV','ahead','eye','focal','mirrorPass','mirror','plane','viewport','objOn','objRot','objPos','fade','shadowC','shadowS','animC','animS','animShadows'])p[name]=gl.getUniformLocation(p,name)
  return p
 }
 function buffer(data){
@@ -161,6 +164,8 @@ function visible(block,planes,mirror,level){
 // nearest-first and release trailing cells after a buffer zone to avoid churn.
 const detailTiles=new Map()
 let lastTile=''
+let detailJob=null
+function meshJob(gen,key){return {gen,key,data:jobBuffer(),count:0,batches:[]}}
 function refreshDetails(force=false){
  streamTerrain(force)
  streamTrails(force)
@@ -183,13 +188,21 @@ function refreshDetails(force=false){
   if(!detailTiles.has(key))pending.push({i,j,key,d:hypot((i+.5)*32-x,(j+.5)*32-z)})
  }
  pending.sort((a,b)=>a.d-b.d)
- let budget=force?49:3
+ let budget=force?49:1
  let all=pending.length
  pending=pending.filter(p=>trailsReady(p.i*32,p.j*32,p.i*32+32,p.j*32+32))
  let waiting=all-pending.length
+ // Finish partially built tiles even if the nearest tile changes.
+ if(detailJob){
+  let index=pending.findIndex(p=>p.key===detailJob.key)
+  if(index>0)pending.unshift(...pending.splice(index,1))
+  if(index<0)detailJob=null
+ }
  for(let {i,j,key} of pending.slice(0,budget)){
-  detailCell(i,j);finish()
-  let parts=batches.splice(0).map(uploadDetail)
+  if(!detailJob||detailJob.key!==key)detailJob=meshJob(detailCell(i,j),key)
+  if(!runJob(detailJob,force?Infinity:1.6))return
+  let parts=detailJob.batches.map(uploadDetail)
+  detailJob=null
   let cx=(i+.5)*32,cz=(j+.5)*32
   detailTiles.set(key,{i,j,parts,cx,cz,cy:groundY(cx,cz)+5,rx:24,rz:24,ry:52})
  }
@@ -361,6 +374,13 @@ function* prepare(){
   }
   finish()
   for(let a of batches.splice(0))mesh.push({...uploadDetail(a),cx:0,cz:0,cy:0,rx:F,rz:F,ry:2,outer:true,water:true})}
+ // Coastal grading can shift the ground under older saved camps.
+ for(let obj of [...expedition.shelters,...expedition.fires]){
+  if(outside(obj.u,obj.v)){
+   let g=groundY(obj.u,obj.v)
+   if(abs(obj.g-g)>.65)obj.g=g
+  }
+ }
  $('loading').textContent='Laying out the footpaths…'
  yield
  yield* buildPaths()
@@ -376,10 +396,10 @@ function render(t){
  let scale=min(devicePixelRatio,1.6,Math.sqrt(2300000/(innerWidth*innerHeight)))
  let W=floor(innerWidth*scale),H=floor(innerHeight*scale)
  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
- let sn=sin(yaw),cs=cos(yaw),sp=sin(pitch),cp=cos(pitch),f=min(1.64,1.23*W/H+.47)*(1-.09*sprintFov)
+ let sn=sin(yaw),cs=cos(yaw),sp=sin(pitch),cp=cos(pitch),f=cameraFocal(W,H)
  for(let p of [geo,sky]){
   gl.useProgram(p);gl.uniform3f(p.rightV,cs,0,sn);gl.uniform3f(p.ahead,sn*cp,sp,-cs*cp);gl.uniform3f(p.upV,-sn*sp,cp,cs*sp)
-  gl.uniform2f(p.focal,f*H/W,f);gl.uniform1f(p.time,t);gl.uniform3f(p.weather,climate.night,climate.storm,+climate.snow);gl.uniform4f(p.climate2,climate.dusk,climate.fog,climate.cloud,climate.flash);gl.uniform1f(p.styleMode,styleMode>=3?0:styleMode)
+  gl.uniform2f(p.focal,f*H/W,f);gl.uniform1f(p.time,t);gl.uniform3f(p.weather,climate.night,climate.storm,+climate.snow);gl.uniform4f(p.climate2,climate.dusk,climate.fog,climate.cloud,climate.flash)
  }
  gl.useProgram(geo);gl.uniform3f(geo.eye,x,y+eyeHeight+bob,z);gl.uniform4fv(geo.fires,fireLights())
  if(slot===1&&BUILD.on&&!act)BUILD.ghost=ghostCalc();else BUILD.ghost=null
@@ -394,7 +414,7 @@ function render(t){
   gl.useProgram(geo);gl.uniform1f(geo.mirrorPass,reflect);drawWorld(false,planes,reflect,level)
  }
  // Cache the reflected landscape while stationary. Ripples animate in the main pass.
- const view=[x,y+eyeHeight+bob,z,yaw,pitch,W,H,styleMode].join()
+ const view=[x,y+eyeHeight+bob,z,yaw,pitch,W,H,f].join()
  // Beyond 330 m the water shader uses sky colour only. Test the actual
  // visible water bounds, ignoring superseded coarse cells and distant sea.
  const nearWater=b=>abs(b.cx-x)<330+b.rx&&abs(b.cz-z)<330+b.rz&&visible(b,planes,false,level)
@@ -412,8 +432,7 @@ function render(t){
   previousView=view
  }
  pass(0)
- drawHand()
- if(styleMode>=3)printFrame(W,H)
+ if(magnification<1.1)drawHand()
  let a=(yaw*180/PI%360+360)%360
  $('tape').style.transform='translateX('+(-a*2)+'px)'
  // Your position, so you can name a place: x runs west to east, z north to south (the same numbers /tp takes).
@@ -422,9 +441,7 @@ function render(t){
  // The developer overlay must never stop the game.
  drawInventory()
  try{devDraw()}catch(e){if(!render.devErr){render.devErr=1;console.error(e)}}
- let seen=faunaInView()
- if(!seen){let fw=[sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)],b=birdInView(fw,[x,y+eyeHeight,z],70);if(b)seen={bird:b[0]}}
- fieldHud(seen)
+ fieldHud()
 }
 const collisions=new Map(),cell=(x,z)=>floor(x/16)*512+floor(z/16)
 function blocked(nx,nz){
@@ -451,8 +468,8 @@ const crouching=()=>!flight&&(keys.has('ShiftLeft')||keys.has('ShiftRight')||key
 function step(dt){
  let f=held('KeyW')-held('KeyS')+stickY,r=held('KeyD')-held('KeyA')+stickX
  let low=flight?held('KeyC')||held('ControlLeft'):crouching()?1:0,fast=flight?held('ShiftLeft')||held('ShiftRight')||sprinting:sprinting&&!low&&held('KeyW')
- yaw+=(held('ArrowRight')-held('ArrowLeft'))*dt*1.65
- pitch=max(-1.49,min(1.49,pitch+(held('ArrowUp')-held('ArrowDown'))*dt))
+ yaw+=(held('ArrowRight')-held('ArrowLeft'))*dt*1.65/magnification
+ pitch=max(-1.49,min(1.49,pitch+(held('ArrowUp')-held('ArrowDown'))*dt/magnification))
  let speed=(flight?(fast?156:32):low?1.65:fast?11:3.95)*speedK*(flight?1:mix(.7,1,warmth/100))
  sprintFov=mix(sprintFov,fast&&!flight&&f>0?1:0,min(1,dt*6))
  let len=hypot(f,r),dist=dt*speed/max(1,len)
@@ -487,37 +504,17 @@ function step(dt){
 let previous=0
 function frame(ms){
  let dt=min(.10,(ms-previous)*.001);previous=ms
+ let target=zoomed?10:1
+ magnification=target*(magnification/target)**exp(-dt*19)
+ if(abs(target-magnification)<.01)magnification=target
  // /speed runs the world faster (or slower) in small steps; you still move at your own pace.
  if(active){
   let s=dt*simSpeed
   while(s>1e-5){let t=min(s,.05);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);s-=t}
-  workStep(dt);arrowStep(dt);warmthStep(dt);ambience(dt);bedStep(dt)
+  workStep(dt);arrowStep(dt);warmthStep(dt);vitalStep(dt);ambience(dt);bedStep(dt)
  }
  if(active)while(dt>.00001){let t=min(dt,.015);step(t);dt-=t}
  if(active||ms-lastDraw>80){render(ms/1000);lastDraw=ms;audioUpdate()}
  requestAnimationFrame(frame)
 }
 let lastDraw=0
-// Copy the resolved frame only for styles that need neighbouring colour samples.
-let printProgram,printTexture,printWidth,printHeight
-function printFrame(w,h){
- if(!printProgram){
-  printProgram=program(skyVS,printFS)
-  printTexture=gl.createTexture()
-  gl.useProgram(printProgram)
-  gl.uniform1i(gl.getUniformLocation(printProgram,'sourceImage'),2)
- }
- gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,printTexture)
- if(w!==printWidth||h!==printHeight){
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,w,h,0,gl.RGB,gl.UNSIGNED_BYTE,null)
-  for(let k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR)
-  for(let k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE)
-  printWidth=w;printHeight=h
- }
- gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,w,h)
- gl.useProgram(printProgram)
- gl.uniform1f(printProgram.styleMode,styleMode);gl.uniform2f(printProgram.viewport,w,h)
- gl.disable(gl.DEPTH_TEST);gl.bindBuffer(gl.ARRAY_BUFFER,screen)
- attribute(printProgram,'xy',2,0,0);gl.drawArrays(gl.TRIANGLES,0,3)
- gl.activeTexture(gl.TEXTURE0)
-}

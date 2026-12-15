@@ -131,7 +131,7 @@ function forestFloor(){
  }
 }
 // All fine details are regenerated from the cell coordinates on revisiting.
-function detailCell(i,j){
+function* detailCell(i,j){
  let rng=random('grove:'+i+','+j)
  for(let t of forest.get(i*512+j)||[]){
   if(expedition.cut[woodKey(t.x,t.z)])continue
@@ -145,6 +145,7 @@ function detailCell(i,j){
  // margin at both sides so neighbouring streamed patches cannot stack.
  let outer=outside(i*32+16,j*32+16)
  for(let k=0;k<(outer?400:144);k++){
+  if(k%16===15)yield
   let x=i*32+(outer?(k%20+.24+.52*rng())*1.6:rng()*32)
   let z=j*32+(outer?(floor(k/20)+.24+.52*rng())*1.6:rng()*32),y=groundY(x,z)
   if(outer&&y>280){
@@ -176,6 +177,7 @@ function detailCell(i,j){
   }
   if(cold<.62&&rng()<.45)pebble(x+rng()-.5,z+rng()-.5,y,rng,cold)
  }
+ finish();return true
 }
 function pebble(x,z,y,rng,cold){
  let b=groundY(x,z),r=.046+.13*rng()**1.5,s=rng()*tau

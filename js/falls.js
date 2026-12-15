@@ -50,9 +50,9 @@ function falls(){
    const line=sections.map(([z,h],k)=>{
     const bow=sin(PI*k/(sections.length-1))
     const split=drop*exp(-((z+244.4)**2)*.84)
-    return flow(u*(1+.12*bow)+bow*.22*sin(z*1.6+u),z,h+split+bow*(lift+.07*rnd()))
+    return flow(u*(1+.12*bow)+bow*.38*sin(z*.68+u*.65),z,h+split+bow*(lift+.07*rnd()))
    })
-   const color=blend(rgb(0x5396aa),rgb(0xb5dce4),rnd()**2)
+   const color=blend(rgb(0x51777a),rgb(0xa2c1bf),rnd()**2)
    if(prev)for(let j=1;j<line.length;j++){
     let spray=(j===8||j===11)?.45:j===3?.19:0
     quad(prev[j-1],line[j-1],line[j],prev[j],blend(color,spume,spray),5)
@@ -60,9 +60,14 @@ function falls(){
    prev=line
   }
  }
- curtain(-6,-1.6,17,.18)
- curtain(-1.85,4.25,24,1.45)
- curtain(3.96,6.2,5,.69)
+ // Projecting shelves split the lip and catch the outer threads.
+ for(let [u,z,r,h] of [[-4.75,-247.5,1.24,.49],[-1.85,-247,1.02,.57],[3.32,-246.4,1.34,1.62],[-1.63,-244,1.43,2.15],[-1.72,-245.5,1.32,1.68],[-1.84,-246.42,1.24,1.5],[-4.85,-245.25,1.2,1.5],[3.56,-244.9,1.16,2.58],[4.03,-243,1.6,2.87],[-4.98,-242.6,1.9,1.6]]){
+  crag(stream(z)+u,z,r,surfaceY(z)+h,pool-1,.06,1.23)
+ }
+ curtain(-6,-5.1,4,.33)
+ curtain(-4.64,-2.04,10,.1)
+ curtain(-1.58,3.13,16,1.23)
+ curtain(3.93,5.8,6,.52)
  // Spray, rippling foam around submerged rocks, and broken whitewater.
  function froth(u,z,r,h){
   const core=flow(u,z,h),phase=rnd()*tau
@@ -73,9 +78,9 @@ function falls(){
   }
   for(let j=0;j<7;j++)tri(core,ring[j],ring[(j+1)%7],spume,6)
  }
- for(let i=0;i<85;i++){
+ for(let i=0;i<65;i++){
   let u=10*(rnd()-.5),z=-242.5+rnd()*2.7
-  froth(u,z,.19+rnd()*.57,.15+rnd()*.36)
+  froth(u,z,.19+rnd()*.57,.09+rnd()*.23)
  }
  for(let i=0;i<52;i++){
   let z=-240+10*rnd(),u=(rnd()-.5)*10

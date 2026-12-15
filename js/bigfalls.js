@@ -11,11 +11,12 @@ function thunderFalls(){
  const dir=[f.dir[0],0,f.dir[1]],side=[-f.dir[1],0,f.dir[0]],W=f.hw*20*2.3
  const at=(u,t)=>{
   // Water leaves the lip almost level, then falls and bows out from the cliff.
-  let out=2+drop*.16*Math.sqrt(t)+drop*.05*t,y=top-drop*Math.pow(t,1.18)-(t>.98?1.2:0)
+  let reach=.16+.058*sin(u*.18)+.036*sin(u*.43)
+  let out=2+drop*reach*Math.sqrt(t)+drop*.05*t,y=top-drop*t**1.18-1.2*t**8
   // Unequal launch speeds split the falling water into narrow ribs.
   let rib=sin(u*.61)+.58*sin(u*1.37+1.9)
   out+=(2.2*rib+1.8*sin(u*.25))*Math.sqrt(t)+1.15*sin(u*.41)
-  let crossfall=u*(.86+.24*t)+1.75*sin(t*4+u*.19)*t
+  let crossfall=u*(.78+.46*t)+1.75*sin(t*4+u*.19)*t
   return add(add([ax,y,az],mul(side,crossfall)),mul(dir,out))
  }
  const spume=rgb(0xd9ebf2),cols=Math.max(16,Math.round(W/1.6)),segs=22
@@ -24,7 +25,7 @@ function thunderFalls(){
   let u=(c/cols-.5)*W,wob=(rnd()-.5)*.35
   let line=Array.from({length:segs+1},(_,s)=>add(at(u,s/segs),mul(dir,wob*Math.sin(s*.7+c))))
   let col=blend(rgb(0x536f79),rgb(0xc1d8dc),clamp(.42+.32*sin(u*.61)+.26*rnd()))
-  if(prev&&c!==6&&c!==cols-8&&c!==cols-3)for(let s=1;s<=segs;s++){
+  if(prev&&!(u>-.24*W&&u<-.16*W||u>.21*W&&u<.29*W))for(let s=1;s<=segs;s++){
    let spray=s>segs-3?.55:s<2?.3:0
    quad(prev[s-1],line[s-1],line[s],prev[s],blend(col,spume,spray),5)
   }
@@ -35,7 +36,7 @@ function thunderFalls(){
  for(let c=0;c<=cols;c+=2){
   let u=(c/cols-.5)*W*.86
   let line=Array.from({length:segs+1},(_,s)=>add(at(u,s/segs),mul(dir,-3.5)))
-  if(prev&&rnd()<.8)for(let s=1;s<=segs;s++)quad(prev[s-1],line[s-1],line[s],prev[s],rgb(0x45616b),5)
+  if(prev&&abs(u)<.36*W&&rnd()<.68)for(let s=1;s<=segs;s++)quad(prev[s-1],line[s-1],line[s],prev[s],rgb(0x45616b),5)
   prev=line
  }
  // Foam along the lip and in the plunge pool.
@@ -51,8 +52,8 @@ function thunderFalls(){
   froth(add(pool,[cos(a)*r,.05,sin(a)*r*.8]),.4+rnd()*1.6*(1-r/(W+drop*.2)),.2+rnd()*.8)
  }
  // Mist: loose, rising billows of spray over the pool.
- for(let i=0;i<90;i++){
-  let a=rnd()*tau,r=rnd()*W*.6,h=rnd()**2*drop*.085
+ for(let i=0;i<50;i++){
+  let a=rnd()*tau,r=rnd()*W*.6,h=rnd()**2*drop*.016
   let c=add(pool,[cos(a)*r,h+1,sin(a)*r*.7]),s=.48+rnd()*1.37,ring=[]
   for(let k=0;k<8;k++){let t=k*tau/8;ring.push(add(c,[cos(t)*s*(.8+.4*rnd()),(rnd()-.5)*s*.5,sin(t)*s*(.8+.4*rnd())]))}
   for(let k=0;k<8;k++){
@@ -62,7 +63,7 @@ function thunderFalls(){
  }
  // Spray droplets thrown out of the pool.
  if(count+21>data.length)finish()
- for(let i=0;i<900;i++){
+ for(let i=0;i<610;i++){
   let a=add(pool,[(rnd()-.5)*W,.3+rnd()*2,(rnd()-.5)*W*.6]),r=.02+rnd()**3*.08
   let dye=[rnd(),.6+rnd()*2.2,rnd()]
   vertex(a,dye,8);vertex(add(a,[r,r*2.3,0]),dye,8);vertex(add(a,[-r,.3*r,r]),dye,8)
@@ -70,6 +71,17 @@ function thunderFalls(){
  }
  // Broken rock framing the lip and the pool.
  const rock=(p,r)=>{rockLump(p,r,blend(rgb(0x5a5662),rgb(0x8a8488),rnd()),rnd,.85);obstacles.push([p[0],p[2],r*.7])}
+ // Angled granite shelves widen into the banks. Keep the centre open
+ // and run the rock all the way out to the cliff, even from the side.
+ for(let [fraction,t,size] of [[-.21,.035,.088],[.28,.15,.117],[-.39,.51,.15],[.44,.77,.18]]){
+  let sign=Math.sign(fraction),r=W*size,pos=at(W*fraction,t)
+  for(let j=0;j<=6;j++){
+   let q=add(add(pos,mul(side,sign*j*r*.65)),mul(dir,r*(.18-j*.09)))
+   q[1]=min(top-r*.66,pos[1]-r*(.72+.1*j))
+   rockLump(q,r*(1+j*.14),rgb(j?0x534e59:0x635c64),rnd,.83)
+  }
+  for(let i=0;i<12;i++)froth(add(pos,mul(side,(rnd()-.5)*r)),.24+.43*rnd(),.12)
+ }
  for(let sd of [-1,1]){
   for(let i=0;i<7;i++)rock(add(at(sd*(W/2+1+rnd()*4),0),add(mul(dir,(rnd()-.6)*6),[0,-1+rnd()*2,0])),2+rnd()*3.5)
   for(let i=0;i<9;i++)rock(add(pool,add(mul(side,sd*(W*.55+rnd()*W*.5)),[0,rnd()*2-.5,(rnd()-.5)*12])),1.5+rnd()*4)

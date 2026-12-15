@@ -4,7 +4,7 @@
 // biome under the ground around you, plus a readout of where you are.
 const DEV={panel:null,labels:false,info:false,trails:false,cv:null,cx:null,spawned:0}
 function devProject(p){
- let sn=sin(yaw),cs=cos(yaw),sp=sin(pitch),cp=cos(pitch),W=innerWidth,H=innerHeight,f=min(1.64,1.23*W/H+.47)
+ let sn=sin(yaw),cs=cos(yaw),sp=sin(pitch),cp=cos(pitch),W=innerWidth,H=innerHeight,f=cameraFocal(W,H)
  let e=[x,y+eyeHeight+bob,z],dx=p[0]-e[0],dy=p[1]-e[1],dz=p[2]-e[2]
  let d=dx*sn*cp+dy*sp-dz*cs*cp
  if(d<.5)return null

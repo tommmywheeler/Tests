@@ -145,7 +145,25 @@ function faunaStep(dt){
   if(h.dead){if(performance.now()-h.members[0].dead>120000){dropHerd(h);h.none=true}continue}
   if(hypot(h.members[0].x-x,h.members[0].z-z)>520)continue
   h.arrival=min(1,(h.arrival??1)+dt*.8)
+  // A ford, water or bedding detour can replace a trail outside the
+  // usual junction planner. Let the group regroup before doubling back.
+  let rested=h.state==='Pausing'||h.state==='Resting'
+  if(h.regroup){
+   if(h.fear>0||h.quarry)h.regroup=null
+   else if((h.regroup.time-=dt)>0){
+    for(let n of h.members){n.spd=0;n.mode='idle';n.look+=dt}
+    continue
+   }else{h.route=h.regroup.route;h.regroup=null}
+  }
   liveHerd(h,dt)
+  if(h.route&&h.route!==h.departure){
+   let bearing=routeHeading(h.members[0],h.route.pts)
+   if(!rested&&h.bearing!=null&&abs(angleGap(bearing,h.bearing))>1.95){
+    h.regroup={route:h.route,time:1.4+h.rng()*2}
+    h.route=null;h.state='Pausing'
+    for(let n of h.members){n.spd=0;n.mode='idle'}
+   }else{h.bearing=bearing;h.departure=h.route}
+  }
   for(let m of h.members){
    let sp=h.sp
    let g=groundY(m.x,m.z),w=waterAt(m.x,m.z)
