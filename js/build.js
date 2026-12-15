@@ -261,7 +261,7 @@ function fireLights(){
  let t=performance.now()/1000
  let L=(summitFire?[...expedition.fires,summitFire]:expedition.fires).map((f,i)=>[f.u,f.g+.6,f.v,min(1,f.t/120)*(.6+.7*fireSize(f))*(.85+.15*sin(t*11+i)*sin(t*7.3))])
  // Halvard's lantern: a small, steady light inside the lookout.
- if(hutLamp)L.push([hutLamp.u,hutLamp.y,hutLamp.v,.42*(.96+.04*sin(t*5.3))])
+ if(hutLamp)L.push([hutLamp.u,hutLamp.y,hutLamp.v,.85*(.96+.04*sin(t*5.3))])
  let list=L.map(l=>[hypot(l[0]-x,l[2]-z),l]).filter(e=>e[0]<90).sort((a,b)=>a[0]-b[0]).slice(0,4),a=new Float32Array(16)
  list.forEach(([d,l],i)=>a.set(l,i*4))
  return a

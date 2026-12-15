@@ -332,13 +332,17 @@ function keeperDoor(){
 function keeperBlocked(a,b){
  let i=abs(a)
  if(i>4||abs(b)>4)return false
- if(i>3.27&&i<3.89&&abs(b)<3.85||abs(b)>3.27&&abs(b)<3.89&&i<3.85&&(b<0||i>.59))return true
- if(i>2.08&&i<2.84&&b> -3.1&&b<2.08||i<2.8&&abs(b+2.74)<.35)return true
- if(i<2.75&&abs(b-1.82)<.35&&(i>.37||!doorOpen||performance.now()-doorTime<260))return true
+ // The railing all round (open at the top of the steps), then the cabin's side and back walls: a clear
+ // walkway between them all the way round, about 60 cm at the sides and 30 cm at the back.
+ if(i>3.3&&i<3.95&&abs(b)<3.95||abs(b)>3.3&&abs(b)<3.95&&i<3.95&&(b<0||i>.62))return true
+ if(i>2.15&&i<2.68&&b> -2.98&&b<1.95||i<2.68&&b> -2.98&&b< -2.45)return true
+ if(hypot(i-2.22,b-3.13)<.3)return true
+ if(i<2.55&&abs(b-1.755)<.305&&(i>.37||!doorOpen||performance.now()-doorTime<260))return true
  if(doorOpen&&abs(a+.55)<.22&&b>.52&&b<1.9)return true
- if(i<2.5&&b<1.6&&(a>1.06&&b<.37||a< -1.03&&b< -.74||b< -1.84))return true
+ if(i<2.3&&b<1.6&&b> -2.7&&(a>1.06&&b<.37||a< -1.03&&b< -.74||b< -1.84))return true
  // The second bed, the desk chair, the table and its chair; out on the balcony, his chair and the crate.
- return a< -1.18&&b> -.6&&b<1.3||hypot(a-.3,b+1.6)<.3||a>1.33&&b>.58&&b<1.42||hypot(a-1.05,b-1)<.3||hypot(a+2.9,b-2.9)<.36||abs(a+2.3)<.25&&abs(b-3.2)<.25
+ if(i<2.3&&b<1.7&&(a< -1.18&&b> -.6&&b<1.3||hypot(a-.3,b+1.6)<.3||a>1.33&&b>.58&&b<1.42||hypot(a-1.05,b-1)<.3))return true
+ return hypot(a+2.9,b-2.9)<.36||abs(a+2.3)<.25&&abs(b-3.2)<.25
 }
 // What you stand on at the lookout: the deck (and the floor inside, the same planks), and the six steps.
 function keeperFloor(u,v){
@@ -377,7 +381,7 @@ function glazedWalls(B,panes){
    }
    put(x,1.61,0,.023,.56,.04,VC.log)
    put(x,1.69,0,radius,.023,.04,VC.log)
-   let pane=()=>put(x,1.612,0,radius,.559,.003,panes?rgb(0x98c9d2):rgb(0x7fa3ad))
+   let pane=()=>put(x,1.612,0,radius,.559,.003,rgb(0x98c9d2))
    if(panes)panes.push(pane);else pane()
   }
  }
@@ -539,10 +543,15 @@ function buildPlace(p){
  let save=batches.splice(0),ob=obstacles.length
  SOLIDS=p.solid
  if(p.kind==='village')layHollowmere(p)
- else if(p.kind==='lookout')layLookout(p)
+ else if(p.kind==='lookout'){
+  // The cabin's glass is kept apart, to be drawn last and see-through (drawGlass).
+  let panes=[];layLookout(p,PATHS.lookout,B=>glazedWalls(B,panes));finish()
+  var glassFrom=batches.length;panes.forEach(f=>f());finish()
+ }
  else layHamlet(p)
  finish();obstacles.length=ob
  p.parts=batches.splice(0).map(uploadDetail)
+ if(glassFrom!==undefined)p.glass=p.parts.splice(glassFrom)
  batches.push(...save)
  p.ready=true
 }
@@ -561,6 +570,16 @@ function villageBlocked(u,v){
 }
 // Wild animals keep away from where people live.
 function nearPeople(u,v){for(let p of PLACES)if(p.keep&&abs(u-p.u)<p.keep&&abs(v-p.v)<p.keep&&hypot(u-p.u,v-p.v)<p.keep)return true;return false}
+ // The lookout's windows: clear glass, so the lit room shows from outside and the mountains from inside.
+function drawGlass(){
+ for(let p of PLACES){
+  if(!p.glass||!p.ready||hypot(p.u-x,p.v-z)>600)continue
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)
+  gl.uniform1f(geo.fade,.26)
+  for(let q of p.glass)submit(q)
+  gl.uniform1f(geo.fade,0);gl.depthMask(true);gl.disable(gl.BLEND)
+ }
+}
 function drawVillage(shadow){
  for(let p of PLACES){
   if(!p.ready)continue

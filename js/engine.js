@@ -294,6 +294,7 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
   for(let b of liquid)submit(b)
   gl.disable(gl.BLEND)
  }
+ if(!shadow)drawGlass()
 }
 function submit({buf,length}){
  gl.bindBuffer(gl.ARRAY_BUFFER,buf);attribute(geo,'pos',3,16,0);attribute(geo,'color',3,16,12,gl.UNSIGNED_BYTE);attribute(geo,'kind',1,16,15,gl.UNSIGNED_BYTE)

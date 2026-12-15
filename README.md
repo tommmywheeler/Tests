@@ -1,4 +1,12 @@
-# The Last Expedition (v2.28)
+# The Last Expedition (v2.29)
+
+## v2.29 — Clear windows, a lit room, a deck you can walk round
+
+**Glass.** The cabin's windows are now clear glass, drawn last and see-through. From inside you see the railings and the mountains. From outside you see the lit room.
+
+**The lantern lights the house.** It is about twice as bright as before, so the room glows warm at night and the light carries out through the windows and onto the deck.
+
+**The deck walks properly.** The collision round the cabin was rebuilt to match the real walls and railings. There is a clear walkway all the way round the hut: about 60 cm at the sides and 30 cm along the back. The furniture only blocks you inside. The front wall no longer catches you at the corners. The two porch posts are solid.
 
 ## v2.28 — Halvard's home
 
