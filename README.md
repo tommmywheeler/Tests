@@ -1,4 +1,4 @@
-# Tests: The Fells × Outdoor Boys (v2.1)
+# Tests: The Fells × Outdoor Boys (v2.2)
 
 A visual-style test bed. It combines **The Fells**, a 10 × 10 km low-poly island, with the
 **wildlife of Outdoor Boys**. You can walk or fly anywhere and watch the animals move along game
@@ -32,6 +32,23 @@ same thing as a single file; rebuild it with `python3 tools/bundle.py` after edi
 `/spawn starlings` · `/despawn` · `/tp 200 -400` or `/tp thunder falls` · `/pos` · `/fly` · `/walkspeed 3` · `/dev` ·
 `/give all 30` · `/build cabin` · `/fire` · `/warm` · `/clear` · `/wildlife` · `/labels` · `/fps` ·
 `/animals` · `/style gouache`. Up and down recall earlier commands; Tab completes.
+
+## What's new in v2.2
+
+- **Trails are clear**: trees and rocks only grow once the trails in that area are known, and a stone never sits
+  on a trail (big stones shrink or are left out). An animal stalled against a trunk or rock walks through it for a
+  few seconds, as in Outdoor Boys, so nothing circles a rock any more.
+- **Fleeing that feels real**: each animal runs until it's well clear (deer, elk and pronghorn about 130 m, hares
+  70 m, cattle and bison 50 m), tiring as it goes. Then it stops, looks back at what scared it, and moves off
+  somewhere else, never straight back towards the threat.
+- **Going somewhere on purpose**: at each trail junction an animal takes the trail that turns least from the way it
+  was heading. If it has to turn round, it stops and rests for a while first.
+- **Hunting**: a hunt now has stamina on both sides. Wolf and coyote packs run prey down over a long chase (up
+  to about 75 s), fanning out to come in from both sides; big cats stalk close and make one short rush; bears are
+  in between. A hunter that won't make the kill tires, pulls up and stands winded. Tired prey is easier to catch.
+  A kill leaves a carcass where the prey fell, and the hunters stay and feed at it.
+- The look-at label is gone, and the hacker-view labels are simpler: name, what it's doing, food and water
+  (and stamina in a chase).
 
 ## What's new in v2.1
 

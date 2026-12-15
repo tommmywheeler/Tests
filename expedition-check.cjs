@@ -56,9 +56,17 @@ return ()=>{
  for(let h of herds.values()){senses(h);h.water=.88}
  pack.members[0].z=prey.members[0].z+7
  pack.food=.24;perceive(pack);perceive(prey)
- assert(pack.quarry===prey&&prey.fear>0)
- for(let i=0;i<400;i++)faunaStep(.05)
- assert(!pack.quarry);console.log('hunt',pack.state,pack.cool,prey.none)
+assert(pack.quarry===prey&&prey.fear>0)
+ let chaseT=0,maxGap=0;for(let i=0;i<3000&&pack.quarry;i++){faunaStep(.05);chaseT+=.05}
+ assert(!pack.quarry);console.log('hunt lasted',chaseT.toFixed(0),'s',pack.state,'prey left',prey.none?0:prey.members.length,'feeding',!!pack.feed)
+ // A scared deer runs far, then moves off elsewhere rather than straight back.
+ visit(spots.findIndex(s=>s[4]==='Heartlands'));herds.clear();devSpawn('deer',3);let dh=[...herds.values()].find(h=>String(h.slot).startsWith('dev'));senses(dh);dh.water=dh.food=1
+ flight=false;let d0=dh.members[0];let px0=x,pz0=z;startFear(dh,{x:px0,z:pz0});let fledT=0
+ for(let i=0;i<2000&&(dh.fear>0);i++){faunaStep(.05);fledT+=.05}
+ let far=hypot(d0.x-px0,d0.z-pz0);for(let i=0;i<1200;i++)faunaStep(.05)
+ let later=hypot(dh.members[0].x-px0,dh.members[0].z-pz0);flight=true
+ console.log('deer fled',far.toFixed(0),'m in',fledT.toFixed(0),'s; a minute later',later.toFixed(0),'m away,',dh.state)
+ assert(far>100&&later>far-25)
  herds.clear();devSpawn('deer',1)
  let h=[...herds.values()][0],m=h.members[0]
  flight=true;senses(h);h.water=.15
@@ -88,6 +96,13 @@ return ()=>{
 
  let fm=fh.members[0];console.log('crossed',Math.round(hypot(fm.x-e[0],fm.z-e[1])),'m from the far bank, depth',ford.c.cross.depth.toFixed(2))
  assert(hypot(fm.x-e[0],fm.z-e[1])<3)
+ // Herds keep going the way they were going; a turn-around comes only after a rest.
+ herds.clear();for(let k of ['bison','horse','pronghorn','coyote','deer','hare'])devSpawn(k,2,Math.random()*3)
+ let turns=[],sudden=0,last=new Map()
+ for(let i=0;i<12000;i++){faunaStep(.05);for(let h of herds.values()){if(h.none||h.dead||!String(h.slot).startsWith('dev'))continue;let r=h.route;if(r&&r!==last.get(h)){let hd=routeHeading(h.members[0],r.pts),prev=h._hd;if(prev!=null){let t=abs(angleGap(hd,prev));turns.push(t);if(t>2.2&&!(h._rest>0))sudden++}h._hd=hd;last.set(h,r)}h._rest=h.state==='Resting'||h.state==='Pausing'?(h._rest||0)+.05:0}}
+ let big=turns.filter(t=>t>1.9).length
+ console.log('route changes',turns.length,'about-turns',big,'sudden about-turns',sudden)
+ assert(sudden===0)
  console.log('passed')
 }`)(assert)
 cb();let frames=0;while(!els.loading?.hidden&&frames++<4000)frameFn()

@@ -192,7 +192,7 @@ function streamStands(force){
  }
  for(let i=a-6;i<=a+6;i++)for(let j=b-6;j<=b+6;j++){
   let d=hypot(i-a,j-b),key=i*512+j
-  if(d<5.9&&!stands.has(key)&&max(abs(i+.5),abs(j+.5))>7.5)pending.push({d,key,i,j})
+  if(d<5.9&&!stands.has(key)&&max(abs(i+.5),abs(j+.5))>7.5&&trailsReady(i*128,j*128,i*128+128,j*128+128))pending.push({d,key,i,j})
  }
  pending.sort((a,b)=>a.d-b.d)
  for(let {i,j,key,d} of pending.slice(0,force?130:3)){stands.set(key,growStand(i,j));if(d<4)shadowWant=true}

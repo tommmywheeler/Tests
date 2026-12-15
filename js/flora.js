@@ -90,6 +90,10 @@ function rockLump(p,r,color,rng,flat=.75){
 }
 function boulder(u,v,h,rng,solid,big=2.4,tint=0x897879){
  let r=.4+rng()**2*big
+ // Keep the game trails clear: a stone never sits on one.
+ let td=trailDist(u,v)
+ if(td<r*.75+1.4)r=(td-1.4)/.75
+ if(r<.3)return
  let col=blend(rgb(tint),rgb(0x595668),rng()*.77)
  rockLump([u,h,v],r,col,rng,.47+.58*rng())
  if(r>1.45){
@@ -97,8 +101,8 @@ function boulder(u,v,h,rng,solid,big=2.4,tint=0x897879){
   for(let i=0;i<3;i++){
    a+=.49+.7*rng()
    let d=(.96+.63*rng())*r,p=u+d*cos(a),q=v+d*sin(a),y=groundY(p,q)
-   if(trailDist(p,q)<1||waterAt(p,q)>=y||abs(y-h)>r)continue
    let s=r*(.19+.28*rng())
+   if(trailDist(p,q)<s+1.2||waterAt(p,q)>=y||abs(y-h)>r)continue
    rockLump([p,y,q],s,col,rng)
    if(s>.62)solid.push([p,q,s*.72])
   }
@@ -158,8 +162,8 @@ function floraSlot(u,v,h,id,rng,solid,k){
   let axis=1.3+.62*noise(u/140,v/210)
   for(let j=-2;j<=2;j++){
    let a=u+cos(axis)*j*3.7,b=v+sin(axis)*j*3.7,g=groundY(a,b)
-   if(g<waterAt(a,b)+.35||trailDist(a,b)<3.3||abs(g-h)>4)continue
    let radius=4.4-abs(j)*1.4+ledge()
+   if(g<waterAt(a,b)+.35||trailDist(a,b)<radius*.8+1.6||abs(g-h)>4)continue
    rockLump([a,g,b],radius,rgb(0x736774),ledge,.6+ledge()*.48)
    solid.push([a,b,radius*.75])
   }

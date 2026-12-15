@@ -111,7 +111,7 @@ function fieldHud(seen){
  let p=prompts().map(([k,t])=>(k?'<kbd>'+k+'</kbd>':'')+t).join('<i></i>')
  if(p!==lastPrompt){$('intent').innerHTML=p;$('intent').hidden=!p;lastPrompt=p}
  let tag=''
- if(seen){
+ if(false){
   if(seen.bird)tag=BIRDS[seen.bird.k].n+(seen.bird.mem.length>1?' · flock of '+seen.bird.mem.length:'')
   else{
    let [sp,d,m,h]=seen;senses(h)

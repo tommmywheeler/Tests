@@ -119,23 +119,27 @@ function steer(m,tx,tz,speed,dt,sp){
  m.yaw+=clamp(abs(turn)/(dt*3.2+1e-6))*Math.sign(turn)*dt*3.2
  m.spd=mix(m.spd,speed*smooth(0,1.2,d)*(abs(turn)>1.4?.4:1),min(1,dt*3))
  let step=m.spd*dt,u=m.x+sin(m.yaw)*step,v=m.z-cos(m.yaw)*step
- // Probe either side of an obstruction instead of walking through it.
- if(hypot(m.x-x,m.z-z)<120&&animalObstacle(u,v)){
+ // Slide round a trunk or stone, keeping the heading. One that stalls against it for more than a
+ // moment walks through it for a few seconds (as in Outdoor Boys), so nothing circles a rock for ever.
+ m.ghost=max(0,(m.ghost||0)-dt)
+ if(!(m.ghost>0)&&hypot(m.x-x,m.z-z)<120&&animalObstacle(u,v)){
+  m.block=(m.block||0)+dt
+  if(m.block>.6){m.ghost=3.5;m.block=0}
   let a=m.look%2<1?1:-1
   for(let sign of [a,-a]){
-   let turn=m.yaw+sign*1.27,px=m.x+sin(turn)*step,pz=m.z-cos(turn)*step
-   if(!animalObstacle(px,pz)&&canStand(sp,px,pz,m.y,max(step,.05),m.wade)){
-    m.x=px;m.z=pz;m.yaw=turn;return false
-   }
+   let turn=m.yaw+sign*1.1,px=m.x+sin(turn)*step,pz=m.z-cos(turn)*step
+   if(!animalObstacle(px,pz)&&canStand(sp,px,pz,m.y,max(step,.05),m.wade)){m.x=px;m.z=pz;return false}
   }
   return 'blocked'
  }
+ m.block=max(0,(m.block||0)-dt)
  if(canStand(sp,u,v,m.y,max(step,.05),m.wade)){m.x=u;m.z=v}
  else{m.spd*=.3;m.yaw+=(m.look%2<1?1:-1)*dt*2.4;return 'blocked'}
  return d<1.2
 }
 function faunaStep(dt){
  if(!faunaOn||!ready)return
+ simT+=dt
  for(let h of herds.values()){
   if(h.none)continue
   if(h.dead){if(performance.now()-h.members[0].dead>120000){dropHerd(h);h.none=true}continue}
