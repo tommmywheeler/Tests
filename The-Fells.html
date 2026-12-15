@@ -168,7 +168,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.26.6</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.26.5</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -10627,10 +10627,9 @@ function yardGeometry(){
   finish()
   // A single mesh shared between the court and the turntable.
   let traveler=batches.length
-  for(let id=0;id<5;id++){
-   const scale=[1,1.04,.93,.97,1.025][id],cloth=[0x683d43,0x394f58,0x607761,0x344460,0x94492c][id]
-   const skin=[0xe3a57d,0xd1936d,0xc38257,0x99583e,0xe1a274][id],boot=0x44312b,hair=[0x563226,0xc8c4b9,0x71371e,0x302323,0x43281e][id]
-   const P=(x,y,z)=>[x*scale-5+(id-2)*1.18,y*scale,z*scale+2]
+  {
+   const cloth=0x633e42,deep=0x503039,lining=0x301e25,skin=0xe3a57d,boot=0x46332b
+   const P=(x,y,z)=>[x-5,y,z]
    function join(a,b,color){
     for(let i=0;i<a.length;i++){
      let j=(i+1)%a.length
@@ -10648,73 +10647,51 @@ function yardGeometry(){
      prev=ring
     }
    }
-   const old=id===1,mill=id===2,fish=id===3,wood=id===4
-   const fur=0xd9c3a3,leather=0x75462c
-   const box=(x,y,z,w,h,d,c)=>block(...P(x,y,z),w*scale,h*scale,d*scale,c)
-   let shoulder=old?.3:wood?.254:mill?.203:.227
    for(let s of [-1,1]){
-    let x=.156*s,z=.031*s,b=old?.112:.088
-    panel(boot,[[0,b,.2,x,z+.091],[.082,b,.19,x,z+.085],[.132,b*.91,.095,x,z],[old?.335:.288,b,.101,x,z]])
-    if(old)box(x,.31,z,.119,.039,.112,fur)
-    panel(0x362c2b,[[.28,.077,.082,x,z],[.74,.084,.088,x*.66]])
-    let r=old?.102:.073,a=shoulder+.143
-    panel(cloth,[[.828,r,r,s*a,.058],[1.318,r,.108,s*(shoulder+.039),0,-s*.049]])
-    if(old||wood)panel(old?fur:leather,[[.817,r+.008,r+.009,s*a,.06],[.903,r+.008,r+.014,s*(a-.016),.05]])
-    panel(old?boot:skin,[[.676,.052,.059,s*(a+.016),.093],[.834,.059,.064,s*a,.06]])
+    let x=.16*s,z=.033*s
+    panel(boot,[[0,.092,.201,x,z+.096],[.082,.09,.195,x,z+.096],[.133,.081,.093,x,z],[.285,.095,.101,x,z]])
+    panel(0x372928,[[.279,.077,.082,x,z],[.679,.086,.089,x*.71]])
+    panel(deep,[[1.017,.067,.072,.362*s,-.012],[1.284,.065,.081,.242*s]])
+    panel(cloth,[[.833,.074,.082,.409*s,.074,.009*s],[1.038,.068,.074,.36*s,-.016]])
+    panel(skin,[[.672,.048,.051,.422*s,.118],[.73,.057,.063,.422*s,.11],[.851,.048,.05,.406*s,.075]])
+    panel(0x71464b,[[1.211,.106,.133,.256*s,0,.023*s],[1.35,.079,.107,.225*s,0,-.028*s]],cut)
    }
-   let hem=old?.427:mill?.194:fish?.704:.595
-   let waist=old?.25:.18,depth=old?.195:.139
-   panel(cloth,[[hem,old||mill?.352:.274,depth+.053],[.973,waist,depth],[1.306,shoulder+.033,depth+.025],[1.367,shoulder-.007,.111]],cut)
-   if(mill){
-    panel(0xe0c598,[[.264,.208,.012,0,.198],[.942,.126,.008,0,.15]])
-    box(0,1.121,.164,.109,.146,.012,0xe0c598)
-   }
-   if(old){
-    panel(fur,[[hem,.358,.253],[hem+.063,.348,.25]],cut)
-    for(let y of [1.09,1.21,1.31])box(0,y,.221,.069,.014,.014,leather)
-    box(0,.72,.232,.012,.226,.021,leather)
-   }
-   panel(leather,[[.938,waist+.016,depth+.018],[1.002,waist+.016,depth+.018]],cut)
-   box(0,.97,depth+.028,.046,.035,.014,0xb37d48)
-   if(wood||fish){
-    beam(P(-.174,1.327,.159),P(.13,1.005,.156),.059,.024,rgb(leather))
-    box(.181,.898,.134,.075,.079,.052,leather)
-    box(.181,.938,.189,.079,.034,.015,0x98603a)
-   }
-   panel(skin,[[1.348,.062,.064],[1.53,.062,.064]])
-   if(fish)panel(0xc38237,[[1.322,.207,.161],[1.424,.132,.12]],cut)
-   // A narrow, flat cheek plane and a short rectangular tip on a sloping bridge.
-   panel(skin,[[1.446,.095,.108,0,.051],[1.488,.124,.134,0,.025],[1.694,.124,.131,0,.023]],cut)
-   for(let s of [-1,1])box(s*.047,1.606,.16,.012,.014,.002,0x332423)
-   let nose=(y,w,z)=>[P(-w,y,.158),P(-w,y,z),P(w,y,z),P(w,y,.158)]
-   let tip=nose(1.542,.019,.196)
-   join(nose(1.601,.009,.16),tip,skin)
-   quad(...tip,rgb(0x90513b))
-   // Single swept hair mass with a lower nape.
-   let fringe=cut.map(([x,z])=>P(.139*x,z===1?1.669+x*.022:1.524,.016+.157*z))
-   let top=cut.map(([x,z])=>P(.134*x-.009,1.755+x*.02,.012+.155*z))
-   join(fringe,top,hair)
-   for(let i=0;i<6;i++)tri(top[i],top[(i+1)%6],P(.037,1.808,-.022),rgb(hair))
-   if(mill)panel(hair,[[1.521,.068,.055,0,-.155],[1.621,.094,.089,0,-.152],[1.704,.065,.063,0,-.152]],cut)
-   if(fish)panel(0xa54d32,[[1.683,.157,.175,0,.014],[1.735,.155,.17,0,.014],[1.828,.092,.094,-.029]],cut)
-   if(old||wood){
-    panel(hair,[[old?1.261:1.417,.058,.048,0,.159],[1.477,.127,.099,0,.097],[1.527,.127,.074,0,.102]],cut)
-    for(let s of [-1,1])box(s*.102,1.539,.114,.024,.044,.03,hair)
-   }
+   panel(cloth,[[.595,.282,.181],[.97,.176,.13],[1.23,.239,.165],[1.368,.188,.114]],cut)
+   tri(P(-.029,.595,.183),P(.023,.595,.183),P(.005,.94,.137),rgb(lining))
+   panel(0x88583a,[[.94,.193,.153],[1.003,.193,.153]],cut)
+   block(-5,.972,.16,.05,.037,.014,0xb78152)
+   panel(0x976345,[[1.368,.066,.068],[1.54,.064,.066]])
+   // A flat face with a shallow pointed chin and clipped temples.
+   const jaw=cut.map(([x,z])=>P(.145*x,1.473,.025+.134*z))
+   const brow=cut.map(([x,z])=>P(.145*x,1.699,.025+.134*z))
+   join(jaw,brow,skin)
+   for(let i=0;i<6;i++)tri(jaw[i],jaw[(i+1)%6],P(0,1.444,.159),rgb(i?0xa36a4d:0xb88364))
+   for(let s of [-1,1])block(-5+s*.052,1.608,.16,.016,.018,.002,0x352529)
    for(let i=0;i<16;i++){
     let foot=t=>P(.49*cos(t*PI/8),.001,.235*sin(t*PI/8))
     tri(P(0,.001,0),foot(i),foot(i+1),rgb(0x66564e))
    }
-   if(old){
-   let outline=[[0,1.318],[.194,1.42],[.229,1.49],[.203,1.682],[.076,1.81],[-.076,1.838],[-.203,1.682],[-.229,1.49],[-.194,1.42]]
-   let ring=(scale,z,dy=0)=>outline.map(([x,y])=>P(x*scale,1.57+(y-1.57)*scale*1.14+dy,z+.088*(y-1.57)))
-   let lip=ring(1,.193),opening=ring(.823,.192),back=ring(.82,-.175,-.014)
-   join(lip,opening,fur);join(opening,ring(.83,.006),0x272126)
-   join(lip,ring(1.046,-.035,.011),cloth);join(ring(1.046,-.035,.011),back,cloth)
-   for(let i=0;i<9;i++)tri(back[i],back[(i+1)%9],P(0,1.54,-.217),rgb(cloth))
-   }
    finish()
+   // Fold the hood back into a dark recess around the face.
+   let outline=[[0,1.318],[.194,1.42],[.229,1.49],[.203,1.682],[.076,1.81],[-.076,1.838],[-.203,1.682],[-.229,1.49],[-.194,1.42]]
+   let ring=(scale,z,dy=0)=>outline.map(([x,y])=>P(x*scale,1.57+(y-1.57)*scale+dy,z+.088*(y-1.57)))
+   let lip=ring(1,.193),opening=ring(.823,.192),back=ring(.82,-.175,-.014)
+   join(lip,opening,deep);join(opening,ring(.83,.006),lining)
+   join(lip,ring(1.046,-.035,.011),cloth);join(ring(1.046,-.035,.011),back,deep)
+   for(let i=0;i<9;i++)tri(back[i],back[(i+1)%9],P(0,1.54,-.217),rgb(deep))
+   finish()
+   // Side-swept fringe with a single continuous cap down to the nape.
+   const fringe=[[-.107,1.645,.176],[.053,1.69,.181],[.109,1.657,.17],[.158,1.574,.066],[.146,1.495,-.116],[-.143,1.495,-.116],[-.161,1.562,.064]]
+   const crown=[[-.135,1.754,.166],[.051,1.806,.169],[.131,1.758,.166],[.159,1.73,.038],[.109,1.744,-.126],[-.123,1.747,-.125],[-.167,1.705,.038]]
+   join(fringe.map(v=>P(...v)),crown.map(v=>P(...v)),0x593529)
+   for(let i=0;i<7;i++)tri(P(...crown[i]),P(...crown[(i+1)%7]),P(.026,1.839,-.034),rgb(0x694130))
+   panel(0x493028,[[1.487,.14,.03,0,-.097],[1.698,.136,.033,0,-.097]])
+   finish()
+   const tip=P(0,1.544,.202),bridge=P(0,1.611,.16)
+   for(let s of [-1,1])tri(bridge,P(s*.026,1.541,.1595),tip,rgb(s>0?0xbf815d:0xe9ae85))
+   tri(P(-.026,1.541,.1595),P(.026,1.541,.1595),tip,rgb(0x90543f))
   }
+  finish()
   let glass=batches.length
   panes.forEach(fn=>fn());finish()
   return batches.splice(0).map((a,i)=>({studyPart:i-traveler,door:i===leaf,glass:i===glass,buf:buffer(a),n:a.length/7}))
@@ -10725,10 +10702,10 @@ function yardFrame(ms){
  let a=yard,t=min(.09,(ms-a.ms)*.001);a.ms=ms
  if(a.studio){
   a.pitch=max(-1,min(.6,a.pitch))
-  a.distance=max(1.3,min(18,a.distance+t*3*(a.keys.has('KeyS')-a.keys.has('KeyW'))))
-  a.x=-5+(a.variant?(a.variant-3)*1.18:0)-a.distance*sin(a.yaw)*cos(a.pitch)
-  a.z=2+a.distance*cos(a.yaw)*cos(a.pitch)
-  a.y=.91+([1,1,1.04,.93,.97,1.025][a.variant]*1.59-.91)*clamp((4.52-a.distance)/2.8)-a.distance*sin(a.pitch)
+  a.distance=max(1.3,min(8,a.distance+t*3*(a.keys.has('KeyS')-a.keys.has('KeyW'))))
+  a.x=-5-a.distance*sin(a.yaw)*cos(a.pitch)
+  a.z=a.distance*cos(a.yaw)*cos(a.pitch)
+  a.y=.91+.68*clamp((4.52-a.distance)/2.8)-a.distance*sin(a.pitch)
  }
  let c=cos(a.yaw),s=sin(a.yaw),p=cos(a.pitch),q=sin(a.pitch)
  let key=k=>Number(a.keys.has(k)),f=key('KeyW')-key('KeyS'),r=key('KeyD')-key('KeyA')
@@ -10758,8 +10735,10 @@ function yardFrame(ms){
  a.angle+=(Number(a.open)-a.angle)*(1-Math.exp(-t*12))
  gl.disable(gl.BLEND)
  for(let part of yardMesh){
-  let k=part.studyPart
-  if(a.studio&&(k<0||k>4||a.variant&&k!==a.variant-1))continue
+  let k=part.studyPart,v=a.studio?a.variant:0
+  if(k>=0&&k<=3){
+   if(k===1&&v!==0||k===2&&v===0||k===3&&v!==2)continue
+  }else if(a.studio)continue
   gl.uniform1f(g.angle,part.door?a.angle*1.55:0)
   gl.uniform1f(g.opacity,part.glass?.24:1)
   if(part.glass){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)}
@@ -10794,17 +10773,16 @@ COMMANDS.test=['','Visit the architecture study. Escape returns.',()=>{
  shader.angle=gl.getUniformLocation(shader,"angle")
  shader.opacity=gl.getUniformLocation(shader,"opacity")
  let hud=document.createElement('div');hud.id='yardHud'
- const guide=hud.textContent='0 Lineup · 1 Hut · E Door · 2–5 Folk · 6–8 Faces · 9 Compare · WASD + drag · Esc'
+ const guide=hud.textContent='0 Traveller · 1 Hut · E Door · 2–5 Folk · 6–8 Faces · 9 Compare · WASD + drag · Esc'
  document.body.append(hud);document.body.classList.add('yard')
  let a=yard={angle:0,open:false,shader,hud,resume:active||$('chatIn').dataset.was==='1',events:new AbortController(),keys:new Set(),ms:performance.now(),x:0,y:1.65,z:2.2,yaw:0,pitch:0}
  $('chatIn').dataset.was='';active=false;keys.clear()
  function listen(name,fn){window.addEventListener(name,e=>{e.stopImmediatePropagation();fn(e)},{capture:true,signal:a.events.signal})}
  listen('keydown',e=>{e.preventDefault();if(e.code==='Escape')exitYard();else if(e.code==='KeyE'&&!e.repeat&&!(a.z< -8.02&&a.z> -9.54&&abs(a.x)<.76))a.open=!a.open
  else if(e.code==='Digit0'&&!e.repeat){
-  let variant=a.studio?(a.variant+1)%6:0
-  Object.assign(a,{studio:true,variant,distance:variant?4.99:max(5.1,12.3*canvas.height/canvas.width),yaw:variant?.33:0,pitch:-.063})
-  hud.textContent=['Lineup','Traveller','Halvard Lunde','Maud','Nell','Jory'][variant]+' · 0 Next · Drag to rotate · W/S zoom · 1–9 Court · Esc'
-
+  if(a.studio)a.variant=(a.variant+1)%3
+  else Object.assign(a,{studio:true,variant:1,distance:4.52,yaw:.47,pitch:-.102})
+  hud.textContent=['Hood','Hair','Hair + nose'][a.variant]+' · 0 Next · Drag to rotate · W/S zoom · 1–9 Court · Esc'
  }
  else if(/^Digit[1-9]$/.test(e.code)){
   let i=Number(e.key)||Number(e.code.slice(-1))
