@@ -123,6 +123,7 @@ body.sleeping>*:not(#view):not(#fade):not(#sleepcap):not(#hudcv){visibility:hidd
 
 /* Hacker view extras: night vision on the 3D view, and U to hide everything but the view and the labels. */
 body.nv::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 60%,#000b 100%)}
+body.film>*:not(#view){visibility:hidden!important}
 body.hideui>*:not(#view):not(#devcv):not(#chat):not(#chatlog):not(#notice){visibility:hidden!important}
 /* Pause: the game stays on screen as it was; a pause icon in the middle turns into play under the pointer. */
 #resume{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:88px;height:88px;border-radius:50%;background:#0b111b66;border:2px solid #fff9;color:#fff;z-index:9;backdrop-filter:blur(4px)}
@@ -167,7 +168,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.20</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.21</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -191,7 +192,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <button data-spot="8">Windfall Grove</button><button data-spot="9">Snowpine Hollow</button>
 </section>
 <section id="help" hidden><button id="close" aria-label="Close">×</button><div class="eyebrow">WILDLANDS · 10 × 10 KM</div><h2>Field controls</h2>
-<div>Move <kbd>W A S D</kbd></div><div>Look <kbd>Mouse</kbd></div><div>Jump <kbd>Space</kbd></div><div>Free flight (developer view) <kbd>/dev then /fly</kbd></div><div>Hide the interface <kbd>U</kbd></div>
+<div>Move <kbd>W A S D</kbd></div><div>Look <kbd>Mouse</kbd></div><div>Jump <kbd>Space</kbd></div><div>Free flight (developer view) <kbd>/dev then /fly</kbd></div><div>Hide the interface <kbd>U</kbd></div><div>Film mode, nothing on screen (developer view) <kbd>P</kbd></div>
 <div>Hotbar: axe, hammer, knife, bow, tinderbox <kbd>1 – 5</kbd></div><div>Use what you hold <kbd>Click</kbd></div><div>Use what you look at (fire, sleep, talk, pick) <kbd>F</kbd></div>
 <div>Sprint · crouch <kbd>Double-tap W · Shift</kbd></div><div>Butcher a kill <kbd>Knife + click, or F</kbd></div><div>Pack <kbd>E, I or Tab</kbd></div><div>Turn a shelter plan · repair <kbd>V · G</kbd></div><div>Cancel a plan <kbd>Right-click</kbd></div><div>Commands and cheats <kbd>T or /</kbd></div><div>Hacker view <kbd>`</kbd></div>
 <div>Viewpoints <kbd>Viewpoints menu</kbd></div><div>Find wildlife <kbd>N</kbd></div><div>10× zoom (hold) · sound <kbd>R · M</kbd></div><div>Minimap zoom · face north <kbd>Scroll · click compass</kbd></div><div>Developer panel <kbd>Ctrl/⌘ S</kbd></div><div>Release cursor <kbd>Esc</kbd></div>
@@ -2902,6 +2903,7 @@ function linkCell(i,j){
  let rng=random('trail'+i+','+j)
  let out=[[i+1,j],[i,j+1]]
  bankSpur(a,rng)
+ placedWater(a,i,j,rng)
  if(rng()<.13)out.push([i+1,j+1])
  for(let [u,v] of out){
   let b=hubAt(u,v)
@@ -3043,6 +3045,35 @@ function nextTrail(hub,from,rng){
 // One bank spur per catchment. A dry endpoint and a submerged point
 // on the same reach serve as drinking and fish / bird habitat anchors.
 const watering=new Map()
+// Drinking spots placed by hand: each is taken to the nearest bank of real water and joined by a short trail
+// from the crossroads of the trail cell it lies in, so herds find it the same way as any other.
+const WATER_SPOTS=[[7,147],[-53,197],[16,-8]]
+function placedWater(a,i,j,rng){
+ WATER_SPOTS.forEach(([u,v],n)=>{
+  if(tCell(u)!==i||tCellZ(v)!==j)return
+  let best=null
+  // Standing in the water already: walk out to the nearest dry shore.
+  if(waterAt(u,v)>groundY(u,v))for(let k=0;k<64;k++){
+   let dx=cos(k/64*tau),dz=sin(k/64*tau)
+   for(let d=.5;d<(best?best.d:60);d+=.5){let b=[u+dx*d,v+dz*d];if(dryGround(...b)&&waterAt(...b)<=groundY(...b)){best={b:[u+dx*(d+.6),v+dz*(d+.6)],d,water:[u,v]};break}}
+  }
+  if(!best)for(let k=0;k<64;k++){
+   let dx=cos(k/64*tau),dz=sin(k/64*tau)
+   for(let d=0;d<(best?best.d:140);d+=1){
+    let p=u+dx*d,q=v+dz*d
+    if(waterAt(p,q)<=groundY(p,q))continue
+    let b=[u+dx*max(0,d-1.2),v+dz*max(0,d-1.2)]
+    if(dryGround(...b))best={b,d,water:[p,q]}
+    break
+   }
+  }
+  if(!best)return
+  let key=20000+n,path=carve(a,best.b,rng)
+  if(!path)return
+  addLine(path,.72,a[2],key)
+  watering.set(key,best)
+ })
+}
 function bankSpur(a,rng){
  const [u,v,id]=a
  if(outside(u,v)&&sample(u,v,atlas.waterEdge)>163)return
@@ -7471,8 +7502,8 @@ function devDraw(){
  let now=performance.now()
  if(now-devT>500){devFps=devFrames*1000/(now-devT);devFrames=0;devT=now}
  if(DEV.labels)for(let h of herds.values())if(!h.none&&!h.dead)h.id??=++devIds
- // Never on the landing page.
- if(!DEV.labels&&!DEV.info||LANDING.on){if(DEV.cv)DEV.cv.style.display='none';return}
+ // Never on the landing page, nor in film mode.
+ if(!DEV.labels&&!DEV.info||LANDING.on||DEV.film){if(DEV.cv)DEV.cv.style.display='none';return}
  if(!DEV.cv){
   DEV.cv=document.createElement('canvas');DEV.cv.id='devcv'
   DEV.cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5'
@@ -7588,7 +7619,8 @@ DEV.labels=false;DEV.info=false
 // /dev, and only /dev, toggles the developer (hacker) view; flying is part of it. In it, B toggles night
 // vision. U hides the interface anywhere. The developer panel and the system readout are gone.
 function devSync(){
- if(!DEV.labels)DEV.nv=false
+ if(!DEV.labels){DEV.nv=false;DEV.film=false}
+ document.body.classList.toggle('film',!!DEV.film)
  document.body.classList.toggle('nv',!!DEV.nv)
  document.body.classList.toggle('hideui',!!DEV.hideUI)
  try{localStorage.setItem('fells_dev',JSON.stringify({labels:DEV.labels}))}catch(_){}
@@ -7598,6 +7630,8 @@ addEventListener('keydown',e=>{
  // U hides the interface, in or out of the developer view.
  if(e.code==='KeyU'&&!LANDING.on){DEV.hideUI=!DEV.hideUI;devSync();e.preventDefault();e.stopImmediatePropagation()}
  if(!DEV.labels)return
+ // P (developer view): film mode, with nothing on screen at all but the world, for recording footage.
+ if(e.code==='KeyP'){DEV.film=!DEV.film;devSync();e.preventDefault();e.stopImmediatePropagation();return}
  if(e.code==='KeyB'){DEV.nv=!DEV.nv;devSync();notice(DEV.nv?'Night vision on (B)':'Night vision off');e.preventDefault();e.stopImmediatePropagation()}
 },true)
 // Night vision lives in the shaders (nightv): the world in grey, animals and birds solid green.
@@ -8442,7 +8476,7 @@ const viewBasis=()=>{
  return [cs,0,sn, -sn*sp,cp,cs*sp, -sn*cp,-sp,cs*cp]
 }
 function drawHand(){
- if(flight||!hudOn()||sleeping||DEV.hideUI||(slot>=8&&!heldItem()))return
+ if(flight||!hudOn()||sleeping||DEV.hideUI||DEV.film||(slot>=8&&!heldItem()))return
  let now=performance.now()
  OBM.setBow(drawStart)
  let r=OBM.draw(()=>handModel(now))
@@ -9851,7 +9885,7 @@ const COMMANDS={
  clear:['','Clear all shelters, fires and chopped trees',()=>{for(let s of expedition.shelters)if(s.gb)gl.deleteBuffer(s.gb.buf);expedition.shelters=[];expedition.fires=[];saveCamp();say('Cleared your camps (felled trees stay felled)')}],
  wildlife:['','Turn the wildlife on or off',()=>{faunaOn=!faunaOn;say(faunaOn?'Wildlife on':'Wildlife off')}],
  nv:['','Night vision (hacker view only; also B)',()=>{if(!DEV.labels){DEV.labels=true}DEV.nv=!DEV.nv;devSync();say(DEV.nv?'Night vision on':'Night vision off')}],
- dev:['','Toggle the developer view: what every animal is thinking, its goals and the game trails',()=>{DEV.labels=!DEV.labels;devSync();if(!DEV.labels&&flight){setFlight(false);y=floorY(x,z)}say(DEV.labels?'Developer view on: /fly to fly, B night vision, U hide the interface. /dev again to turn it off':'Developer view off')}],
+ dev:['','Toggle the developer view: what every animal is thinking, its goals and the game trails',()=>{DEV.labels=!DEV.labels;devSync();if(!DEV.labels&&flight){setFlight(false);y=floorY(x,z)}say(DEV.labels?'Developer view on: /fly to fly, B night vision, U hide the interface, P film mode. /dev again to turn it off':'Developer view off')}],
  fps:['','Frame rate readout',()=>{DEV.info=!DEV.info;say(DEV.info?'Info on':'Info off')}],
  species:['','List the animal species',()=>say(Object.values(SPECIES).map(s=>s.key).sort().join(', '))],
 }

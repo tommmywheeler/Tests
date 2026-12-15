@@ -66,7 +66,7 @@ const COMMANDS={
  clear:['','Clear all shelters, fires and chopped trees',()=>{for(let s of expedition.shelters)if(s.gb)gl.deleteBuffer(s.gb.buf);expedition.shelters=[];expedition.fires=[];saveCamp();say('Cleared your camps (felled trees stay felled)')}],
  wildlife:['','Turn the wildlife on or off',()=>{faunaOn=!faunaOn;say(faunaOn?'Wildlife on':'Wildlife off')}],
  nv:['','Night vision (hacker view only; also B)',()=>{if(!DEV.labels){DEV.labels=true}DEV.nv=!DEV.nv;devSync();say(DEV.nv?'Night vision on':'Night vision off')}],
- dev:['','Toggle the developer view: what every animal is thinking, its goals and the game trails',()=>{DEV.labels=!DEV.labels;devSync();if(!DEV.labels&&flight){setFlight(false);y=floorY(x,z)}say(DEV.labels?'Developer view on: /fly to fly, B night vision, U hide the interface. /dev again to turn it off':'Developer view off')}],
+ dev:['','Toggle the developer view: what every animal is thinking, its goals and the game trails',()=>{DEV.labels=!DEV.labels;devSync();if(!DEV.labels&&flight){setFlight(false);y=floorY(x,z)}say(DEV.labels?'Developer view on: /fly to fly, B night vision, U hide the interface, P film mode. /dev again to turn it off':'Developer view off')}],
  fps:['','Frame rate readout',()=>{DEV.info=!DEV.info;say(DEV.info?'Info on':'Info off')}],
  species:['','List the animal species',()=>say(Object.values(SPECIES).map(s=>s.key).sort().join(', '))],
 }

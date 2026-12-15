@@ -1,4 +1,13 @@
-# The Last Expedition (v2.20)
+# The Last Expedition (v2.21)
+
+## v2.21
+
+**Drinking spots.** There are three new drinking spots, each joined by a short trail from the nearest trail crossroads so herds use them like any other. Each sits at the nearest dry bank to the coordinates you gave:
+- X 7 Z 147 is in the river, so its spot is on the bank at X 14 Z 147.
+- X 16 Z −8 is at the lakeside, so its spot is right there at X 16 Z −7.
+- X −53 Z 197 has no water within 66 m, so its spot is on the nearest bank of the same river, at X −28 Z 137.
+
+**Film mode.** In the developer view, **P** toggles film mode, which removes everything from the screen except the world (no labels, interface or hand), for recording footage while flying.
 
 ## v2.20
 

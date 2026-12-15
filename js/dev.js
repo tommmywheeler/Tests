@@ -99,8 +99,8 @@ function devDraw(){
  let now=performance.now()
  if(now-devT>500){devFps=devFrames*1000/(now-devT);devFrames=0;devT=now}
  if(DEV.labels)for(let h of herds.values())if(!h.none&&!h.dead)h.id??=++devIds
- // Never on the landing page.
- if(!DEV.labels&&!DEV.info||LANDING.on){if(DEV.cv)DEV.cv.style.display='none';return}
+ // Never on the landing page, nor in film mode.
+ if(!DEV.labels&&!DEV.info||LANDING.on||DEV.film){if(DEV.cv)DEV.cv.style.display='none';return}
  if(!DEV.cv){
   DEV.cv=document.createElement('canvas');DEV.cv.id='devcv'
   DEV.cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5'
@@ -216,7 +216,8 @@ DEV.labels=false;DEV.info=false
 // /dev, and only /dev, toggles the developer (hacker) view; flying is part of it. In it, B toggles night
 // vision. U hides the interface anywhere. The developer panel and the system readout are gone.
 function devSync(){
- if(!DEV.labels)DEV.nv=false
+ if(!DEV.labels){DEV.nv=false;DEV.film=false}
+ document.body.classList.toggle('film',!!DEV.film)
  document.body.classList.toggle('nv',!!DEV.nv)
  document.body.classList.toggle('hideui',!!DEV.hideUI)
  try{localStorage.setItem('fells_dev',JSON.stringify({labels:DEV.labels}))}catch(_){}
@@ -226,6 +227,8 @@ addEventListener('keydown',e=>{
  // U hides the interface, in or out of the developer view.
  if(e.code==='KeyU'&&!LANDING.on){DEV.hideUI=!DEV.hideUI;devSync();e.preventDefault();e.stopImmediatePropagation()}
  if(!DEV.labels)return
+ // P (developer view): film mode, with nothing on screen at all but the world, for recording footage.
+ if(e.code==='KeyP'){DEV.film=!DEV.film;devSync();e.preventDefault();e.stopImmediatePropagation();return}
  if(e.code==='KeyB'){DEV.nv=!DEV.nv;devSync();notice(DEV.nv?'Night vision on (B)':'Night vision off');e.preventDefault();e.stopImmediatePropagation()}
 },true)
 // Night vision lives in the shaders (nightv): the world in grey, animals and birds solid green.

@@ -93,6 +93,7 @@ function linkCell(i,j){
  let rng=random('trail'+i+','+j)
  let out=[[i+1,j],[i,j+1]]
  bankSpur(a,rng)
+ placedWater(a,i,j,rng)
  if(rng()<.13)out.push([i+1,j+1])
  for(let [u,v] of out){
   let b=hubAt(u,v)
@@ -234,6 +235,35 @@ function nextTrail(hub,from,rng){
 // One bank spur per catchment. A dry endpoint and a submerged point
 // on the same reach serve as drinking and fish / bird habitat anchors.
 const watering=new Map()
+// Drinking spots placed by hand: each is taken to the nearest bank of real water and joined by a short trail
+// from the crossroads of the trail cell it lies in, so herds find it the same way as any other.
+const WATER_SPOTS=[[7,147],[-53,197],[16,-8]]
+function placedWater(a,i,j,rng){
+ WATER_SPOTS.forEach(([u,v],n)=>{
+  if(tCell(u)!==i||tCellZ(v)!==j)return
+  let best=null
+  // Standing in the water already: walk out to the nearest dry shore.
+  if(waterAt(u,v)>groundY(u,v))for(let k=0;k<64;k++){
+   let dx=cos(k/64*tau),dz=sin(k/64*tau)
+   for(let d=.5;d<(best?best.d:60);d+=.5){let b=[u+dx*d,v+dz*d];if(dryGround(...b)&&waterAt(...b)<=groundY(...b)){best={b:[u+dx*(d+.6),v+dz*(d+.6)],d,water:[u,v]};break}}
+  }
+  if(!best)for(let k=0;k<64;k++){
+   let dx=cos(k/64*tau),dz=sin(k/64*tau)
+   for(let d=0;d<(best?best.d:140);d+=1){
+    let p=u+dx*d,q=v+dz*d
+    if(waterAt(p,q)<=groundY(p,q))continue
+    let b=[u+dx*max(0,d-1.2),v+dz*max(0,d-1.2)]
+    if(dryGround(...b))best={b,d,water:[p,q]}
+    break
+   }
+  }
+  if(!best)return
+  let key=20000+n,path=carve(a,best.b,rng)
+  if(!path)return
+  addLine(path,.72,a[2],key)
+  watering.set(key,best)
+ })
+}
 function bankSpur(a,rng){
  const [u,v,id]=a
  if(outside(u,v)&&sample(u,v,atlas.waterEdge)>163)return
