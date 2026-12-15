@@ -31,6 +31,9 @@ function rollHerd(i,j){
  let rng=random('herd'+i+','+j)
  if(rng()>.55)return null
  let hx=i*128+16+96*rng(),hz=j*128+16+96*rng()
+ // As in Outdoor Boys, animals start out on their trails.
+ let on=joinTrail(hx,hz,48,rng)
+ if(on&&on.pts.length){[hx,hz]=on.pts[0]}
  if(!dryGround(hx,hz))return null
  let id=zone(hx,hz),g=groundY(hx,hz)
  if(id===B.ocean||id===B.river||id===B.lake)return null
@@ -102,6 +105,7 @@ function faunaStep(dt){
  if(!faunaOn||!ready)return
  for(let h of herds.values()){
   if(h.none)continue
+  if(h.dead){if(performance.now()-h.members[0].dead>120000){dropHerd(h);h.none=true}continue}
   if(hypot(h.members[0].x-x,h.members[0].z-z)>520)continue
   h.arrival=min(1,(h.arrival??1)+dt*.8)
   liveHerd(h,dt)
@@ -129,7 +133,7 @@ function obState(h,m){
  let o=m.ob
  o.ph=m.phase;o.spd=m.spd<.06?0:m.spd
  o.drink=m.mode==='drink'||m.mode==='graze'?performance.now():-1e6
- o.alert=h.fear>0||!!h.quarry
+ o.alert=h.fear>0||!!h.quarry||h.stare>0
  o.lie=m.mode==='rest'
  return o
 }
@@ -217,7 +221,7 @@ function faunaInView(){
 // N: stand at a respectful distance from the next herd nearby, facing it.
 let lastHerd=null
 function findWildlife(){
- let list=[...herds.values()].filter(h=>!h.none).sort((a,b)=>hypot(a.members[0].x-x,a.members[0].z-z)-hypot(b.members[0].x-x,b.members[0].z-z))
+ let list=[...herds.values()].filter(h=>!h.none&&!h.dead).sort((a,b)=>hypot(a.members[0].x-x,a.members[0].z-z)-hypot(b.members[0].x-x,b.members[0].z-z))
  if(!list.length){notice('No wildlife nearby');return}
  let h=list[(list.indexOf(lastHerd)+1)%list.length],m=h.members[0],sp=h.sp
  lastHerd=h

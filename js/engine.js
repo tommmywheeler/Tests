@@ -97,7 +97,7 @@ function clearArrival(){
 }
 function visit(i){
  ;[x,z,yaw,pitch]=spots[i];y=floorY(x,z);eyeHeight=1.72;vy=bob=0;setFlight(false);grounded=true
- if(ready){refreshDetails(true);migrationCell="";habitat();if(i>=10&&spots[i][5]!=='Waterfall')clearArrival()}
+ if(ready){refreshDetails(true);roostCell="";streamRoosts();if(i>=10&&spots[i][5]!=='Waterfall')clearArrival()}
  $('places').hidden=true;$('styles').hidden=true;keys.clear()
 }
 visit(0)
@@ -111,7 +111,7 @@ function program(v,f){
  gl.attachShader(p,shader(v,gl.VERTEX_SHADER));gl.attachShader(p,shader(f,gl.FRAGMENT_SHADER))
  gl.linkProgram(p)
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
- for(let name of ['weather','time','shadowPass','rightV','upV','ahead','eye','focal','styleMode','mirrorPass','mirror','plane','viewport','objOn','objRot','objPos','fade','shadowC','shadowS','animC','animS','animShadows'])p[name]=gl.getUniformLocation(p,name)
+ for(let name of ['tint','fires','climate2','weather','time','shadowPass','rightV','upV','ahead','eye','focal','styleMode','mirrorPass','mirror','plane','viewport','objOn','objRot','objPos','fade','shadowC','shadowS','animC','animS','animShadows'])p[name]=gl.getUniformLocation(p,name)
  return p
 }
 function buffer(data){
@@ -199,7 +199,7 @@ function refreshDetails(force=false){
 const inShadow=(b,r=0)=>abs(b.cx-shadowC[0])<shadowS*1.15+(b.rx||r)&&abs(b.cz-shadowC[2])<shadowS*1.15+(b.rz||r)
 function drawWorld(shadow=false,planes=null,mirror=false,level=0){
  gl.enable(gl.DEPTH_TEST);gl.useProgram(geo);gl.uniform1f(geo.shadowPass,shadow?1:0)
- drawCamps()
+ drawCamps();drawShelters(shadow)
  let liquid=[]
  for(let block of mesh){
   if(shadow&&!inShadow(block)||!shadow&&block.rx<1e4&&(block.cx-x)**2+(block.cz-z)**2>3900**2)continue
@@ -213,6 +213,7 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
  for(let t of stands.values()){
   if(shadow?inShadow(t):visible(t,planes,mirror,level))for(let part of t.parts)submit(part)
  }
+ drawRoosts(shadow)
  if(shadow){for(let t of terrainTiles.values())if(t.ready&&inShadow(t))for(let p of t.parts)submit(p);return}
  for(let t of terrainTiles.values()){
   if(mirror&&(t.cx-x)**2+(t.cz-z)**2>440**2||!visible(t,planes,mirror,level))continue
@@ -227,7 +228,7 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
    for(let part of tile.parts)submit(part)
   }
  }
- if(!shadow){drawMigration(wildTime);drawFauna(planes,mirror,level);if(!mirror)drawTrails(planes,mirror,level)}
+ if(!shadow){drawBirds();drawFish();drawFx();drawFauna(planes,mirror,level);if(!mirror){drawGhost();drawPrecip()}if(!mirror)drawTrails(planes,mirror,level)}
  if(liquid.length){
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
   for(let b of liquid)submit(b)
@@ -373,9 +374,10 @@ function render(t){
  let sn=sin(yaw),cs=cos(yaw),sp=sin(pitch),cp=cos(pitch),f=min(1.64,1.23*W/H+.47)
  for(let p of [geo,sky]){
   gl.useProgram(p);gl.uniform3f(p.rightV,cs,0,sn);gl.uniform3f(p.ahead,sn*cp,sp,-cs*cp);gl.uniform3f(p.upV,-sn*sp,cp,cs*sp)
-  gl.uniform2f(p.focal,f*H/W,f);gl.uniform1f(p.time,t);gl.uniform3f(p.weather,climate.night,climate.storm,+climate.snow);gl.uniform1f(p.styleMode,styleMode>=3?0:styleMode)
+  gl.uniform2f(p.focal,f*H/W,f);gl.uniform1f(p.time,t);gl.uniform3f(p.weather,climate.night,climate.storm,+climate.snow);gl.uniform4f(p.climate2,climate.dusk,climate.fog,climate.cloud,climate.flash);gl.uniform1f(p.styleMode,styleMode>=3?0:styleMode)
  }
- gl.useProgram(geo);gl.uniform3f(geo.eye,x,y+eyeHeight+bob,z)
+ gl.useProgram(geo);gl.uniform3f(geo.eye,x,y+eyeHeight+bob,z);gl.uniform4fv(geo.fires,fireLights())
+ if(slot===1&&BUILD.on&&!act)BUILD.ghost=ghostCalc();else BUILD.ghost=null
  const level=planeAt(x,z);gl.uniform1f(geo.plane,level);gl.uniform2f(geo.viewport,W,H)
  const planes=viewPlanes(f*H/W,f)
  function pass(reflect){
@@ -395,7 +397,7 @@ function render(t){
   mesh.some(b=>b.water&&!terrainTiles.has(b.cell)&&b.cy-b.ry<level+6&&b.cy+b.ry>level-6&&
    (b.rx<10000||x<-4630||x>4950||z<-2870||z>6710)&&nearWater(b))||
   [...terrainTiles.values()].some(t=>t.waterMin<level+6&&t.waterMax>level-6&&nearWater(t)))
- prepareFauna(planes,needsMirror,level,t)
+ prepareFauna(planes,needsMirror,level,t);prepareBirds(t);prepareFish();prepareFx(t);precipitation(t)
  updateShadows(false)
  if(needsMirror){
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null)
@@ -405,29 +407,28 @@ function render(t){
   previousView=view
  }
  pass(0)
+ drawHand()
  if(styleMode>=3)printFrame(W,H)
  let a=(yaw*180/PI%360+360)%360
  $('tape').style.transform='translateX('+(-a*2)+'px)'
  let label=(flight?'Free flight  ·  ':'')+Math.round(y)+' m'
  if($('altitude').textContent!==label)$('altitude').textContent=label
  devDraw()
- let seen=faunaInView(),tag=seen?seen[0].n+'  ·  '+Math.round(seen[1])+' m':''
- fieldHud(seen,tag)
+ let seen=faunaInView()
+ if(!seen){let fw=[sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)],b=birdInView(fw,[x,y+eyeHeight,z],70);if(b)seen={bird:b[0]}}
+ fieldHud(seen)
 }
 const collisions=new Map(),cell=(x,z)=>floor(x/16)*512+floor(z/16)
 function blocked(nx,nz){
  if(nx< -4840||nx>5160||nz< -3080||nz>6920)return true
  if(flight)return false
- for(let c of expedition.camps){
-  let u=(nx-c.u)*cos(c.a)+(nz-c.v)*sin(c.a),v=(nz-c.v)*cos(c.a)-(nx-c.u)*sin(c.a)
-  if(abs(v)>1.74||abs(u)>1.68+.18*c.level)continue
-  if((abs(u)>1.3+.18*c.level&&(u<0||c.level))||(c.level&&v< -1.34)||(c.level===2&&v>1.35&&abs(u)>.45))return true
- }
+ if(shelterBlocked(nx,nz))return true
  if(outside(nx,nz)){
   let i=floor(nx/128),j=floor(nz/128)
   for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)
    for(let [u,v,r] of stands.get(a*512+b)?.solid||[])if(!expedition.cut[woodKey(u,v)]&&hypot(nx-u,nz-v)<min(r,hypot(x-u,z-v)))return true
  }
+ if(roostBlocked(nx,nz))return true
  for(let o of collisions.get(cell(nx,nz))||[]){
   if(o.wood&&expedition.cut[o.wood])continue
   let [u,v,r]=o
@@ -441,7 +442,7 @@ function step(dt){
  let low=held('KeyC')||held('ControlLeft'),fast=held('ShiftLeft')||held('ShiftRight')
  yaw+=(held('ArrowRight')-held('ArrowLeft'))*dt*1.65
  pitch=max(-1.49,min(1.49,pitch+(held('ArrowUp')-held('ArrowDown'))*dt))
- let speed=flight?(fast?156:32):low?1.65:fast?7.4:3.95
+ let speed=(flight?(fast?156:32):low?1.65:fast?7.4:3.95)*speedK*(flight?1:mix(.7,1,warmth/100))
  let len=hypot(f,r),dist=dt*speed/max(1,len)
  let climb=held("Space")-low
  if(flight){
@@ -464,6 +465,7 @@ function step(dt){
   else if(y-ground>.2)grounded=false
  }
  let walk=len>.1&&grounded&&!flight
+ walkSpeed=walk?speed:0
  eyeHeight=mix(eyeHeight,low&&!flight?1.05:1.72,min(1,dt*12))
  let stride=floor(phase/PI)
  phase+=walk?dt*speed*2.24:0
@@ -473,7 +475,7 @@ function step(dt){
 let previous=0
 function frame(ms){
  let dt=min(.10,(ms-previous)*.001);previous=ms
- if(active)fieldStep(dt)
+ if(active){fieldStep(dt);workStep(dt);arrowStep(dt);warmthStep(dt);fireStep(dt);shelterWear(dt);ambience(dt)}
  if(active)faunaStep(dt)
  if(active)while(dt>.00001){let t=min(dt,.015);step(t);dt-=t}
  if(active||ms-lastDraw>80){render(ms/1000);lastDraw=ms;audioUpdate()}

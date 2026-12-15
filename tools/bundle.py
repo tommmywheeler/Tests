@@ -11,5 +11,11 @@ def image(m):
     p=root/m.group(1)
     return 'data:image/jpeg;base64,'+base64.b64encode(p.read_bytes()).decode()
 html=re.sub(r'(img/[\w-]+\.jpg)',image,html)
+# Fonts, icons and sounds from Outdoor Boys, wherever they're named.
+MIME={'otf':'font/otf','png':'image/png','mp3':'audio/mpeg'}
+def asset(m):
+    p=root/m.group(1)
+    return 'data:'+MIME[p.suffix[1:]]+';base64,'+base64.b64encode(p.read_bytes()).decode()
+html=re.sub(r'((?:fonts|icons|sounds)/[\w/-]+\.(?:otf|png|mp3))',asset,html)
 (root/'The-Fells.html').write_text(html)
 print('wrote The-Fells.html',len(html)//1024,'KB')

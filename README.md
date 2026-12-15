@@ -1,8 +1,9 @@
-# Tests: The Fells × Outdoor Boys (v1.2)
+# Tests: The Fells × Outdoor Boys (v2.0)
 
 A visual-style test bed. It combines **The Fells**, a 10 × 10 km low-poly island, with the
 **wildlife of Outdoor Boys**. You can walk or fly anywhere and watch the animals move along game
-trails. It has no survival systems, quests, combat, drops or saves.
+trails. You can chop trees, build and upgrade shelters, light fires, keep warm, shoot a bow, and use cheats. Shelters,
+fires, felled trees and your logs save in the browser.
 
 Open `index.html` in a desktop browser with WebGL (GitHub Pages works). `The-Fells.html` is the
 same thing as a single file; rebuild it with `python3 tools/bundle.py` after editing.
@@ -11,14 +12,62 @@ same thing as a single file; rebuild it with `python3 tools/bundle.py` after edi
 
 | | |
 | --- | --- |
-| Look | the mouse (always on while exploring; click once if your browser asks) or arrow keys |
-| Move | `W A S D`, `Shift` sprint |
-| Jump / fly up · crouch / fly down | `Space` · `C` |
-| Free flight | `F` |
-| Find wildlife | `N`: jump to the next nearby herd |
-| Viewpoints | `1`–`9`, `0`, or the Viewpoints menu (one per biome) |
-| **Developer panel** | `Ctrl/⌘ S`: labels, info readout, trail overlay, spawn animals, teleport |
+| Look · move | mouse · `W A S D`, `Shift` sprint, `Space` jump, `C` crouch |
+| Hotbar | `1` axe · `2` hammer · `3` knife · `4` bow · `5` tinderbox · `6–8` your logs (`Q` previous) |
+| Use what you hold | click (hold and release to shoot the bow) |
+| Use what you look at | `E`: light or feed a fire, sleep in a shelter |
+| Shelter plan | `R` turn it · right-click cancel · `G` repair |
+| **Commands and cheats** | `T`, `/` or `Enter` opens the command box. `/help` lists them all |
+| Free flight · find wildlife | `F` · `N` |
+| Viewpoints | `Shift` + digit, or the Viewpoints menu |
+| Developer panel | `Ctrl/⌘ S` |
 | Visual style · sound · controls · release cursor | `V` · `M` · `H` · `Esc` |
+
+### Commands
+
+`/time 16` (or `dawn`, `noon`, `dusk`, `night`) · `/timescale 10` · `/freeze` · `/weather storm 4`
+(`clear`, `fair`, `cloudy`, `fog`, `rain`, `snow`, `storm 1–6`, `blizzard`, a level `1–10`, or `auto`) ·
+`/spawn deer 3`, `/spawn animals 2`, `/spawn birds`, `/spawn eagle`, `/spawn fish`, `/spawn pike`, `/spawn geese`,
+`/spawn starlings` · `/despawn` · `/tp 200 -400` or `/tp thunder falls` · `/pos` · `/fly` · `/speed 3` ·
+`/give all 30` · `/build cabin` · `/fire` · `/warm` · `/clear` · `/wildlife` · `/labels` · `/fps` ·
+`/animals` · `/style gouache`. Up and down recall earlier commands; Tab completes.
+
+## What's new in v2.0
+
+Most of this comes from Outdoor Boys (OB), ported into The Fells.
+
+- **OB's original blocky animals** (from OB v16.28, before the low-poly restyle), for every land animal,
+  and its blocky birds and fish too. `tools/build_ob.py <path to an OB checkout>/js` rebuilds `js/obmodels.js`.
+- **Birds that live like OB's** (`js/birds.js`). Roosts across the map: crags and sea stacks streaked white,
+  bleached dead snags, standing stones, stones on the bank. Flight lines join each roost to its three
+  nearest. A flock works along them from roost to roost as one loose, shifting cloud, and the lead bird
+  decides when to move on. The roost decides which birds use it and the climate band decides the species
+  (snowy owls in the north, macaws in the rainforest, gulls on the coast, ducks and herons at the water).
+  Eagles and condors ride thermals and stoop on hares and grouse. You, big animals and predators flush
+  perched birds. Geese cross the sky in long V's by day and starlings wheel at dusk.
+- **Fish** (`js/fish.js`): OB's shoals of trout, grayling, salmon, perch, pike, carp, mackerel, cod and more,
+  by river, lake or sea and by climate. They swim within the water and dart off when you come close.
+- **Wildlife AI polish**: herds start on their trails; grazers stop and stare before they bolt (crouch to
+  get closer, sprint and they go); panic spreads from herd to herd; fleeing animals run straight away and
+  only bend round water and drops; hunters tire and give up; grazers bed down at night.
+- **OB's building** (`js/build.js`): hold the hammer and click for a see-through plan (red, with the reason,
+  when it can't go there). `R` turns it; click again to set out the frame, then build it a log at a time.
+  Walk off and it stands half-built. Click a finished shelter to upgrade it, lean-to → bivouac → log cabin,
+  from the same wood. Better wood lasts longer, storms wear shelters down, `G` repairs. Each has a fire
+  patch in front; sleep in it after 19:00 to wake at dawn.
+- **You can see what you hold** (`js/held.js`): OB's first-person arm with its axe, hammer, knife, bow and
+  tinderbox, bobbing as you walk and swinging as you work. The bow draws and shoots arrows that fly under
+  gravity and stick; a full draw drops small and middling animals. Felled trees topple away from you.
+- **Weather by place, as in OB** (`js/weather.js`): a 1–10 level from local weather, the climate band, night,
+  height, passing fronts and calm spells, moving a step every half minute so storms build and clear.
+  Rain and snow fall in 3D and are driven by the wind, fog closes in, lightning flashes with thunder after
+  it, trees sway harder in storms, and the sky has dawn, dusk, clouds that thicken and a moon. This also
+  fixes v1.3's clock, which kept the world dark until 20:40.
+- **Fire and warmth**: light a fire with the tinderbox or `E` (a log each); it lights up the night, burns
+  down faster in rain, and can be fed. A warmth bar under the hotbar drains in cold, wind and wet and comes
+  back by a fire or under a roof. When you're cold the screen frosts over and you slow down.
+- **OB's fonts, icons and sounds**: the RuneScape fonts, OB's hotbar and weather icons, and its chop,
+  tree-fall, birdsong, owl, raven, geese and footstep recordings (by surface).
 
 ## What's new in v1.2
 
@@ -74,8 +123,13 @@ same thing as a single file; rebuild it with `python3 tools/bundle.py` after edi
 ## Modules
 
 `world.js` (biomes, terrain, hydrology) → `scene.js` (valley inset) → `shaders.js` → `trees.js` →
-`falls.js` → `dressing.js` → `continent.js` (outer map) → `terrain.js` (detail tiles) → `trails.js` → `obmodels.js` →
-`fauna.js` → `jungle.js` → `flora.js` → `bigfalls.js` → `dev.js` → `engine.js` → `input.js`.
+`falls.js` → `dressing.js` → `continent.js` (outer map) → `terrain.js` (detail tiles) → `trails.js` → `obmodels.js`
+(OB's models) → `ecology.js` (herd decisions) → `fauna.js` → `birds.js` → `fish.js` → `jungle.js` → `flora.js` →
+`bigfalls.js` → `dev.js` → `camp.js` (timber) → `weather.js` → `build.js` (shelters, fires) → `held.js` (hand, bow,
+effects) → `field.js` (HUD, warmth, sounds) → `engine.js` → `input.js` → `console.js` (commands).
+
+`node expedition-check.cjs` runs the game headless and checks weather, chopping, building, sleeping,
+commands, hunting and drinking. `node landscape-check.cjs` scans the terrain.
 
 The original Fells build was generated with GPT Astra 6.3.
 

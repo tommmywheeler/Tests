@@ -53,8 +53,10 @@ function devDraw(){
    })
   }
   for(let {b} of watering.values())if(hypot(b[0]-x,b[1]-z)<350)devTag(c,[b[0],groundY(...b)+1,b[1]],'Drinking spot','#8bd7ec')
-  for(let f of flocks)devTag(c,[f.u,f.h+1,f.v],f.wait>0?'Roost':'Migrating flock','#ffe4ae')
-  for(let s of shoals.values())devTag(c,[s.u,s.w+.4,s.v],'Trout · '+s.fish.length,'#83d6c8')
+  for(let f of flocks){let b=f.mem[0];if(b)devTag(c,[b.x,b.y+1,b.z],BIRDS[f.k].n+(f.mem.length>1?' · '+f.mem.length:'')+' · '+(b.fl.hunt?'stooping':b.fl.soarT>0?'soaring':b.fl.st==='perch'?'perched':'flying'),'#ffe4ae')}
+  for(let r of ROOST.near)devTag(c,[r.u,r.g+RTOP[r.t]+1.5,r.v],'Roost · '+r.t,'#d8c8a8')
+  for(let s of shoals){let m=s.mem[0];if(m)devTag(c,[m.x,m.y+.6,m.z],OBM.FSP[s.k].n+' · '+s.mem.length,'#83d6c8')}
+  for(let f of SKY)devTag(c,[f.x,f.y+3,f.z],f.k==='geese'?'Geese skein · '+f.b.length:'Starlings · '+f.b.length,'#ffe4ae')
   // Viewpoints, lakes, rivers.
   spots.forEach((s,i)=>{if(hypot(s[0]-x,s[1]-z)<1500)devTag(c,[s[0],floorY(s[0],s[1])+4,s[1]],'◎ '+(s[4]||'Viewpoint '+(i+1)),'#ffffff')})
   for(let l of atlas.lakes){
@@ -84,7 +86,9 @@ function devDraw(){
    `${Math.round(devFps)} fps`,
    `x ${Math.round(x)}  z ${Math.round(z)}  ·  ${Math.round(y)} m`,
    `map ${Math.round(x+4840)} m E, ${Math.round(z+3080)} m S`,
-   `${BIOMES[id].name} · band ${BIOMES[id].band||'–'}`,
+   `${BIOMES[id].name} · band ${bandAt((z+3080)/10)}`,
+   `weather ${climate.L.toFixed(2)} ${climate.cond}${climate.lv?' '+climate.lv:''} · ${climate.temp}°C · wind ${climate.wind.toFixed(1)} · warmth ${Math.round(warmth)}`,
+   `birds ${flocks.reduce((a,f)=>a+f.mem.length,0)} in ${flocks.length} flocks · fish ${shoals.reduce((a,s)=>a+s.mem.length,0)} · roosts ${ROOST.near.length}`,
    `herds ${[...herds.values()].filter(h=>!h.none).length} · animals ${[...herds.values()].reduce((a,h)=>a+(h.none?0:h.members.length),0)}`,
    `trails ${trailLines.length} · hubs ${[...hubs.values()].filter(Boolean).length}`,
    `stands ${stands.size} · detail cells ${detailTiles.size}`]
@@ -92,9 +96,9 @@ function devDraw(){
   c.fillStyle='#e8f0d8';lines.forEach((t,i)=>c.fillText(t,20,innerHeight-16-(lines.length-1-i)*17))
  }
 }
-function devSpawn(key,count){
+function devSpawn(key,count,off=0){
  let sp=SPECIES[key];if(!sp)return
- let d=6+sp.L*3,u=x+sin(yaw)*d,v=z-cos(yaw)*d,members=[]
+ let d=6+sp.L*3+off*7,s=off*.7,u=x+sin(yaw+s)*d,v=z-cos(yaw+s)*d,members=[]
  for(let k=0;k<count;k++){
   let a=k*2.4,r=k?2+k*.8:0,p=u+cos(a)*r,q=v+sin(a)*r
   members.push({x:p,z:q,y:groundY(p,q),yaw:yaw+PI,spd:0,phase:k,size:1,mode:'graze',timer:3+k,offset:[(k%2?1:-1)*2,2+k],look:k*1.7,pitch:0})
@@ -109,12 +113,12 @@ function devPanel(){
  let views=spots.map((s,i)=>`<option value="${i}">${s[4]||'Valley viewpoint '+(i+1)}${s[5]?' · '+s[5]:''}</option>`).join('')
  let p=DEV.panel=document.createElement('section')
  p.id='devpanel'
- p.innerHTML=`<button id="devClose" aria-label="Close">×</button><div class="eyebrow">DEVELOPER · v1.3</div><h2>Developer panel</h2>
+ p.innerHTML=`<button id="devClose" aria-label="Close">×</button><div class="eyebrow">DEVELOPER · v2.0</div><h2>Developer panel</h2>
  <div class="dv"><button data-d="labels">Labels: animals, trails, water, biomes</button><button data-d="info">Info readout</button><button data-d="trails">Trails at full strength</button><button data-d="fauna">Wildlife</button></div>
  <h3>Spawn in front of you</h3><div class="dv"><select id="dvSp">${opts}</select><input id="dvN" type="number" min="1" max="8" value="3"><button data-d="spawn">Spawn</button></div>
- <h3>Weather and time</h3><div class="dv"><select id="dvLevel">${['Calm','Breeze','Cloud','Drizzle','Snow','Storm I','Storm II','Storm III','Storm IV','Storm V'].map((n,i)=>'<option value="'+(i+1)+'" '+(climate.level===i+1?'selected':'')+'>'+(i+1)+' · '+n+'</option>').join('')}</select><input aria-label="Hour" type="number" min="0" max="23" id="dvHour" value="${floor(climate.hour)}"><button data-d="weather">Apply</button></div>
+ <h3>Weather and time</h3><div class="dv"><select id="dvLevel">${['Clear','Fair','Cloudy','Rain or snow','Storm 1','Storm 2','Storm 3','Storm 4','Storm 5','Storm 6'].map((n,i)=>'<option value="'+(i+1)+'" '+(climate.level===i+1?'selected':'')+'>'+(i+1)+' · '+n+'</option>').join('')}</select><input aria-label="Hour" type="number" min="0" max="23" id="dvHour" value="${floor(climate.hour)}"><button data-d="weather">Apply</button></div>
  <h3>Teleport</h3><div class="dv"><select id="dvTp">${views}</select><button data-d="tp">Go</button></div>
- <p>Ctrl/⌘+S toggles this panel. N jumps to the nearest herd.</p>`
+ <p>Ctrl/⌘+S toggles this panel. N jumps to the nearest herd. T opens the command box (/help).</p>`
  document.body.appendChild(p)
  let sync=()=>{for(let b of p.querySelectorAll('[data-d]')){let k=b.dataset.d;b.classList.toggle('on',k==='fauna'?faunaOn:!!DEV[k])}}
  sync()
@@ -127,11 +131,9 @@ function devPanel(){
   if(k==='fauna')faunaOn=!faunaOn
   if(k==='spawn')devSpawn(p.querySelector('#dvSp').value,+p.querySelector('#dvN').value||1)
   if(k==='weather'){
-   let c=climate
-   c.level=+p.querySelector('#dvLevel').value;c.left=120
-   c.hour=min(23,max(0,+p.querySelector('#dvHour').value||0))
-   Object.assign(c,weatherAt(c,y,zone(x,z)));c.storm=(c.level-1)/9
-   previousView=null;devPanel();return
+   setHour(min(23.99,max(0,+p.querySelector('#dvHour').value||0)))
+   setWeather(+p.querySelector('#dvLevel').value)
+   devPanel();return
   }
   if(k==='tp'){visit(+p.querySelector('#dvTp').value);devPanel();return}
   try{localStorage.setItem('fells_dev',JSON.stringify({labels:DEV.labels,info:DEV.info}))}catch(_){}

@@ -33,15 +33,23 @@ function edible(h,b){
 function perceive(h){
  let m=h.members[0],fear=49,range=87,victim
  for(let b of herds.values()){
-  if(b===h||b.none)continue
+  if(b===h||b.none||b.dead)continue
   let n=b.members[0],d=hypot(n.x-m.x,n.z-m.z)
   if(d>90)continue
   senses(b)
   if(edible(b,h)&&d<fear&&sees(m,n)){h.enemy=n;h.fear=4+h.rng()*4;fear=d}
   if(!h.cool&&h.food<.52&&edible(h,b)&&d<range&&sees(m,n)){victim=b;range=d}
  }
- if(!flight&&h.sp.tm==='flee'&&hypot(m.x-x,m.z-z)<min(fear,h.sp.L>1?25:13)){
-  h.enemy={x,z};h.fear=5
+ // Grazers stop and stare at you first; come closer (or run at them) and they bolt. Crouching gets you nearer.
+ if(!flight&&h.sp.tm==='flee'){
+  let d=hypot(m.x-x,m.z-z),k=keys.has('KeyC')?.55:keys.has('ShiftLeft')?1.35:1,bolt=min(fear,h.sp.L>1?25:13)*k
+  if(d<bolt||h.stare>0&&d<bolt*1.25&&walkSpeed>5){h.enemy={x,z};h.fear=5+h.rng()*3;h.stare=0}
+  else if(d<bolt*2.1&&!h.fear&&!(h.stare>0)&&!(h.stareCool>0)&&sees(m,{x,z,y})){h.stare=2+h.rng()*2.5;h.stareCool=12}
+ }
+ // Panic spreads: a herd that bolts sets the prey around it running too.
+ if(h.fear>0)for(let b of herds.values()){
+  if(b===h||b.none||b.dead||b.fear>0||b.sp.tm!=='flee')continue
+  let n=b.members[0];if(n&&hypot(n.x-m.x,n.z-m.z)<32){senses(b);b.enemy=h.enemy;b.fear=3+b.rng()*3}
  }
  if(h.fear>0){h.quarry=null;h.route=null;h.hub=null;h.meal=0;return}
  if(victim&&!h.quarry&&h.water>.09){h.quarry=victim;h.chase=7+12*h.rng();h.route=null;h.hub=null}
@@ -71,7 +79,7 @@ function hunt(h,dt){
  for(let [k,n] of h.members.entries()){
   let flank=(k%2?1:-1)*min(5,hypot(n.x-p.x,n.z-p.z)*.15)*(k?1:0)
   n.mode='run'
-  steer(n,p.x+cos(p.yaw)*flank,p.z+sin(p.yaw)*flank,h.sp.run*(h.members.length>1?1.28:1.14),dt,h.sp)
+  steer(n,p.x+cos(p.yaw)*flank,p.z+sin(p.yaw)*flank,h.sp.run*(h.members.length>1?1.28:1.14)*mix(.55,1,clamp(h.chase/5)),dt,h.sp)
   distance=min(distance,hypot(n.x-p.x,n.z-p.z))
  }
  if(distance<1.4+h.sp.size*.6&&abs(m.y-p.y)<3){
@@ -91,11 +99,38 @@ function liveHerd(h,dt){
  h.water=max(0,h.water-dt*(.003+.0007*m.spd))
  h.cool=max(0,h.cool-dt);h.dry-=dt;h.think-=dt
  if(h.think<=0){perceive(h);h.think=.21+.14*h.rng()}
+ h.stareCool=max(0,(h.stareCool||0)-dt)
  if(h.fear>0){
-  h.fear-=dt;h.state='Fleeing'
-  let ax=m.x-h.enemy.x,az=m.z-h.enemy.z,l=hypot(ax,az)||1
-  for(let n of h.members){n.mode='run';steer(n,n.x+ax/l*23+n.offset[0],n.z+az/l*23,sp.run*(.9+.12*n.size),dt,sp)}
+  h.fear-=dt;h.state='Fleeing';h.rest=0
+  // Flee by instinct: straight away from the threat, bending only when water or a drop lies ahead.
+  let a=Math.atan2(m.x-h.enemy.x,-(m.z-h.enemy.z))
+  if(!(h.veerT>0)){
+   h.veer=0
+   for(let k=0;k<9;k++){
+    let off=k===0?0:Math.ceil(k/2)*.35*(k%2?1:-1)*(h.side||1),b=a+off,ok=true
+    for(let d of [8,16,25]){let u=m.x+sin(b)*d,v=m.z-cos(b)*d;if(!canStand(sp,u,v,groundY(u,v),1)||waterAt(u,v)>groundY(u,v)+.2||abs(groundY(u,v)-m.y)>d*.7){ok=false;break}}
+    if(ok){h.veer=off;h.side=Math.sign(off)||h.side||1;break}
+   }
+   h.veerT=.6
+  }
+  h.veerT-=dt;a+=h.veer
+  for(let n of h.members){n.mode='run';steer(n,n.x+sin(a)*23+n.offset[0],n.z-cos(a)*23,sp.run*(.9+.12*n.size)*(h.wounded?.8:1),dt,sp)}
   h.home=[m.x,m.z];return
+ }
+ if(h.stare>0){
+  h.stare-=dt;h.state='Watching you'
+  for(let n of h.members){n.spd=mix(n.spd,0,min(1,dt*5));n.mode='alert';let want=Math.atan2(x-n.x,-(z-n.z)),t=angleGap(want,n.yaw);n.yaw+=clamp(abs(t)/(dt*2.5+1e-6))*Math.sign(t)*dt*2.5}
+  return
+ }
+ // At night the grazers bed down for a while; predators are about.
+ if(!h.hunter&&!h.quarry&&climate.night>.7&&!(h.route?.bank)){
+  if(h.rest==null||h.rest<=0&&h.rng()<dt*.02)h.rest=40+h.rng()*90
+ }
+ if(h.rest>0&&!h.hunter){
+  h.rest-=dt;h.state='Resting'
+  for(let n of h.members){n.spd=0;n.mode='rest'}
+  if(climate.night<.3)h.rest=0
+  return
  }
  if(h.quarry)return hunt(h,dt)
  let bank=h.route?.bank

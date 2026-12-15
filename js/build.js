@@ -1,0 +1,281 @@
+// ===== build.js =====
+// Outdoor Boys' building: hold the hammer and click to show a see-through plan of the shelter in front of
+// you (red when it can't go there, with the reason). R turns it a quarter, click again to set out the frame,
+// then you build it a log at a time, hammering, with chips flying; walk away and the frame stands half-built
+// until you come back. Every shelter starts as a lean-to and is upgraded where it stands: a bivouac, then a
+// log cabin, each from the same kind of wood. Better wood lasts longer; storms wear shelters down and a
+// repair takes one log. In front of each one is a fire patch. Sleep in a shelter at night to wake at dawn.
+const SHELTERS=[
+ {n:'Lean-to',cost:6,ob:0,heat:5,cold:-8},
+ {n:'Bivouac',cost:12,ob:2,heat:9,cold:-25},
+ {n:'Log cabin',cost:20,ob:4,heat:15,cold:-55}]
+const WOODLOG=['logs','mature_logs','hardwood_logs'],WOODDUR=[150,240,380],PITOFF=[2.3,2.4,2.8]
+const upCost=(from,to)=>SHELTERS[to].cost-SHELTERS[from].cost
+const BUILD={on:false,rot:0,ghost:null,gb:null,gkey:''}
+let act=null
+if(!expedition.shelters){
+ // Shelters from the earlier save format carry over, finished.
+ expedition.shelters=(expedition.camps||[]).map(c=>({u:c.u,v:c.v,g:c.g,a:c.a+PI,tier:min(2,c.level||0),wood:min(2,c.level||0),prog:1,dur:WOODDUR[min(2,c.level||0)]}))
+ delete expedition.camps
+}
+expedition.fires=expedition.fires||[]
+function woodFor(n){for(let k=2;k>=0;k--)if(expedition.logs[k]>=n)return k;return -1}
+const toLocal=(s,px,pz)=>{let dx=px-s.u,dz=pz-s.v;return [dx*cos(s.a)+dz*sin(s.a),-dx*sin(s.a)+dz*cos(s.a)]}
+const toWorld=(s,lx,lz)=>[s.u+lx*cos(s.a)-lz*sin(s.a),s.v+lx*sin(s.a)+lz*cos(s.a)]
+const kindOf=s=>s.tier
+function ghostCalc(){
+ let fx=x+sin(yaw)*4.2,fz=z-cos(yaw)*4.2,why='',ok=true
+ let a=Math.round(yaw/(PI/2))*PI/2+BUILD.rot*PI/2
+ if(flight){ok=false;why='land first'}
+ let lo=1e9,hi=-1e9
+ for(let dz=-1.6;dz<=1.61&&ok;dz+=.8)for(let dx=-1.6;dx<=1.61;dx+=.8){
+  let u=fx+dx,v=fz+dz,g=groundY(u,v)
+  lo=min(lo,g);hi=max(hi,g)
+  if(waterAt(u,v)>g-.05){ok=false;why='too wet';break}
+ }
+ if(ok&&hi-lo>1.5){ok=false;why='too steep here'}
+ if(ok)for(let s of expedition.shelters)if(hypot(s.u-fx,s.v-fz)<5){ok=false;why='too close to another shelter';break}
+ if(ok&&solidNear(fx,fz,1.9)){ok=false;why='trees or rocks in the way'}
+ let wood=woodFor(SHELTERS[0].cost)
+ if(ok&&wood<0){ok=false;why='needs '+SHELTERS[0].cost+' logs of one kind'}
+ return {u:fx,v:fz,g:isFinite(lo)?(lo+hi)/2:y,a,tier:0,wood:max(0,wood),ok,why}
+}
+// Trunks, stones and roosts close to a spot.
+function solidNear(u,v,r){
+ for(let o of collisions.get(cell(u,v))||[]){if(o.wood&&expedition.cut[o.wood])continue;if(hypot(o[0]-u,o[1]-v)<r+o[2])return true}
+ if(outside(u,v)){
+  let i=floor(u/128),j=floor(v/128)
+  for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)for(let [p,q,rr] of stands.get(a*512+b)?.solid||[])
+   if(!expedition.cut[woodKey(p,q)]&&hypot(u-p,v-q)<r+rr)return true
+ }
+ return roostBlocked(u,v)
+}
+// --- models: OB's shelters, rebuilt as they go up -------------------------------------------------
+function bake(r,s,lift=0){
+ let f=new Float32Array(r.buf.buffer,0,r.n*4).slice(),c=cos(s.a),sn=sin(s.a)
+ for(let i=0;i<f.length;i+=4){let lx=f[i],lz=f[i+2];f[i]=s.u+lx*c-lz*sn;f[i+1]+=s.g+lift;f[i+2]=s.v+lx*sn+lz*c}
+ return f
+}
+function shelterMesh(s){
+ let key=s.tier+'/'+s.wood+'/'+s.prog.toFixed(3)
+ if(s.gb&&s.gkey===key)return s.gb
+ let f=bake(OBM.shelter({tier:SHELTERS[s.tier].ob,prog:max(.001,s.prog),log:WOODLOG[s.wood]}),s,-.02)
+ if(!s.gb)s.gb={buf:gl.createBuffer(),length:0}
+ gl.bindBuffer(gl.ARRAY_BUFFER,s.gb.buf);gl.bufferData(gl.ARRAY_BUFFER,f,gl.STATIC_DRAW)
+ s.gb.length=f.length/4;s.gkey=key;shadowWant=true
+ return s.gb
+}
+function drawShelters(shadow){
+ for(let s of expedition.shelters){
+  if(hypot(s.u-x,s.v-z)>320)continue
+  if(shadow&&!inShadow({cx:s.u,cz:s.v,rx:4,rz:4}))continue
+  submit(shelterMesh(s))
+ }
+}
+function drawGhost(){
+ let g=BUILD.ghost
+ if(!g)return
+ let key=[g.u.toFixed(1),g.v.toFixed(1),g.a.toFixed(2),g.tier,g.wood].join()
+ if(key!==BUILD.gkey){
+  let f=bake(OBM.shelter({tier:SHELTERS[g.tier].ob,prog:.999,log:WOODLOG[g.wood]}),g,.02)
+  if(!BUILD.gb)BUILD.gb={buf:gl.createBuffer(),length:0}
+  gl.bindBuffer(gl.ARRAY_BUFFER,BUILD.gb.buf);gl.bufferData(gl.ARRAY_BUFFER,f,gl.DYNAMIC_DRAW)
+  BUILD.gb.length=f.length/4;BUILD.gkey=key
+ }
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)
+ gl.uniform1f(geo.fade,.42);gl.uniform4f(geo.tint,...(g.ok?[.75,.95,.75,.25]:[1,.25,.2,.55]))
+ submit(BUILD.gb)
+ gl.uniform1f(geo.fade,0);gl.uniform4f(geo.tint,0,0,0,0);gl.depthMask(true);gl.disable(gl.BLEND)
+}
+// --- collisions and being inside -----------------------------------------------------------------
+const WALLS=[
+ // lean-to: the low back edge of the roof, and its two side poles
+ [[-1.5,-1.5,1.5,-.75],[-1.5,-1.4,-1.25,.95],[1.25,-1.4,1.5,.95]],
+ // bivouac: low sides and the closed back
+ [[-1.45,-1.35,-.95,1.35],[.95,-1.35,1.45,1.35],[-1.45,-1.45,1.45,-1.1]],
+ // cabin: four log walls with a doorway in front
+ [[-1.9,-1.85,1.9,-1.4],[-1.9,1.4,-.55,1.85],[.55,1.4,1.9,1.85],[-1.95,-1.85,-1.5,1.85],[1.5,-1.85,1.95,1.85]]]
+function shelterBlocked(nx,nz){
+ for(let s of expedition.shelters){
+  if(abs(s.u-nx)>4||abs(s.v-nz)>4||s.prog<.25)continue
+  let [lx,lz]=toLocal(s,nx,nz),[ox,oz]=toLocal(s,x,z)
+  for(let [a,b,c,d] of WALLS[s.tier]){
+   let r=.22,inNew=lx>a-r&&lx<c+r&&lz>b-r&&lz<d+r,inOld=ox>a-r&&ox<c+r&&oz>b-r&&oz<d+r
+   if(inNew&&!inOld)return true
+  }
+ }
+ return false
+}
+function shelterAt(u,v){
+ for(let s of expedition.shelters){
+  if(s.prog<1||abs(s.u-u)>3||abs(s.v-v)>3)continue
+  let [lx,lz]=toLocal(s,u,v)
+  if(s.tier===0?abs(lx)<1.35&&lz>-1.1&&lz<1:s.tier===1?abs(lx)<1.05&&abs(lz)<1.3:abs(lx)<1.45&&abs(lz)<1.35)return s
+ }
+ return null
+}
+const pitPos=s=>toWorld(s,0,PITOFF[s.tier])
+// --- what's in front of you ------------------------------------------------------------------------
+function lookShelter(){
+ let best=null,bd=6
+ for(let s of expedition.shelters){
+  let dx=s.u-x,dz=s.v-z,d=hypot(dx,dz)
+  if(d>bd)continue
+  let f=(sin(yaw)*dx-cos(yaw)*dz)/(d||1)
+  if(d<2.4||f>.55){bd=d;best=s}
+ }
+ return best
+}
+function lookFire(){
+ let best=null,bd=3.2
+ for(let f of expedition.fires){let d=hypot(f.u-x,f.v-z);if(d<bd&&(sin(yaw)*(f.u-x)-cos(yaw)*(f.v-z))>-.2){bd=d;best=f}}
+ return best
+}
+// --- the work ---------------------------------------------------------------------------------------
+function hammerClick(){
+ if(act)return
+ let s=lookShelter()
+ if(s&&!BUILD.on){
+  if(s.prog<1)return startWork(s,'build')
+  if(s.dur<WOODDUR[s.wood]-25&&expedition.logs[s.wood]>0&&s.tier>=2)return repair(s)
+  if(s.tier<2)return startWork(s,'up')
+  return repair(s)
+ }
+ if(!BUILD.on){BUILD.on=true;BUILD.rot=0;return}
+ let g=BUILD.ghost
+ if(!g)return
+ if(!g.ok)return notice("Can't build here: "+g.why)
+ BUILD.on=false;BUILD.ghost=null
+ let sh={u:g.u,v:g.v,g:g.g,a:g.a,tier:0,wood:g.wood,prog:0,step:0,dur:WOODDUR[g.wood]}
+ expedition.shelters.push(sh)
+ notice('You set out a lean-to frame in '+woodNames[g.wood].toLowerCase()+' logs')
+ startWork(sh,'build')
+}
+function startWork(s,k){
+ if(k==='up'){
+  let to=s.tier+1,n=upCost(s.tier,to)
+  if(expedition.logs[s.wood]<n)return notice('Upgrading to a '+SHELTERS[to].n.toLowerCase()+' needs '+n+' '+woodNames[s.wood].toLowerCase()+' logs')
+  act={k,s,to,step:0,steps:n,timer:1.2}
+  notice('You start upgrading to a '+SHELTERS[to].n.toLowerCase())
+ }else{
+  let steps=SHELTERS[s.tier].cost,step=Math.round(s.prog*steps)
+  if(!expedition.logs[s.wood])return notice('You need '+woodNames[s.wood].toLowerCase()+' logs to carry on')
+  act={k,s,step,steps,timer:1.2}
+ }
+}
+function repair(s){
+ let max_=WOODDUR[s.wood]
+ if(s.dur>=max_-1)return notice('It\'s in good repair')
+ if(!expedition.logs[s.wood])return notice('Repairs need '+woodNames[s.wood].toLowerCase()+' logs, the wood it was built from')
+ expedition.logs[s.wood]--;s.dur=min(max_,s.dur+50);swingTool();chips(s.u,s.g+1,s.v,6)
+ notice('You patch up the shelter ('+Math.round(s.dur)+'/'+max_+')');saveCamp()
+}
+function workStep(dt){
+ if(!act)return
+ let a=act,s=a.s
+ if(hypot(s.u-x,s.v-z)>4.6||flight){notice(a.k==='up'?'You leave the upgrade half done':'The frame stands half-built. Come back to finish it');act=null;return}
+ if((a.timer-=dt)>0)return
+ a.timer=1.6
+ if(!expedition.logs[s.wood]){notice('You\'ve run out of '+woodNames[s.wood].toLowerCase()+' logs. The frame stands half-built');act=null;return}
+ expedition.logs[s.wood]--;a.step++;swingTool();chips(s.u+(Math.random()-.5)*2,s.g+.6+Math.random(),s.v+(Math.random()-.5)*2,7)
+ if(typeof knock==='function')knock()
+ if(a.k==='up'){
+  s.upProg=a.step/a.steps
+  if(a.step>=a.steps){s.tier=a.to;s.prog=1;delete s.upProg;s.dur=WOODDUR[s.wood];notice('Your '+SHELTERS[s.tier].n.toLowerCase()+' is finished');act=null}
+ }else{
+  s.prog=a.step/a.steps
+  if(a.step>=a.steps){s.prog=1;s.dur=WOODDUR[s.wood];notice('Your lean-to is finished. Light a fire in front and sleep here after dark');act=null}
+ }
+ saveCamp()
+}
+// Storms wear shelters down; a fire beside one keeps it dry.
+function shelterWear(dt){
+ let c=climate,per=c.lv?(c.lv+1)*.75:c.rain>.1?1.4:1,hours=dt/(DAYMIN*60/24)*c.scale
+ for(let i=expedition.shelters.length-1;i>=0;i--){
+  let s=expedition.shelters[i]
+  if(s.prog<1)continue
+  let fire=expedition.fires.some(f=>hypot(f.u-s.u,f.v-s.v)<5)?.5:1
+  s.dur-=1.2*hours*per*fire
+  if(s.dur<=0){
+   expedition.shelters.splice(i,1);if(s.gb)gl.deleteBuffer(s.gb.buf);shadowWant=true
+   notice('A '+SHELTERS[s.tier].n.toLowerCase()+' has collapsed in the weather');saveCamp()
+  }
+ }
+}
+// --- fires ---------------------------------------------------------------------------------------
+const FIRET=[300,480,720]
+function burnLog(){for(let k=0;k<3;k++)if(expedition.logs[k]>0){expedition.logs[k]--;return k}return -1}
+function lightFire(u,v){
+ if(flight)return notice('Land first')
+ if(waterAt(u,v)>groundY(u,v)-.05)return notice('Too wet for a fire here')
+ if(expedition.fires.some(f=>hypot(f.u-u,f.v-v)<2))return
+ let k=burnLog()
+ if(k<0)return notice('You need a log to burn')
+ expedition.fires.push({u,v,g:groundY(u,v),t:FIRET[k]})
+ swingTool();notice('The fire catches');saveCamp()
+}
+function feedFire(f){
+ let cap=FIRET[2]*2.5
+ if(f.t>cap-30)return notice('The fire is burning as high as it can')
+ let k=burnLog()
+ if(k<0)return notice('You need logs to add to the fire')
+ f.t=min(cap,f.t+FIRET[k]);swingTool();notice('You add a log to the fire')
+}
+function fireStep(dt){
+ let wet=climate.rain>.1&&!climate.snow?1+climate.rain*2:1
+ for(let i=expedition.fires.length-1;i>=0;i--){
+  let f=expedition.fires[i],cover=expedition.shelters.some(s=>hypot(s.u-f.u,s.v-f.v)<4)?.6:1
+  f.t-=dt*wet*cover*climate.scale
+  if(f.t<=0){expedition.fires.splice(i,1);if(hypot(f.u-x,f.v-z)<30)notice('The fire has burnt out')}
+ }
+}
+// A ring of stones, crossed logs charred at the ends, glowing embers and flickering flame tongues.
+function fireModel(f,t){
+ const {X,box}=OBM,sd=(floor(f.u)*73+floor(f.v)*37)%100/16,h=min(1,f.t/120)
+ X.reset();X.t(f.u,f.g,f.v)
+ for(let i=0;i<8;i++){let a=i/8*tau+sd;X.push();X.t(cos(a)*.5,0,sin(a)*.5);X.r(1,a*1.7);box(-.1,0,-.08,.1,.11+(i%3)*.025,.08,i%2?[.44,.42,.39]:[.35,.34,.31]);X.pop()}
+ for(let i=0;i<3;i++){X.push();X.r(1,i*2.1+sd);X.t(0,.08,0);X.r(2,.32);box(-.06,-.06,-.42,.06,.06,.42,[.23,.14,.08]);box(-.065,-.065,-.44,.065,.065,-.3,[.11,.08,.06]);X.pop()}
+ let p=.6+.4*sin(t*7+sd)
+ box(-.3,0,-.3,.3,.05,.3,[1*p,.35*p,.08*p])
+ if(f.t<=0)return
+ for(let i=0;i<5;i++){
+  let a=i*1.26+sd,r=i?.14:0,ht=(.35+.25*sin(t*(9+i)+i*2))*h+.12
+  X.push();X.t(cos(a)*r,.06,sin(a)*r);X.r(2,.12*sin(t*5+i));X.r(0,.12*sin(t*6.3+i*1.7))
+  box(-.09,0,-.09,.09,ht,.09,[1.6,.62,.12]);box(-.055,ht*.2,-.055,.055,ht*.85,.055,[1.9,1.3,.3]);box(-.025,ht*.75,-.025,.025,ht*1.12,.025,[1.95,1.85,1.1])
+  X.pop()
+ }
+ for(let i=0;i<4;i++){let k=(t*.7+i*.25+sd)%1;X.push();X.t(sin(i*2.3+t)*.2,.3+k*1.6,cos(i*1.7+t)*.2);let s=.025*(1-k);box(-s,-s,-s,s,s,s,[1.9,1.1,.3]);X.pop()}
+}
+// The fire patch in front of each shelter.
+function pitModel(s){
+ const {X,box}=OBM,[u,v]=pitPos(s)
+ if(expedition.fires.some(f=>hypot(f.u-u,f.v-v)<.6))return
+ X.reset();X.t(u,groundY(u,v)+.01,v);X.r(1,-s.a)
+ box(-.55,0,-.55,.55,.02,.55,[.35,.23,.12]);box(-.4,.02,-.4,.4,.03,.4,[.24,.16,.08])
+}
+// Warm light from fires, at most four, nearest first.
+function fireLights(){
+ let list=expedition.fires.map(f=>[hypot(f.u-x,f.v-z),f]).filter(e=>e[0]<90).sort((a,b)=>a[0]-b[0]).slice(0,4),a=new Float32Array(16),t=performance.now()/1000
+ list.forEach(([d,f],i)=>{a[i*4]=f.u;a[i*4+1]=f.g+.6;a[i*4+2]=f.v;a[i*4+3]=min(1,f.t/120)*(.85+.15*sin(t*11+i)*sin(t*7.3))})
+ return a
+}
+// --- sleeping -------------------------------------------------------------------------------------
+function sleepHere(){
+ let s=shelterAt(x,z)||lookShelter()
+ if(!s||hypot(s.u-x,s.v-z)>3.6||s.prog<1)return notice('Sleep in a finished shelter')
+ let h=climate.hour
+ if(h>=5.5&&h<19)return notice('Too early to sleep. You can sleep from 19:00 until dawn')
+ let fire=expedition.fires.some(f=>hypot(f.u-s.u,f.v-s.v)<6)
+ if(climate.temp+(fire?12:0)<SHELTERS[s.tier].cold)return notice('Too cold to sleep in a '+SHELTERS[s.tier].n.toLowerCase()+' tonight. Light a fire, or build better')
+ fadeScreen(()=>{
+  if(h>=5.5)expedition.day=(expedition.day||1)+1
+  setHour(6.5);climate.force=null;warmth=100
+  for(let f of expedition.fires)f.t-=3600
+  for(let h of herds.values())if(!h.none){senses(h);h.water*=.67;h.food*=.7}
+  saveCamp();notice('Day '+expedition.day+' · You wake at first light')
+ })
+}
+function fadeScreen(fn){
+ let d=$('fade');d.style.transition='opacity .7s';d.style.opacity=1
+ setTimeout(()=>{fn();d.style.opacity=0},900)
+}

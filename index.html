@@ -66,6 +66,33 @@ section{position:fixed;border:1px solid #ffffff38;border-radius:18px;background:
 #help{max-height:80vh;overflow-y:auto}
 @media(pointer:coarse){#commands{display:flex;justify-content:center;gap:4px;margin-bottom:4px}#commands button{color:white;border:none}}
 @media(max-width:850px){#belt button{height:42px;width:8vw}.active footer .height,.active #jumpTo{display:none}#forecast{font-size:11px;top:64px}#intent{font-size:11px}.active #field{bottom:1%}.active #pad,.active #hop{bottom:23%}}
+
+/* ===== v2.0: Outdoor Boys' fonts and field HUD ===== */
+@font-face{font-family:'RS';src:url('fonts/RuneScape-Plain-12.otf') format('opentype');font-weight:100 500;font-display:block}
+@font-face{font-family:'RS';src:url('fonts/RuneScape-Bold-12.otf') format('opentype');font-weight:600 900;font-display:block}
+@font-face{font-family:'RSSmall';src:url('fonts/RuneScape-Plain-11.otf') format('opentype');font-display:block}
+@font-face{font-family:'RSQuill';src:url('fonts/RuneScape-Quill.otf') format('opentype');font-display:block}
+body,button,input,select,#modes button,#devpanel h3,#devpanel select,#devpanel input{font-family:'RS',system-ui,sans-serif!important;-webkit-font-smoothing:none;font-smooth:never}
+body{font-size:16px}h1,h2{font-family:'RSQuill','RS',serif!important;font-weight:normal;letter-spacing:.5px}h1{font-size:64px;line-height:1}h2{font-size:32px}
+.eyebrow,#tape span,#belt small,#belt strong,kbd,small,#flytips,#chatHint{font-family:'RSSmall','RS',monospace!important}
+#field,#forecast,#animal,#notice,#intent,#chatlog,#chat{text-shadow:1px 1px 0 #000}
+kbd{font-size:16px;border:1px solid #fff6;border-bottom-width:2px;border-radius:4px;padding:0 5px;background:#0006;color:#ffe9a8}
+#forecast{display:none;gap:14px;font-size:16px!important;padding:6px 12px!important;align-items:center}.active #forecast{display:flex}
+#forecast span{display:flex;align-items:center;gap:6px;white-space:nowrap}#forecast img{width:22px;height:22px;image-rendering:pixelated}#forecast small{opacity:.75}
+#belt button img{width:38px;height:38px;margin-top:6px;image-rendering:auto;filter:drop-shadow(0 1px 1px #000a)}
+#belt button{height:54px;width:clamp(36px,4.6vw,58px)}#belt strong{font-size:16px!important;color:#ffe9a8}#belt small{font-size:16px!important;opacity:.7}
+#intent{display:flex!important;gap:4px;justify-content:center;flex-wrap:wrap;font-size:16px!important;background:none!important;backdrop-filter:none!important;padding:0!important;margin-bottom:8px}
+#intent[hidden]{display:none!important}#intent i{width:14px}#intent kbd{margin-right:6px}#intent .bad{color:#ff8a7a}
+#warm{position:relative;height:6px;margin:5px 4px 0;border-radius:3px;background:#0008;overflow:hidden}#warm:after{content:'';position:absolute;inset:0;width:var(--w);background:linear-gradient(90deg,#e8743a,#f2c45a);transition:width .5s}
+#warm.low:after{background:linear-gradient(90deg,#6aa8e8,#b8e0ff)}
+#frost{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#cfe6ff99 80%,#eef7ffdd);transition:opacity 1s}
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:#e8eeff}
+#fade{position:fixed;inset:0;pointer-events:none;opacity:0;background:#000;z-index:9}
+#chat{position:fixed;left:3%;bottom:16%;width:min(560px,90vw);z-index:8}#chat input{width:100%;font-size:18px;padding:8px 12px;border-radius:8px;border:1px solid #fff6;background:#0b111bd9;color:#fff;outline:none}
+#chatHint{font-size:14px;color:#cfd8c0;margin-top:5px;white-space:pre-wrap}
+#chatlog{position:fixed;left:3%;bottom:calc(16% + 70px);width:min(640px,92vw);font-size:16px;line-height:1.35;z-index:8;pointer-events:none;white-space:pre-wrap}
+#chatlog div{background:#0b111b99;padding:2px 8px;border-radius:4px;margin-top:2px;width:fit-content;max-width:100%}
+#aim{position:fixed;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff;box-shadow:0 0 2px #000;display:none}.active:not(.flying) #aim{display:block}
 </style></head><body>
 <canvas id="view" aria-label="10 km × 10 km island exploration"></canvas>
 <div id="shading"></div>
@@ -75,14 +102,14 @@ section{position:fixed;border:1px solid #ffffff38;border-radius:18px;background:
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v1.3</span></div><h1>The Fells</h1><button id="styleBtn" title="Choose visual style (V to cycle)" aria-controls="styles" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="9" r="6"/><circle cx="12" cy="15" r="6"/></svg><span id="grade">Alpine dusk</span><kbd>V</kbd><span aria-hidden="true">⌄</span></button></div>
+<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v2.0</span></div><h1>The Fells</h1><button id="styleBtn" title="Choose visual style (V to cycle)" aria-controls="styles" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="9" r="6"/><circle cx="12" cy="15" r="6"/></svg><span id="grade">Alpine dusk</span><kbd>V</kbd><span aria-hidden="true">⌄</span></button></div>
 <div id="compass"><div id="tape"></div></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
 <button id="guide" title="Controls (H)" aria-label="Show controls"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M9 15h6"/></svg></button>
 <button id="full" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
 <button id="pause" aria-label="Pause">Ⅱ</button></nav></header>
-<div id="notice" hidden></div><div id="animal" hidden></div><div id="aim"></div>
+<div id="frost"></div><div id="flash"></div><div id="fade"></div><div id="chatlog" hidden></div><div id="chat" hidden><input id="chatIn" autocomplete="off" spellcheck="false" placeholder="Type a command, e.g. /time 16 · /help"><div id="chatHint"></div></div><div id="notice" hidden></div><div id="animal" hidden></div><div id="aim"></div>
 <div id="forecast"></div><footer>
 <div class="height"><svg><use href="#mount"/></svg><span id="altitude"></span></div>
 <div id="modes"><button id="fly"><svg viewBox="0 0 24 24"><path d="M2 10 22 2 14 22l-3-9zM11 13 22 2"/></svg><span id="flyLabel">Fly</span></button>
@@ -90,7 +117,7 @@ section{position:fixed;border:1px solid #ffffff38;border-radius:18px;background:
 <div id="flytips">WASD move　 Space up　 C down　 Shift boost　 F land</div>
 <button id="jumpTo"><svg><use href="#pin"/></svg>Viewpoints <span>⌃</span></button>
 </footer>
-<div id="field"><div id="intent"></div><div id="commands"><button id="action">Use</button><button id="plans">Plan</button><button id="sleep">Sleep</button></div><div id="belt"></div></div>
+<div id="field"><div id="intent"></div><div id="commands"><button id="action">Use</button><button id="plans">Interact</button><button id="sleep">Sleep</button></div><div id="belt"></div><div id="warm" title="Warmth"></div></div>
 <section id="styles" hidden><button id="styleClose" aria-label="Close styles">×</button><h2>Visual style</h2><div><button data-look="1" aria-pressed="true"><img alt="" src="img/alpine-dusk.jpg">Alpine dusk</button>
 <button data-look="3" aria-pressed="false"><img alt="" src="img/field-sketch.jpg">Field sketch</button>
 <button data-look="4" aria-pressed="false"><img alt="" src="img/woodblock.jpg">Woodblock</button>
@@ -109,9 +136,13 @@ section{position:fixed;border:1px solid #ffffff38;border-radius:18px;background:
 <button data-spot="8">Windfall Grove <kbd>⇧ 9</kbd></button><button data-spot="9">Snowpine Hollow <kbd>⇧ 0</kbd></button>
 </section>
 <section id="help" hidden><button id="close" aria-label="Close">×</button><div class="eyebrow">WILDLANDS · 10 × 10 KM</div><h2>Field controls</h2>
-<div>Move <kbd>W A S D</kbd></div><div>Look <kbd>Mouse / arrows</kbd></div><div>Sprint <kbd>Shift</kbd></div><div>Jump / fly up <kbd>Space</kbd></div><div>Crouch / fly down <kbd>C</kbd></div><div>Free flight <kbd>F</kbd></div><div>Hotbar <kbd>1 – 9, 0</kbd></div><div>Chop or build <kbd>E / Click</kbd></div><div>Cycle shelter <kbd>B</kbd></div><div>Sleep at camp <kbd>R</kbd></div><div>Viewpoints <kbd>Shift + digit</kbd></div><div>Next visual style <kbd>V</kbd></div><div>Find wildlife <kbd>N</kbd></div><div>Developer panel <kbd>Ctrl/⌘ S</kbd></div><div>Sound <kbd>M</kbd></div><div>Release cursor <kbd>Esc</kbd></div>
-<p>Use the axe on trunks or fallen timber. Tall pines give matured logs, birches and broadleaf trees give hardwood. Pick a plan with B, face a clearing and press E. Rest after 17:00. Bow and knife are reserved.</p><p>Wildlife from Outdoor Boys roams every biome along worn game trails. Look at an animal to see what it is. Timid ones bolt if you walk up to them.</p>
-<p>In flight, look where you want to go and hold W. Release to hover. Press F to land. If mouse capture is unavailable, drag to look around.</p>
+<div>Move <kbd>W A S D</kbd></div><div>Look <kbd>Mouse</kbd></div><div>Sprint · jump · crouch <kbd>Shift · Space · C</kbd></div><div>Free flight <kbd>F</kbd></div>
+<div>Hotbar: axe, hammer, knife, bow, tinderbox <kbd>1 – 5</kbd></div><div>Use what you hold <kbd>Click</kbd></div><div>Use what you look at (fire, sleep) <kbd>E</kbd></div>
+<div>Turn a shelter plan · repair <kbd>R · G</kbd></div><div>Cancel a plan <kbd>Right-click</kbd></div><div>Commands and cheats <kbd>T or /</kbd></div>
+<div>Viewpoints <kbd>Shift + digit</kbd></div><div>Find wildlife <kbd>N</kbd></div><div>Visual style · sound <kbd>V · M</kbd></div><div>Developer panel <kbd>Ctrl/⌘ S</kbd></div><div>Release cursor <kbd>Esc</kbd></div>
+<p>Chop trees with the axe (1): pines give normal logs, tall conifers matured logs, birches and broadleaf trees hardwood. Hold the hammer (2) and click to plan a shelter in front of you: it starts as a lean-to, and you build it a log at a time. Click it again with the hammer to upgrade it to a bivouac and then a log cabin, from the same wood. Light a fire in front with E or the tinderbox (5), and sleep there after 19:00.</p>
+<p>Keep warm: the cold, wind and rain drain the bar under your hotbar; a fire or a roof brings it back. Birds work along roosts across the map, raptors stoop on hares, geese pass over in V's, fish shoal in the water.</p>
+<p>Type <kbd>/help</kbd> in the command box for cheats: <kbd>/time 16</kbd>, <kbd>/weather storm</kbd>, <kbd>/spawn deer 3</kbd>, <kbd>/spawn birds</kbd>, <kbd>/give all 30</kbd>, <kbd>/tp thunder falls</kbd>…</p>
 </section>
 <div id="pad"><i></i></div><button id="hop" aria-label="Jump or ascend">↑</button><button id="down" aria-label="Descend">↓</button>
 <div id="loading">Shaping The Fells…</div>
@@ -127,13 +158,18 @@ section{position:fixed;border:1px solid #ffffff38;border-radius:18px;background:
 <script src="js/obmodels.js"></script>
 <script src="js/ecology.js"></script>
 <script src="js/fauna.js"></script>
+<script src="js/birds.js"></script>
+<script src="js/fish.js"></script>
 <script src="js/jungle.js"></script>
 <script src="js/flora.js"></script>
 <script src="js/bigfalls.js"></script>
 <script src="js/dev.js"></script>
 <script src="js/camp.js"></script>
-<script src="js/migration.js"></script>
 <script src="js/weather.js"></script>
+<script src="js/build.js"></script>
+<script src="js/held.js"></script>
+<script src="js/field.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/input.js"></script>
+<script src="js/console.js"></script>
 </body></html>

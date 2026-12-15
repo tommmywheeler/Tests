@@ -1,0 +1,168 @@
+// ===== field.js =====
+// The field HUD in Outdoor Boys' style: a fixed hotbar of tools and timber with OB's icons, every action
+// you can take at once as a prompt with its own key, the clock, weather and temperature, and a warmth
+// meter. Warmth falls in the cold, the wind and the wet, and comes back by a fire or under a roof.
+const SLOTS=[['Axe','tools/axe'],['Hammer','tools/hammer'],['Knife','tools/knife'],['Bow','tools/bow'],['Tinderbox','tools/tinderbox'],
+ ['Logs','tools/logs'],['Matured logs','tools/mature-logs'],['Hardwood logs','tools/hardwood-logs'],['',''],['','']]
+const woodNames=['Normal','Matured','Hardwood']
+let slot=0,warmth=expedition.warmth??100,lastBar='',lastPrompt='',lastAnimal='',walkSpeed=0
+function selectSlot(i){
+ if(i===slot)return
+ slot=i;drawStart=null
+ if(i!==1){BUILD.on=false;BUILD.ghost=null}
+ if(sound)sfx('chirp',.15,1.6)
+}
+function useSlot(){
+ if(!active)return
+ if(slot===0)return chop()
+ if(slot===1)return hammerClick()
+ if(slot===2){swingTool();return}
+ if(slot===3)return bowDown()
+ if(slot===4){let u=x+sin(yaw)*1.8,v=z-cos(yaw)*1.8;let f=lookFire();return f?feedFire(f):lightFire(u,v)}
+ swingTool()
+}
+// E: whatever you're looking at.
+function interact(){
+ if(!active)return
+ let f=lookFire()
+ if(f)return feedFire(f)
+ let s=shelterAt(x,z)||lookShelter()
+ if(s&&s.prog>=1&&hypot(s.u-x,s.v-z)<3.6){
+  let [u,v]=pitPos(s)
+  if(!expedition.fires.some(q=>hypot(q.u-u,q.v-v)<1)&&(climate.hour>=17||climate.hour<6))return lightFire(u,v)
+  return sleepHere()
+ }
+ if(s&&s.prog<1)return notice('Hold the hammer and click to carry on building')
+ if(lookWood())return notice('Hold the axe (1) and click to chop')
+ notice('Nothing to use here')
+}
+// --- prompts: every action at once, each with its own key -----------------------------------------
+function prompts(){
+ let out=[]
+ if(flight)return out
+ if(act)return [['','Building… '+Math.round(act.step/act.steps*100)+'%  ·  stay close']]
+ let s=lookShelter(),f=lookFire()
+ if(slot===0){let t=lookWood();if(t)out.push(['Click','Chop '+(t.log?'fallen log':woodNames[t.grade].toLowerCase()+' tree')+(t.hits?' ('+t.hits+'/'+((t.log?2:3)+t.grade)+')':'')])}
+ if(slot===1){
+  if(BUILD.on){
+   let g=BUILD.ghost
+   if(g)out.push(g.ok?['Click','Build a lean-to · '+SHELTERS[0].cost+' '+woodNames[g.wood].toLowerCase()+' logs']:['','<span class="bad">Can\'t build: '+g.why+'</span>'])
+   out.push(['R','Rotate'],['Right-click','Cancel'])
+  }else if(s){
+   if(s.prog<1)out.push(['Click','Carry on building ('+Math.round(s.prog*100)+'%)'])
+   else{
+    if(s.tier<2)out.push(['Click','Upgrade to '+SHELTERS[s.tier+1].n.toLowerCase()+' · '+upCost(s.tier,s.tier+1)+' '+woodNames[s.wood].toLowerCase()+' logs'])
+    if(s.dur<WOODDUR[s.wood]-1)out.push([s.tier<2?'G':'Click','Repair · 1 log ('+Math.round(s.dur)+'/'+WOODDUR[s.wood]+')'])
+   }
+  }else out.push(['Click','Plan a shelter'])
+ }
+ if(slot===3)out.push(['Hold','Draw · release to shoot'])
+ if(slot===4&&!f)out.push(['Click','Light a fire · 1 log'])
+ if(f)out.push(['E','Add a log ('+(f.t>=60?Math.round(f.t/60)+' min':Math.round(f.t)+' s')+' left)'])
+ else if(s&&s.prog>=1&&hypot(s.u-x,s.v-z)<3.6){
+  let [u,v]=pitPos(s),lit=expedition.fires.some(q=>hypot(q.u-u,q.v-v)<1)
+  if(!lit&&(climate.hour>=17||climate.hour<6))out.push(['E','Light the fire'])
+  else out.push(['E',climate.hour>=19||climate.hour<5.5?'Sleep until dawn':'Sleep (from 19:00)'])
+ }
+ return out
+}
+// --- warmth ----------------------------------------------------------------------------------------
+function warmthStep(dt){
+ let c=climate,inside=shelterAt(x,z),fire=expedition.fires.some(f=>hypot(f.u-x,f.v-z)<4.5)
+ let wet=c.rain>.1&&!inside?(c.snow?3:6)*c.rain:0
+ let feel=c.temp-max(0,c.wind-4)*.45*(inside?.2:1)-wet+(inside?SHELTERS[inside.tier].heat:0)+(fire?14:0)
+ c.feel=Math.round(feel)
+ if(flight){warmth=min(100,warmth+dt*2);return}
+ if(feel<6)warmth=max(0,warmth-dt*(6-feel)*.045)
+ else warmth=min(100,warmth+dt*(feel>14?.9:.35)*(fire?3:1))
+ expedition.warmth=warmth
+ if(warmth<30&&(warmthWarned+=dt)>40){warmthWarned=0;notice(warmth<8?'You\'re freezing. Get to a fire or a shelter':'You\'re getting cold. Find shelter or light a fire')}
+}
+let warmthWarned=30
+// --- the HUD ----------------------------------------------------------------------------------------
+// Spelled out in full so the single-file build can inline them.
+const ICONS={'tools/arrows':'icons/tools/arrows.png','tools/axe':'icons/tools/axe.png','tools/bow':'icons/tools/bow.png','tools/hammer':'icons/tools/hammer.png','tools/hardwood-logs':'icons/tools/hardwood-logs.png','tools/knife':'icons/tools/knife.png','tools/logs':'icons/tools/logs.png','tools/mature-logs':'icons/tools/mature-logs.png','tools/tinderbox':'icons/tools/tinderbox.png','weather/blizzard':'icons/weather/blizzard.png','weather/clear-sun':'icons/weather/clear-sun.png','weather/drizzle':'icons/weather/drizzle.png','weather/fog':'icons/weather/fog.png','weather/heavy-snow':'icons/weather/heavy-snow.png','weather/light-snow':'icons/weather/light-snow.png','weather/light-wind':'icons/weather/light-wind.png','weather/overcast':'icons/weather/overcast.png','weather/partly-cloudy':'icons/weather/partly-cloudy.png','weather/rain':'icons/weather/rain.png','weather/rainstorm':'icons/weather/rainstorm.png','weather/snowstorm':'icons/weather/snowstorm.png','weather/strong-wind':'icons/weather/strong-wind.png','weather/thunderstorm':'icons/weather/thunderstorm.png','weather/torrential-rain':'icons/weather/torrential-rain.png','status/clock':'icons/status/clock.png','status/cold-temperature':'icons/status/cold-temperature.png','status/empty-food':'icons/status/empty-food.png','status/empty-heart':'icons/status/empty-heart.png','status/empty-water':'icons/status/empty-water.png','status/full-food':'icons/status/full-food.png','status/full-heart':'icons/status/full-heart.png','status/full-water':'icons/status/full-water.png','status/half-food':'icons/status/half-food.png','status/half-heart':'icons/status/half-heart.png','status/half-water':'icons/status/half-water.png','status/hot-temperature':'icons/status/hot-temperature.png','status/low-hunger-warning':'icons/status/low-hunger-warning.png','status/low-water-warning':'icons/status/low-water-warning.png','status/mild-temperature':'icons/status/mild-temperature.png','status/severe-weather-warning':'icons/status/severe-weather-warning.png'}
+const icon=p=>p?'<img src="'+ICONS[p]+'" alt="">':''
+function weatherIcon(c){
+ let k=c.cond
+ if(k==='storm')return c.lv>=3?'thunderstorm':c.lv>=2?'torrential-rain':'rainstorm'
+ if(k==='blizzard')return c.lv>=3?'blizzard':'snowstorm'
+ if(k==='snow')return 'light-snow'
+ if(k==='rain')return 'rain'
+ if(k==='fog')return 'fog'
+ if(k==='cloudy')return 'overcast'
+ if(k==='fair')return 'partly-cloudy'
+ return 'clear-sun'
+}
+function fieldHud(seen){
+ let c=climate
+ let hh=String(floor(c.hour)).padStart(2,'0'),mm=String(floor(c.hour*60)%60).padStart(2,'0')
+ let sky='<span>'+icon('status/clock')+'Day '+(expedition.day||1)+' · '+hh+':'+mm+'</span><span>'+icon('weather/'+weatherIcon(c))+c.name+'</span><span>'+
+  icon('status/'+(c.temp<3?'cold':c.temp>24?'hot':'mild')+'-temperature')+c.temp+'°C'+(c.feel!=null&&abs(c.feel-c.temp)>2?' <small>feels '+c.feel+'°</small>':'')+'</span>'
+ if($('forecast').innerHTML!==sky)$('forecast').innerHTML=sky
+ let w=Math.round(warmth),bar=slot+'/'+expedition.logs.join()+'/'+w
+ if(lastBar!==bar){
+  lastBar=bar
+  $('belt').innerHTML=SLOTS.map(([n,p],i)=>'<button title="'+n+'" data-slot="'+i+'" aria-pressed="'+(i===slot)+'"><small>'+((i+1)%10)+'</small>'+icon(p)+
+   (i>=5&&i<8?'<strong>'+expedition.logs[i-5]+'</strong>':'')+'</button>').join('')
+  $('warm').style.setProperty('--w',w+'%');$('warm').className=w<30?'low':''
+  $('warm').title='Warmth '+w+'%'
+ }
+ let p=prompts().map(([k,t])=>(k?'<kbd>'+k+'</kbd>':'')+t).join('<i></i>')
+ if(p!==lastPrompt){$('intent').innerHTML=p;$('intent').hidden=!p;lastPrompt=p}
+ let tag=''
+ if(seen){
+  if(seen.bird)tag=BIRDS[seen.bird.k].n+(seen.bird.mem.length>1?' · flock of '+seen.bird.mem.length:'')
+  else{
+   let [sp,d,m,h]=seen;senses(h)
+   tag=(m.dead?'Dead ':'')+sp.n+(h.members.length>1&&!m.dead?' · '+h.members.length:'')+'  ·  '+Math.round(d)+' m'
+   if(!m.dead)tag+='<div>'+h.state+' · Food <meter max="1" value="'+h.food.toFixed(2)+'"></meter> Water <meter max="1" value="'+h.water.toFixed(2)+'"></meter></div>'
+  }
+ }
+ if(lastAnimal!==tag){$('animal').innerHTML=tag;$('animal').hidden=!tag;lastAnimal=tag}
+ document.body.classList.toggle('cold',warmth<30)
+ $('frost').style.opacity=warmth<30?(1-warmth/30)*.8:0
+ $('flash').style.opacity=climate.flash*.55
+}
+// --- sounds: OB's recordings, by place and by what's happening -------------------------------------
+const SFX={}
+function sfx(name,vol=.5,rate=1){
+ if(!sound||!audio)return
+ let go=b=>{let s=audio.createBufferSource(),g=audio.createGain();s.buffer=b;s.playbackRate.value=rate;g.gain.value=vol;s.connect(g).connect(audio.destination);s.start()}
+ if(SFX[name]instanceof AudioBuffer)return go(SFX[name])
+ if(SFX[name])return
+ SFX[name]=1
+ fetch(SOUNDFILES[name]).then(r=>r.arrayBuffer()).then(a=>audio.decodeAudioData(a)).then(b=>{SFX[name]=b;go(b)}).catch(()=>{})
+}
+const SOUNDFILES={chop:'sounds/chop.mp3',treefall:'sounds/treefall.mp3',geese:'sounds/geese.mp3',song:'sounds/song.mp3',song2:'sounds/song2.mp3',song3:'sounds/song3.mp3',
+ raven:'sounds/raven.mp3',owl:'sounds/owl.mp3',flyaway:'sounds/flyaway.mp3',flutters:'sounds/flutters.mp3',splash:'sounds/splash.mp3',howl:'sounds/howl.mp3',crow:'sounds/crow.mp3',
+ chirp:'sounds/chirp.mp3',snort:'sounds/snort.mp3',moo:'sounds/moo.mp3',neigh:'sounds/neigh.mp3',
+ stepdirt_1:'sounds/stepdirt_1.mp3',stepdirt_2:'sounds/stepdirt_2.mp3',stepdirt_3:'sounds/stepdirt_3.mp3',stepdirt_4:'sounds/stepdirt_4.mp3',
+ stepsnow_1:'sounds/stepsnow_1.mp3',stepsnow_2:'sounds/stepsnow_2.mp3',stepstone_1:'sounds/stepstone_1.mp3',stepstone_2:'sounds/stepstone_2.mp3',
+ stepwater_1:'sounds/stepwater_1.mp3',stepwater_2:'sounds/stepwater_2.mp3',stepwood_1:'sounds/stepwood_1.mp3'}
+function call(k,u,v_,w){let d=hypot(u-x,w-z);if(d<200)sfx(k==='goose'?'geese':k,.5*max(0,1-d/200))}
+function knock(){sfx('chop',.35,1.25)}
+function twang(){sfx('flutters',.25,2)}
+function thunder(d){
+ if(!sound||!audio)return
+ let n=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain(),t=audio.currentTime,len=2.5+Math.random()*2
+ n.buffer=audio.createBuffer(1,floor(audio.sampleRate*len),audio.sampleRate)
+ let a=n.buffer.getChannelData(0),k=0
+ for(let i=0;i<a.length;i++){k=k*.985+(Math.random()*2-1)*.015;a[i]=k*8*Math.exp(-i/a.length*3)*(1+.6*sin(i/900))}
+ f.type='lowpass';f.frequency.value=d<900?600:240
+ g.gain.value=min(1,700/d)*.9
+ n.connect(f).connect(g).connect(audio.destination);n.start(t)
+}
+// Now and then something calls nearby: songbirds in the woods by day, owls at night, ravens in the hills.
+let nextCall=6
+function ambience(dt){
+ if(!sound||!audio||flight)return
+ if((nextCall-=dt)>0)return
+ nextCall=8+Math.random()*18
+ let id=zone(x,z),night=climate.night>.6
+ if(climate.lv>=2)return
+ if(night){if(Math.random()<.4)sfx('owl',.22);return}
+ let f=flocks.find(f=>hypot(f.mem[0]?.x-x,f.mem[0]?.z-z)<90)
+ if(f&&BIRDS[f.k].sty==='crow')return sfx('raven',.3)
+ if(forestZones.has(id)||id===B.meadow||id===B.plains)sfx(['song','song2','song3'][floor(Math.random()*3)],.25)
+}

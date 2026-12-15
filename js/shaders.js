@@ -1,6 +1,7 @@
 const paletteGL=`
 uniform float styleMode;
 uniform vec3 weather;
+uniform vec4 climate2;
 float hash(vec2 p){
  vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));
  q+=dot(q,q.yzx+33.33);
@@ -13,21 +14,12 @@ vec3 atmosphere(vec3 c,float d,float clock){
  c=mix(c,vec3(grey)*vec3(.81,.89,1.),storm*.64);
  c=mix(c,dusk,(1.-exp(-d*.006*storm*storm))*storm);
  c*=mix(vec3(1.),vec3(.21,.29,.48),night)*(1.-.22*storm);
- if(storm>.30){
-  vec2 p=gl_FragCoord.xy;
-  for(int i=0;i<2;i++){
-   float k=float(i)+1.;
-   vec2 q=p/vec2(58.,mix(122.,60.,weather.z))*k;
-   q.x+=q.y*storm*.44;
-   q+=vec2(-storm*1.7,mix(8.,1.15,weather.z))*clock*k;
-   vec2 cell=floor(q),v=fract(q)-.5;
-   v.x+=.72*(hash(cell)-.5);
-   v.y+=.55*(hash(cell+17.)-.5);
-   float drop=length(v*vec2(1.,mix(.058,1.,weather.z)));
-   float a=(1.-smoothstep(.009,.025+.022*weather.z,drop))*step(hash(cell+7.),storm);
-   c=mix(c,vec3(.84,.9,1.),a*storm*.54);
-  }
- }
+ // Fog and mist close in with the weather; dawn and dusk warm the light; lightning lights everything.
+ float fogK=climate2.y;
+ vec3 fogC=mix(vec3(.74,.77,.8),vec3(.6,.64,.7),storm)*mix(vec3(1.),vec3(.18,.22,.33),night);
+ c=mix(c,fogC,(1.-exp(-d*fogK*.011))*min(1.,fogK*1.6));
+ c*=mix(vec3(1.),vec3(1.13,.9,.74),climate2.x*.55*(1.-night));
+ c+=climate2.w*vec3(.55,.58,.72);
  return c;
 }
 float drift(vec2 p){
@@ -54,7 +46,7 @@ const vec3 sunRay=vec3(-.273,.333,-.902);
 const vs=`precision highp float;
 attribute vec3 pos, color;
 attribute float kind;
-uniform vec3 eye,rightV,upV,ahead;
+uniform vec3 eye,rightV,upV,ahead,weather;
 uniform vec2 focal;
 uniform float time,shadowPass,mirrorPass,plane,objOn,shadowS,animS;
 uniform mat3 objRot;
@@ -63,7 +55,7 @@ varying vec3 paint,loc,shade,shade2;
 varying float type;
 void main(){
  vec3 p=objOn>.5?objRot*pos+objPos:pos;vec3 pigment=color/112.;
- if(kind>1.5&&kind<2.5)p.x+=.041*sin(time*1.2+p.z*.51+p.y*.53);
+ if(kind>1.5&&kind<2.5)p.x+=.041*(1.+weather.y*3.)*sin(time*(1.2+weather.y*1.5)+p.z*.51+p.y*.53);
  if(kind>2.5&&kind<3.5){
   p.x+=.014*sin(time*1.7+p.x*.92+p.z*.7+p.y*2.);
   if(shadowPass<.5)p.y-=.94*smoothstep(67.,99.,length(pos-eye));
@@ -86,6 +78,7 @@ varying float type;
 uniform vec3 eye;
 uniform float time,shadowPass,mirrorPass,plane,fade;
 uniform vec2 viewport;
+uniform vec4 tint,fires[4];
 uniform sampler2D shadows,mirror,animShadows;
 uniform float shadowS,animS;
 ${paletteGL}
@@ -145,6 +138,7 @@ void main(){
  vec3 dp=loc-eye;float d=length(dp);vec3 ray=dp/d;
  vec3 col=paint;float lit=1.;
  lit=min(shadowIn(shadows,shade,1./3072.),shadowIn(animShadows,shade2,1./1024.));
+ lit=mix(lit,1.,clamp(weather.x*.9+climate2.z*.35+climate2.y*.4,0.,.95));
  col*=mix(vec3(.606,.664,.84),vec3(1.085,.955,.83),lit);
  col+=vec3(.061,.059,.109)*(1.-smoothstep(.09,.65,col.g));
  if(type>1.5&&type<2.5&&paint.r>paint.b*1.7){
@@ -206,7 +200,17 @@ void main(){
   opacity=mix(opacity,1.,max(angle,smoothstep(27.,160.,d)));
  }
  if(fade>0.)opacity=fade;
- gl_FragColor=vec4(mirrorPass>.5?col:finishColor(atmosphere(col,d,time)),opacity);
+ col=mix(col,tint.rgb,tint.a);
+ // Firelight: warm and flickering, it matters most after dark.
+ vec3 glow=vec3(0.);
+ for(int i=0;i<4;i++){
+  if(fires[i].w<=0.)continue;
+  vec3 q=fires[i].xyz-loc;float r=length(q);
+  glow+=vec3(1.,.5,.2)*fires[i].w*(1.4/(1.+r*r*.09))*(.55+.45*clamp(q.y/max(r,.01)+.6,0.,1.));
+ }
+ vec3 outc=mirrorPass>.5?col:finishColor(atmosphere(col,d,time));
+ outc+=paint*glow*(.12+.88*weather.x);
+ gl_FragColor=vec4(outc,opacity);
 }`
 const skyVS=`attribute vec2 xy;varying vec2 uv;void main(){uv=xy;gl_Position=vec4(xy,0.,1.);}`
 const skyFS=`precision highp float;
@@ -219,15 +223,24 @@ void main(){
  vec3 ray=normalize(ahead+rightV*uv.x/focal.x+upV*uv.y/focal.y);
  if(mirrorPass>.5)ray.y=-ray.y;
  float h=max(ray.y,0.);
- vec3 col=mix(vec3(1.,.786,.722),vec3(.43,.531,.772),smoothstep(.005,.52,h));
- vec2 p=ray.xz/(h+.06)*vec2(1.8,4.9)+vec2(time*.014,0.);
+ float dusk=climate2.x,cov=climate2.z,storm=weather.y;
+ vec3 day=mix(vec3(.84,.88,.95),vec3(.38,.55,.86),smoothstep(.005,.52,h));
+ vec3 eve=mix(vec3(1.,.62,.42),vec3(.43,.45,.7),smoothstep(.0,.45,h));
+ vec3 col=mix(mix(vec3(1.,.786,.722),vec3(.43,.531,.772),smoothstep(.005,.52,h)),day,.35);
+ col=mix(col,eve,dusk*.85);
+ vec2 p=ray.xz/(h+.06)*vec2(1.8,4.9)+vec2(time*(.014+storm*.05),0.);
  float f=drift(p)+.43*drift(p*2.9)+.12*drift(p*9.);
- float cloud=smoothstep(.915,.968,f)*smoothstep(.06,.28,h)*.61;
- col=mix(col,mix(vec3(.88,.81,.87),vec3(1.,.908,.816),smoothstep(1.03,1.07,f)),cloud);
+ float cloud=smoothstep(.915-cov*.5,.968-cov*.36,f)*smoothstep(.04,.24,h)*mix(.61,.97,cov);
+ vec3 cc=mix(mix(vec3(.88,.81,.87),vec3(1.,.908,.816),smoothstep(1.03,1.07,f)),vec3(.5,.52,.56)-.12*storm,cov*.8);
+ cc=mix(cc,vec3(1.,.66,.5),dusk*.5*(1.-cov));
  float r=distance(ray,normalize(sunRay));
- col+=vec3(.55,.36,.21)*exp(-5.*r)+vec3(.64,.63,.49)*(1.-smoothstep(.024,.028,r));
- col=mix(col,vec3(.18,.26,.46)+cloud*.15,weather.x);
- col+=weather.x*step(.997,hash(floor(ray.xy*390.+ray.z*50.)))*smoothstep(.02,.45,h);
+ col+=(vec3(.55,.36,.21)*exp(-5.*r)+vec3(.64,.63,.49)*(1.-smoothstep(.024,.028,r)))*(1.-cov*.85);
+ col=mix(col,cc,cloud);
+ col=mix(col,vec3(.62,.65,.7)-.1*storm,cov*cov*.55);
+ col=mix(col,vec3(.07,.1,.2)+cloud*.07,weather.x*.94);
+ float m=distance(ray,normalize(vec3(.45,.5,.74)));
+ col+=weather.x*(1.-cov)*(vec3(.85,.88,.95)*(1.-smoothstep(.018,.022,m))+vec3(.12,.14,.2)*exp(-9.*m));
+ col+=weather.x*(1.-cov)*step(.997,hash(floor(ray.xy*390.+ray.z*50.)))*smoothstep(.02,.45,h);
  gl_FragColor=vec4(mirrorPass>.5?col:finishColor(atmosphere(col,1600.,time)),1.);
 }`
 

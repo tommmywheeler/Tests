@@ -61,16 +61,47 @@ s,_=span('items.js','NEWMDL.horse=','ANIM.horse.mdl=');out.append(s)
 # forage.js: knees and gaits, the newer low-poly models, walking bob
 s,_=span('forage.js','let LEGK=null;','/* ======',False);out.append(s)
 F=lines('forage.js')
-i=next(k for k,l in enumerate(F) if l.startswith('/* ===== the low-poly style for the rest'))
-j=next(k for k,l in enumerate(F) if l.startswith(' for(const key of Object.keys(NEWMDL))'))
-out.append('\n'.join(F[i:j+1]))
+i=next((k for k,l in enumerate(F) if l.startswith('/* ===== the low-poly style for the rest')),None)
+if i is not None:  # the low-poly models arrived in v16.29; older checkouts keep the blocky ones
+    j=next(k for k,l in enumerate(F) if l.startswith(' for(const key of Object.keys(NEWMDL))'))
+    out.append('\n'.join(F[i:j+1]))
+# ---- extras: blocky birds and fish (hud.js), held tools (items.js), shelters (survival.js), Tn (models.js)
+M=lines('models.js')
+out.append(next(l for l in M if l.startswith('function Tn(')))
+H=lines('hud.js')
+def block(L,start,stop_pred):
+    i=next(k for k,l in enumerate(L) if l.startswith(start))
+    j=next(k for k in range(i+1,len(L)) if stop_pred(L[k]))
+    return '\n'.join(L[i:j])
+out.append(block(H,'const BIRDS=[];const BTYPES={',lambda l:l.startswith('const TREETOP')))
+out.append(next(l for l in H if l.startswith('const BSTY=')))
+out.append('let drawBird;'+block(H,'window.drawBird=drawBird=function',lambda l:l.startswith('{const _dm=drawMob')).replace('window.drawBird=drawBird=function','drawBird=function',1))
+out.append(block(H,'const FSP={',lambda l:l.startswith('for(const k in FSP)')))
+out.append(block(H,'const FPROF=',lambda l:l.startswith('{const _dm=drawMob')))
+I=lines('items.js')
+out.append(block(I,'const HELD3={',lambda l:l.startswith('{const _lp=lookP')))
+S=lines('survival.js')
+out.append(block(S,'const SHELT=[',lambda l:l.startswith('function')))
+out.append(block(S,'function drawShelter(',lambda l:l.startswith('/* ===== Precipitation')))
 out.append("""
 // --- the API The Fells uses ---
 // Builds one animal at the origin facing The Fells' -z, returns {xyz,n} (n vertices, 16 bytes each).
 function build(m,now){CN=0;const save=[m.x,m.y,m.z,m.yaw];m.x=0;m.y=0;m.z=0;m.yaw=0;
  try{animal(m,now,false)}finally{[m.x,m.y,m.z,m.yaw]=save}
  return {buf:CAP,n:CN}}
-return {build,ANIM,mobSize,mobH,MSPD,setCam(x,y,z){CAM.x=P.x=x;CAM.y=P.y=y;CAM.z=P.z=z}}
+// Any OB draw call, captured at the origin.
+function cap(fn){CN=0;try{X.reset();fn()}finally{}return {buf:CAP,n:CN}}
+const IT={logs:{c:'#8a6a44'},oak_logs:{c:'#7a5a3a'},willow_logs:{c:'#8a7a52'},maple_logs:{c:'#9a6a42'},yew_logs:{c:'#6a4428'},magic_logs:{c:'#5a6a7a'},mature_logs:{c:'#7a5634'},hardwood_logs:{c:'#5e3e24'}};
+function bird(b){return cap(()=>{const k=[b.x,b.y,b.z,b.yaw];b.x=b.y=b.z=0;b.yaw=0;try{drawBird(b)}finally{[b.x,b.y,b.z,b.yaw]=k}})}
+function fish(m,dead){return cap(()=>{const k=[m.x,m.y,m.z,m.yaw];m.x=m.y=m.z=0;m.yaw=0;try{drawFish(m,dead)}finally{[m.x,m.y,m.z,m.yaw]=k}})}
+function held(id){return cap(()=>{X.reset();HELD3[id]()})}
+function shelter(s){const T=SHELT[s.tier],keep=T.log;if(s.log)T.log=s.log;try{return cap(()=>drawShelter(Object.assign({},s,{x:0,y:0,z:0,dir:0})))}finally{T.log=keep}}
+// The bow's draw (0–1) bends the limbs and shows the nocked arrow, as in OB.
+let BOWD=null;function setBow(t0){BOWD=t0==null?null:{t0}}
+function draw(fn){return cap(fn)}
+// A tall dead tree, bleached and broken, its bare branches for perching (OB's snag roost).
+function snag(rng){const T=cc('#8a7a66'),G=[.93,.92,.86];const Pt=trunk(6,.32,.12,T,rng,6,.08,0,6);for(let i=0;i<5;i++){const q=Pt[3+Math.min(3,i)];const Q=limbPts(q,1+rng()*.7,i*1.3+rng(),1.1+rng()*.4,-.2,3,rng,.2);tube(Q,taper(Q.length,.08,.03),T,4,rng)}blob(0,6.05,0,.28,.1,.28,G,rng()*1e4,.2)}
+return {build,bird,fish,held,shelter,draw,snag,setBow,drawBird:b=>drawBird(b),drawFish:(m,d)=>drawFish(m,d),box,tri,cyl,blob,X,cc,lit,ANIM,BTYPES,BSTY,FSP,SHELT,HELD3,mobSize,mobH,MSPD,setCam(x,y,z){CAM.x=P.x=x;CAM.y=P.y=y;CAM.z=P.z=z}}
 })()
 """)
 (ROOT/'js'/'obmodels.js').write_text('\n'.join(out))

@@ -1,11 +1,11 @@
 const fs=require('fs')
-const files=["js/world.js","js/scene.js","js/shaders.js","js/trees.js","js/falls.js","js/dressing.js","js/continent.js","js/terrain.js","js/trails.js","js/obmodels.js","js/ecology.js","js/fauna.js","js/jungle.js","js/flora.js","js/bigfalls.js","js/dev.js","js/camp.js","js/migration.js","js/weather.js","js/engine.js","js/input.js"]
+const files=[...fs.readFileSync('index.html','utf8').matchAll(/<script src="(js\/\w+\.js)"><\/script>/g)].map(m=>m[1])
 let src=files.map(p=>fs.readFileSync(process.env.ORIG?p.replace('js/', 'original/'):p,'utf8')).join('\n')
 let cb,frameFn,els={},metric={},pass='start'
 const noop=()=>true
 const gl=new Proxy({createBuffer:()=>({}),createProgram:()=>({}),getParameter:()=>4096,drawArrays:(m,a,n)=>{if(n>3){acc(pass,n/3);acc('draw',1)}},bufferData:(t,b)=>acc('bytes',b.byteLength)}, {get:(o,k)=>o[k]||noop})
 function acc(k,n){metric[k]=(metric[k]||0)+n}
-const el=()=>({style:{},dataset:{},insertBefore:noop,append:noop,querySelectorAll:()=>[],querySelector:el,addEventListener:noop,classList:{add:noop,remove:noop},getContext:()=>gl})
+const el=()=>({style:{setProperty:noop},dataset:{},children:[],insertBefore:noop,append:noop,querySelectorAll:()=>[],querySelector:el,addEventListener:noop,classList:{add:noop,remove:noop,toggle:noop},getContext:()=>gl})
 global.window=global
 Object.assign(global,{addEventListener:noop,document:{body:el(),querySelector:el,getElementById:k=>els[k]??=el(),createElement:el,querySelectorAll:()=>[]},innerWidth:1440,innerHeight:900,devicePixelRatio:1,matchMedia:()=>({matches:false}),setTimeout:f=>cb=f,requestAnimationFrame:f=>frameFn=f})
 // Headless exercise of game systems. No GPU timings.
@@ -13,25 +13,41 @@ const assert=require('node:assert/strict')
 let check=new Function('assert',src+`
 return ()=>{
  assert(ready)
- visit(0);active=true;fieldStep(.05)
- console.log({hubs:hubs.size,banks:watering.size,trees:timber.size,fish:shoals.size,birds:flocks.length})
- assert(watering.size>0&&shoals.size&&flocks.length)
+ visit(0);active=true;setHour(12);fieldStep(.05)
+ for(let i=0;i<80;i++){birdStep(.1);fishStep(.1)}
+ console.log({hubs:hubs.size,banks:watering.size,trees:timber.size,shoals:shoals.length,flocks:flocks.length,roosts:ROOST.near.length})
+ assert(watering.size>0&&flocks.length&&ROOST.near.length)
  for(let [key,w] of watering)assert(dryGround(...w.b)&&waterAt(...w.water)>groundY(...w.water))
- assert.equal(weatherAt({level:10,hour:23},700,B.snow).temp,-50)
- assert.equal(weatherAt({level:1,hour:12},700,B.snow).temp,-20)
- let tree=[...timber.values()].find(t=>!t.log&&hypot(t.u-x,t.v-z)<40&&t.grade===0&&t.ranges.length)
+ // Weather by place: a level from 1 to 10, colder up high and at night.
+ setWeather(9);assert(climate.lv>=5);setWeather(1);assert.equal(climate.cond,'clear');setWeather(null)
+ setHour(12);let noon=climate.temp;setHour(2);assert(climate.temp<noon);setHour(12)
+ // Chopping: an ordinary pine gives three normal logs.
+ expedition.logs=[0,0,0]
+ let tree=[...timber.values()].find(t=>!t.log&&hypot(t.u-x,t.v-z)<60&&t.grade===0&&t.ranges.length&&t.h<14)
  assert(tree)
  x=tree.u;z=tree.v+1.3;y=groundY(x,z);yaw=0;pitch=0
  for(let k=0;k<3;k++){lastChop=-9999;chop()}
- assert(expedition.cut[tree.key]);assert.equal(expedition.logs[0],2)
- console.log('harvest',tree.key)
- for(plan=0;plan<3;plan++){
-  expedition.logs[plan]=prices[plan]
-  for(let i=-35;i<50&&expedition.camps.length<=plan;i+=2)for(let j=151;j<191&&expedition.camps.length<=plan;j+=3){
-   x=i;z=j;y=floorY(x,z);buildCamp()
-  }
-  assert.equal(expedition.camps.length,plan+1);climate.hour=21;climate.temp=0;sleepCamp();assert.equal(climate.hour,6.5)
- }
+ assert(expedition.cut[tree.key]);assert.equal(expedition.logs[0],3)
+ // Building: a lean-to planned with the hammer and built a log at a time, then upgraded to a cabin.
+ expedition.logs=[0,0,40];expedition.shelters=[];selectSlot(1)
+ let spot=null
+ for(let i=-35;i<60&&!spot;i+=2)for(let j=151;j<230&&!spot;j+=3){x=i;z=j;y=floorY(x,z);for(let a=0;a<4&&!spot;a++){yaw=a*PI/2;let g=ghostCalc();if(g.ok)spot=g}}
+ assert(spot,'somewhere to build')
+ BUILD.on=false;hammerClick();BUILD.ghost=ghostCalc();hammerClick()
+ assert.equal(expedition.shelters.length,1)
+ let sh=expedition.shelters[0]
+ for(let i=0;i<200&&act;i++)workStep(.1)
+ assert.equal(sh.prog,1);assert.equal(expedition.logs[2],40-6)
+ yaw=Math.atan2(sh.u-x,-(sh.v-z));hammerClick();for(let i=0;i<200&&act;i++)workStep(.1)
+ hammerClick();for(let i=0;i<200&&act;i++)workStep(.1)
+ assert.equal(sh.tier,2);assert.equal(expedition.logs[2],40-20)
+ x=sh.u;z=sh.v;y=floorY(x,z);assert(shelterAt(x,z))
+ setHour(21);sleepHere();
+ console.log('built a',SHELTERS[sh.tier].n,'logs left',expedition.logs.join())
+ // Commands.
+ runCommand('/time 16');assert.equal(Math.round(climate.hour),16)
+ runCommand('/weather storm 3');assert.equal(climate.cond==='storm'||climate.cond==='blizzard',true)
+ runCommand('/weather auto');runCommand('/give all 5');runCommand('/spawn deer 2');runCommand('/spawn birds');runCommand('/tp 100 200');assert(abs(x-100)<1)
  render(.3)
  console.log('camp and dawn',expedition.day)
  visit(0)
@@ -56,7 +72,7 @@ return ()=>{
  for(let i of [10,11,13,15,24,0]){
   visit(i);fieldStep(.1)
   for(let j=0;j<6;j++){faunaStep(.05);render(i+j*.05)}
-  console.log(i,spots[i][4],shoals.size,timber.size)
+  console.log(i,spots[i][4],shoals.length,timber.size)
  }
  console.log('passed')
 }`)(assert)

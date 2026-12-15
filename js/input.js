@@ -39,7 +39,9 @@ document.onpointerlockchange=()=>{if(!document.pointerLockElement)pause()}
 window.addEventListener('blur',pause)
 document.onmousemove=e=>{if(document.pointerLockElement===canvas||active&&!dragging&&!touch)turn(e.movementX,e.movementY)}
 let point
+canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerdown=e=>{
+ if(active&&!touch&&e.button===2&&BUILD.on){BUILD.on=false;BUILD.ghost=null;return}
  if(active&&!touch&&e.button===0)useSlot()
  enter(!touch);dragging=true;point=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)
 }
@@ -47,6 +49,8 @@ canvas.onpointermove=e=>{
  if(dragging&&!document.pointerLockElement&&point){turn(e.clientX-point[0],e.clientY-point[1]);point=[e.clientX,e.clientY]}
 }
 canvas.onlostpointercapture=()=>dragging=false
+canvas.onpointerup=e=>{if(e.button===0)bowUp()}
+addEventListener('mouseup',e=>{if(e.button===0)bowUp()})
 $('start').onclick=()=>{setFlight(false);enter(!touch)}
 $('fly').onclick=()=>{setFlight(true);enter(!touch)}
 $('pause').onclick=pause
@@ -64,9 +68,11 @@ window.onkeydown=e=>{
  if(!ready||e.repeat)return
  let k=e.code
  if(k==='Escape'){pause();closePanels();return}
- if(k==='KeyE'){useSlot();return}
- if(k==='KeyB'){cycleBuild();return}
- if(k==='KeyR'){sleepCamp();return}
+ if(k==='KeyT'||k==='Slash'||k==='Enter'){e.preventDefault();openChat(k==='Slash'?'/':'');return}
+ if(k==='KeyE'){interact();return}
+ if(k==='KeyR'){if(BUILD.on)BUILD.rot=(BUILD.rot+1)%4;else interact();return}
+ if(k==='KeyG'){let s=lookShelter();if(slot===1&&s&&s.prog>=1)repair(s);return}
+ if(k==='KeyQ'){selectSlot((slot+9)%10);return}
  if(k==='KeyH'){panel('help');return}
  if(k==='KeyV'){cycleStyle(e.shiftKey?-1:1);return}
  if(k==='KeyM'){toggleAudio();return}
@@ -116,16 +122,9 @@ setTimeout(loadFrame,25)
 // Short filtered noise envelopes distinguish shallow water, snow and loose earth.
 function footstep(){
  if(!sound||!audio)return
- const wet=groundY(x,z)<waterAt(x,z), ice=snow(x,y,z),now=audio.currentTime
- let node=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain()
- node.buffer=audio.createBuffer(1,Math.floor(audio.sampleRate*.19),audio.sampleRate)
- const pcm=node.buffer.getChannelData(0)
- for(let i=0;i<pcm.length;i++)pcm[i]=Math.random()*2-1
- filter.type='lowpass';filter.frequency.value=wet?3200:960+ice*1650
- filter.Q.value=wet?.75:1.4
- gain.gain.setValueAtTime(.001,now);gain.gain.linearRampToValueAtTime(wet?.21:.12,now+.014)
- gain.gain.exponentialRampToValueAtTime(.001,now+(wet?.115:.18))
- node.connect(filter).connect(gain).connect(audio.destination);node.start()
+ let wet=groundY(x,z)<waterAt(x,z)-.05,cold=snow(x,y,z)>.5,inside=shelterAt(x,z),rock=!cold&&groundY(x,z)>420
+ let k=inside?'stepwood_1':wet?'stepwater_'+(1+floor(Math.random()*2)):cold?'stepsnow_'+(1+floor(Math.random()*2)):rock?'stepstone_'+(1+floor(Math.random()*2)):'stepdirt_'+(1+floor(Math.random()*4))
+ sfx(k,keys.has('ShiftLeft')?.32:.22,.92+Math.random()*.16)
 }
 
 let messageTimer
@@ -154,5 +153,5 @@ $('styleClose').onclick=closePanels
 $('styleBtn').onclick=()=>panel('styles')
 $('belt').onclick=e=>{let b=e.target.closest('button');if(b)selectSlot(+b.dataset.slot)}
 $('action').onclick=useSlot
-$('plans').onclick=cycleBuild
-$('sleep').onclick=sleepCamp
+$('plans').onclick=interact
+$('sleep').onclick=sleepHere

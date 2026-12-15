@@ -1,69 +1,143 @@
-// Each hour lasts a real minute. Weather fronts have longer, more
-// frequent storm peaks overnight. A storm's phase follows the local air.
-const climate={hour:expedition.hour??15,level:1,left:70,temp:12,night:0,storm:0,snow:false,name:'Calm sun',rng:random(seed+'weather'+expedition.day)}
-function weatherAt(c,height,region){
- let dark=1-smooth(4.9,7.35,c.hour)*smooth(17.8,20.6,c.hour)
- let cold=region===B.snow||region===B.mountain||region===B.tundra
- let band=BIOMES[region].band||3
- let base=mix(5+band*3.3,-20,smooth(118,625,height))
- if(cold)base=min(base,-3)
- let snowing=c.level===5||base-6*dark<4||cold
- let decline=[0,0,1,2,4,6,8,12,16,22,30][c.level]
- let temp=Math.round(base-6*dark*(1-smooth(350,620,height))-decline*(snowing?1:.48))
- let name=['',dark>.6?'Clear night':'Calm sun','Light breeze','Overcast','Drizzle','Snow',
-  ...(snowing?['Snow flurries','Blowing snow','Snowstorm','Heavy snowstorm','Blizzard']:['Rain showers','Heavy rain','Squall','Gale','Tempest'])][c.level]
- return {temp,name,snow:snowing&&c.level>=5,night:dark}
+// ===== weather.js =====
+// Time of day and Outdoor Boys' "weather by place". A 1–10 level is worked out for wherever you are:
+//   local weather (drifts slowly, different from area to area)
+// + how harsh the climate band is (the far north and the rainforest most, the plains least)
+// + night (more in the cold north) + height (up to +3 on the high tops)
+// + passing fronts (now and then, +1 to +4) − calm spells (a clear window every so often).
+// It never jumps: the level moves about one step every half minute towards where it is heading, so
+// storms build and clear. 1 clear · 2 fair · 3 cloudy (misty some mornings) · 4 rain, snow when cold ·
+// 5–10 storms 1–6, blizzards in the cold. Temperature, wind, fog, rain and snow, lightning and the sky
+// all follow it. A day lasts 24 minutes.
+const DAYMIN=24
+const climate={hour:expedition.hour??9.5,L:2,level:2,cond:'fair',lv:0,temp:12,night:0,dusk:0,storm:0,cloud:.2,fog:0,rain:0,snow:false,
+ wind:3,windDir:.7,flash:0,name:'Fair',force:null,scale:1,frozen:false}
+// Smooth value noise in (x, y, time).
+const WXN=(()=>{const h=(a,b,c)=>{let s=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return s-Math.floor(s)},sm=t=>t*t*(3-2*t)
+ return (x,y,t)=>{let xi=floor(x),yi=floor(y),ti=floor(t),xf=sm(x-xi),yf=sm(y-yi),tf=sm(t-ti),v=0
+  for(let a=0;a<2;a++)for(let b=0;b<2;b++)for(let c=0;c<2;c++)v+=h(xi+a,yi+b,ti+c)*(a?xf:1-xf)*(b?yf:1-yf)*(c?tf:1-tf)
+  return v}})()
+const HARSH={1:3,2:1.5,3:.6,4:0,5:0,6:.5,7:1.1}
+const gameHours=()=>(expedition.day||1)*24+climate.hour
+function darkness(h){return 1-smooth(4.6,7,h)*(1-smooth(18.6,21,h))}
+function wxLevel(u,v,g){
+ let gt=gameHours(),n=WXN(u/1100,v/1100,gt/5),f=WXN(u/2600+50,v/2600,gt/3),calm=WXN(u/1600+90,v/1600,gt/9)
+ let band=bandAt((v+3080)/10),L=1+3.4*Math.pow(n,1.6)+(HARSH[band]||0)
+ L+=darkness(climate.hour)*(band<=2?1.8:1)
+ L+=max(0,min(3,(g-380)/140))
+ L+=max(0,f-.76)*15
+ if(calm<.31)L-=6.5*min(1,(.31-calm)/.07)
+ return max(1,min(10,L))
+}
+function condFor(L,temp){
+ let cold=temp<1.5
+ if(L<2.2)return {c:'clear',lv:0}
+ if(L<3.5)return {c:climate.hour>4&&climate.hour<9.5&&L>2.9?'fog':L<2.8?'fair':'cloudy',lv:0}
+ if(L<4.5)return {c:cold?'snow':'rain',lv:0}
+ return {c:cold?'blizzard':'storm',lv:max(1,min(6,floor(L-3.5)))}
+}
+function airTemp(u,v,g,L){
+ let band=bandAt((v+3080)/10)
+ let base=[0,-6,4,7,13,17,21,25][band]
+ base-=max(0,g-180)*.0085
+ let id=zone(u,v);if(id===B.snow||id===B.mountain)base-=3
+ let d=darkness(climate.hour),noon=1-abs(climate.hour-14)/10
+ base+=noon*4-d*(band===5?9:6)
+ base-=max(0,L-3)*1.4
+ return base
+}
+const NAMES={clear:['Clear','Clear night'],fair:['Fair','Fair night'],cloudy:['Overcast','Overcast'],fog:['Morning mist','Mist'],rain:['Rain','Rain'],snow:['Snow','Snow'],
+ storm:['Squall','Heavy rain','Thunderstorm','Gale','Severe storm','Tempest'],blizzard:['Snow flurries','Blowing snow','Snowstorm','Heavy snowstorm','Blizzard','Whiteout']}
+function weatherNow(dt){
+ let c=climate,g=groundY(x,z),tgt=c.force!=null?c.force:wxLevel(x,z,max(g,y-30))
+ // Teleports land straight in the local weather; otherwise it moves a step every ~30 s.
+ if(dt<0||c.Lx==null||hypot(x-c.Lx,z-c.Lz)>300)c.L=tgt
+ else c.L+=max(-dt/30,min(dt/30,tgt-c.L))
+ c.Lx=x;c.Lz=z
+ c.temp=Math.round(airTemp(x,z,g,c.L))
+ if(c.force!=null&&c.forceCold!=null)c.temp=c.forceCold?min(c.temp,-4):max(c.temp,4)
+ let C=condFor(c.L,c.temp);c.cond=C.c;c.lv=C.lv;c.level=Math.round(c.L)
+ c.snow=c.cond==='snow'||c.cond==='blizzard'
+ c.night=darkness(c.hour)
+ c.dusk=max(0,1-abs(c.hour-6.2)/1.6)+max(0,1-abs(c.hour-19.4)/1.8)
+ let wet=c.cond==='rain'||c.cond==='snow'?1:c.lv?1:0
+ let k=dt<0?1:min(1,dt*.4)
+ c.storm=mix(c.storm,c.lv?.3+c.lv*.11:c.cond==='rain'||c.cond==='snow'?.22:c.cond==='cloudy'||c.cond==='fog'?.08:0,k)
+ c.cloud=mix(c.cloud,clamp((c.L-1.2)/3.2),k)
+ c.fog=mix(c.fog,c.cond==='fog'?.75:c.lv?.12+c.lv*.07:c.snow?.25:wet?.12:0,k)
+ c.rain=mix(c.rain,wet?(c.lv?.5+c.lv*.12:.4):0,k)
+ c.windDir+=(WXN(gameHours()/6,3,1)-.5)*dt*.02
+ c.wind=1.5+c.L*1.7+(c.lv?c.lv*2:0)
+ let i=c.lv?c.lv-1:0
+ c.name=c.lv?NAMES[c.cond][min(5,i)]:NAMES[c.cond][c.night>.6?1:0]
+}
+// Lightning in the worst storms: a flash, then thunder after the light, by distance.
+let nextBolt=5
+function lightning(dt){
+ let c=climate
+ c.flash=max(0,c.flash-dt*5)
+ if(c.cond!=='storm'||c.lv<3)return
+ if((nextBolt-=dt)>0)return
+ nextBolt=4+Math.random()*(22-c.lv*2.5)
+ c.flash=1
+ let d=300+Math.random()*2500
+ setTimeout(()=>{if(typeof thunder==='function')thunder(d)},d/343*1000)
 }
 function fieldStep(dt){
  let c=climate
- c.hour+=dt/60
- if(c.hour>=24){c.hour-=24;expedition.day++}
- if((c.left-=dt)<=0){
-  let storm=c.rng()<.19+.39*c.night
-  c.level=storm?6+floor(5*c.rng()):1+floor(5*c.rng())
-  if(c.level===5&&weatherAt({...c,level:1},y,zone(x,z)).temp>5)c.level=4
-  c.left=38+62*c.rng()
+ if(!c.frozen){
+  c.hour+=dt/(DAYMIN*60/24)*c.scale
+  if(c.hour>=24){c.hour-=24;expedition.day=(expedition.day||1)+1}
  }
- Object.assign(c,weatherAt(c,y,zone(x,z)))
- c.storm=mix(c.storm,(c.level-1)/9,min(1,dt*.36))
+ weatherNow(dt);lightning(dt)
  expedition.hour=c.hour
- migration(dt)
+ birdStep(dt);fishStep(dt)
 }
-const items=['Axe','Hammer','Bow','Knife','Tool box','Normal','Matured','Hardwood','Empty','Empty']
-const icons=['M5 21 16 3 M10 6 16 3 22 8 17 13Z','M6 21 15 8 M9 4 13 2 22 10 18 14Z','M4 3 Q28 5 19 21 L4 3 M3 20 19 5 M15 5H19V9','M4 21 10 15 M8 13 12 17 M10 13 21 2Q21 12 13 15Z','M3 8H21V20H3Z M8 8V5H16V8 M3 13H21 M12 11V15','M5 10 16 4 Q22 4 21 11 L10 19 M5 10C0 10 4 22 10 19C14 16 9 9 5 10Z']
-function selectSlot(i){
- slot=i;building=i===1||i===4
- if(i>=5&&i<=7){plan=i-5;building=true}
+function setHour(h){
+ climate.hour=((h%24)+24)%24;weatherNow(-1);shadowWant=true;previousView=null
 }
-function cycleBuild(){if(building)plan=(plan+1)%3;slot=1;building=true}
-function useSlot(){
- if(!active)return
- if(slot===0)chop()
- else if(building)buildCamp()
- else notice(slot<5?items[slot]+' · reserved tool':'Empty slot')
+function setWeather(L){
+ climate.force=L==null?null:max(1,min(10,L));if(L==null)climate.forceCold=null;weatherNow(-1);previousView=null
 }
-let lastBar='',lastAnimal=''
-function fieldHud(seen,tag){
- let c=climate
- if(!active)Object.assign(c,weatherAt(c,y,zone(x,z)))
- let hh=String(floor(c.hour)).padStart(2,'0'),mm=String(floor(c.hour*60)%60).padStart(2,'0')
- let sky='Day '+expedition.day+'   '+hh+':'+mm+'   ·   '+c.temp+'°C   ·   '+c.name+'  '+c.level+'/10'
- if($('forecast').textContent!==sky)$('forecast').textContent=sky
- let key=slot+'/'+expedition.logs.join()
- if(lastBar!==key){
-  lastBar=key
-  $('belt').innerHTML=items.map((item,i)=>'<button title="'+item+'" data-slot="'+i+'" aria-pressed="'+(i===slot)+'"><small>'+((i+1)%10)+'</small>'+
-   (i<8?'<svg viewBox="0 0 24 24"><path d="'+icons[min(5,i)]+'"/></svg>':'')+
-   (i<5?'<b>◆</b>':i<8?'<strong>'+expedition.logs[i-5]+'</strong>':'')+'</button>').join('')
+// --- rain and snow, drawn around you ---------------------------------------------------------------
+// Drops fall through a 40 m column that follows the camera; the wind drives them sideways and storms
+// drive them harder. Snow drifts and wobbles. Nothing falls under a roof or below the water.
+const hh1=i=>{let s=Math.sin(i*127.1+311.7)*43758.5453;return s-Math.floor(s)}
+let precipGB=null,precipData=new Float32Array(4*6*3600),precipBytes=new Uint8ClampedArray(precipData.buffer)
+function precipitation(t){
+ let c=climate,n=0
+ if(c.rain<.03||flight&&y-groundY(x,z)>60)return 0
+ let snowing=c.snow,count=floor((snowing?1500:2200)*c.rain),R=c.lv>=3?22:18,H=16
+ count=min(count,3600)
+ let wx=sin(c.windDir),wz=cos(c.windDir),push=(snowing?.6:.3)+c.wind*(snowing?.14:.05)
+ let e=[x,y+eyeHeight,z],rt=[cos(yaw),0,sin(yaw)],cov=roofOver(x,z)
+ let col=snowing?[236,238,242]:[150,170,205]
+ const md=(v,m)=>((v%m)+m)%m
+ for(let i=0;i<count;i++){
+  let sp=snowing?1.1+hh1(i+7)*.6+c.lv*.2:12+hh1(i+3)*5,ph=hh1(i+1)*H,fall=(t*sp+ph)%H,yy=e[1]+H*.55-fall
+  let tt=fall/sp,dr=push*tt*(.8+hh1(i+23)*.4)*(snowing?3:6),wob=snowing?sin(t*2.3+i)*.25:0
+  let px=e[0]+md(hh1(i+11)*2*R+wx*dr-e[0]*1,2*R)-R+wob,pz=e[2]+md(hh1(i+17)*2*R+wz*dr-e[2]*1,2*R)-R
+  let g=max(groundY(px,pz),waterAt(px,pz))
+  if(yy<g||cov&&hypot(px-x,pz-z)<2.2)continue
+  // Each drop is a thin streak (rain) or a small flake (snow), facing the camera.
+  let L=snowing?.05:.38+c.lv*.04,w=snowing?.05:.012
+  let sx=rt[0]*w,sz=rt[2]*w,lx=snowing?0:wx*push*.06,lz=snowing?0:wz*push*.06
+  let a=[px-sx,yy,pz-sz],b=[px+sx,yy,pz+sz],cc=[px+sx+lx,yy+L,pz+sz+lz],d=[px-sx+lx,yy+L,pz-sz+lz]
+  for(let v of [a,b,cc,cc,d,a]){
+   let o=n*4;precipData[o]=v[0];precipData[o+1]=v[1];precipData[o+2]=v[2]
+   let q=o*4+12;precipBytes[q]=col[0];precipBytes[q+1]=col[1];precipBytes[q+2]=col[2];precipBytes[q+3]=6
+   n++
+  }
  }
- let msg=items[slot]
- if(building)msg=huts[plan]+' · '+prices[plan]+' '+woodNames[plan].toLowerCase()+' logs · B cycle · E build'
- else if(slot===0&&!flight){let t=lookWood();if(t)msg='E Chop · '+woodNames[t.grade]+(t.log?' log':' tree')}
- if(nearestCamp()&&!flight)msg+='   ·   R Sleep'
- if($('intent').textContent!==msg)$('intent').textContent=msg
- if(seen){
-  let h=seen[3];senses(h)
-  tag+='<div>'+h.state+' · Food <meter max="1" value="'+h.food.toFixed(2)+'"></meter> Water <meter max="1" value="'+h.water.toFixed(2)+'"></meter></div>'
- }
- if(lastAnimal!==tag){$('animal').innerHTML=tag;$('animal').hidden=!tag;lastAnimal=tag}
+ if(!precipGB)precipGB={buf:gl.createBuffer(),length:0}
+ gl.bindBuffer(gl.ARRAY_BUFFER,precipGB.buf);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(precipData.buffer,0,n*16),gl.DYNAMIC_DRAW)
+ return precipGB.length=n
 }
+function drawPrecip(){
+ if(!precipGB||!precipGB.length||climate.rain<.03)return
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)
+ gl.uniform1f(geo.fade,climate.snow?.9:.42)
+ submit(precipGB)
+ gl.uniform1f(geo.fade,0);gl.depthMask(true);gl.disable(gl.BLEND)
+}
+// Under a shelter's roof you stay dry.
+function roofOver(u,v){return typeof shelterAt==='function'&&!!shelterAt(u,v)}
