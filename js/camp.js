@@ -6,9 +6,11 @@ const woodKey=(u,v)=>Math.round(u*100)+','+Math.round(v*100)
 const saveKey='fells.expedition.'+seed
 let expedition={logs:[0,0,0],cut:{},camps:[],day:1}
 try{let state=JSON.parse(localStorage.getItem(saveKey));if(state?.logs)expedition=state}catch{}
+// GPU buffers are never part of a save (v2.0–2.1 saves could hold empty copies of them).
+for(let s of expedition.shelters||[]){delete s.gb;delete s.gkey}
 function saveCamp(){
  expedition.hour=climate.hour
- try{localStorage.setItem(saveKey,JSON.stringify(expedition))}catch{notice('Session only · storage unavailable')}
+ try{localStorage.setItem(saveKey,JSON.stringify(expedition,(k,v)=>k==='gb'||k==='gkey'?undefined:v))}catch{notice('Session only · storage unavailable')}
 }
 function woodBuilder(fn,hard=false,log=false){
  return function(u,v,h,...args){
