@@ -168,7 +168,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.26.1</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.26.2</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -10433,10 +10433,20 @@ function yardGeometry(){
     tri(p(n),p(n+1),[x,h*(.55+i*.17),z],rgb(i%2?0x405444:0x344e43))
    }
   }
+  finish()
   layLookout({u:0,v:-10,g:0,solid:[],spots:{}},[])
   // Closed leaf for the architectural model.
   for(let i=-2;i<=2;i++)block(i*.22,2.23,-8.16,.107,1.05,.068,0x925437)
   block(.34,2.2,-8.04,.056,.059,.056,0xd79548)
+  // Warp only the study hut. Shared corners move together so the joinery stays sealed.
+  for(let j=0;j<count;j+=7){
+   let x=data[j],y=data[j+1],z=data[j+2]+10
+   let high=clamp((y-1.2)/3),roof=clamp((y-3.6)/1.4)
+   data[j]+=high*(.045*x+.092*sin(z*1.18)+.048*y)+.042*sin(y*2.4+x)*clamp(y)
+   data[j+1]+=clamp(y)*(.037*sin(1.44*x+.51*z)+.022*cos(z*2.1))+
+     roof*(.145*cos(z*1.09+.42)+.053*x-.15*cos(x*.8))
+   data[j+2]+=high*(.063*sin(x*1.4+y*.55)+.034*z)
+  }
   for(let [i,k,angle,w,h,style] of [[-10,-6,-1.22,3.8,4.7,'timber'],[10,-7,1.25,3,3,'stone'],[10,3,1.61,3.7,3.6,'timber'],[-9,6,-1.74,3,3,'log']]){
    house(i,k,angle,w,2.72,h,i<0?VC.shingle:VC.thatch,'study'+i+k,style,()=>-.34)
   }
@@ -10485,6 +10495,66 @@ function yardGeometry(){
   person(-2,-2,.38,0x485c55,0xc79168,0x766158,0)
   person(2,-2,-.38,0x853f35,0xb47852,0x483026,1)
   person(0,7,PI,0x485971,0xd69e73,0x593721,2)
+  // Three silhouette studies. Local ring offsets allow a bent knee and a relaxed shoulder.
+  function study(x,style){
+   const heavy=style===1,hood=style===2
+   const cloth=[0x376267,0x763c33,0x44503e][style],skin=[0xae7050,0xce936c,0x905137][style]
+   const hide=0x50342a,gold=0xd5a259,dark=0x302832,hair=[0x39292a,0xb4a693,0x302327][style]
+   const p=(a,b,c)=>[x-a,b,5-c]
+   function shape(color,rows,n=heavy?6:8){
+    let last
+    for(let [y,w,d,u=0,v=0,tilt=0] of rows){
+     let ring=Array.from({length:n},(_,j)=>{
+      let a=(j+.5)*2*PI/n
+      return p(u+w*cos(a),y+tilt*cos(a),v+d*sin(a))
+     })
+     if(last)for(let j=0;j<n;j++)quad(last[j],last[(j+1)%n],ring[(j+1)%n],ring[j],rgb(color))
+     else for(let j=1;j<n-1;j++)tri(ring[0],ring[j],ring[j+1],rgb(color))
+     last=ring
+    }
+    for(let j=1;j<n-1;j++)tri(last[0],last[j],last[j+1],rgb(color))
+   }
+   const rod=(a,b,r,c)=>beam(p(...a),p(...b),r,r,rgb(c))
+   let w=heavy?.325:hood?.256:.224
+   for(let s of [-1,1]){
+    let a=s*(heavy?.16:.117),b=s*.065
+    shape(hide,[[0,.09,.161,a,b+.044],[.09,.088,.158,a,b+.045],[.15,.067,.087,a,b],[.39,.092,.098,a,b],[.417,.1,.103,a,b,.02]])
+    shape(dark,[[.395,.078,.09,a,b],[.546,.086,.106,a,b+.029],[.91,.126,.131,a*.7]])
+    let k=s*w,f=k*.88
+    shape(cloth,[[.87,.069,.077,f,.135],[1.09,.089,.088,k*1.17,-.013],[1.39,.099,.131,k*.94],[1.445,.041,.06,k*.84]])
+    shape(hide,[[.835,.068,.073,f,.157],[.966,.083,.082,k,.084]])
+    shape(heavy?hide:skin,[[.716,.04,.051,f,.181],[.798,.062,.069,f,.177],[.85,.052,.054,f,.157]])
+   }
+   shape(cloth,[[hood?.47:heavy?.62:.735,w+.053,.206,0,-.022,.046],[.977,.2,.151],[1.36,w+.033,.183],[1.47,.151,.124]])
+   shape(hide,[[.908,.223,.17,0,0,.021],[.99,.218,.164,0,0,.021]])
+   rod([-.041,.942,.163],[.041,.952,.163],.028,gold)
+   shape(skin,[[1.43,.079,.09],[1.55,.071,.088]])
+   if(hood)shape(cloth,[[1.43,.199,.17,0,-.054],[1.68,.171,.19,0,-.055],[1.862,.116,.15,0,-.024],[1.92,.023,.044,-.04,-.1]])
+   shape(skin,[[1.509,.057,.073,0,.066],[1.565,.105,.105,0,.039],[1.668,.128,.124,0,.025],[1.794,.106,.105],[1.824,.054,.062]])
+   shape(skin,[[1.589,.024,.016,0,.142],[1.605,.022,.033,0,.147],[1.67,.012,.01,0,.139]])
+   for(let s of [-1,1]){
+    rod([s*.026,1.66,.143],[s*.087,1.671,.114],.012,hair)
+    rod([s*.034,1.641,.142],[s*.073,1.645,.127],.007,dark)
+   }
+   rod([-.034,1.556,.139],[.034,1.558,.139],.005,hide)
+   if(hood){
+    shape(0x273936,[[1.692,.161,.199,0,0,-.011],[1.85,.11,.133,0,-.012],[1.916,.041,.059,-.038,-.086]])
+    shape(0x9f592f,[[1.342,.27,.203,0,0,.085],[1.48,.19,.188],[1.556,.151,.17]])
+    rod([-.2,1.34,.121],[.178,.997,.105],.036,hide)
+   }else{
+    shape(hair,[[1.525,.108,.071,0,-.051],[1.689,.14,.145,0,-.014,.035],[1.79,.129,.139,-.009,.014,-.024],[1.852,.064,.073,-.041]])
+    if(heavy){
+     shape(hair,[[1.327,.051,.051,.026,.157],[1.485,.122,.104,0,.09],[1.58,.119,.09,0,.068],[1.605,.098,.062,0,.061]])
+     shape(0x756052,[[1.225,.418,.224,0,0,.059],[1.392,.39,.238],[1.523,.209,.152]])
+    }else{
+     shape(hair,[[1.56,.072,.071,0,-.15],[1.655,.101,.109,0,-.167],[1.742,.066,.071,0,-.158]])
+     shape(0xd9ba85,[[1.291,.233,.19,0,0,-.09],[1.443,.242,.173],[1.509,.129,.133]])
+     rod([-.145,1.378,.152],[.084,1.009,.148],.026,hide)
+    }
+   }
+   shape(gold,[[1.366,.029,.017,.109,.18],[1.41,.029,.017,.109,.18]])
+  }
+  study(1.45,0);study(0,1);study(-1.45,2)
   finish()
   return batches.splice(0).map(a=>({buf:buffer(a),n:a.length/7}))
  }finally{batches.splice(0,batches.length,...old);[data,count,SOLIDS,summitFire]=save}
@@ -10531,12 +10601,15 @@ COMMANDS.test=['','Visit the architecture study. Escape returns.',()=>{
  tintV=mix(color*vec3(1.1,1.03,.99),vec3(.65,.73,.85),smoothstep(12.,40.,length(d)));
  }`,`precision mediump float;varying vec3 tintV;void main(){gl_FragColor=vec4(tintV,1.);}`)
  let hud=document.createElement('div');hud.id='yardHud'
- hud.textContent='Market court   ·   WASD move   ·   Drag or arrows to look   ·   Space / C rise / descend   ·   Esc return'
+ hud.textContent='1 Hut   ·   2 Weaver   ·   3 Elder   ·   4 Ranger   ·   5 Group   ·   WASD + drag   ·   Esc return'
  document.body.append(hud);document.body.classList.add('yard')
  let a=yard={shader,hud,resume:active||$('chatIn').dataset.was==='1',events:new AbortController(),keys:new Set(),ms:performance.now(),x:0,y:1.65,z:2.2,yaw:0,pitch:0}
  $('chatIn').dataset.was='';active=false;keys.clear()
  function listen(name,fn){window.addEventListener(name,e=>{e.stopImmediatePropagation();fn(e)},{capture:true,signal:a.events.signal})}
- listen('keydown',e=>{e.preventDefault();if(e.code==='Escape')exitYard();else a.keys.add(e.code)})
+ listen('keydown',e=>{e.preventDefault();if(e.code==='Escape')exitYard();else if(/^Digit[1-5]$/.test(e.code)){
+  let i=Number(e.key)||Number(e.code.slice(-1))
+  Object.assign(a,{x:[0,0,1.45,0,-1.45,0][i],y:i===1?2:1.05,z:i===1?2:i===5?2.3:3.25,yaw:i===1?0:PI,pitch:i===1?.084:-.05})
+ }else a.keys.add(e.code)})
  listen('keyup',e=>a.keys.delete(e.code))
  listen('pointerdown',e=>canvas.setPointerCapture(e.pointerId))
  listen('pointermove',e=>{if(e.buttons){a.yaw+=e.movementX*.004;a.pitch-=e.movementY*.004}})
