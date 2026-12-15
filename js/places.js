@@ -310,7 +310,7 @@ function layHamlet(p){
  p.wander=10
 }
 // Three Fingers — south porch, storm shutters and a split cedar roof.
-let summitFire,doorOpen=false,doorTime=-1e4
+let summitFire,hutLamp=null,doorOpen=false,doorTime=-1e4
 function atKeeperDoor(){
  let a=x-crown.u,b=z-crown.v-1.82
  return !flight&&abs(y-crown.g-1.18)<1.4&&hypot(a,b)<1.85&&a*sin(yaw)-b*cos(yaw)<.12
@@ -336,7 +336,16 @@ function keeperBlocked(a,b){
  if(i>2.08&&i<2.84&&b> -3.1&&b<2.08||i<2.8&&abs(b+2.74)<.35)return true
  if(i<2.75&&abs(b-1.82)<.35&&(i>.37||!doorOpen||performance.now()-doorTime<260))return true
  if(doorOpen&&abs(a+.55)<.22&&b>.52&&b<1.9)return true
- return i<2.5&&b<1.6&&(a>1.06&&b<.37||a< -1.03&&b< -.74||b< -1.84)
+ if(i<2.5&&b<1.6&&(a>1.06&&b<.37||a< -1.03&&b< -.74||b< -1.84))return true
+ // The second bed, the desk chair, the table and its chair; out on the balcony, his chair and the crate.
+ return a< -1.18&&b> -.6&&b<1.3||hypot(a-.3,b+1.6)<.3||a>1.33&&b>.58&&b<1.42||hypot(a-1.05,b-1)<.3||hypot(a+2.9,b-2.9)<.36||abs(a+2.3)<.25&&abs(b-3.2)<.25
+}
+// What you stand on at the lookout: the deck (and the floor inside, the same planks), and the six steps.
+function keeperFloor(u,v){
+ let a=u-crown.u,b=v-crown.v,F=crown.g+1.08
+ if(abs(a)<3.74&&abs(b)<3.74)return F+.1
+ if(abs(a)<.8&&b>=3.74&&b<5.6){let i=min(5,max(0,Math.round((b-3.88)/.28)));return F+.012-.2*i}
+ return -Infinity
 }
 function villageLeaf(B,rng,glass){
  for(let i=-2;i<=2;i++)B(.22*i,1,.03,.106,1,.03,mul(VC.log,.92+.16*rng()))
@@ -379,7 +388,7 @@ function hutDoor(u,v,g){
  villageLeaf((x,y,z,w,h,d,c)=>cub(u+x,g+1.19+y*1.023,v+1.76+z,w,h*1.023,d,0,c),()=>.5,rgb(0xcc9846))
  cub(u+.38,g+2.17,v+1.61,.055,.065,.057,0,rgb(0xcc9846))
 }
-function layLookout(p,trail=PATHS.lookout,walls=B=>glazedWalls(B),door=true){
+function layLookout(p,trail=PATHS.lookout,walls=B=>glazedWalls(B)){
  const {u,v,g}=p,F=g+1.08,from=count
  const oak=rgb(0x916044),beamC=rgb(0x603e30),iron=rgb(0x35313a),trim=rgb(0xc68b57),frost=rgb(0xe1e4ef),glow=rgb(0xffbe59)
  const P=(i,j,k)=>[u+i,F+j,v+k]
@@ -426,6 +435,51 @@ function layLookout(p,trail=PATHS.lookout,walls=B=>glazedWalls(B),door=true){
  B(-.62,1.17,-2.26,.094,.18,.094,glow)
  for(let j of [1,1.37])B(-.62,j,-2.26,.133,.028,.133,iron)
  B(0,.119,-.49,.84,.012,1.21,rgb(0x863e32))
+ // Halvard's home. A second bed under the front-left window, made up as if someone might still come back.
+ B(-1.72,.38,.35,.51,.27,.9,beamC)
+ B(-1.72,.71,.35,.49,.078,.88,rgb(0xbba88b))
+ B(-1.72,.811,.62,.505,.04,.6,rgb(0x3d566a))
+ B(-1.72,.86,-.33,.36,.074,.18,frost)
+ // A chair at the desk, a table and second chair by the door, a pot on the stove and wood beside it.
+ const chair=(i,k,a,c=oak)=>{
+  let R=(x,z)=>[i+x*cos(a)+z*sin(a),k-x*sin(a)+z*cos(a)]
+  for(let [x,z] of [[-.17,-.17],[.17,-.17],[-.17,.17],[.17,.17]])B(...R(x,z).slice(0,1),.33,R(x,z)[1],.026,.23,.026,beamC)
+  B(i,.58,k,.21,.03,.21,c)
+  let [bi,bk]=R(0,.19);B(bi,.92,bk,abs(cos(a))*.2+abs(sin(a))*.025,.3,abs(sin(a))*.2+abs(cos(a))*.025,c)
+ }
+ chair(.3,-1.6,0)
+ B(1.8,.86,1,.42,.035,.38,oak)
+ for(let [i,k] of [[1.44,.68],[2.16,.68],[1.44,1.32],[2.16,1.32]])B(i,.47,k,.03,.36,.03,beamC)
+ B(1.7,.93,.9,.09,.03,.09,rgb(0xd8d2c4));B(1.98,.96,1.1,.04,.06,.04,rgb(0x5a6a72))
+ chair(1.05,1,-PI/2)
+ B(-1.55,1.12,-1.59,.12,.08,.12,iron);B(-1.47,1.22,-1.59,.02,.02,.06,iron)
+ for(let l=0;l<3;l++)for(let n=0;n<3-l;n++)B(-1.65,.18+l*.13,-.72+(n-1+l*.5)*.15,.32,.065,.065,mul(VC.log,.9+.1*sin(n*3+l)))
+ // Shelves over the head of the bunk: tins, jars, books and a candle.
+ for(let j of [1.25,1.65,2.05]){
+  B(1.7,j,-2.5,.5,.022,.15,oak)
+  for(let n=0;n<5;n++){
+   let r=sin(n*7.1+j*13),w=.035+.02*abs(r),h=.05+.04*abs(cos(n*3+j))
+   B(1.32+n*.19,j+.022+h,-2.5,w,h,.05,rgb([0x7a3a2a,0x3e5a6e,0xb89a62,0x5a6a3a,0x8a7a6a][(n+floor(j*3))%5]))
+  }
+ }
+ for(let i of [1.22,2.18])B(i,1.65,-2.6,.02,.45,.05,beamC)
+ // His coat and hat on pegs by the door, and the rifle over it.
+ B(.95,1.78,1.6,.3,.022,.02,oak)
+ B(.85,1.36,1.56,.17,.4,.05,rgb(0x5a3a2e));B(.85,1.02,1.56,.19,.05,.055,rgb(0xd9b797))
+ B(1.13,1.7,1.56,.1,.07,.08,rgb(0x52392e))
+ B(-.1,2.45,1.6,.42,.03,.025,rgb(0x5a3a24));B(.4,2.47,1.6,.36,.012,.015,iron)
+ for(let i of [-.35,.45])B(i,2.42,1.62,.02,.05,.03,beamC)
+ // The lantern, hung from the tie beam: the hut's light (fireLights).
+ B(0,2.52,-.52,.012,.22,.012,iron)
+ B(0,2.28,-.52,.11,.025,.11,iron)
+ B(0,2.15,-.52,.08,.105,.08,glow)
+ B(0,2.03,-.52,.1,.022,.1,iron)
+ for(let q of [-1,1])for(let r of [-1,1])B(q*.085,2.15,-.52+r*.085,.012,.11,.012,iron)
+ hutLamp={u,y:F+2.15,v:v-.52}
+ // Out on the balcony: his chair, looking down the mountain, with a crate and a mug beside it.
+ chair(-2.9,2.9,PI)
+ for(let q of [-1,1])B(-2.9+q*.22,.74,2.9,.025,.025,.2,oak)
+ B(-2.3,.3,3.2,.2,.2,.2,beamC);B(-2.25,.55,3.17,.04,.05,.04,rgb(0x5a6a72))
  for(let j of [-1.59,.61])B(0,.135,j,.84,.006,.034,trim)
  for(let q of [-1,1])B(q*2.27,2.64,-.5,.126,.13,2.3,oak)
  for(let j of [-2.41,-.52,1.46])B(0,2.76,j,2.41,.12,.11,oak)
@@ -453,7 +507,6 @@ function layLookout(p,trail=PATHS.lookout,walls=B=>glazedWalls(B),door=true){
   data[j+1]+=h*(.051*cos(z*1.09+.42)+.018*x-.054*cos(x*.8))
   data[j+2]+=h*.036*sin(x*1.4+y*.55)
  }
- if(door)hutDoor(u,v,g)
  B(0,4.98,-.5,.142,.11,2.97,frost)
  B(0,2.33,1.89,.78,.11,.12,oak)
  for(let i=-5;i<=5;i++){

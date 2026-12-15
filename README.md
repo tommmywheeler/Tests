@@ -1,4 +1,17 @@
-# The Last Expedition (v2.27)
+# The Last Expedition (v2.28)
+
+## v2.28 — Halvard's home
+
+**Inside the lookout.** The cabin is now furnished as Halvard's home:
+- a lantern hung from the tie beam, which is a real light source and glows warm across the room and out onto the deck at night
+- a second bed under the front window, made up with a blue blanket
+- a chair at the desk, and a table with a plate, a mug and a second chair by the door
+- shelves of tins, jars and books over the bunk, a pot on the stove and firewood stacked beside it
+- his coat and hat on pegs by the door, and his rifle above it
+
+**The cabin is solid.** You can climb the six steps and walk the deck and the floor inside. You bump into the walls, railings and furniture. **F** opens and closes the door when you face it, and the door takes priority over talking to Halvard while you're looking at it.
+
+**Halvard lives on his balcony.** He walks slowly round the hut and stops at the corners to look out at the mountains. Now and then he sits a while in his chair on the front porch, next to a crate with a mug on it. If you come up to him he stops and turns to you. The new human model walks with swinging legs and arms, and sits with folded legs.
 
 ## v2.27 — The new cabin and the new people
 

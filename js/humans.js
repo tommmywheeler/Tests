@@ -116,18 +116,75 @@ function humanMesh(elder){
 }
 
 // In the game: the model's triangles (no ground shadow: the world casts its own), coloured for OBM's
-// immediate-mode drawing, made once per kind, then drawn each frame where the person stands and faces.
+// immediate-mode drawing, made once per kind, then posed and drawn each frame where the person is.
 function humanTris(elder){
  let out=[]
  for(let {pts,col,joint} of humanMesh(elder)){
   if(joint===9)continue
   let c=[(col>>16&255)/255,(col>>8&255)/255,(col&255)/255]
-  for(let i=2;i<pts.length;i++)out.push([pts[0],pts[i-1],pts[i],c])
+  for(let i=2;i<pts.length;i++)out.push([pts[0],pts[i-1],pts[i],c,joint])
  }
  return out
 }
+// Walking and sitting, bending the model at hip, knee and shoulder. walk 0–1 blends the stride in, ph is
+// its phase; sit 0–1 folds the legs to a chair (thighs level, shins straight down) and lowers the body.
+function humanPose(p,joint,ph,walk,sit){
+ let [x,y,z]=p,side=Math.sign(joint),j=abs(joint)
+ const rot=(py,pz,a)=>{let dy=y-py,dz=z-pz,c=cos(a),s=sin(a);y=py+dy*c-dz*s;z=pz+dy*s+dz*c}
+ if(j===1){
+  let A=-PI/2*sit+.42*sin(ph)*side*walk,B=PI/2*sit+.5*walk*max(0,sin(ph+PI/2)*side)
+  if(y<.44)rot(.44,0,B)
+  rot(.74,0,A)
+ }else if(j===2){
+  rot(1.26,0,-.38*sin(ph)*side*walk-.55*sit)
+ }else if(sit>0&&y<.74)rot(.74,0,-PI/2*sit)
+ return [x,y-.24*sit+.025*walk*abs(cos(ph)),z]
+}
 function humanDraw(f){
  let {X,tri}=OBM,M=HUMAN[f.model]??=humanTris(f.model==='elder')
+ let walk=f.walkK??(f.moving?1:0),sit=f.sitK||0,ph=f.t*5.2
  X.reset();X.t(f.u,f.y??groundY(f.u,f.v),f.v);X.r(1,PI-f.yaw)
- for(let t of M)tri(t[0],t[1],t[2],t[3])
+ if(walk<.01&&sit<.01){for(let t of M)tri(t[0],t[1],t[2],t[3]);return}
+ for(let t of M){let k=t[4];tri(humanPose(t[0],k,ph,walk,sit),humanPose(t[1],k,ph,walk,sit),humanPose(t[2],k,ph,walk,sit),t[3])}
+}
+// Halvard's day on his balcony: he walks slowly round the hut, stops at the corners to look out at the
+// mountains, and now and then sits a while in his chair. Come up to him and he stops and turns to you
+// (from his chair he just looks over). Places are in the hut's own metres, the deck at his feet.
+const BALCONY=[[1.6,2.65],[3.05,2.3],[3.05,-1],[3.05,-3.15],[0,-3.15],[-3.05,-3.15],[-3.05,-1],[-3.05,1.9],[-1.6,2.65]]
+function balconyStep(f,dt){
+ let p=f.P??=typeof f.place==='string'?placeById(f.place):f.place,at=([a,b])=>[p.u+a,p.v+b],near=hypot(x-f.u,z-f.v)
+ f.mode??='walk';f.leg??=0;f.wait??=0
+ let want=null,go=null
+ if(f.mode==='sit'){
+  f.sitK=min(1,(f.sitK||0)+dt*1.5);f.wait-=dt
+  if(f.wait<=0&&near>3){f.mode='rise'}
+ }else if(f.mode==='rise'){
+  f.sitK=max(0,f.sitK-dt*1.5);if(!f.sitK){f.mode='walk';f.leg=8}
+ }else if(near<3.2){
+  // Someone's come up the steps: stop and face them.
+  want=Math.atan2(x-f.u,-(z-f.v))
+ }else if(f.mode==='look'){
+  f.wait-=dt;want=f.look;if(f.wait<=0)f.mode='walk'
+ }else{
+  go=f.mode==='chair'?at([-2.9,2.6]):at(BALCONY[f.leg])
+ }
+ if(go){
+  let dx=go[0]-f.u,dz=go[1]-f.v,d=hypot(dx,dz),sp=.75
+  if(d<.08){
+   if(f.mode==='chair'){f.mode='sit';f.wait=20+Math.random()*30;f.yaw=PI;f.u=p.u-2.9;f.v=p.v+2.82}
+   else{
+    // On to the next corner; sometimes stop to look out, and by the chair, sometimes sit.
+    let out=Math.atan2(f.u-p.u,-(f.v-p.v))
+    if(f.leg===7&&Math.random()<.5)f.mode='chair'
+    else if(Math.random()<.35){f.mode='look';f.look=out;f.wait=3+Math.random()*6}
+    f.leg=(f.leg+1)%BALCONY.length
+   }
+  }else{
+   let s=min(d,sp*dt);f.u+=dx/d*s;f.v+=dz/d*s;want=Math.atan2(dx,-dz)
+  }
+ }
+ if(want!=null&&f.mode!=='sit')f.yaw+=angleGap(want,f.yaw)*min(1,dt*(go?5:3))
+ f.walkK=max(0,min(1,(f.walkK||0)+(go&&f.mode!=='sit'?dt:-dt)*4))
+ f.moving=go?1:0
+ f.t+=dt*(go?1:0)
 }

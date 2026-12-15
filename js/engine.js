@@ -508,7 +508,7 @@ function render(t){
 }
 const collisions=new Map(),cell=(x,z)=>floor(x/16)*512+floor(z/16)
 function playerFloor(u,v){
- let top=floorY(u,v)
+ let top=max(floorY(u,v),keeperFloor(u,v))
  for(let o of collisions.get(cell(u,v))||[])if(o.rings)top=max(top,rockTop(o,u,v))
  for(let o of BEDS.solid)if(o.rings)top=max(top,rockTop(o,u,v))
  if(outside(u,v)){
@@ -587,6 +587,8 @@ function step(dt){
 let steepWarned=0
 function slopeLimit(nx,nz){
  let run=hypot(nx-x,nz-z);if(run<1e-5)return [nx,nz]
+ // The lookout's steps and deck are built to be climbed, whatever the mountain does underneath.
+ if(keeperFloor(nx,nz)>-Infinity)return [nx,nz]
  let probe=max(run,.6),dx=(nx-x)/run,dz=(nz-z)/run
  let grade=(groundY(x+dx*probe,z+dz*probe)-groundY(x,z))/probe
  if(grade<=.55)return [nx,nz]

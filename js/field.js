@@ -25,6 +25,8 @@ function useSlot(){
 function interact(){
  if(!active)return
  if(seated)return standUp()
+ // Looking at the lookout's door, F is the door, even with Halvard close by.
+ if(atKeeperDoor())return swingKeeperDoor()
  {let n=nearNPC();if(n)return talkTo(n)}
  {let s=nearSeat();if(s)return sitDown(s)}
  {let c=nearClue();if(c)return examineClue(c)}
@@ -68,7 +70,8 @@ function prompts(){
  }
  // On the log seat: the fast-forward control, in the same line as every other prompt.
  if(seated){let hr=climate.hour,t=String(floor(hr)).padStart(2,'0')+':'+String(floor(hr%1*60)).padStart(2,'0');return seated.ff?[['Space','Stop  ·  ▶▶ Fast forwarding ×'+WAITX+'  ·  '+t],['F','Stand up']]:[['Space','Fast forward ×'+WAITX],['F','Stand up']]}
- {let n=nearNPC();if(n)out.push(['F','Talk to '+n.name])}
+ if(atKeeperDoor())out.push(['F',doorOpen?'Close the door':'Open the door'])
+ else{let n=nearNPC();if(n)out.push(['F','Talk to '+n.name])}
  if(nearSeat())out.push(['F','Sit on the log'])
  {let c=nearClue();if(c)out.push(['F',story().clues[c]?'Look again':'Examine'])}
  let carc=lookCarcass(),bp=!carc&&lookBerries()

@@ -34,7 +34,7 @@ const NPC_DEFS=[
   idle:['Everything grows here. Everything bites, too.','Spices, rope, river pearls. And jaguar pelts, if anyone is brave enough.']},
  {id:'sigrid',name:'Sigrid Holm',title:'Trapper, Frostgate',place:'frostgate',spot:'home',col:['#7a6a5a','#3a3a3a','#e8c8a8'],hat:'#d8d0c0',
   idle:['If you can feel your fingers, you\'re not far enough north yet.','Never climb in a storm. The mountain will still be there tomorrow. You might not be.']},
- {id:'halvard',name:'Halvard Lunde',title:'Expeditioner',place:'lookout',spot:'home',model:'elder',col:['#8a8a8a','#4a4a4a','#d8b098'],hat:'#c8c8c8',old:1,
+ {id:'halvard',name:'Halvard Lunde',title:'Expeditioner',place:'lookout',spot:'home',model:'elder',routine:'balcony',col:['#8a8a8a','#4a4a4a','#d8b098'],hat:'#c8c8c8',old:1,
   idle:['The ice remembers everything.','Sit by the fire. The wind up here will have your ears off.']},
 ]
 const NPCS={}
@@ -68,6 +68,7 @@ function setupPeople(){
 function folkStep(dt){
  for(let f of PEOPLE){
   if(abs(f.u-x)>300||abs(f.v-z)>300)continue
+  if(f.routine==='balcony'){balconyStep(f,dt);continue}
   f.t+=dt
   if(f.named){
    // Named folk stay by their door and turn to face you when you come close.

@@ -22,7 +22,7 @@ function yardGeometry(){
   finish()
   const panes=[]
   // The cabin itself is the game's (places.js); here its panes are drawn last, as glass, and its door hinged.
-  layLookout({u:0,v:-10,g:0,solid:[],spots:{}},[],B=>glazedWalls(B,panes),false)
+  layLookout({u:0,v:-10,g:0,solid:[],spots:{}},[],B=>glazedWalls(B,panes))
   finish()
   let leaf=batches.length
   hutDoor(0,-10,0)
