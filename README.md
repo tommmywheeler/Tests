@@ -1,4 +1,12 @@
-# The Last Expedition (v2.23)
+# The Last Expedition (v2.24)
+
+## v2.24
+
+**Travel timelapse loads properly.** The walk home crosses country hundreds of metres a second, much faster than the full world can be built. So while you travel, the world is streamed in low detail instead:
+- **Trees:** each tree is a few simple shapes, such as one or two cones for a conifer or a rounded crown on a trunk for a broadleaf (flat for acacias). They are laid out like the real forest, cost about an eighth as much to build, and are built ahead of you along the route.
+- **Left out:** grass, shrubs, rocks, game trails and animal streaming.
+- **Terrain:** it uses the coarser step except right round you, and it is also built ahead of you. Each frame gives a larger share of its time to terrain while you travel.
+- **Arrival:** the full-detail world is built behind the fade as you arrive.
 
 ## v2.23
 

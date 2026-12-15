@@ -172,6 +172,8 @@ let lastTile=''
 let detailJob=null
 function meshJob(gen,key){return {gen,key,data:jobBuffer(),count:0,batches:[]}}
 function refreshDetails(force=false){
+ // Travelling home: only the low-detail world along the way (travel.js).
+ if(travel){streamTerrain(false);streamLite();streamPaths(false);return}
  streamTerrain(force)
  streamTrails(force)
  streamStands(force)
@@ -265,6 +267,10 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
  for(let t of stands.values()){
   if(shadow?inShadow(t):visible(t,planes,mirror,level))for(let part of t.parts)submit(part)
  }
+ for(let t of liteStands.values()){
+  if(stands.has(t.key))continue
+  if(shadow?inShadow(t):visible(t,planes,mirror,level))for(let part of t.parts)submit(part)
+ }
  drawRoosts(shadow);drawBeds();drawBerries();drawVillage(shadow);drawCairns(shadow)
  if(shadow){for(let t of terrainTiles.values())if(t.ready&&inShadow(t))for(let p of t.parts)submit(p);return}
  for(let t of terrainTiles.values()){
@@ -272,7 +278,7 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
   for(let p of t.parts)submit(p)
   if(!mirror)liquid.push(...t.water)
  }
- if(!shadow&&y<groundY(x,z)+120){
+ if(!shadow&&!travel&&y<groundY(x,z)+120){
   for(let tile of detailTiles.values()){
    let cx=(tile.i+.5)*32,cz=(tile.j+.5)*32
    if(hypot(cx-x,cz-z)>(mirror?53:107))continue

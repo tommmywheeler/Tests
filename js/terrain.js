@@ -253,7 +253,10 @@ function streamTerrain(force){
  for(let I=0;I<40;I++)for(let J=0;J<40;J++){
   let key=I*1000+J,cx=TOX+I*TB+128,cz=TOZ+J*TB+128
   if(max(abs(cx),abs(cz))<=960)continue
-  let d=max(0,hypot(cx-x,cz-z)-150),s=tileStep({alpine:alpineCells.has(key)},d),t=terrainTiles.get(key)
+  // Travelling: centred ahead of you on the route, and full detail only right round you.
+  let [fx,fz]=travel?travelFocus():[x,z]
+  let d=max(0,hypot(cx-fx,cz-fz)-150),s=tileStep({alpine:alpineCells.has(key)},d),t=terrainTiles.get(key)
+  if(travel&&s===4&&hypot(cx-x,cz-z)>300)s=8
   if(!s){if(t){dropTile(t);terrainTiles.delete(key)}continue}
   if(!t||t.step!==s)want.push([d,I,J,key,s])
  }
@@ -265,6 +268,15 @@ function streamTerrain(force){
   return
  }
  if(!tileJob&&want.length){let [d,I,J,key,s]=want[0];tileJob=startJob(I,J,s,d)}
- if(tileJob){let tile=runJob(tileJob,1.35);if(tile){finishJob(tileJob,tile);tileJob=null}}
+ // Travelling, the ground ahead has to keep up: a bigger share of each frame, several tiles if they're quick.
+ let budget=travel?6:1.35,t0=performance.now()
+ while(tileJob){
+  let tile=runJob(tileJob,budget-(performance.now()-t0))
+  if(!tile)break
+  let done=tileJob.key;finishJob(tileJob,tile);tileJob=null
+  want=want.filter(w=>w[3]!==done)
+  if(!travel||performance.now()-t0>=budget||!want.length)break
+  let [d,I,J,key,s]=want[0];tileJob=startJob(I,J,s,d)
+ }
 }
 function dropTile(t){for(let p of t.parts.concat(t.water))gl.deleteBuffer(p.buf)}

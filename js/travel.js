@@ -108,7 +108,7 @@ function travelStep(dt){
  if(T.heading==null)T.heading=want
  let dh=((want-T.heading+PI*3)%(PI*2))-PI
  T.heading+=dh*min(1,real*2.2)
- T.u=u;T.v=v;T.legs+=real*1.7
+ T.u=u;T.v=v;T.focus=travelAt(d1+160);T.legs+=real*1.7
  // Behind and above you, looking past you down the path.
  let h=T.heading,bx=sin(h),bz=-cos(h)
  x=u-bx*11;z=v-bz*11
@@ -126,7 +126,7 @@ function stopTravel(arrived){
  if(!T)return
  let u=T.u??T.save[0],v=T.v??T.save[1],face=T.heading??yaw
  fadeScreen(()=>{
-  travel=null;document.body.classList.remove('travelling');$('sleepcap').hidden=true
+  travel=null;dropLite();document.body.classList.remove('travelling');$('sleepcap').hidden=true
   if(arrived){[x,z]=travelEnd();yaw=Math.atan2(VILLAGE.u-x,-(VILLAGE.v-z))}
   else{x=u;z=v;yaw=face}
   y=floorY(x,z);vy=0;pitch=0;eyeHeight=1.72;setFlight(false);setHour(climate.hour);refreshDetails(true)
@@ -139,4 +139,88 @@ function travellerModel(){
  let T=travel
  if(!T||T.u==null)return
  drawFolk({id:'you',u:T.u,v:T.v,yaw:T.heading,moving:1,t:T.legs,col:['#3e5a3a','#3a3026','#d8a882'],hat:'#4a3a28'})
+}
+
+// ---- the world on the way, in low detail ------------------------------------------------------------------
+// The walk crosses country hundreds of metres a second, far faster than the full forest can be grown, so while
+// you travel the world is streamed a lighter way: no grass, shrubs, rocks or animals' haunts, just the trees,
+// each a few simple shapes (a cone or two for a conifer, a crown on a trunk for a broadleaf), laid out the same
+// way the real stands are and built ahead of you along the route. Terrain comes in at its coarser step except
+// right round you. You arrive to the full-detail world, built behind the fade.
+const liteStands=new Map()
+let liteJob=null
+const LITE_COL={spruce:0x355253,spruceDwarf:0x405846,fir:0x405846,pine:0x5b653c,windswept:0x536149,
+ birch:0x7d9446,oak:0x5f7a38,maple:0x8a7a32,acacia:0x7a8040,willow:0x6a8440,broadleafWet:0x4f7034,jungle:0x3f6a2e}
+function liteTree(kind,u,v,h,rng){
+ let g=groundY(u,v)-1.2,c=mul(rgb(LITE_COL[kind]||0x4f6a3a),.85+.3*rng()),n=6,ph=rng()*tau
+ let conifer=['spruce','spruceDwarf','fir','pine','windswept'].includes(kind)
+ let bark=kind==='birch'?rgb(0xd8d4c8):rgb(0x5a4232),r=.12+h*.018
+ const ring=(y,rad)=>Array.from({length:n},(_,i)=>[u+cos(ph+i*tau/n)*rad,y,v+sin(ph+i*tau/n)*rad])
+ // Trunk.
+ let lo=ring(g,r),hi=ring(g+1.2+h*(conifer?.3:.55),r*.7)
+ for(let i=0;i<n;i+=2){let j=(i+2)%n;tri(lo[i],lo[j],hi[j],bark);tri(hi[j],hi[i],lo[i],bark)}
+ if(conifer){
+  // Two stacked cones.
+  for(let [b,top,rad] of [[.2,.78,.26],[.48,1,.17]]){
+   let base=ring(g+1.2+h*b,h*rad),apex=[u,g+1.2+h*top,v]
+   for(let i=0;i<n;i++)tri(apex,base[i],base[(i+1)%n],mul(c,i%2?.92:1),2.5)
+  }
+ }else{
+  // A rough ball of a crown.
+  let flat=kind==='acacia',cy=g+1.2+h*.66,rad=h*(flat?.36:.3),top=[u,cy+rad*(flat?.35:.95),v],bot=[u,cy-rad*(flat?.2:.6),v]
+  let mid=ring(cy,rad),up=ring(cy+rad*(flat?.22:.55),rad*.72).map((p,i)=>{let a=ph+(i+.5)*tau/n;return [u+cos(a)*rad*.72,p[1],v+sin(a)*rad*.72]})
+  for(let i=0;i<n;i++){let j=(i+1)%n
+   tri(mid[i],mid[j],up[i],c,2.5);tri(up[i],mid[j],up[j],mul(c,1.06),2.5);tri(top,up[i],up[j],mul(c,1.12),2.5)
+   tri(bot,mid[j],mid[i],mul(c,.78),2.5)}
+ }
+}
+function* growLite(i,j){
+ let cx=i*128+64,cz=j*128+64,rng=random('lite'+i+','+j),low=Infinity,high=-Infinity
+ streaming=true
+ for(let k=0;k<100;k++){
+  if(k%10===9){streaming=false;yield;streaming=true}
+  let u=cx-64+(k%10+.09+.82*rng())*12.8,v=cz-64+(floor(k/10)+.09+.82*rng())*12.8
+  if(max(abs(u),abs(v))<1075)continue
+  let id=zone(u,v),h=groundY(u,v)
+  if(id<=B.lake||h<waterAt(u,v)+.09)continue
+  low=min(low,h);high=max(high,h)
+  let t=rng(),size=7+11*rng()
+  if(inVillage(u,v,58)||nearPath(u,v,3.5))continue
+  if(id===B.rainforest||id===B.cloud){if(t<.55)liteTree('jungle',u,v,size*1.15,rng);continue}
+  let V=VEG[id]||VEG.default
+  if(h>350||id===B.snow||id===B.mountain)continue
+  let grove=noise(u/86,v/94)+.53*noise(u/28,v/31),chance=V.d*(1+.8*grove)
+  if(V.d<.1&&h<280&&id!==B.beach)chance+=.31*smooth(.44,.91,grove)
+  if(t>=chance)continue
+  let kind=pickTree(V.trees,rng)
+  if(kind==='snag')continue
+  liteTree(kind,u,v,kind==='spruceDwarf'?size*.3:kind==='birch'||kind==='windswept'?size*.7:size,rng)
+  if(rng()<.38){let a=rng()*tau,p=u+cos(a)*5,q=v+sin(a)*5;if(waterAt(p,q)<groundY(p,q)-.16&&!nearPath(p,q,3.5))liteTree(pickTree(V.trees,rng),p,q,size*.7,rng)}
+ }
+ streaming=false
+ finish()
+ return {i,j,cx,cz,solid:[],cy:isFinite(low)?(low+high)*.5:0,ry:isFinite(low)?(high-low)*.5+46:1,rx:79,rz:79,parts:batches.splice(0).map(uploadDetail)}
+}
+// Where to build: round a point a little ahead of you on the route.
+const travelFocus=()=>travel&&travel.focus||[x,z]
+function streamLite(){
+ let [fx,fz]=travelFocus(),a=floor(fx/128),b=floor(fz/128),R=4.2
+ for(let [key,t] of liteStands)if(hypot(t.i-a,t.j-b)>R+1.5){for(let p of t.parts)gl.deleteBuffer(p.buf);liteStands.delete(key)}
+ let pending=[]
+ for(let i=a-5;i<=a+5;i++)for(let j=b-5;j<=b+5;j++){
+  let d=hypot(i-a,j-b),key=i*512+j
+  if(d<R&&!liteStands.has(key)&&!stands.has(key)&&max(abs(i+.5),abs(j+.5))>7.5)pending.push({d,key,i,j})
+ }
+ pending.sort((p,q)=>p.d-q.d)
+ let t0=performance.now()
+ while(performance.now()-t0<6){
+  if(!liteJob){let p=pending.shift();if(!p)break;liteJob=meshJob(growLite(p.i,p.j),p.key)}
+  let t=runJob(liteJob,6-(performance.now()-t0))
+  if(!t)break
+  t.key=liteJob.key;liteStands.set(liteJob.key,t);liteJob=null;previousView=null
+ }
+}
+function dropLite(){
+ for(let t of liteStands.values())for(let p of t.parts)gl.deleteBuffer(p.buf)
+ liteStands.clear();liteJob=null
 }
