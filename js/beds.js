@@ -68,8 +68,8 @@ function bedModel(b){
    let d=b.r+(ledge?r*.7:.45),u=b.u+cos(a)*d,v=b.v+sin(a)*d
    if(!dryGround(u,v)||trailDist(u,v)<1.8)continue
    if(ledge){
-    rockLump([u,groundY(u,v)+r*.31,v],r,rgb(i?0x69616b:0x746d76),rng,i?.84:1.18)
-    BEDS.solid.push([u,v,r*.78])
+    let ledgeRock=rockLump([u,groundY(u,v)+r*.31,v],r,rgb(i?0x69616b:0x746d76),rng,i?.84:1.18)
+    BEDS.solid.push(ledgeRock)
    }else{
     let key=woodKey(u,v)
     if(expedition.cut[key])continue
@@ -108,7 +108,7 @@ function streamBeds(){
 let bedRetry=0
 function bedStep(dt){if(BEDS.missing&&(bedRetry+=dt)>3){bedRetry=0;if(bedsNear(x,z,520).length!==BEDS.near.length)BEDS.cell=''}}
 function drawBeds(){for(let p of BEDS.parts)submit(p)}
-function bedBlocked(u,v){for(let [p,q,r,key] of BEDS.solid)if((!key||!expedition.cut[key])&&(p-u)**2+(q-v)**2<r*r)return true;return false}
+function bedBlocked(u,v,player=false){for(let o of BEDS.solid){if(player&&o.rings)continue;let [p,q,r,key]=o;if((!key||!expedition.cut[key])&&(p-u)**2+(q-v)**2<r*r)return true}return false}
 // The nearest bedding site that suits a herd.
 function bedFor(h,R=310){
  let m=h.members[0],best=null,bd=R

@@ -21,7 +21,7 @@ function falls(){
    side(rim,cap,blend(tone,rgb(0xdfdfed),ice*.58))
    tri(cap[i],cap[j],[x+r*drift,top+r*.065,z-r*.17],blend(tone,rgb(0xeff2ff),ice))
   }
-  if(r>.88)obstacles.push([x,z,r*.82])
+  if(r>.88)obstacles.push(rockCollider(x,z,r*.82,[base,wall,rim,cap],[x+r*drift,top+r*.065,z-r*.17]))
  }
  const bank=[
   [-10,-248,4,5.9],[-15,-247,4.8,9],[-9,-245,2.8,4],[-9,-242,3.4,1.7],[-13,-242,4,4.8],

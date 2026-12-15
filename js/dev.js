@@ -14,12 +14,9 @@ function devProject(p){
 // Hacker view: everything the simulation is thinking, drawn over the world in terminal green. Each herd
 // shows its id, state, needs and speed, and a line to where it's going: its trail (green), water (blue),
 // a river crossing (cyan), its prey (red), what it's running from (orange) or you, if it's watching you
-// (yellow). Flocks show their next roost and stoops; shoals their target; a log on the right lists every
-// decision as it happens.
+// (yellow). Flocks show their next roost and stoops; shoals their target.
 let devBoxes=[],devIds=0
 const HK={green:'#39ff6a',dim:'#1f9c45',red:'#ff4a4a',orange:'#ffa030',blue:'#4ab8ff',cyan:'#3affe8',yellow:'#ffe84a',white:'#d8ffe0',mag:'#ff5aff'}
-const devLogLines=[]
-function devLog(t,col=HK.green){devLogLines.push([clock(),t,col]);if(devLogLines.length>26)devLogLines.shift()}
 function devTag(c,p,text,col,size=12,force){
  let s=devProject(p)
  if(!s||s[0]<-50||s[0]>innerWidth+50||s[1]<-20||s[1]>innerHeight+20)return
@@ -55,12 +52,7 @@ function devDraw(){
  devFrames++
  let now=performance.now()
  if(now-devT>500){devFps=devFrames*1000/(now-devT);devFrames=0;devT=now}
- // The decision log keeps running in the background while the view is open.
- if(DEV.labels)for(let h of herds.values()){
-  if(h.none||h.dead||!h.members)continue
-  h.id??=++devIds
-  if(h._ls!==h.state){if(h._ls&&hypot(h.members[0].x-x,h.members[0].z-z)<400)devLog(`${h.sp.key}#${h.id} ${h._ls} → ${h.state}`,stateCol(h));h._ls=h.state}
- }
+ if(DEV.labels)for(let h of herds.values())if(!h.none&&!h.dead)h.id??=++devIds
  if(!DEV.labels&&!DEV.info){if(DEV.cv)DEV.cv.style.display='none';return}
  if(!DEV.cv){
   DEV.cv=document.createElement('canvas')
@@ -121,12 +113,6 @@ function devDraw(){
   for(let {b} of watering.values())if(hypot(b[0]-x,b[1]-z)<300)devMark(c,b,HK.blue,'drink')
   for(let [key,hb] of hubs){if(!hb||hypot(hb[0]-x,hb[1]-z)>300)continue;devMark(c,hb,HK.dim,'hub·'+(hubLines.get(key)||[]).length)}
   if(act){let s=act.s;devTag(c,[s.u,s.g+3,s.v],`BUILD ${act.k} ${act.step}/${act.steps}`,HK.yellow,11,true)}
-  // The decision log.
-  c.font='12px RSSmall,ui-monospace,monospace'
-  let lw=min(420,innerWidth*.34),lx=innerWidth-lw-16,ly=70
-  c.fillStyle='#000b';c.fillRect(lx,ly,lw,devLogLines.length*15+26);c.strokeStyle=HK.dim;c.strokeRect(lx+.5,ly+.5,lw-1,devLogLines.length*15+25)
-  c.fillStyle=HK.green;c.fillText('> ai.log  ['+devLogLines.length+']',lx+8,ly+15)
-  devLogLines.forEach(([t,l,col],i)=>{c.fillStyle=HK.dim;c.fillText(t,lx+8,ly+31+i*15);c.fillStyle=col;c.fillText(l.slice(0,60),lx+52,ly+31+i*15)})
  }
  if(DEV.info){
   let id=zone(x,z),hs=[...herds.values()].filter(h=>!h.none&&!h.dead),st={}
@@ -167,7 +153,7 @@ function devPanel(){
  let p=DEV.panel=document.createElement('section')
  p.id='devpanel'
  p.innerHTML=`<button id="devClose" aria-label="Close">×</button><div class="eyebrow">DEVELOPER · v2.4</div><h2>Developer panel</h2>
- <div class="dv"><button data-d="labels">Hacker view: AI goals, lines and log</button><button data-d="info">System readout</button><button data-d="trails">Trails at full strength</button><button data-d="fauna">Wildlife</button></div>
+ <div class="dv"><button data-d="labels">Hacker view: AI goals and lines</button><button data-d="info">System readout</button><button data-d="trails">Trails at full strength</button><button data-d="fauna">Wildlife</button></div>
  <h3>Spawn in front of you</h3><div class="dv"><select id="dvSp">${opts}</select><input id="dvN" type="number" min="1" max="8" value="3"><button data-d="spawn">Spawn</button></div>
  <h3>Weather and time</h3><div class="dv"><select id="dvLevel">${['Clear','Fair','Cloudy','Rain or snow','Storm 1','Storm 2','Storm 3','Storm 4','Storm 5','Storm 6'].map((n,i)=>'<option value="'+(i+1)+'" '+(climate.level===i+1?'selected':'')+'>'+(i+1)+' · '+n+'</option>').join('')}</select><input aria-label="Hour" type="number" min="0" max="23" id="dvHour" value="${floor(climate.hour)}"><button data-d="weather">Apply</button></div>
  <h3>Teleport</h3><div class="dv"><select id="dvTp">${views}</select><button data-d="tp">Go</button></div>

@@ -100,8 +100,8 @@ function perceive(h){
   let n=b.members[0];if(n&&hypot(n.x-m.x,n.z-m.z)<32)startFear(b,h.enemy,.6)
  }
  if(h.fear>0){h.quarry=null;h.route=null;h.hub=null;h.meal=0;return}
- if(victim&&!h.bed&&!h.quarry&&h.water>.09&&(h.stam??1)>.6){let st=huntStyle(h.sp);h.quarry=victim;h.chase=st.chase*(.8+.4*h.rng());h.lost=0;h.route=null;h.hub=null;h.feed=null}
- if(h.water<.34&&!h.bed&&h.dry<=0&&!h.quarry&&!h.route?.bank){
+ if(victim&&!h.route?.cross&&!h.bed&&!h.quarry&&h.water>.09&&(h.stam??1)>.6){let st=huntStyle(h.sp);h.quarry=victim;h.chase=st.chase*(.8+.4*h.rng());h.lost=0;h.route=null;h.hub=null;h.feed=null}
+ if(h.water<.34&&!h.route?.cross&&!h.bed&&h.dry<=0&&!h.quarry&&!h.route?.bank){
   h.dry=12
   let path=drinkPath(m,h.rng)
   if(!path){
@@ -150,8 +150,8 @@ function hunt(h,dt){
    if(!prey.members.length){prey.none=true;losses.set(prey.slot,performance.now()+240000)}
    else startFear(prey,m)
    h.feed={c,t:40+h.rng()*50};h.food=1;h.quarry=null;h.cool=60
-   if(DEV.labels)devLog(`${h.sp.key}#${h.id} killed a ${prey.sp.key}`,'#ff4a4a')
-  }else{startFear(prey,m);if(DEV.labels)devLog(`${h.sp.key}#${h.id} missed`,'#ffa030')}
+
+  }else{startFear(prey,m)}
  }
 }
 function liveHerd(h,dt){
@@ -163,6 +163,7 @@ function liveHerd(h,dt){
  if(h.think<=0){perceive(h);h.think=.21+.14*h.rng()}
  h.stareCool=max(0,(h.stareCool||0)-dt)
  h.stam=min(1,(h.stam??1)+dt*(h.fear>0||h.quarry?0:.03))
+ if(!h.route?.cross)for(let n of h.members)if(n.wade)n.wade=waterAt(n.x,n.z)-groundY(n.x,n.z)>.12
  if(h.fear>0){
   h.fear-=dt;h.fled=(h.fled||0)+dt;h.state='Fleeing';h.rest=0;h.bed=null;h.feed=null;h.pending=null
   // Runs until it's well clear (deer run far, cattle not far at all), or it's spent.
@@ -177,7 +178,7 @@ function liveHerd(h,dt){
    let best=null
    for(let k=0;k<17;k++){
     let off=k===0?0:Math.ceil(k/2)*.17*(k%2?1:-1)*(h.side||1),b=a+off,clear=0
-    for(let d of [5,10,16,25]){let u=m.x+sin(b)*d,v=m.z-cos(b)*d;if(!canStand(sp,u,v,groundY(u,v),1)||waterAt(u,v)>groundY(u,v)+.2||abs(groundY(u,v)-m.y)>d*.7||animalObstacle(u,v))break;clear=d}
+    for(let d of [5,10,16,25]){let u=m.x+sin(b)*d,v=m.z-cos(b)*d;if(!canStand(sp,u,v,groundY(u,v),1)||waterAt(u,v)>groundY(u,v)+.2||abs(groundY(u,v)-m.y)>d*gradeLimit(sp)||animalObstacle(u,v))break;clear=d}
     if(clear===25){best=[off,25];break}
     if(!best||clear>best[1])best=[off,clear]
    }
@@ -277,7 +278,7 @@ function liveHerd(h,dt){
   if(h.water===1&&h.drinking>.99||h.water===1&&(h.drinkT=(h.drinkT||0)+dt)>25){h.hub=h.route.end;h.home=bank.b;h.route=null;h.drinkSpots=null;h.drinkT=0;h.atBank=null}
   return
  }
- if(h.meal>0||!bank&&!h.hunter&&h.food<.32&&dryGround(m.x,m.z)){
+ if(h.meal>0||!bank&&!h.route?.cross&&!h.hunter&&h.food<.32&&dryGround(m.x,m.z)){
   if(h.meal<=0)h.meal=6
   h.meal-=dt;h.state=h.hunter?'Feeding':'Grazing'
   h.food=min(1,h.food+dt*.17)
@@ -305,32 +306,51 @@ function liveHerd(h,dt){
    for(let c of cands)c.turn=abs(angleGap(routeHeading(m,c.pts),hd))+h.rng()*.25
    cands.sort((a,b)=>a.turn-b.turn);path=cands[0]
   }
-  // Now and then, a herd by a river wades or swims across rather than walking round.
+  // Now and then, a herd by a river wades across rather than walking round.
   if(!h.hunter||h.food>.5)if(h.rng()<(path?.12:.5)){let c=findCrossing(m,sp,h.rng);if(c){path=c;h.hub=null}}
   if(!path&&h.avoid&&simT<h.avoid.until){let r=awayRoute(h);if(r)path=r}
-  if(!path&&!habOk(sp,m.x,m.z)){let c=homeward(h);if(c)path=c}
+  // A goat may leave the low-gradient trail network for a steep shelf.
+  if(sp.climb&&(!path||h.rng()<.38)){
+   let climb=scramble(h)
+   if(climb)path=climb
+  }
+  if(!habOk(sp,m.x,m.z)){let c=homeward(h);if(c)path=c}
   if(path&&h.rng()<.93){
    h.route=path;if(path.line)h.line=path.line.id
    let turn=abs(angleGap(routeHeading(m,path.pts),h.heading??m.yaw))
    if(turn>1.9&&!path.away&&!path.cross){h.pending=path;h.route=null;h.turnWait=8+h.rng()*14;return}
    if(!bank&&h.hunter&&h.food<.52&&h.rng()<.48){
     let ambush=drinkPath(m,h.rng)
-    if(ambush)h.route={pts:ambush.pts,end:ambush.end}
+    if(ambush&&!path.cross&&leashed(h,ambush.pts))h.route={pts:ambush.pts,end:ambush.end}
    }
   }
   else{
    // No trail to hand: wander on, roughly the way it was heading.
-   let t=(h.heading??m.yaw)+(h.rng()-.5)*1.2,d=25+h.rng()*30
-   h.route={pts:[[m.x+sin(t)*d,m.z-cos(t)*d]]}
+   let start=(h.heading??m.yaw)+(h.rng()-.5)*1.2
+   for(let i=0;i<12;i++){
+    let t=start+i*2.4,d=12+h.rng()*32,u=m.x+sin(t)*d,v=m.z-cos(t)*d
+    if(!suitableSpawn(sp,u,v))continue
+    if(!habOk(sp,(u+m.x)/2,(v+m.z)/2))continue
+    h.route={pts:[[u,v]]};break
+   }
+   if(!h.route)m.timer=2
   }
  }
  if(h.route){
   let cross=h.route.cross
   h.state=cross?'Crossing the river':h.route.bed?'Going to bed':h.route.home?'Heading home':h.route.away?'Moving off':bank?'Seeking water':h.hunter&&h.food<.52?'Tracking':'Roaming';m.mode='walk'
-  for(let n of h.members)n.wade=!!cross
+  for(let n of h.members)n.wade=!!cross||n.wade
   let pts=h.route.pts
   while(pts.length&&hypot(m.x-pts[0][0],m.z-pts[0][1])<1.32)pts.shift()
-  if(!pts.length){h.hub=h.route.end??null;if(cross)for(let n of h.members)n.wade=false;h.route=null;m.timer=1+4*h.rng();h.stuck=0}
+  if(!pts.length&&cross){
+   // Give the tail of the herd time to clear the same bank.
+   m.mode='idle';m.spd=0
+   cross.wait=(cross.wait||0)+dt
+   let {a,b}=cross
+   let clear=h.members.every(n=>dryGround(n.x,n.z)&&(n.x-b[0])*(b[0]-a[0])+(n.z-b[1])*(b[1]-a[1])>0)
+   if(!clear&&cross.wait<36){followTheLeader(h,dt);return}
+  }
+  if(!pts.length){h.hub=h.route.end??null;if(cross)for(let n of h.members)n.wade=!dryGround(n.x,n.z);h.route=null;m.timer=1+4*h.rng();h.stuck=0}
   else{
    if(m.spd>.4)h.heading=h.heading==null?m.yaw:h.heading+angleGap(m.yaw,h.heading)*min(1,dt*.5)
    let p=pts[0],wet=waterAt(m.x,m.z)>groundY(m.x,m.z)+.1,result=steer(m,p[0],p[1],(h.route.bed?bedPace(sp):sp.walk*(bank?1.5:1))*(wet?.6:1),dt,sp)
@@ -391,11 +411,23 @@ function followTheLeader(h,dt){
    u=m.x+c*side-s*depth;v=m.z+s*side+c*depth
   }
   // Grazers on the move stop now and then for a mouthful, then trot to catch up.
-  if(h.bed)n.snack=0
+  if(h.bed||h.route?.cross)n.snack=0
   if(n.snack>0){n.snack-=dt;n.spd=mix(n.spd,0,min(1,dt*4));n.mode='graze';continue}
-  if(!h.bed&&moving&&(style==='spread'||style==='file')&&!h.hunter&&h.rng()<dt*.025)n.snack=2+h.rng()*5
+  if(!h.bed&&!h.route?.cross&&moving&&(style==='spread'||style==='file')&&!h.hunter&&h.rng()<dt*.025)n.snack=2+h.rng()*5
   // Stable slots and a damped target prevent the herd from swinging
   // around its leader each time the path turns or a member pauses.
+  if(h.route?.cross){
+   // Followers queue at the very same ford. A spread formation cuts
+   // corners into the deeper water to either side.
+   let {a,b}=h.route.cross,dx=b[0]-a[0],dz=b[1]-a[1],len=hypot(dx,dz)
+   let along=((n.x-a[0])*dx+(n.z-a[1])*dz)/len
+   let lead=((m.x-a[0])*dx+(m.z-a[1])*dz)/len
+   let waiting=h.route.cross.wait||0
+   let gap=max(.8,1.45*k-waiting*1.8)
+   let aim=min(lead-gap,along+3)
+   u=a[0]+dx*aim/len;v=a[1]+dz*aim/len
+   n.aimU=u;n.aimV=v;n.snack=0
+  }
   if(h.bed){
    let close=smooth(24,3,hypot(m.x-h.bed.u,m.z-h.bed.v))
    u=mix(u,h.bed.u,close);v=mix(v,h.bed.v,close)
@@ -404,7 +436,7 @@ function followTheLeader(h,dt){
   n.aimU=mix(n.aimU??u,u,ease);n.aimV=mix(n.aimV??v,v,ease)
   u=n.aimU;v=n.aimV
   let d=hypot(u-n.x,v-n.z)
-  n.following=d>(n.following?.78:2.15)
+  n.following=d>(h.route?.cross ? .55 : n.following ? .78 : 2.15)
   if(n.following){
    n.mode='walk'
    let pace=mix(sp.walk*(.88+.35*smooth(1,7,d)),sp.run*.68,smooth(8,19,d))
@@ -430,6 +462,18 @@ function leashed(h,pts){
  return habOk(sp,e[0],e[1])&&bad<=n*.34
 }
 // Back towards the nearest country that suits it, after a chase or a scare took it out.
+function scramble(h){
+ let m=h.members[0],heading=h.rng()*tau
+ for(let k=0;k<8;k++){
+  let a=heading+k*tau/8,pts=[],last=m.y
+  for(let t=3;t<=33;t+=3){
+   let u=m.x+sin(a)*t,v=m.z+cos(a)*t,g=groundY(u,v)
+   if(!habOk(h.sp,u,v)||!dryGround(u,v)||abs(g-last)>3*gradeLimit(h.sp))break
+   pts.push([u,v]);last=g
+  }
+  if(pts.length>=4&&abs(last-m.y)>pts.length*1.9)return {pts,cliff:true}
+ }
+}
 function homeward(h){
  let m=h.members[0]
  for(let r=40;r<=320;r+=40)for(let a=0;a<12;a++){
@@ -439,26 +483,41 @@ function homeward(h){
  return null
 }
 // A ford: from dry ground, across a narrow, shallow stretch of river, to dry ground with room beyond.
-// Swimmers take wider and deeper water.
+// Measure both approaches and a narrow corridor, including the seven
+// metres beyond the far bank. Reject a second channel or a submerged step.
 function findCrossing(m,sp,rng){
- let g0=groundY(m.x,m.z)
- if(waterAt(m.x,m.z)>g0)return null
- // Deer, elk, moose, bears, wolves, horses and cattle all swim a river when they must; small animals only wade.
- let strong=sp.swim||sp.m==='quad'&&sp.size>=.6,best=null,maxW=strong?32:12,maxD=strong?4.5:.45+sp.size*.5
- let a0=rng()*tau
+ if(outside(m.x,m.z)?sample(m.x,m.z,atlas.waterEdge)>48:shore(m.x,m.z)>40)return null
+ if(!dryGround(m.x,m.z)||!habOk(sp,m.x,m.z))return null
+ let best=null,a0=rng()*tau,limit=wadeLimit(sp),maxW=min(24,9+sp.size*10)
  for(let k=0;k<16;k++){
-  let a=a0+k*tau/16,cx=sin(a),cz=-cos(a),inW=-1,outW=-1,depth=0
-  for(let d=1;d<=40;d+=1){
+  let a=a0+k*tau/16,cx=sin(a),cz=-cos(a),entry=0,exit=0,depth=0
+  let last=groundY(m.x,m.z)
+  for(let d=.5;d<=54;d+=.5){
    let u=m.x+cx*d,v=m.z+cz*d,g=groundY(u,v),w=waterAt(u,v)-g
-   if(w>.12){if(inW<0)inW=d;depth=max(depth,w)}
-   else if(inW>=0){outW=d;break}
-   if(inW<0&&d>22)break
+   if(w>limit||abs(g-last)>.5*gradeLimit(sp)||!inRange(sp,u,v))break
+   last=g
+   if(w>.12){
+    if(exit)break
+    if(!entry)entry=d
+    if(d-entry>maxW)break
+    depth=max(depth,w)
+   }else if(entry&&!exit&&w<-.12)exit=d
+   if(!entry&&d>22)break
+   if(!exit||d<exit+7)continue
+   if(exit-entry<1||!habOk(sp,u,v)||!dryGround(u,v))break
+   let safe=true
+   for(let f=max(0,entry-1);safe&&f<=exit+1;f+=.25){
+    for(let side of [-.42,0,.42]){
+     let p=m.x+cx*f+cz*side,q=m.z+cz*f-cx*side
+     depth=max(depth,waterAt(p,q)-groundY(p,q))
+     if(depth>limit){safe=false;break}
+    }
+   }
+   if(!safe)break
+   let score=exit-entry+depth*4+entry*.3,at=t=>[m.x+cx*t,m.z+cz*t]
+   if(!best||score<best.score)best={score,pts:[at(max(0,entry-1)),at(exit+1),[u,v]],cross:{a:at(entry),b:at(exit),depth}}
+   break
   }
-  if(inW<0||outW<0||outW-inW>maxW||depth>maxD)continue
-  let ex=m.x+cx*(outW+7),ez=m.z+cz*(outW+7)
-  if(!dryGround(ex,ez)||abs(groundY(ex,ez)-groundY(m.x+cx*outW,m.z+cz*outW))>4)continue
-  let score=outW-inW+depth*4+inW*.3
-  if(!best||score<best.score)best={score,pts:[[m.x+cx*(inW-1),m.z+cz*(inW-1)],[m.x+cx*(outW+1),m.z+cz*(outW+1)],[ex,ez]],cross:{a:[m.x+cx*inW,m.z+cz*inW],b:[m.x+cx*outW,m.z+cz*outW],depth}}
  }
  return best
 }

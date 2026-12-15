@@ -22,7 +22,10 @@ function stone(x,z,r,base=groundY(x,z),far=false){
   }else tri(high[i],high[j],[x,base+h*.87,z],blend(cap,rgb(0xe4e4ee),ice))
  }
  if(r>.29&&abs(base-surfaceY(z))<r*.65&&shore(x,z)<1)wavelets(x,z,r,ratio)
- if(r>.77)obstacles.push([x,z,r*.79])
+ if(r>.77){
+  let icy=ice>.41&&!far
+  obstacles.push(rockCollider(x,z,r*.79,icy?[lo,mid,high,crest]:[lo,mid,high],[x,base+h*(icy?1:.87),z]))
+ }
 }
 // A shared footprint grid across all authored scatter passes.
 const cover=new Map()

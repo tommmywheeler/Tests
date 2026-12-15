@@ -22,12 +22,12 @@ for(let k in MORE)OBM.ANIM[k]=Object.assign({zr:{},hab:[],stat:[10,20],lv:10},MO
 // by hand for The Fells' own biomes, so tropical animals stay south and northern ones north.
 const HAB={
  tundra:'reindeer 6,muskox 4,arcticfox 4,wolf 2,ptarmigan 4,hare 3,polar 1',
- snow:'polar 3,arcticfox 3,ptarmigan 3,muskox 2',
+ snow:'goat 3,polar 3,arcticfox 3,ptarmigan 3,muskox 2',
  mountain:'goat 6,ptarmigan 3,wolverine 2,hare 1',
  taiga:'moose 5,reindeer 3,wolf 4,lynx 3,wolverine 2,brownbear 3,grouse 4,hare 4,fox 2,beaver 2',
  conifer:'deer 5,elk 3,moose 3,wolf 3,lynx 2,fox 3,grouse 4,grizzly 2,blackbear 2,hare 3,beaver 2',
  mixed:'deer 5,roedeer 4,fox 4,hare 4,boar 3,grouse 3,blackbear 2,badger 3,lynx 1',
- highland:'reddeer 5,hcattle 5,sheep 4,goat 2,fox 3,hare 4,ptarmigan 2,wolf 1',
+ highland:'reddeer 5,hcattle 5,sheep 4,fox 3,hare 4,ptarmigan 2,wolf 1',
  moor:'sheep 5,hcattle 4,reddeer 4,hare 4,grouse 3,fox 3,ptarmigan 2',
  plains:'horse 5,bison 4,pronghorn 4,coyote 3,hare 4,pheasant 3,wolf 1,deer 2',
  meadow:'cow 4,sheep 4,horse 3,roedeer 4,hare 4,pheasant 4,fox 3,badger 2',
@@ -43,7 +43,6 @@ const HAB={
 }
 const HABW={}
 for(let [z,list] of Object.entries(HAB))for(let e of list.split(',')){let [k,w]=e.trim().split(' ');(HABW[k]??={})[B[z]]=+w}
-const SWIMMERS=new Set('capybara tapir caiman anaconda beaver moose otter elk polar seal marshdeer brownbear grizzly'.split(' '))
 const SPECIES={}
 for(let k in HABW){
  let A=OBM.ANIM[k];if(!A)continue
@@ -51,10 +50,26 @@ for(let k in HABW){
  let m=base==='chicken'?'bird':A.mdl==='snake'?'snake':A.mdl==='rabbit'?'hop':A.mdl==='seal'?'seal':'quad'
  let ms=OBM.MSPD[A.base]||OBM.MSPD[k]||3
  SPECIES[k]={key:k,n:A.n,g:A.g,tm:A.tm,zones:Object.keys(HABW[k]).map(Number),hw:HABW[k],m,L:size*1.5,size,
-  walk:m==='snake'?.5:ms*.42,run:m==='snake'?1.2:ms*1.45,swim:SWIMMERS.has(k),climb:k==='goat'||k==='reddeer'}
+  walk:m==='snake'?.5:ms*.42,run:m==='snake'?1.2:ms*1.45,climb:k==='goat'}
 }
-// Beaches only have seals in the cold north.
-const habOk=(sp,u,v)=>{let id=zone(u,v);if(!sp.hw[id])return false;return !(sp.key==='seal'&&bandAt((v+3080)/10)>3)}
+// Biome labels repeat across climate bands. Enforce regional ranges even
+// during chases. Cool river margins are not tropical swamps.
+const northernWildlife=new Set('seal reindeer muskox polar arcticfox ptarmigan wolverine moose'.split(' '))
+const tropicalWildlife=new Set('caiman anaconda capybara tapir marshdeer peccary jaguar ocelot coati capuchin howler sunbear specbear snake'.split(' '))
+function inRange(sp,u,v){
+ if(sp.climb)return v<820&&groundY(u,v)>=205
+ if(northernWildlife.has(sp.key))return v<1620
+ if(tropicalWildlife.has(sp.key))return v>=3320
+ return true
+}
+function habOk(sp,u,v){return !!sp.hw[zone(u,v)]&&inRange(sp,u,v)}
+const gradeLimit=sp=>sp.climb?2.75:.78
+const wadeLimit=sp=>min(.60,max(.13,sp.size*.52))
+function suitableSpawn(sp,u,v){
+ if(!habOk(sp,u,v)||!dryGround(u,v))return false
+ let dx=groundY(u+1,v)-groundY(u-1,v),dz=groundY(u,v+1)-groundY(u,v-1)
+ return hypot(dx,dz)<=2*gradeLimit(sp)
+}
 // --- populations --------------------------------------------------------------
 // One herd per 128 m cell at most, rolled from the cell's seed against the local zone.
 const herds=new Map()
@@ -70,7 +85,8 @@ function rollHerd(i,j){
  let id=zone(hx,hz),g=groundY(hx,hz)
  if(id===B.ocean||id===B.river||id===B.lake)return null
  if(g>395&&rng()<.7)return null
- let pool=Object.values(SPECIES).filter(s=>habOk(s,hx,hz))
+ let slope=hypot(groundY(hx+1,hz)-groundY(hx-1,hz),groundY(hx,hz+1)-groundY(hx,hz-1))*.5
+ let pool=Object.values(SPECIES).filter(s=>habOk(s,hx,hz)&&slope<=gradeLimit(s))
  if(!pool.length)return null
  let total=pool.reduce((a,s)=>a+s.hw[id],0),pick=rng()*total,sp=pool[0]
  for(let s of pool){pick-=s.hw[id];if(pick<=0){sp=s;break}}
@@ -79,7 +95,7 @@ function rollHerd(i,j){
  let members=[]
  for(let k=0;k<count;k++){
   let a=rng()*tau,d=k?2+rng()*6:0,u=hx+cos(a)*d,v=hz+sin(a)*d
-  if(!dryGround(u,v)&&!sp.swim){u=hx;v=hz}
+  if(!suitableSpawn(sp,u,v)){u=hx;v=hz}
   members.push({x:u,z:v,y:groundY(u,v),yaw:rng()*tau,spd:0,phase:rng()*9,size:(k&&rng()<.3?.72:.9+.2*rng()),
    head:0,mode:'graze',timer:rng()*5,offset:[(rng()-.5)*6,2+rng()*5],look:rng()*9,pitch:0})
  }
@@ -104,13 +120,11 @@ function streamFauna(force){
   herds.set(key,h||{i,j,none:1});made++
  }
 }
-// Walkability for a species: dry (or shallow, for swimmers) and not a cliff.
+// Compare true ground samples, never the raised body of a wading animal.
 function canStand(sp,u,v,y0,step,wade){
- let g=groundY(u,v),w=waterAt(u,v)
- if(wade)return (w<=g||w-g<(sp.swim||sp.m==='quad'&&sp.size>=.6?4.8:1.2))&&abs(g-y0)<3&&u>-4800&&u<5120&&v>-3040&&v<6880
- if(w>g+(sp.swim?1.2:.18))return false
- if(abs(g-y0)>step*(sp.climb?1.6:.85)+.05)return false
- return u>-4800&&u<5120&&v>-3040&&v<6880
+ if(u<=-4800||u>=5120||v<=-3040||v>=6880||!inRange(sp,u,v))return false
+ let g=groundY(u,v),depth=waterAt(u,v)-g
+ return depth<=(wade?wadeLimit(sp):.12)&&abs(g-y0)<=step*gradeLimit(sp)+.00001
 }
 function steer(m,tx,tz,speed,dt,sp){
  let dx=tx-m.x,dz=tz-m.z,d=hypot(dx,dz)
@@ -118,7 +132,8 @@ function steer(m,tx,tz,speed,dt,sp){
  let want=Math.atan2(dx,-dz),turn=angleGap(want,m.yaw)
  m.yaw+=clamp(abs(turn)/(dt*3.2+1e-6))*Math.sign(turn)*dt*3.2
  m.spd=mix(m.spd,speed*smooth(0,1.2,d)*(abs(turn)>1.4?.4:1),min(1,dt*3))
- let step=m.spd*dt,u=m.x+sin(m.yaw)*step,v=m.z-cos(m.yaw)*step
+ let step=min(d,m.spd*dt),u=m.x+sin(m.yaw)*step,v=m.z-cos(m.yaw)*step
+ let y0=m.wade?groundY(m.x,m.z):m.y
  // Slide round a trunk or stone, keeping the heading. One that stalls against it for more than a
  // moment walks through it for a few seconds (as in Outdoor Boys), so nothing circles a rock for ever.
  m.ghost=max(0,(m.ghost||0)-dt)
@@ -128,12 +143,12 @@ function steer(m,tx,tz,speed,dt,sp){
   let a=m.passSide??=(m.phase%2<1?1:-1)
   for(let sign of [a,-a]){
    let turn=m.yaw+sign*1.1,px=m.x+sin(turn)*step,pz=m.z-cos(turn)*step
-   if(!animalObstacle(px,pz)&&canStand(sp,px,pz,m.y,max(step,.05),m.wade)){m.passSide=sign;m.x=px;m.z=pz;return false}
+   if(!animalObstacle(px,pz)&&canStand(sp,px,pz,y0,step,m.wade)){m.passSide=sign;m.x=px;m.z=pz;return false}
   }
   return 'blocked'
  }
  m.block=max(0,(m.block||0)-dt)
- if(canStand(sp,u,v,m.y,max(step,.05),m.wade)){m.x=u;m.z=v}
+ if(canStand(sp,u,v,y0,step,m.wade)){m.x=u;m.z=v}
  else{m.spd*=.3;m.yaw+=(m.passSide??=1)*dt*2.4;return 'blocked'}
  return d<1.2
 }
@@ -167,8 +182,8 @@ function faunaStep(dt){
   }
   for(let m of h.members){
    let sp=h.sp
-   let g=groundY(m.x,m.z),w=waterAt(m.x,m.z)
-   m.y=(sp.swim||m.wade)&&w>g?max(g,w-sp.size*.62*m.size):g
+   let g=groundY(m.x,m.z),w=m.wade?waterAt(m.x,m.z):-Infinity
+   m.y=g
    if(m.wade&&w>g&&m.spd>.3&&hypot(m.x-x,m.z-z)<60&&Math.random()<.25)chips(m.x,w+.05,m.z,1,[.85,.92,1])
    let L=sp.L*m.size*.5,fx=sin(m.yaw)*L,fz=-cos(m.yaw)*L
    m.pitch=mix(m.pitch,sp.m==='snake'?0:Math.atan2(groundY(m.x+fx,m.z+fz)-groundY(m.x-fx,m.z-fz),2*L),min(1,dt*6))

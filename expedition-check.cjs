@@ -84,16 +84,54 @@ assert(pack.quarry===prey&&prey.fear>0)
  }
  // Every herd rolled across the map lives in country that suits it.
  let rolled=0,counts={}
- for(let k=0;k<1500;k++){let i=floor(-37+Math.random()*77),j=floor(-23+Math.random()*77),h=rollHerd(i,j);if(!h)continue;rolled++;counts[h.sp.key]=(counts[h.sp.key]||0)+1;assert(habOk(h.sp,...h.home),h.sp.key+' in '+BIOMES[zone(...h.home)].key)}
+ for(let k=0;k<1500;k++){let i=floor(-37+Math.random()*77),j=floor(-23+Math.random()*77),h=rollHerd(i,j);if(!h)continue;for(let n of h.members)assert(suitableSpawn(h.sp,n.x,n.z),h.sp.key)
+ if(h.sp.key==='goat')assert(h.home[1]<820)
+ rolled++;counts[h.sp.key]=(counts[h.sp.key]||0)+1;assert(habOk(h.sp,...h.home),h.sp.key+' in '+BIOMES[zone(...h.home)].key)}
  console.log('herds rolled',rolled,'species',Object.keys(counts).length)
+ // Only goats have a steep-grade allowance.
+ assert(Object.values(SPECIES).filter(s=>s.climb).map(s=>s.key).join()==='goat')
+ assert(!inRange(SPECIES.goat,-2406,4250))
+ assert(Object.values(SPECIES).every(s=>wadeLimit(s)<=.60))
+ let anchor=[x,y,z,yaw,pitch,flight]
+ herds.clear();devSpawn('horse',3)
+ runCommand('/spectate');assert(spectator)
+ let first=spectator.m
+ window.onkeydown({code:'ArrowRight',metaKey:true,preventDefault:()=>{}})
+ assert(spectator.m!==first)
+ window.onkeydown({code:'ArrowLeft',ctrlKey:true,preventDefault:()=>{}})
+ assert(spectator.m===first)
+ window.onkeydown({code:'Escape'})
+ assert(!spectator);assert.deepEqual([x,y,z,yaw,pitch,flight],anchor)
+ // Find a real alpine step steeper than 45 degrees.
+ let cliff=false
+ for(let v=-2600;v<0&&!cliff;v+=35)for(let u=-4500;u<4700;u+=31){
+  if(!habOk(SPECIES.goat,u,v)||!dryGround(u,v))continue
+  let g0=groundY(u-1,v),rise=groundY(u,v)-g0
+  if(rise<1||rise>2.6)continue
+  assert(canStand(SPECIES.goat,u,v,g0,1,false))
+  assert(!canStand(SPECIES.deer,u,v,g0,1,false))
+  cliff=true;break
+ }
+ assert(cliff)
+ // Verify jump height and landing on a generated rock.
+ let rock=obstacles.find(o=>o.rings&&o.peak[1]-floorY(o.peak[0],o.peak[2])>1&&o.peak[1]-floorY(o.peak[0],o.peak[2])<2)
+ assert(rock);flight=false;grounded=true
+ x=rock.peak[0];z=rock.peak[2];y=floorY(x,z)
+ let startY=y; jump()
+ for(let j=0;j<46;j++){vy-=19*.01;y+=vy*.01}
+ assert(y-startY>2.1)
+ for(let j=0;j<100;j++)step(.01)
+ assert(grounded&&y>=rock.peak[1]-.001)
+ console.log('spectate, jump and rock landing passed')
  // River crossings: a deer on a bank finds a ford and wades over to the far side.
  let ford=null,rng=random('ford')
  for(let r of atlas.rivers){for(let i=0;i<r.length&&!ford;i+=3){let [u,v]=atlasToWorld(r[i][0],r[i][1]);if(max(abs(u),abs(v))<1300)continue;for(let a=0;a<8&&!ford;a++){let p=u+cos(a)*14,q=v+sin(a)*14;if(!dryGround(p,q))continue;let c=findCrossing({x:p,z:q},SPECIES.deer,rng);if(c)ford={p,q,c}}}if(ford)break}
  if(!ford){let st=[];for(let r of atlas.rivers.slice(0,40))for(let i=0;i<r.length;i+=6){let [u,v]=atlasToWorld(r[i][0],r[i][1]);if(max(abs(u),abs(v))<1300)continue;st.push([r[i][3].toFixed(2),(waterAt(u,v)-groundY(u,v)).toFixed(2)])};console.log(st.slice(0,60).join(' '))}
- assert(ford,'a ford somewhere');herds.clear();x=ford.p;z=ford.q;y=groundY(x,z);flight=true;refreshDetails(true)
- devSpawn('deer',2);let fh=[...herds.values()].find(h=>String(h.slot).startsWith('dev'));senses(fh);fh.water=1;fh.food=1;fh.members.forEach(n=>{n.x=ford.p;n.z=ford.q});let e=ford.c.pts[2].slice();fh.route=ford.c
- for(let i=0;i<1200&&fh.route;i++){faunaStep(.05);}
-
+ assert(ford,'a ford somewhere');assert(ford.c.cross.depth<=wadeLimit(SPECIES.deer));herds.clear();x=ford.p;z=ford.q;y=groundY(x,z);flight=true;refreshDetails(true)
+ devSpawn('deer',6);let fh=[...herds.values()].find(h=>String(h.slot).startsWith('dev'));senses(fh);fh.water=1;fh.food=1;fh.members.forEach(n=>{n.x=ford.p;n.z=ford.q});let e=ford.c.pts[2].slice();fh.route=ford.c
+ for(let i=0;i<1200&&fh.route;i++){faunaStep(.05);for(let n of fh.members)assert(waterAt(n.x,n.z)-groundY(n.x,n.z)<=wadeLimit(fh.sp)+.001)}
+ console.log('ford distances',fh.members.map(n=>hypot(n.x-e[0],n.z-e[1])))
+ assert(fh.members.every(n=>dryGround(n.x,n.z)&&hypot(n.x-e[0],n.z-e[1])<7))
  let fm=fh.members[0];console.log('crossed',Math.round(hypot(fm.x-e[0],fm.z-e[1])),'m from the far bank, depth',ford.c.cross.depth.toFixed(2))
  assert(hypot(fm.x-e[0],fm.z-e[1])<3)
  // Herds keep going the way they were going; a turn-around comes only after a rest.

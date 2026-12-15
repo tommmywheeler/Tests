@@ -117,8 +117,7 @@ function spawnFlock(fk,fr){
  // Its flight path: a walk along the roost network (roosts that suit it), out and back.
  let route=[r],cur=r
  for(let i=0;i<5;i++){
-  let nx=roostLinks(cur).filter(q=>BIRDS[k].roosts.includes(q.t)&&!route.includes(q))
-  let any=nx.length?nx:roostLinks(cur).filter(q=>!route.includes(q))
+  let any=roostLinks(cur).filter(q=>BIRDS[k].bands.includes(q.band)&&BIRDS[k].roosts.includes(q.t)&&!route.includes(q))
   if(!any.length)break
   cur=any[floor(Math.random()*any.length)];route.push(cur)
  }

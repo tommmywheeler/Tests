@@ -1,4 +1,4 @@
-# Tests: The Fells × Outdoor Boys (v2.6)
+# Tests: The Fells × Outdoor Boys (v2.7)
 
 A browser survival prototype. It combines **The Fells**, a 10 × 10 km low-poly island, with the
 **wildlife of Outdoor Boys**. You can walk or fly anywhere and watch the animals move along game
@@ -7,6 +7,14 @@ fires, felled trees and your logs save in the browser.
 
 Open `index.html` in a desktop browser with WebGL (GitHub Pages works). `The-Fells.html` is the
 same thing as a single file; rebuild it with `python3 tools/bundle.py` after editing.
+
+## v2.7 field notes
+
+Type `/spectate` to follow the nearest loaded land animal. Move the mouse to orbit. Command or Ctrl with Right or Down advances one animal, including individuals in the same herd. Left or Up goes back. Escape or another `/spectate` restores your original position. Releasing the mouse can also pause the game.
+
+White mountain goats spawn on northern mountain and snow terrain above 205 m. They can seek out steep shelves up to roughly 70°. Other land animals stop near 38°. Individual spawn checks include climate, biome, slope and dry ground. Explicitly named developer spawns still allow testing out of habitat. The AI log is hidden.
+
+Space gives about 2.2 m of lift. Jump toward a boulder and land on its facets. Trees remain solid.
 
 ## v2.6 field notes
 
@@ -35,7 +43,7 @@ Run `node expedition-check.cjs` for gameplay checks. Run `node bench.cjs` for a 
 | **Commands and cheats** | `T`, `/` or `Enter` opens the command box. `/help` lists them all |
 | Free flight · find wildlife | `F` · `N` |
 | Viewpoints | `Shift` + digit, or the Viewpoints menu |
-| Hacker view (AI goals, lines, decision log) · developer panel | `` ` `` · `Ctrl/⌘ S` |
+| Hacker view (AI goals and lines) · developer panel | `` ` `` · `Ctrl/⌘ S` |
 | 10× zoom · sound · controls · release cursor | `R` · `M` · `H` · `Esc` |
 
 ### Commands
@@ -105,15 +113,13 @@ Run `node expedition-check.cjs` for gameplay checks. Run `node bench.cjs` for a 
   moors, bison and pronghorn on the plains, capybara and caiman in the wetlands, jaguars and monkeys in the
   rainforest…). Herds pass over trails that lead out of their country, and one that ends up outside it after
   a chase heads home.
-- **River crossings**: now and then a herd by a river picks a ford, the narrowest, shallowest stretch it can
-  find, and wades or swims across instead of walking round. Deer, elk, moose, bears, wolves, horses and cattle
-  swim; small animals only wade. Splashes fly as they go.
+- **River crossings** use shallow fords. Herds sample both approaches, check the width and depth, then follow the leader in file. The wading limit scales with species size and never exceeds 60 cm. Deeper channels remain in the landscape.
 - **Smarter animals**: predators stalk at a walk while far off and charge when close; herd members each get on
   with their own thing when the herd pauses (grazing, looking about, shuffling).
 - **Hacker view** (`` ` `` or `/dev`): every herd shows its id, state, food, water, speed and biome, with a
   line to where it's going (green trail, blue water, cyan river crossing with the ford marked, red to its
   prey, orange from what it's fleeing, yellow to you when it's watching you), birds show their next roost,
-  thermals and stoops, shoals their target, and a live log lists every decision as it happens. A system
+  thermals and stoops, and shoals show their target. A system
   readout shows the frame rate, sim speed, weather and counts of every state.
 
 ## What's new in v2.0

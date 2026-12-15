@@ -77,7 +77,7 @@ function thunderFalls(){
   if(count+21>data.length)finish()
  }
  // Broken rock framing the lip and the pool.
- const rock=(p,r)=>{rockLump(p,r,blend(rgb(0x5a5662),rgb(0x8a8488),rnd()),rnd,.85);obstacles.push([p[0],p[2],r*.7])}
+ const rock=(p,r)=>{obstacles.push(rockLump(p,r,blend(rgb(0x5a5662),rgb(0x8a8488),rnd()),rnd,.85))}
  // Angled granite shelves widen into the banks. Keep the centre open
  // and run the rock all the way out to the cliff, even from the side.
  for(let [fraction,t,size] of [[-.21,.035,.088],[.28,.15,.117],[-.39,.51,.15],[.44,.77,.18]]){

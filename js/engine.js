@@ -98,6 +98,7 @@ function clearArrival(){
  }
 }
 function visit(i){
+ if(spectator)leaveSpectator()
  resetLens()
  ;[x,z,yaw,pitch]=spots[i];y=floorY(x,z);eyeHeight=1.72;vy=bob=0;setFlight(false);grounded=true
  if(ready){refreshDetails(true);roostCell="";streamRoosts();if(i>=10&&spots[i][5]!=='Waterfall')clearArrival()}
@@ -326,6 +327,7 @@ function* prepare(){
  for(let o of obstacles){
   if(o.wood&&expedition.cut[o.wood])continue
   let [u,v,r]=o
+  if(o.rings)r*=1.85
   for(let i=floor((u-r)/16);i<=floor((u+r)/16);i++)for(let j=floor((v-r)/16);j<=floor((v+r)/16);j++){
    let k=i*512+j
    if(!collisions.has(k))collisions.set(k,[])
@@ -436,7 +438,7 @@ function render(t){
  let a=(yaw*180/PI%360+360)%360
  $('tape').style.transform='translateX('+(-a*2)+'px)'
  // Your position, so you can name a place: x runs west to east, z north to south (the same numbers /tp takes).
- let label=(flight?'Free flight  ·  ':'')+'X '+Math.round(x)+'  Z '+Math.round(z)+'  ·  '+Math.round(y)+' m'
+ let label=(spectator?'Spectating  ·  ':flight?'Free flight  ·  ':'')+'X '+Math.round(x)+'  Z '+Math.round(z)+'  ·  '+Math.round(y)+' m'
  if($('altitude').textContent!==label)$('altitude').textContent=label
  // The developer overlay must never stop the game.
  drawInventory()
@@ -444,6 +446,19 @@ function render(t){
  fieldHud()
 }
 const collisions=new Map(),cell=(x,z)=>floor(x/16)*512+floor(z/16)
+function playerFloor(u,v){
+ let top=floorY(u,v)
+ for(let o of collisions.get(cell(u,v))||[])if(o.rings)top=max(top,rockTop(o,u,v))
+ for(let o of BEDS.solid)if(o.rings)top=max(top,rockTop(o,u,v))
+ if(outside(u,v)){
+  let i=floor(u/128),j=floor(v/128)
+  for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){
+   let list=stands.get(a*512+b)?.solid
+   if(list)for(let o of list)if(o.rings)top=max(top,rockTop(o,u,v))
+  }
+ }
+ return top
+}
 function blocked(nx,nz){
  if(nx< -4840||nx>5160||nz< -3080||nz>6920)return true
  if(flight)return false
@@ -451,15 +466,19 @@ function blocked(nx,nz){
  if(outside(nx,nz)){
   let i=floor(nx/128),j=floor(nz/128)
   for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)
-   for(let [u,v,r] of stands.get(a*512+b)?.solid||[])if(!expedition.cut[woodKey(u,v)]&&hypot(nx-u,nz-v)<min(r,hypot(x-u,z-v)))return true
+   for(let o of stands.get(a*512+b)?.solid||[]){
+    if(o.rings)continue
+    let [u,v,r]=o
+    if(!expedition.cut[woodKey(u,v)]&&hypot(nx-u,nz-v)<min(r,hypot(x-u,z-v)))return true
+   }
  }
- if(roostBlocked(nx,nz)||bedBlocked(nx,nz))return true
+ if(roostBlocked(nx,nz)||bedBlocked(nx,nz,true))return true
  for(let o of collisions.get(cell(nx,nz))||[]){
-  if(o.wood&&expedition.cut[o.wood])continue
+  if(o.rings||o.wood&&expedition.cut[o.wood])continue
   let [u,v,r]=o
   if((u-nx)**2+(v-nz)**2<r*r && (u-nx)**2+(v-nz)**2<(u-x)**2+(v-z)**2)return true
  }
- return floorY(nx,nz)-y>.59
+ return playerFloor(nx,nz)-y>(grounded?.43:.055)
 }
 const held=k=>keys.has(k)?1:0
 // Double-tap W to sprint (as in Minecraft); Shift or C to crouch. In flight Shift still boosts.
@@ -480,9 +499,9 @@ function step(dt){
   f*=cos(pitch)
  }
  let nx=x+dist*(sin(yaw)*f+cos(yaw)*r),nz=z+dist*(-cos(yaw)*f+sin(yaw)*r)
- if(!blocked(nx,z))x=nx
- if(!blocked(x,nz))z=nz
- let ground=floorY(x,z)
+ if(nx!==x&&!blocked(nx,z))x=nx
+ if(nz!==z&&!blocked(x,nz))z=nz
+ let ground=flight?floorY(x,z):playerFloor(x,z)
  if(flight){
   let lift=min(takeoff,dt*min(26,2+takeoff*3))
   takeoff-=lift
@@ -511,9 +530,11 @@ function frame(ms){
  if(active){
   let s=dt*simSpeed
   while(s>1e-5){let t=min(s,.05);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);s-=t}
-  workStep(dt);arrowStep(dt);warmthStep(dt);vitalStep(dt);ambience(dt);bedStep(dt)
+  if(!spectator){workStep(dt);warmthStep(dt);vitalStep(dt);ambience(dt)}
+  arrowStep(dt);bedStep(dt)
  }
- if(active)while(dt>.00001){let t=min(dt,.015);step(t);dt-=t}
+ if(active&&spectator)watchStep(dt)
+ else if(active)while(dt>.00001){let t=min(dt,.015);step(t);dt-=t}
  if(active||ms-lastDraw>80){render(ms/1000);lastDraw=ms;audioUpdate()}
  requestAnimationFrame(frame)
 }

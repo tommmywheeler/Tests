@@ -2,6 +2,11 @@
 // Cheats, as in Outdoor Boys: press T, / or Enter, type a command and press Enter. Up and down go
 // through what you've typed before; Tab completes. /help lists everything.
 const COMMANDS={
+ spectate:['','Follow wildlife. Use Command/Ctrl + arrows to switch, repeat to return.',()=>{
+  if(spectator)return leaveSpectator()
+  cycleAnimal()
+  if(spectator)$('chatIn').dataset.was='1'
+ }],
  help:['','List the commands',()=>say(Object.entries(COMMANDS).map(([k,[a,d]])=>'/'+k+(a?' '+a:'')+'  ·  '+d).join('\n'))],
  time:['<hour> | dawn | noon | dusk | night','Set the time of day',a=>{
   let w={dawn:6,morning:8,noon:12,day:12,afternoon:15,dusk:19,evening:20,night:23,midnight:0}[a[0]]
@@ -23,7 +28,7 @@ const COMMANDS={
  spawn:['<animal|birds|fish|geese|starlings> [count]','Spawn something in front of you',a=>{
   let k=(a[0]||'').toLowerCase(),n=max(1,min(30,parseInt(a[1])||1))
   if(!k)return say('Usage: /spawn deer 3  ·  /spawn animals  ·  /spawn birds  ·  /spawn fish  ·  /spawn geese')
-  if(k==='animals'||k==='herd'){let id=zone(x,z),pool=Object.values(SPECIES).filter(s=>s.zones.includes(id));if(!pool.length)pool=Object.values(SPECIES);for(let i=0;i<n;i++){let s=pool[floor(Math.random()*pool.length)];devSpawn(s.key,s.g[0]+floor(Math.random()*(s.g[1]-s.g[0]+1)),i)};return say('Spawned '+n+' herd'+(n>1?'s':''))}
+  if(k==='animals'||k==='herd'){let pool=Object.values(SPECIES).filter(s=>habOk(s,x,z));if(!pool.length)return say('No local herds here');for(let i=0;i<n;i++){let s=pool[floor(Math.random()*pool.length)];devSpawn(s.key,s.g[0]+floor(Math.random()*(s.g[1]-s.g[0]+1)),i)};return say('Spawned '+n+' herd'+(n>1?'s':''))}
   if(k==='geese'||k==='starlings'){let h=climate.hour;if(k==='starlings'&&!(h>17.5&&h<20.5))climate.hour=18.5;if(k==='geese'&&!(h>7&&h<17.5))climate.hour=12;let f;for(let i=0;i<10&&!(f&&f.k===(k==='geese'?'geese':'star'));i++){if(f)SKY.splice(SKY.indexOf(f),1);f=skySpawn()};return say(f?'A '+(f.k==='geese'?'skein of geese':'murmuration of starlings')+' is on its way':'Nothing flies here')}
   if(k==='birds'||BIRDS[k]){let r=roostsNear(x,z,400).sort((a,b)=>hypot(a.u-x,a.v-z)-hypot(b.u-x,b.v-z));let made=0;for(let i=0;i<n;i++){let fk=BIRDS[k]?k:null,ok=r.filter(q=>!fk||BIRDS[fk].roosts.includes(q.t));let f=spawnFlock(fk,ok[i%max(1,ok.length)]||r[0]);if(f)made++}return say(made?'Spawned '+made+' flock'+(made>1?'s':''):'No roost here suits that bird')}
   if(k==='fish'||OBM.FSP[k]){let made=0;for(let i=0;i<n;i++)if(spawnShoal(OBM.FSP[k]?k:null,true))made++;return say(made?'Spawned '+made+' shoal'+(made>1?'s':''):'No water deep enough nearby')}
@@ -56,7 +61,7 @@ const COMMANDS={
  heal:['','Same as /warm',()=>{warmth=100;say('Toasty')}],
  clear:['','Clear all shelters, fires and chopped trees',()=>{for(let s of expedition.shelters)if(s.gb)gl.deleteBuffer(s.gb.buf);expedition.shelters=[];expedition.fires=[];saveCamp();say('Cleared your camps (felled trees stay felled)')}],
  wildlife:['','Turn the wildlife on or off',()=>{faunaOn=!faunaOn;say(faunaOn?'Wildlife on':'Wildlife off')}],
- labels:['','Hacker view: AI goals, lines and the decision log (also the ` key)',()=>{DEV.labels=DEV.info=!DEV.labels;say(DEV.labels?'Hacker view on':'Hacker view off')}],
+ labels:['','Hacker view: AI goals and lines (also the ` key)',()=>{DEV.labels=DEV.info=!DEV.labels;say(DEV.labels?'Hacker view on':'Hacker view off')}],
  dev:['','Same as /labels',()=>{DEV.labels=DEV.info=!DEV.labels;say(DEV.labels?'Hacker view on':'Hacker view off')}],
  fps:['','Frame rate readout',()=>{DEV.info=!DEV.info;say(DEV.info?'Info on':'Info off')}],
  animals:['','List the animals',()=>say(Object.values(SPECIES).map(s=>s.key).sort().join(', '))],
@@ -76,6 +81,7 @@ function runCommand(text){
  if(text[0]!=='/')return say(text)
  let [k,...a]=text.slice(1).split(/\s+/)
  k=(ALIAS[k.toLowerCase()]||k.toLowerCase())
+ if(spectator&&['tp','fly','despawn','wildlife','build','fire'].includes(k))leaveSpectator()
  let c=COMMANDS[k]
  if(!c)return say('Unknown command /'+k+'. Type /help')
  try{c[2](a)}catch(e){console.error(e);say('That didn\'t work: '+e.message)}

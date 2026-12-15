@@ -69,6 +69,26 @@ function flowers(x,z,s,rng,pal){
  }
 }
 // A lumpy boulder (like a canopy lobe, but solid stone that doesn't sway).
+// Preserve surface rings on collision records. They share the triangle
+// diagonals used by quad(), so sloping stone tops support feet accurately.
+function rockCollider(x,z,r,rings,peak){
+ let o=[x,z,r]
+ o.rings=rings;o.peak=peak
+ return o
+}
+function rockTop(o,u,v){
+ if(!o.rings||abs(u-o[0])>o[2]*1.85||abs(v-o[1])>o[2]*1.85)return -Infinity
+ let top=-Infinity
+ for(let k=0;k<o.rings.length;k++){
+  let a=o.rings[k],b=o.rings[k+1]
+  for(let i=0;i<a.length;i++){
+   let j=(i+1)%a.length
+   top=max(top,faceHeight(u,v,a[i],a[j],b?b[j]:o.peak)??-Infinity)
+   if(b)top=max(top,faceHeight(u,v,b[j],b[i],a[i])??-Infinity)
+  }
+ }
+ return top
+}
 function rockLump(p,r,color,rng,flat=.75){
  let n=6+floor(2*rng()),spin=tau*rng(),foot=[],rim=[],cap=[]
  let h=r*flat,tilt=r*(rng()-.5)*.57,ratio=.61+.33*rng()
@@ -87,6 +107,7 @@ function rockLump(p,r,color,rng,flat=.75){
   quad(rim[i],rim[j],cap[j],cap[i],mul(color,.88+.18*rng()))
   tri(cap[i],cap[j],peak,top)
  }
+ return rockCollider(p[0],p[2],r*.69,[foot,rim,cap],peak)
 }
 function boulder(u,v,h,rng,solid,big=2.4,tint=0x897879){
  let r=.4+rng()**2*big
@@ -95,7 +116,7 @@ function boulder(u,v,h,rng,solid,big=2.4,tint=0x897879){
  if(td<r*.75+1.4)r=(td-1.4)/.75
  if(r<.3)return
  let col=blend(rgb(tint),rgb(0x595668),rng()*.77)
- rockLump([u,h,v],r,col,rng,.47+.58*rng())
+ let mainRock=rockLump([u,h,v],r,col,rng,.47+.58*rng())
  if(r>1.45){
   let a=tau*rng()
   for(let i=0;i<3;i++){
@@ -103,11 +124,11 @@ function boulder(u,v,h,rng,solid,big=2.4,tint=0x897879){
    let d=(.96+.63*rng())*r,p=u+d*cos(a),q=v+d*sin(a),y=groundY(p,q)
    let s=r*(.19+.28*rng())
    if(trailDist(p,q)<s+1.2||waterAt(p,q)>=y||abs(y-h)>r)continue
-   rockLump([p,y,q],s,col,rng)
-   if(s>.62)solid.push([p,q,s*.72])
+   let small=rockLump([p,y,q],s,col,rng)
+   if(s>.62)solid.push(small)
   }
  }
- solid.push([u,v,r*.69])
+ solid.push(mainRock)
 }
 // d: tree density per 12.8 m slot · trees: [builder, weight] · rock, log: chance per slot
 // cover(u,v,rng): low plants placed in most slots · grass: colour of the streamed blades near you
@@ -164,8 +185,8 @@ function floraSlot(u,v,h,id,rng,solid,k){
    let a=u+cos(axis)*j*3.7,b=v+sin(axis)*j*3.7,g=groundY(a,b)
    let radius=4.4-abs(j)*1.4+ledge()
    if(g<waterAt(a,b)+.35||trailDist(a,b)<radius*.8+1.6||abs(g-h)>4)continue
-   rockLump([a,g,b],radius,rgb(0x736774),ledge,.6+ledge()*.48)
-   solid.push([a,b,radius*.75])
+   let ledgeRock=rockLump([a,g,b],radius,rgb(0x736774),ledge,.6+ledge()*.48)
+   solid.push(ledgeRock)
   }
   return
  }

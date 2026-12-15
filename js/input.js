@@ -35,15 +35,26 @@ function enter(lock){
   try{canvas.requestPointerLock()?.catch(()=>{})}catch{}
  }
 }
-function turn(dx,dy){yaw+=dx*.0025/magnification;pitch=max(-1.49,min(1.49,pitch-dy*.0025/magnification))}
-document.onpointerlockchange=()=>{if(!document.pointerLockElement)pause()}
+function turn(dx,dy){
+ if(spectator){
+  spectator.orbit+=dx*.0025/magnification
+  spectator.tilt=max(-.08,min(1.25,spectator.tilt+dy*.0025/magnification));return
+ }
+ yaw+=dx*.0025/magnification;pitch=max(-1.49,min(1.49,pitch-dy*.0025/magnification))}
+document.onpointerlockchange=()=>{
+ if(!document.pointerLockElement){
+  // Browsers may consume Escape when releasing the mouse.
+  if(active&&spectator)leaveSpectator()
+  pause()
+ }
+}
 window.addEventListener('blur',pause)
 document.onmousemove=e=>{if(document.pointerLockElement===canvas||active&&!dragging&&!touch)turn(e.movementX,e.movementY)}
 let point
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerdown=e=>{
  if(active&&!touch&&e.button===2&&BUILD.on){BUILD.on=false;BUILD.ghost=null;return}
- if(active&&!touch&&e.button===0)useSlot()
+ if(!spectator&&active&&!touch&&e.button===0)useSlot()
  enter(!touch);dragging=true;point=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)
 }
 canvas.onpointermove=e=>{
@@ -52,8 +63,8 @@ canvas.onpointermove=e=>{
 canvas.onlostpointercapture=()=>dragging=false
 canvas.onpointerup=e=>{if(e.button===0)bowUp()}
 addEventListener('mouseup',e=>{if(e.button===0)bowUp()})
-$('start').onclick=()=>{setFlight(false);enter(!touch)}
-$('fly').onclick=()=>{setFlight(true);enter(!touch)}
+$('start').onclick=()=>{leaveSpectator();setFlight(false);enter(!touch)}
+$('fly').onclick=()=>{leaveSpectator();setFlight(true);enter(!touch)}
 $('pause').onclick=pause
 $('sound').onclick=toggleAudio
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
@@ -64,10 +75,17 @@ function panel(id){
 $('guide').onclick=()=>panel('help');$('close').onclick=()=>panel('help')
 $('jumpTo').onclick=()=>panel('places')
 document.querySelectorAll('[data-spot]').forEach(b=>b.onclick=()=>visit(+b.dataset.spot))
-function jump(){if(!flight&&grounded){vy=6.55;grounded=false}}
+function jump(){if(!flight&&grounded){vy=9.35;grounded=false}}
 window.onkeydown=e=>{
- if(!ready||e.repeat)return
  let k=e.code
+ if(spectator&&(e.metaKey||e.ctrlKey)&&k.startsWith('Arrow')){
+  e.preventDefault()
+  if(!e.repeat)cycleAnimal(k==='ArrowLeft'||k==='ArrowUp'?-1:1)
+  return
+ }
+ if(!ready||e.repeat)return
+ if(spectator&&k==='Escape'){leaveSpectator();return}
+ if(spectator&&!['KeyT','Slash','Enter','KeyR','KeyM','Backquote'].includes(k))return
  if(k==='Escape'){if(!$('pack').hidden){toggleInventory();return}pause();closePanels();return}
  if(!$('pack').hidden&&k!=='KeyI'&&k!=='Tab')return
  if(k==='KeyT'||k==='Slash'||k==='Enter'){e.preventDefault();openChat(k==='Slash'?'/':'');return}
