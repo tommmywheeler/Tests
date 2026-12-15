@@ -58,7 +58,8 @@ void main(){
  // swinging further the higher it is in the crown.
  float kd=mod(kind,16.);bool crown=kind>15.5;
  if(kd>1.5&&kd<2.5){
-  if(crown){float w=.075*(1.+weather.y*2.2);p.x+=w*sin(time*(.55+weather.y*.7)+p.z*.07+p.x*.05)+w*.35*sin(time*1.7+p.y*.6+p.z*.4);p.z+=w*.5*sin(time*(.47+weather.y*.6)+p.x*.06);}
+  // In a storm the crowns lash quickly, with a fast shiver over the sway, rather than swaying slowly further.
+  if(crown){float s=weather.y,w=.07*(1.+s*1.6);p.x+=w*sin(time*(.6+s*3.6)+p.z*.07+p.x*.05)+w*(.3+s*.5)*sin(time*(1.8+s*9.)+p.y*.6+p.z*.4);p.z+=w*.5*sin(time*(.5+s*3.1)+p.x*.06)+w*s*.35*sin(time*(2.3+s*8.)+p.y*.5);}
   else p.x+=.02*(1.+weather.y*1.4)*sin(time*(.9+weather.y*.6)+p.z*.51+p.y*.53);
  }
  if(kd>2.5&&kd<3.5){

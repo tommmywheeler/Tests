@@ -35,7 +35,6 @@ const COMMANDS={
   let sp=SPECIES[k]||Object.values(SPECIES).find(s=>s.n.toLowerCase()===k||s.n.toLowerCase().includes(k))
   if(!sp)return say('No animal called "'+k+'". Try: '+Object.keys(SPECIES).slice(0,14).join(', ')+'…')
   devSpawn(sp.key,n);say('Spawned '+n+' '+sp.n.toLowerCase())}],
- fly:['','Toggle free flight',()=>{if(spectator)leaveSpectator();setFlight(!flight);say(flight?'Flying. /fly again to land':'Landed')}],
  despawn:['[radius]','Remove the animals around you',a=>{let r=parseFloat(a[0])||120,k=0;for(let [key,h] of herds)if(!h.none&&h.members.some(m=>hypot(m.x-x,m.z-z)<r)){dropHerd(h);herds.set(key,{i:h.i,j:h.j,none:1});k++};say('Removed '+k+' herd'+(k===1?'':'s'))}],
  tp:['<x> <z> | <place>','Teleport to coordinates, a viewpoint or the village',a=>{
   if(!a.length)return say('Usage: /tp 200 -400  or  /tp thunder falls')
@@ -49,7 +48,7 @@ const COMMANDS={
   if(i<0)return say('No place called "'+q+'"')
   visit(i);say('Teleported to '+(spots[i][4]||'viewpoint '+(i+1)))}],
  pos:['','Where you are',()=>say('x '+Math.round(x)+'  z '+Math.round(z)+'  ·  '+Math.round(y)+' m  ·  '+BIOMES[zone(x,z)].name+' · band '+bandAt((z+3080)/10))],
- fly:['','Toggle free flight',()=>{setFlight(!flight);say(flight?'Flying':'Walking')}],
+ fly:['','Toggle free flight (developer view only)',()=>{if(!DEV.labels&&!flight)return say('Flying is for the developer view: type /dev first');if(spectator)leaveSpectator();setFlight(!flight);say(flight?'Flying. /fly again to land':'Landed')}],
  speed:['<x>','Run the whole world faster: animals, birds, fish, weather and the clock (1 = normal)',a=>{let k=parseFloat(a[0]);if(!(k>0))return say('Usage: /speed 10  (and /speed 1 to go back)');simSpeed=max(.1,min(60,k));say(simSpeed===1?'The world runs at normal speed':'The world runs at '+simSpeed+'× speed. /speed 1 to go back')}],
  walkspeed:['<x>','Your own walking speed',a=>{speedK=max(.1,min(20,parseFloat(a[0])||1));say('Walking speed ×'+speedK)}],
  give:['<logs|matured|hardwood|all> [n]','Add timber to your hotbar',a=>{
@@ -65,9 +64,8 @@ const COMMANDS={
  heal:['','Same as /warm',()=>{warmth=100;say('Toasty')}],
  clear:['','Clear all shelters, fires and chopped trees',()=>{for(let s of expedition.shelters)if(s.gb)gl.deleteBuffer(s.gb.buf);expedition.shelters=[];expedition.fires=[];saveCamp();say('Cleared your camps (felled trees stay felled)')}],
  wildlife:['','Turn the wildlife on or off',()=>{faunaOn=!faunaOn;say(faunaOn?'Wildlife on':'Wildlife off')}],
- labels:['','Same as /dev',()=>runCommand('/dev')],
  nv:['','Night vision (hacker view only; also B)',()=>{if(!DEV.labels){DEV.labels=true}DEV.nv=!DEV.nv;devSync();say(DEV.nv?'Night vision on':'Night vision off')}],
- dev:['','Toggle the hacker view: what every animal is thinking, its goals and the game trails (also the ` key)',()=>{DEV.labels=!DEV.labels;devSync();say(DEV.labels?'Hacker view on. /dev again to turn it off · B night vision · U hide the interface':'Hacker view off')}],
+ dev:['','Toggle the hacker view: what every animal is thinking, its goals and the game trails (also the ` key)',()=>{DEV.labels=!DEV.labels;devSync();if(!DEV.labels&&flight){setFlight(false);y=floorY(x,z)}say(DEV.labels?'Developer view on: /fly to fly, B night vision, U hide the interface. /dev again to turn it off':'Developer view off')}],
  fps:['','Frame rate readout',()=>{DEV.info=!DEV.info;say(DEV.info?'Info on':'Info off')}],
  animals:['','List the animals',()=>say(Object.values(SPECIES).map(s=>s.key).sort().join(', '))],
 }

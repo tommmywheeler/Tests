@@ -112,7 +112,8 @@ window.onkeydown=e=>{
  if(k==='KeyW'){let now=performance.now();if(now-lastW<320)sprinting=true;lastW=now}
  e.preventDefault();enter(!touch&&!document.pointerLockElement);keys.add(k)
  // Double-tap Space to fly or land, as in Minecraft's creative mode.
- if(k==='Space'){let now=performance.now();if(now-lastSpace<300){setFlight(!flight);lastSpace=0}else{lastSpace=now;jump()}}
+ // Double-tap Space to fly: only in the developer view (/dev).
+ if(k==='Space'){let now=performance.now();if(now-lastSpace<300&&(DEV.labels||flight)){setFlight(!flight);lastSpace=0}else{lastSpace=now;jump()}}
 }
 let lastSpace=0
 window.onkeyup=e=>{keys.delete(e.code);if(e.code==='KeyW')sprinting=false;if(e.code==='KeyR')zoomed=false}

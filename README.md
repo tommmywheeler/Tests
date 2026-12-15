@@ -1,4 +1,8 @@
-# The Last Expedition (v2.13)
+# The Last Expedition (v2.14)
+
+## v2.14
+
+Flying is now part of the developer view: type `/dev`, then `/fly` or double-tap Space. Leaving the developer view lands you. `/dev` is now the only way into it; the backquote key and `/labels` are gone. The hotbar stays on screen while you fly. In storms, tree crowns lash quickly with a fast shiver, as in high winds, instead of swaying slowly further. The Play button is now a smaller yellow pill, with the same text, and the title and button sit in the middle of the screen.
 
 ## v2.13 — Hacker view
 
@@ -105,7 +109,7 @@ Run `node expedition-check.cjs` for gameplay checks. Run `node bench.cjs` for a 
 | Use what you look at | `F`: talk, pick berries, butcher, light or feed a fire, sleep, drink |
 | Shelter plan | `V` turn it · right-click cancel · `G` repair |
 | **Commands and cheats** | `T`, `/` or `Enter` opens the command box. `/help` lists them all |
-| Free flight · find wildlife | double-tap `Space` · `N` |
+| Free flight (developer view only) · find wildlife | `/dev` then `/fly` or double-tap `Space` · `N` |
 | Viewpoints · back to Hollowmere | the Viewpoints menu · the Hollowmere button (or `/tp home`) |
 | Hacker view (AI goals and lines) · developer panel | `` ` `` · `Ctrl/⌘ S` |
 | 10× zoom (hold) · sound · controls · release cursor | `R` · `M` · `H` · `Esc` |

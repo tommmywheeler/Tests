@@ -191,7 +191,7 @@ function devSpawn(key,count,off=0){
 }
 try{Object.assign(DEV,JSON.parse(localStorage.getItem('fells_dev')||'{}'))}catch(_){}
 DEV.info=false
-// /dev (or the backquote key) toggles the hacker view. In it, B toggles night vision and U hides the rest of
+// /dev, and only /dev, toggles the developer (hacker) view; flying is part of it. In it, B toggles night vision and U hides the rest of
 // the interface. The developer panel and the system readout are gone.
 function devSync(){
  if(!DEV.labels){DEV.nv=false;DEV.hideUI=false}
@@ -201,7 +201,6 @@ function devSync(){
 }
 addEventListener('keydown',e=>{
  if(!ready||e.target&&e.target.tagName==='INPUT')return
- if(e.code==='Backquote'){DEV.labels=!DEV.labels;devSync();e.preventDefault();return}
  if(!DEV.labels)return
  if(e.code==='KeyB'){DEV.nv=!DEV.nv;devSync();notice(DEV.nv?'Night vision on (B)':'Night vision off');e.preventDefault();e.stopImmediatePropagation()}
  if(e.code==='KeyU'){DEV.hideUI=!DEV.hideUI;devSync();e.preventDefault();e.stopImmediatePropagation()}
