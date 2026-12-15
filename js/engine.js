@@ -280,7 +280,9 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
    for(let part of tile.parts)submit(part)
   }
  }
- if(!shadow){drawBirds();drawFish();drawFx();drawFalling();drawFauna(planes,mirror,level);if(!mirror){drawGhost();drawPrecip()}if(!mirror){drawTrails(planes,mirror,level);drawPaths(planes,mirror,level)}}
+ if(!shadow){drawBirds();drawFish();drawFx();drawFalling();drawFauna(planes,mirror,level)
+  // Night vision sees animals through trees and everything else: draw them again over the top.
+  if(DEV.nv&&!mirror){gl.disable(gl.DEPTH_TEST);drawFauna(planes,mirror,level);drawBirds();gl.enable(gl.DEPTH_TEST)};if(!mirror){drawGhost();drawPrecip()}if(!mirror){drawTrails(planes,mirror,level);drawPaths(planes,mirror,level)}}
  if(liquid.length){
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
   for(let b of liquid)submit(b)

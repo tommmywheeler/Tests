@@ -18,6 +18,7 @@ function devProject(p){
 let devBoxes=[],devIds=0
 const HK={green:'#39ff6a',dim:'#1f9c45',red:'#ff4a4a',orange:'#ffa030',blue:'#4ab8ff',cyan:'#3affe8',yellow:'#ffe84a',white:'#d8ffe0',mag:'#ff5aff'}
 function devTag(c,p,text,col,size=12,force){
+ if(DEV.nv)return
  let s=devProject(p)
  if(!s||s[0]<-50||s[0]>innerWidth+50||s[1]<-20||s[1]>innerHeight+20)return
  c.font=`${size<12?11:13}px RSSmall,ui-monospace,monospace`
@@ -45,6 +46,13 @@ function devPath(c,pts,col,dash=[4,4],lift=.4,width=1.5){
 // spot (a herd's goal and a drinking place, say) become one diamond with one label, and no two labels
 // overlap. Each label sits centred above its diamond.
 let devMarks=[]
+// A plain name in the label font, for night vision.
+function devName(c,p,txt){
+ let s=devProject(p);if(!s||s[2]>400)return
+ c.font='12px RSSmall,monospace';c.textAlign='center'
+ c.fillStyle='#000';c.fillText(txt,s[0]+1,s[1]+1);c.fillStyle='#eaffea';c.fillText(txt,s[0],s[1])
+ c.textAlign='left'
+}
 // A small diamond for each animal in a group, in the group's colour.
 function devDot(c,p,col){
  let s=devProject([p[0],p[2],p[1]]);if(!s)return
@@ -56,6 +64,7 @@ function devMark(c,p,col,txt){
  devMarks.push({s,col,txt})
 }
 function devFlushMarks(c){
+ if(DEV.nv){devMarks=[];return} // night vision keeps the lines, not the points
  let groups=[]
  for(let m of devMarks){
   let g=groups.find(g=>abs(g.s[0]-m.s[0])<11&&abs(g.s[1]-m.s[1])<11)
@@ -125,8 +134,10 @@ function devDraw(){
   }
   for(let h of near){
    let m=h.members[0],d=hypot(m.x-x,m.z-z)
-   if(h.dead){devMark(c,[m.x,m.z,m.y+.3],'#8a2020');devTag(c,[m.x,m.y+1,m.z],`${h.sp.key} · CARCASS`,HK.dim,11);continue}
+   if(h.dead){if(DEV.nv)continue;devMark(c,[m.x,m.z,m.y+.3],'#8a2020');devTag(c,[m.x,m.y+1,m.z],`${h.sp.key} · CARCASS`,HK.dim,11);continue}
    let col=stateCol(h)
+   // Night vision: just the animal's name over it, no boxes or diamonds.
+   if(DEV.nv){devName(c,[m.x,m.y+h.sp.size*1.3+.4,m.z],h.sp.n+(h.members.length>1?' ×'+h.members.length:''));continue}
    for(let n of h.members)devDot(c,[n.x,n.z,n.y+h.sp.size*(n.size||1)*.6],col)
    const quarry=h.quarry&&!h.quarry.none&&h.quarry.members[0]
    const target=quarry?' → '+h.quarry.sp.n+' #'+(h.quarry.id??h.quarry.slot)+' · '+Math.round(hypot(quarry.x-m.x,quarry.z-m.z))+' m':''
@@ -139,6 +150,7 @@ function devDraw(){
    let r=f.route[f.ri]
    if(b.fl.hunt){let t=b.fl.hunt.m;devPath(c,[[b.x,b.z,b.y],[t.x,t.z,t.y+.4]],HK.red,[4,3],0,2);devMark(c,[t.x,t.z],HK.red,'STOOP')}
    else if(r&&b.fl.st!=='perch'){devPath(c,[[b.x,b.z,b.y],[r.u,r.v,r.g+RTOP[r.t]]],HK.mag,[5,4]);devMark(c,[r.u,r.v,r.g+RTOP[r.t]],HK.mag,'ROOST '+r.t)}
+   if(DEV.nv)devName(c,[b.x,b.y+.8,b.z],(BIRDS[f.k]?.n||f.k)+(f.mem.length>1?' ×'+f.mem.length:''))
    if(b.fl.soarT>0)devTag(c,[b.x,b.y+1,b.z],`${f.k} THERMAL ${b.fl.soarT.toFixed(0)}s`,HK.mag,11)
    else devTag(c,[b.x,b.y+1,b.z],`${f.k} ×${f.mem.length} ${b.fl.hunt?'STOOPING':b.fl.st==='perch'?'PERCHED '+max(0,b.fl.rest).toFixed(0)+'s':'FLYING'}`,HK.mag,11)
    devPath(c,f.route.map(q=>[q.u,q.v,q.g+RTOP[q.t]]),HK.mag+'40',[2,6])

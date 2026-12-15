@@ -1,4 +1,8 @@
-# The Last Expedition (v2.16)
+# The Last Expedition (v2.17)
+
+## v2.17
+
+In night vision, animals and birds show through trees, hills and everything else. Each one shows just its name (for example "Deer ×3") in plain text in the label font. There are no diamonds, boxes or point labels; the dotted trail and goal lines stay. The normal developer view is unchanged.
 
 ## v2.16
 
