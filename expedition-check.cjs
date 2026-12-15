@@ -113,8 +113,17 @@ assert(pack.quarry===prey&&prey.fear>0)
  setHour(23);for(let i=0;i<4000&&bh.state!=='Sleeping';i++)faunaStep(.05)
  for(let i=0;i<200;i++)faunaStep(.05)
  let bb=bh.bed;console.log('bison',bh.state,bb?Math.round(hypot(bh.members[0].x-bb.u,bh.members[0].z-bb.v))+' m from its bed':'no bed')
+ if(bb)console.log('bed offsets',bh.members.map(n=>[n.mode,n.x-bb.u,n.z-bb.v]))
  assert(bh.state==='Sleeping'&&bb&&hypot(bh.members[0].x-bb.u,bh.members[0].z-bb.v)<bb.r)
  setHour(12)
+ for(let n of bh.members)assert(n.mode==='rest'&&hypot(n.x-bb.u,n.z-bb.v)<bb.r&&n.fold>.95)
+ for(let sp of Object.values(SPECIES))for(let mode of ['walk','rest','graze']){
+  let m={phase:1,mode,pace:mode==='walk'?sp.walk:0,fold:mode==='rest'?1:0,browse:mode==='graze'?1:0,look:3,size:1,x:0,z:0}
+  let {buf,n}=OBM.build(obState({sp},m),performance.now())
+  assert(n>0,sp.key)
+  for(let i=0;i<4*n;i+=4)assert(Number.isFinite(buf[i]+buf[i+1]+buf[i+2]),sp.key)
+ }
+ console.log('pose checks',Object.keys(SPECIES).length)
  // Hunting and butchering: drop a deer with a full draw, then take what it gives with the knife.
  herds.clear();devSpawn('deer',1);let hd=[...herds.values()].find(h=>String(h.slot).startsWith('dev')),dm=hd.members[0]
  for(let k=0;k<20&&!dm.dead;k++)arrowHit({x:dm.x,y:dm.y+hd.sp.size*.55,z:dm.z,dr:1})

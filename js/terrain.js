@@ -150,13 +150,28 @@ function* dressShores(nodes,n,rng,skip){
     if(q.w>q[1])grade=max(grade,abs(q.w-p.w)/hypot(q[0]-u,q[2]-v))
    }
    p.swift=smooth(.038,.21,grade)
-   if(grade<.65&&rng()<p.swift*.34){
-    let r=.56+1.62*rng()**2
+   // Broken riffles alternate with quieter reaches down the widened gorge.
+   // Derive the current from the sampled river spine so it follows bends.
+   let riffle=0,f=atlas.falls
+   if(f?.outflow&&abs(u-f.x*10+4840)<850&&abs(v-f.y*10+3080)<850){
+    let best=Infinity
+    for(let [cx,cz,t,w] of f.outflow){
+     let d=(cx-u)**2+(cz-v)**2
+     if(d>=best||d>w*w)continue
+     best=d
+     let run=t+4*sin(u*.16)+6*cos(v*.13)
+     riffle=smooth(38,69,t)*(1-smooth(330,680,t))*smooth(-.38,.84,sin(run*.103)+.38*cos(run*.18))
+     riffle*=1-smooth(.63,1,d/(w*w))
+    }
+    p.swift=max(p.swift, .87*riffle)
+   }
+   if(grade<.48&&rng()<p.swift*(.21+.09*riffle)){
+    let r=.56+(1.62+.91*riffle)*rng()**2
     // Foam follows the local water plane, including diagonal rapids.
     let dx=nodes[b][a+1],dz=nodes[b+1][a]
     let sx=dx.w>dx[1]?(dx.w-p.w)/(dx[0]-u):0
     let sz=dz.w>dz[1]?(dz.w-p.w)/(dz[2]-v):0
-    shoreStone(u,v,r,p.w-r*.22,p.w,rng,sx,sz)
+    if(abs(sx)+abs(sz)<.59)shoreStone(u,v,r,p.w-r*.22,p.w,rng,sx,sz)
    }
   }
   if(dh>-.5&&dh<.7&&rng()<.16){

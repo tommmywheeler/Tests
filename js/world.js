@@ -314,6 +314,7 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts){
   for(let i=1;i<out.length;i++)out[i][2]=Math.min(out[i-1][2],out[i][2])
  }
  const falls=bigFalls(outs,lakeId,N,d)
+ shapeChannels(outs,falls)
  for(let out of outs){
   rivers.push(out.filter((q,i)=>i%8===0||i===out.length-1))
   for(let i=0;i<out.length-1;i++){
@@ -538,4 +539,66 @@ function bigFalls(outs,lakeId,N,d){
  let a=out[i],b=out[Math.min(out.length-1,i+2)]
  let dx=b[0]-a[0],dy=b[1]-a[1],dl=Math.hypot(dx,dy)||1
  return {x:a[0],y:a[1],top,base,dir:[dx/dl,dy/dl],hw:a[3],end:[out[j][0],out[j][1]]}
+}
+
+// Work in atlas units (10 metres). Preserve elevations and end points
+// while damping tight meanders which can double back into their own bed.
+function shapeChannels(lines,f){
+ for(let line of lines){
+  for(let radius of [5,9,14]){
+   let prior=line.slice()
+   for(let i=1;i<line.length-1;i++){
+    let p=line[i],r=Math.min(i,line.length-1-i,radius)
+    let a=prior[i-r],b=prior[i+r],chord=Math.hypot(a[0]-b[0],a[1]-b[1])
+    let bend=Math.hypot(p[0]-(a[0]+b[0])/2,p[1]-(a[1]+b[1])/2)
+    let k=.22+.62*smooth(.14,.65,bend/(chord+.01))
+    line[i]=[mix(p[0],(a[0]+b[0])/2,k),mix(p[1],(a[1]+b[1])/2,k),p[2],p[3]]
+   }
+  }
+ }
+ // Western forks. Locate the three streams by landmarks, never list order.
+ function near(line,x,z){
+  let best=Infinity,i=0
+  line.forEach(([a,b],j)=>{let d=Math.hypot(a*10-4840-x,b*10-3080-z);if(d<best){i=j;best=d}})
+  return [best,i]
+ }
+ const trunk=lines.find(l=>near(l,-2406,67)[0]<25)
+ if(trunk){
+  for(let [x,z,u,v] of [[-2340,-197,-2457,-39],[-2614,74,-2437,39]]){
+   let branch=lines.find(l=>l!==trunk&&near(l,x,z)[0]<30)
+   if(!branch)continue
+   let start=near(branch,x,z)[1],end=near(trunk,u,v)[1]
+   let a=branch[start],b=trunk[end]
+   if(a[2]<b[2]||a[2]-b[2]>30)continue
+   branch.length=start+1
+   let dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)
+   for(let i=1;i<=Math.ceil(len*6);i++){
+    let t=i/Math.ceil(len*6),arc=.085*Math.sin(Math.PI*t)
+    branch.push([a[0]+dx*t-dz*arc,a[1]+dz*t+dx*arc,mix(a[2],b[2],t),a[3]])
+   }
+   for(let i=end;i<trunk.length;i++)trunk[i][3]+=.36*smooth(end,end+12,i)
+  }
+ }
+ if(!f)return
+ let line=lines.find(l=>l.some((p,i)=>i&&l[i-1][2]===f.top&&p[2]===f.base))
+ if(!line)return
+ let k=line.findIndex((p,i)=>i&&line[i-1][2]===f.top&&p[2]===f.base)-1
+ // The average approach direction is more stable than a single noisy segment.
+ let a=line[Math.max(0,k-34)],b=line[Math.min(k+34,line.length-1)]
+ let dx=b[0]-a[0],dz=b[1]-a[1],span=Math.hypot(dx,dz)||1
+ f.dir=[dx/span,dz/span]
+ let drop=f.top-f.base-.56*(Math.max(0,f.top-210)-Math.max(0,f.base-210))
+ f.width=Math.max(34,f.hw*39)
+ f.radius=Math.max(.82*f.width,drop*.57)
+ f.impact=2+drop*.21
+ f.outflow=[]
+ for(let i=0;i<line.length;i++){
+  let p=line[i],t=(i-k)*1.62,straight=1-smooth(19,69,Math.abs(t))
+  p[0]=mix(p[0],f.x+f.dir[0]*t/10,straight)
+  p[1]=mix(p[1],f.y+f.dir[1]*t/10,straight)
+  let width=t<0?.51*f.width*smooth(-145,-22,t):
+    (.54*f.width+2*Math.sin(t/34))*(1-smooth(440,930,t))
+  p[3]=Math.max(p[3],width/10)
+  if(t>35&&t<720&&(i-k)%5===0)f.outflow.push([p[0]*10-4840,p[1]*10-3080,t,p[3]*10])
+ }
 }

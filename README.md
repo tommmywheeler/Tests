@@ -1,4 +1,4 @@
-# Tests: The Fells × Outdoor Boys (v2.5)
+# Tests: The Fells × Outdoor Boys (v2.6)
 
 A browser survival prototype. It combines **The Fells**, a 10 × 10 km low-poly island, with the
 **wildlife of Outdoor Boys**. You can walk or fly anywhere and watch the animals move along game
@@ -7,6 +7,12 @@ fires, felled trees and your logs save in the browser.
 
 Open `index.html` in a desktop browser with WebGL (GitHub Pages works). `The-Fells.html` is the
 same thing as a single file; rebuild it with `python3 tools/bundle.py` after editing.
+
+## v2.6 field notes
+
+Fly over Thunder Falls at X −1906, Z −641. The upstream apron shares the lip of the curtain. The drop and channel width determine the plunge pool, and the wider outflow alternates rocky riffles with quieter reaches. The split cascade in the starting valley also extends into the water at both ends. Check the western confluence at X −2406, Z 67. Two tributaries now join the main stem earlier. Shorelines have moved, so inspect nearby saved camps.
+
+Land herds seek beds in groves and beside rock ledges. A pause on the trail is a standing break. Backquote opens the developer overlay. Predator labels show the target species, herd ID and distance. Watch horses for gradual changes of gait, ear flicks and tail swishes. Stride follows distance traveled and animals with jointed legs fold them to settle.
 
 ## v2.5 field notes
 

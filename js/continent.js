@@ -95,7 +95,26 @@ function terrainNode(x,z,step=16){
   let local=shore(x,z),outlet=surfaceY(z)-valley
   water=h+mix(local<16?outlet:-4,water-h,blendOut)
  }
- return [h,water]
+ return gorgeProfile(x,z,h,water)
+}
+// The atlas is too coarse to resolve a vertical drop. Use the same
+// lip and plunge basin for collision, near terrain and the distant mesh.
+function gorgeProfile(x,z,h,w){
+ let f=atlas.falls
+ if(!f||!f.radius)return [h,w]
+ let dx=x-(f.x*10-4840),dz=z-(f.y*10-3080)
+ if(abs(dx)>135||abs(dz)>135)return [h,w]
+ let [a,b]=f.dir,t=dx*a+dz*b,u=dz*a-dx*b
+ let lip=f.width*(.51+.026*sin(t*.19)),pool=hypot(u,t-f.impact-10)
+ let reach=smooth(-69,-28,t)*(1-smooth(54,89,t))
+ let bank=min(abs(u)-lip,pool-f.radius*(1+.054*sin(u*.16+t*.09))*smooth(-6,15,t))
+ let k=reach*(1-smooth(-1,19,bank))
+ if(!k)return [h,w]
+ let surface=mix(squash(f.top),squash(f.base),smooth(-3,5,t))
+ let depth=1.8+smooth(0,-13,bank)*(2.6+5*smooth(44,12,pool))
+ let bed=surface-depth+max(0,bank)*1.68
+ let level=surface-max(0,bank)*.06
+ return [mix(h,bed,k),mix(w,level,k)]
 }
 function* continent(){
  const inset=batches.splice(0)

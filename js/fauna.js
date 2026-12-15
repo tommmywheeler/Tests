@@ -125,16 +125,16 @@ function steer(m,tx,tz,speed,dt,sp){
  if(!(m.ghost>0)&&hypot(m.x-x,m.z-z)<120&&animalObstacle(u,v)){
   m.block=(m.block||0)+dt
   if(m.block>.6){m.ghost=3.5;m.block=0}
-  let a=m.look%2<1?1:-1
+  let a=m.passSide??=(m.phase%2<1?1:-1)
   for(let sign of [a,-a]){
    let turn=m.yaw+sign*1.1,px=m.x+sin(turn)*step,pz=m.z-cos(turn)*step
-   if(!animalObstacle(px,pz)&&canStand(sp,px,pz,m.y,max(step,.05),m.wade)){m.x=px;m.z=pz;return false}
+   if(!animalObstacle(px,pz)&&canStand(sp,px,pz,m.y,max(step,.05),m.wade)){m.passSide=sign;m.x=px;m.z=pz;return false}
   }
   return 'blocked'
  }
  m.block=max(0,(m.block||0)-dt)
  if(canStand(sp,u,v,m.y,max(step,.05),m.wade)){m.x=u;m.z=v}
- else{m.spd*=.3;m.yaw+=(m.look%2<1?1:-1)*dt*2.4;return 'blocked'}
+ else{m.spd*=.3;m.yaw+=(m.passSide??=1)*dt*2.4;return 'blocked'}
  return d<1.2
 }
 function faunaStep(dt){
@@ -151,10 +151,11 @@ function faunaStep(dt){
   if(h.regroup){
    if(h.fear>0||h.quarry)h.regroup=null
    else if((h.regroup.time-=dt)>0){
-    for(let n of h.members){n.spd=0;n.mode='idle';n.look+=dt}
+    for(let n of h.members){n.spd=0;n.mode='idle';n.pace=0;n.look+=dt}
     continue
    }else{h.route=h.regroup.route;h.regroup=null}
   }
+  for(let n of h.members){n.prevX=n.x;n.prevZ=n.z}
   liveHerd(h,dt)
   if(h.route&&h.route!==h.departure){
    let bearing=routeHeading(h.members[0],h.route.pts)
@@ -171,7 +172,14 @@ function faunaStep(dt){
    if(m.wade&&w>g&&m.spd>.3&&hypot(m.x-x,m.z-z)<60&&Math.random()<.25)chips(m.x,w+.05,m.z,1,[.85,.92,1])
    let L=sp.L*m.size*.5,fx=sin(m.yaw)*L,fz=-cos(m.yaw)*L
    m.pitch=mix(m.pitch,sp.m==='snake'?0:Math.atan2(groundY(m.x+fx,m.z+fz)-groundY(m.x-fx,m.z-fz),2*L),min(1,dt*6))
-   m.phase+=dt*m.spd*7
+   // Stride distance is shared across gait transitions. A blocked animal plants its feet.
+   let travel=min(sp.run*dt*1.4,hypot(m.x-m.prevX,m.z-m.prevZ))
+   m.pace=mix(m.pace||0,travel/max(dt,.001),1-Math.exp(-10*dt))
+   let stride=max(.62,(.54+1.26*sp.size)*m.size)*(1+1.25*smooth(sp.walk,sp.run,m.pace))
+   m.phase+=tau*travel/stride
+   m.fold=mix(m.fold||0,m.mode==='rest'?1:0,1-Math.exp(-dt*(m.mode==='rest'?2:6)))
+   m.browse=mix(m.browse||0,m.mode==='drink'||m.mode==='graze'?1:0,1-Math.exp(-3.6*dt))
+   m.prowl=mix(m.prowl||0,h.state==='Stalking'?1:0,1-Math.exp(-5*dt))
    m.look+=dt
   }
  }
@@ -187,10 +195,19 @@ let faunaFrame=0
 function obState(h,m){
  if(!m.ob)m.ob={k:h.sp.key,ph:m.phase,spd:0,grow:m.size,anim:-1e9,sd:m.look*97%997,home:{x:m.x,z:m.z}}
  let o=m.ob
- o.ph=m.phase;o.spd=m.spd<.06?0:m.spd
+ o.ph=m.phase;o.spd=m.pace>.055?m.pace:0
  o.drink=m.mode==='drink'||m.mode==='graze'?performance.now():-1e6
  o.alert=h.fear>0||!!h.quarry||h.stare>0
- o.lie=m.mode==='rest'
+ o.lie=!!(h.dead||m.dead)
+ o.fold=o.lie?0:m.fold||0
+ let t=simT+o.sd,still=(1-smooth(.1,1,o.spd))*(1-o.fold)
+ o.browse=(m.browse||0)*(.965+.035*sin(t*7.4))
+ o.prowl=m.prowl||0
+ o.breath=sin(t*2.6)*.012
+ o.scan=still*(o.alert?.055:.34)*sin(t*.94)*sin(t*.53)*(1-o.browse)+o.fold*.68
+ o.swish=.1*sin(t*2.2)+.48*sin(t*6.2)*max(0,sin(t*1.15))**6
+ o.flick=.38*max(0,sin(t*3.7))**24
+ o.anim=m.strike??-1e9
  return o
 }
 function rebuild(h,m,now){

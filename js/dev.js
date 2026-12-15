@@ -50,7 +50,7 @@ function devMark(c,p,col,txt){
 }
 const atlasToWorld=(u,v)=>[u*10-4840,v*10-3080]
 let devFrames=0,devFps=0,devT=performance.now()
-const stateCol=h=>h.state==='Sleeping'||h.state==='Going to bed'?'#c89a60':h.state==='Fleeing'?HK.orange:h.quarry?HK.red:h.state==='Watching you'?HK.yellow:h.route?.cross?HK.cyan:h.route?.bank||h.state==='Drinking'?HK.blue:h.state==='Resting'?HK.dim:HK.green
+const stateCol=h=>h.state==='Sleeping'||h.state==='Settling'||h.state==='Going to bed'?'#c89a60':h.state==='Fleeing'?HK.orange:h.quarry?HK.red:h.state==='Watching you'?HK.yellow:h.route?.cross?HK.cyan:h.route?.bank||h.state==='Drinking'?HK.blue:h.state==='Resting'?HK.dim:HK.green
 function devDraw(){
  devFrames++
  let now=performance.now()
@@ -99,8 +99,10 @@ function devDraw(){
    let m=h.members[0],d=hypot(m.x-x,m.z-z)
    if(h.dead){devTag(c,[m.x,m.y+1,m.z],`${h.sp.key} · CARCASS`,HK.dim,11);continue}
    let col=stateCol(h)
+   const quarry=h.quarry&&!h.quarry.none&&h.quarry.members[0]
+   const target=quarry?' → '+h.quarry.sp.n+' #'+(h.quarry.id??h.quarry.slot)+' · '+Math.round(hypot(quarry.x-m.x,quarry.z-m.z))+' m':''
    devTag(c,[m.x,m.y+h.sp.size*1.3+.6,m.z],
-    `${h.sp.n}${h.members.length>1?' ×'+h.members.length:''} · ${(h.state||'new').toLowerCase()}\nfood ${Math.round((h.food??0)*100)}%  water ${Math.round((h.water??0)*100)}%${h.quarry||h.fear>0?'  stamina '+Math.round((h.stam??1)*100)+'%':''}`,col,11)
+    `${h.sp.n} #${h.id??h.slot}${h.members.length>1?' ×'+h.members.length:''} · ${(h.state||'new').toLowerCase()}${target}\nfood ${Math.round((h.food??0)*100)}%  water ${Math.round((h.water??0)*100)}%${h.quarry||h.fear>0?'  stamina '+Math.round((h.stam??1)*100)+'%':''}`,col,11)
   }
   // Birds.
   for(let f of flocks){

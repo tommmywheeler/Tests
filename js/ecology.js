@@ -100,8 +100,8 @@ function perceive(h){
   let n=b.members[0];if(n&&hypot(n.x-m.x,n.z-m.z)<32)startFear(b,h.enemy,.6)
  }
  if(h.fear>0){h.quarry=null;h.route=null;h.hub=null;h.meal=0;return}
- if(victim&&!h.quarry&&h.water>.09&&(h.stam??1)>.6){let st=huntStyle(h.sp);h.quarry=victim;h.chase=st.chase*(.8+.4*h.rng());h.lost=0;h.route=null;h.hub=null;h.feed=null}
- if(h.water<.34&&h.dry<=0&&!h.quarry&&!h.route?.bank){
+ if(victim&&!h.bed&&!h.quarry&&h.water>.09&&(h.stam??1)>.6){let st=huntStyle(h.sp);h.quarry=victim;h.chase=st.chase*(.8+.4*h.rng());h.lost=0;h.route=null;h.hub=null;h.feed=null}
+ if(h.water<.34&&!h.bed&&h.dry<=0&&!h.quarry&&!h.route?.bank){
   h.dry=12
   let path=drinkPath(m,h.rng)
   if(!path){
@@ -131,6 +131,7 @@ function hunt(h,dt){
  if(charging)h.stam=max(0,h.stam-st.drain*dt)
  for(let [k,n] of h.members.entries()){
   let dd=hypot(n.x-p.x,n.z-p.z)
+  if(charging&&dd<2.7+h.sp.size&&performance.now()-(n.strike??-1e9)>950)n.strike=performance.now()
   n.mode=charging?'run':'walk'
   if(!charging){steer(n,p.x,p.z,h.sp.walk*1.3,dt,h.sp);distance=min(distance,dd);continue}
   // The pack fans out: the lead runs straight at the prey, the others come in from either side, ahead of it.
@@ -213,25 +214,39 @@ function liveHerd(h,dt){
  let night=climate.night>.7,midday=climate.hour>11.5&&climate.hour<15
  let roaming=!h.route||!h.route.bank&&!h.route.cross&&!h.route.bed&&!h.route.away&&!h.route.home
  if(!h.quarry&&!h.feed&&roaming&&!(h.rest>0)&&!h.pending&&(!h.route||night)){
-  let want=h.hunter?midday&&h.food>.6&&h.rng()<dt*.01:night?h.rng()<dt*.06:midday&&h.rng()<dt*.004
-  if(want){
+  let want=h.hunter?midday&&h.food>.6&&h.rng()<dt*.01:night?h.rng()<dt*.18:midday&&h.rng()<dt*.004
+  if(want&&!(h.seekAfter>simT)){
    h.rest=h.hunter?60+h.rng()*120:night?150+h.rng()*250:50+h.rng()*90;h.night=night
    let b=bedFor(h),pts=b&&carve([m.x,m.z],[b.u,b.v],h.rng)
-   if(pts){h.route={pts,bed:b};h.bed=b}else h.bed=null
+   if(pts&&pts.every(p=>dryGround(...p))){
+    h.route={pts,bed:b};h.bed=b;h.settling=0;h.stuck=0
+   }else{
+    h.rest=0;h.bed=null;h.seekAfter=simT+8
+    if(b){h.failedBed=b;h.retryBed=simT+60}
+   }
   }
  }
- if(h.rest>0&&!h.route){
-  h.rest-=dt;h.state=h.bed?'Sleeping':'Resting'
-  if(h.night&&climate.night<.3)h.rest=min(h.rest,h.rng()*25)
-  let b=h.bed
+ if(h.rest>0&&h.bed&&!h.route){
+  const bed=h.bed
+  let settled=0
   h.members.forEach((n,k)=>{
-   if(b){
-    let a=k*2.4+b.seed,rr=b.r*.55*Math.sqrt((k+.5)/h.members.length),tx=b.u+cos(a)*rr,tz=b.v+sin(a)*rr
-    if(hypot(tx-n.x,tz-n.z)>.45){n.mode='walk';steer(n,tx,tz,sp.walk*.7,dt,sp);return}
+   let a=k*2.4+bed.seed,rr=bed.r*.65*Math.sqrt((k+.5)/h.members.length)
+   let tx=bed.u+cos(a)*rr,tz=bed.v+sin(a)*rr
+   if(hypot(tx-n.x,tz-n.z)>.85||hypot(n.x-bed.u,n.z-bed.v)>=bed.r||!dryGround(n.x,n.z)){
+    n.mode='walk';steer(n,tx,tz,min(bedPace(sp),hypot(tx-n.x,tz-n.z)*.85),dt,sp);return
    }
-   n.spd=0;n.mode='rest'
+   settled++;n.spd=0;n.mode='rest'
   })
-  if(h.rest<=0)h.bed=null
+  h.state=settled===h.members.length?'Sleeping':'Settling'
+  if(h.state==='Sleeping'){
+   h.rest-=dt
+   if(h.night&&climate.night<.3)h.rest=min(h.rest,8)
+  }else h.settling+=dt
+  if(h.rest<=0||h.settling>55){
+   if(h.settling>55){h.failedBed=bed;h.retryBed=simT+120}
+   h.bed=null;h.rest=0;h.seekAfter=simT+22
+   for(let n of h.members)n.mode='idle'
+  }
   return
  }
  if(h.quarry)return hunt(h,dt)
@@ -271,7 +286,7 @@ function liveHerd(h,dt){
  }
  // A turn-around is never sudden: the animal stops and rests a while first, then sets off.
  if(!h.route&&h.pending){
-  h.turnWait-=dt;h.state='Resting'
+  h.turnWait-=dt;h.state='Pausing'
   for(let n of h.members){n.spd=mix(n.spd,0,min(1,dt*3));n.mode=n.look%5<2.5?'graze':'idle'}
   if(h.turnWait<=0){h.route=h.pending;h.pending=null}
   else return
@@ -318,9 +333,9 @@ function liveHerd(h,dt){
   if(!pts.length){h.hub=h.route.end??null;if(cross)for(let n of h.members)n.wade=false;h.route=null;m.timer=1+4*h.rng();h.stuck=0}
   else{
    if(m.spd>.4)h.heading=h.heading==null?m.yaw:h.heading+angleGap(m.yaw,h.heading)*min(1,dt*.5)
-   let p=pts[0],wet=waterAt(m.x,m.z)>groundY(m.x,m.z)+.1,result=steer(m,p[0],p[1],sp.walk*(bank?1.5:1)*(wet?.6:1),dt,sp)
+   let p=pts[0],wet=waterAt(m.x,m.z)>groundY(m.x,m.z)+.1,result=steer(m,p[0],p[1],(h.route.bed?bedPace(sp):sp.walk*(bank?1.5:1))*(wet?.6:1),dt,sp)
    h.stuck=result==='blocked'?h.stuck+dt:max(0,h.stuck-dt)
-   if(h.stuck>(cross?4:1.2)){h.route=null;h.hub=null;h.stuck=0;m.yaw+=1.6;for(let n of h.members)n.wade=false}
+   if(h.stuck>(cross?4:1.2)){if(h.bed){h.failedBed=h.bed;h.retryBed=simT+60;h.rest=0;h.bed=null}h.route=null;h.hub=null;h.stuck=0;m.yaw+=1.6;for(let n of h.members)n.wade=false}
   }
  }else{
   m.timer-=dt;m.mode=m.look%7<3.5?'graze':'idle';h.state='Pausing';m.spd=0
@@ -341,14 +356,19 @@ const STYLE={horse:'spread',bison:'spread',cow:'spread',hcattle:'spread',sheep:'
  wolf:'pack',coyote:'pack',manedwolf:'pack',
  capuchin:'troop',howler:'troop',coati:'troop',peccary:'troop',capybara:'troop'}
 function groupStyle(sp){return STYLE[sp.key]||(sp.size>1?'family':'spread')}
+// Larger slow walkers need a purposeful travel pace to make shelter before dawn.
+function bedPace(sp){return min(sp.run*.81,max(sp.walk,min(1.55,.75+sp.size*.65)))}
 function followTheLeader(h,dt){
- let m=h.members[0],sp=h.sp,style=groupStyle(sp),t=simT,s=sin(m.yaw),c=cos(m.yaw)
+ let m=h.members[0],sp=h.sp,style=groupStyle(sp),t=simT
+ h.course??=m.yaw
+ h.course+=angleGap(m.yaw,h.course)*(1-exp(-dt*1.45))
+ let s=sin(h.course),c=cos(h.course)
  // The leader's footsteps, for animals that walk in file.
  let hist=h.hist??=[[m.x,m.z]],last=hist[hist.length-1]
  if(hypot(m.x-last[0],m.z-last[1])>1){hist.push([m.x,m.z]);if(hist.length>90)hist.shift()}
  let moving=m.spd>.3,back=0
  for(let k=1;k<h.members.length;k++){
-  let n=h.members[k],seed=n.look*13.7+k*3.1
+  let n=h.members[k],seed=n.formationSeed??=(n.look*13.7+k*3.1)
   n.gap??=2+h.rng()*3.5
   let u,v
   if(style==='file'||style==='pack'&&moving){
@@ -356,25 +376,40 @@ function followTheLeader(h,dt){
    back+=n.gap*(.8+.4*noise(t*.07,seed))
    let i=hist.length-1,left=back
    while(i>0&&left>0){let d=hypot(hist[i][0]-hist[i-1][0],hist[i][1]-hist[i-1][1]);if(d>=left)break;left-=d;i--}
-   ;[u,v]=hist[max(0,i)]
+   let cur=hist[i],prev=hist[max(0,i-1)]
+   let q=clamp(left/max(.001,hypot(cur[0]-prev[0],cur[1]-prev[1])))
+   u=mix(cur[0],prev[0],q);v=mix(cur[1],prev[1],q)
    if(style==='pack'){let side=12*noise(t*.05,seed+9)*smooth(.2,.6,abs(noise(t*.03,seed)));u+=c*side;v+=s*side}
    if(!moving){u+=c*n.offset[0];v+=s*n.offset[0]}
   }else{
    // A place in a loose band about the leader that drifts slowly over time.
    let wide=style==='spread'?3+sp.size*5:style==='troop'?1.2+sp.size*2:style==='family'?1.5+sp.size:2.5+sp.size*2
    let deep=style==='spread'?2+k*(1.2+sp.size*1.4):style==='troop'?1+k*.4:1.2+k*.8
-   let side=n.offset[0]/4*wide+wide*.8*noise(t*.04,seed),depth=deep*(.7+.5*noise(t*.05,seed+4))
+   let side=n.offset[0]/4*wide+wide*.31*noise(t*.042,seed),depth=deep*(.7+.5*noise(t*.05,seed+4))
    if(style==='troop'){side+=1.5*noise(t*.35,seed+2);depth+=1.5*noise(t*.3,seed+5)}
    if(style==='family'){let a=t*.15+seed;side=cos(a)*wide*1.4;depth=sin(a)*wide*1.4}
    u=m.x+c*side-s*depth;v=m.z+s*side+c*depth
   }
   // Grazers on the move stop now and then for a mouthful, then trot to catch up.
+  if(h.bed)n.snack=0
   if(n.snack>0){n.snack-=dt;n.spd=mix(n.spd,0,min(1,dt*4));n.mode='graze';continue}
-  if(moving&&(style==='spread'||style==='file')&&!h.hunter&&h.rng()<dt*.025)n.snack=2+h.rng()*5
+  if(!h.bed&&moving&&(style==='spread'||style==='file')&&!h.hunter&&h.rng()<dt*.025)n.snack=2+h.rng()*5
+  // Stable slots and a damped target prevent the herd from swinging
+  // around its leader each time the path turns or a member pauses.
+  if(h.bed){
+   let close=smooth(24,3,hypot(m.x-h.bed.u,m.z-h.bed.v))
+   u=mix(u,h.bed.u,close);v=mix(v,h.bed.v,close)
+  }
+  let ease=1-exp(-dt*(style==='spread'?2.3:4))
+  n.aimU=mix(n.aimU??u,u,ease);n.aimV=mix(n.aimV??v,v,ease)
+  u=n.aimU;v=n.aimV
   let d=hypot(u-n.x,v-n.z)
-  if(d>1.5){
+  n.following=d>(n.following?.78:2.15)
+  if(n.following){
    n.mode='walk'
-   let pace=d>14?sp.run*.75:d>6?sp.walk*1.5:sp.walk*(.85+.3*noise(t*.2,seed))
+   let pace=mix(sp.walk*(.88+.35*smooth(1,7,d)),sp.run*.68,smooth(8,19,d))
+   if(h.bed)pace=max(pace,bedPace(sp)*(1+.21*smooth(3,9,d)))
+   pace*=smooth(.38,2.9,d)
    steer(n,u,v,pace,dt,sp)
   }else{
    // Each one gets on with its own thing: grazing, looking about, a step or two.

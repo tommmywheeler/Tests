@@ -8,7 +8,7 @@ function thunderFalls(){
  if(!f)return
  const rnd=random(seed+'thunder')
  const ax=f.x*10-4840,az=f.y*10-3080,top=squash(f.top)+.25,base=squash(f.base),drop=top-base
- const dir=[f.dir[0],0,f.dir[1]],side=[-f.dir[1],0,f.dir[0]],W=f.hw*20*2.3
+ const dir=[f.dir[0],0,f.dir[1]],side=[-f.dir[1],0,f.dir[0]],W=f.width
  const at=(u,t)=>{
   // Water leaves the lip almost level, then falls and bows out from the cliff.
   let reach=.16+.058*sin(u*.18)+.036*sin(u*.43)
@@ -20,10 +20,17 @@ function thunderFalls(){
   return add(add([ax,y,az],mul(side,crossfall)),mul(dir,out))
  }
  const spume=rgb(0xd9ebf2),cols=Math.max(16,Math.round(W/1.6)),segs=22
+ // Embed a segmented apron in the upstream surface. Adjacent
+ // curtain strips share their crest vertices with the apron.
+ const crest=(u,s)=>add(at(u,0),add(mul(dir,-s),[0,.09*sin(u*.54+s)*smooth(0,3,s)-.8*smooth(9,15,s),0]))
+ for(let i=0;i<cols;i++){
+  let u=(i/cols-.5)*W,v=((i+1)/cols-.5)*W
+  for(let s=0;s<15;s+=3)quad(crest(u,s+3),crest(v,s+3),crest(v,s),crest(u,s),blend(rgb(0x506764),spume,.45*(1-s/15)),5)
+ }
  let prev=null
  for(let c=0;c<=cols;c++){
   let u=(c/cols-.5)*W,wob=(rnd()-.5)*.35
-  let line=Array.from({length:segs+1},(_,s)=>add(at(u,s/segs),mul(dir,wob*Math.sin(s*.7+c))))
+  let line=Array.from({length:segs+1},(_,s)=>add(at(u,s/segs),mul(dir,wob*Math.sin(s*.7+c)*smooth(0,3,s))))
   let col=blend(rgb(0x536f79),rgb(0xc1d8dc),clamp(.42+.32*sin(u*.61)+.26*rnd()))
   if(prev&&!(u>-.24*W&&u<-.16*W||u>.21*W&&u<.29*W))for(let s=1;s<=segs;s++){
    let spray=s>segs-3?.55:s<2?.3:0
@@ -35,8 +42,8 @@ function thunderFalls(){
  prev=null
  for(let c=0;c<=cols;c+=2){
   let u=(c/cols-.5)*W*.86
-  let line=Array.from({length:segs+1},(_,s)=>add(at(u,s/segs),mul(dir,-3.5)))
-  if(prev&&abs(u)<.36*W&&rnd()<.68)for(let s=1;s<=segs;s++)quad(prev[s-1],line[s-1],line[s],prev[s],rgb(0x45616b),5)
+  let line=Array.from({length:segs+1},(_,s)=>add(at(u,s/segs),mul(dir,-3.5*smooth(0,4,s))))
+  if(prev&&abs(u)<.42*W)for(let s=1;s<=segs;s++)quad(prev[s-1],line[s-1],line[s],prev[s],rgb(0x45616b),5)
   prev=line
  }
  // Foam along the lip and in the plunge pool.
@@ -46,10 +53,10 @@ function thunderFalls(){
   for(let j=0;j<7;j++)tri(add(p,[0,h,0]),ring[j],ring[(j+1)%7],spume,6)
  }
  for(let i=0;i<40;i++)froth(add(at((rnd()-.5)*W,0),mul(dir,-1.5*rnd())),.3+rnd()*.7,.2+rnd()*.3)
- let pool=add([ax,base,az],mul(dir,2+drop*.21))
+ let pool=add([ax,base,az],mul(dir,f.impact))
  for(let i=0;i<220;i++){
-  let a=rnd()*tau,r=Math.sqrt(rnd())*(W*.75+drop*.15)
-  froth(add(pool,[cos(a)*r,.05,sin(a)*r*.8]),.4+rnd()*1.6*(1-r/(W+drop*.2)),.2+rnd()*.8)
+  let a=rnd()*tau,r=Math.sqrt(rnd())*f.radius*.74
+  froth(add(pool,[cos(a)*r,.05,sin(a)*r*.8+6]),.4+rnd()*1.6*(1-r/(W+drop*.2)),.2+rnd()*.8)
  }
  // Mist: loose, rising billows of spray over the pool.
  for(let i=0;i<50;i++){
@@ -64,7 +71,7 @@ function thunderFalls(){
  // Spray droplets thrown out of the pool.
  if(count+21>data.length)finish()
  for(let i=0;i<610;i++){
-  let a=add(pool,[(rnd()-.5)*W,.3+rnd()*2,(rnd()-.5)*W*.6]),r=.02+rnd()**3*.08
+  let a=add(pool,[(rnd()-.5)*W,.3+rnd()*2,(rnd()-.5)*W*.6]),r=.025+rnd()**3*.105
   let dye=[rnd(),.6+rnd()*2.2,rnd()]
   vertex(a,dye,8);vertex(add(a,[r,r*2.3,0]),dye,8);vertex(add(a,[-r,.3*r,r]),dye,8)
   if(count+21>data.length)finish()
@@ -84,7 +91,7 @@ function thunderFalls(){
  }
  for(let sd of [-1,1]){
   for(let i=0;i<7;i++)rock(add(at(sd*(W/2+1+rnd()*4),0),add(mul(dir,(rnd()-.6)*6),[0,-1+rnd()*2,0])),2+rnd()*3.5)
-  for(let i=0;i<9;i++)rock(add(pool,add(mul(side,sd*(W*.55+rnd()*W*.5)),[0,rnd()*2-.5,(rnd()-.5)*12])),1.5+rnd()*4)
+  for(let i=0;i<9;i++)rock(add(pool,add(mul(side,sd*(f.radius*(.86+rnd()*.33))),[0,rnd()*2-.5,(rnd()-.5)*12])),1.5+rnd()*4)
   // Interlocking columns sit against the cliff instead of detached
   // stones embedded in the spray. The terraces alternate on each bank.
   for(let i=0;i<8;i++){
