@@ -33,7 +33,8 @@ function devTag(c,p,text,col,size=12,force){
 }
 // A line through world points, lifted off the ground, broken where it goes behind you.
 function devPath(c,pts,col,dash=[4,4],lift=.4,width=1.5){
- c.strokeStyle=col.length>7?'#ffffff'+col.slice(7):'#ffffffb0';c.lineWidth=width;c.setLineDash(dash);c.beginPath()
+ // Fainter in night vision, so the glowing animals stand out.
+ c.strokeStyle=DEV.nv?'#ffffff40':col.length>7?'#ffffff'+col.slice(7):'#ffffffb0';c.lineWidth=width;c.setLineDash(dash);c.beginPath()
  let pen=false
  for(let p of pts){
   let y_=p[2]??(max(groundY(p[0],p[1]),waterAt(p[0],p[1]))+lift),s=devProject([p[0],y_,p[1]])
@@ -137,7 +138,10 @@ function devDraw(){
    if(h.dead){if(DEV.nv)continue;devMark(c,[m.x,m.z,m.y+.3],'#8a2020');devTag(c,[m.x,m.y+1,m.z],`${h.sp.key} · CARCASS`,HK.dim,11);continue}
    let col=stateCol(h)
    // Night vision: just the animal's name over it, no boxes or diamonds.
-   if(DEV.nv){devName(c,[m.x,m.y+h.sp.size*1.3+.4,m.z],h.sp.n+(h.members.length>1?' ×'+h.members.length:''));continue}
+   // Night vision: every animal gets its own name label (birds and fish keep one per flock or shoal); a
+   // notably big or small one shows its size.
+   const sizeNote=n=>n.g&&abs(n.g-1)>.15?' · '+n.g.toFixed(2)+'×':''
+   if(DEV.nv){for(let n of h.members)devName(c,[n.x,n.y+h.sp.size*(n.size||1)*1.3+.4,n.z],h.sp.n+sizeNote(n));continue}
    for(let n of h.members)devDot(c,[n.x,n.z,n.y+h.sp.size*(n.size||1)*.6],col)
    const quarry=h.quarry&&!h.quarry.none&&h.quarry.members[0]
    const target=quarry?' → '+h.quarry.sp.n+' #'+(h.quarry.id??h.quarry.slot)+' · '+Math.round(hypot(quarry.x-m.x,quarry.z-m.z))+' m':''

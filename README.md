@@ -1,4 +1,8 @@
-# The Last Expedition (v2.17)
+# The Last Expedition (v2.18)
+
+## v2.18
+
+In night vision, every animal has its own name label instead of one per herd ("Deer", not "Deer ×4"). A notably big or small animal also shows its size. Birds and fish keep one label per flock or shoal. The dotted lines are much fainter in night vision. The normal developer view is unchanged.
 
 ## v2.17
 
