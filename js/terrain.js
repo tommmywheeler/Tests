@@ -150,6 +150,7 @@ function* dressShores(nodes,n,rng,skip){
     if(q.w>q[1])grade=max(grade,abs(q.w-p.w)/hypot(q[0]-u,q[2]-v))
    }
    p.swift=smooth(.038,.21,grade)
+   if(grade>=.48&&rng()<.32)shoreStone(u,v,.55+rng()*.86,p.w-.45,p.w,rng)
    // Broken riffles alternate with quieter reaches down the widened gorge.
    // Derive the current from the sampled river spine so it follows bends.
    let riffle=0,f=atlas.falls

@@ -1,5 +1,10 @@
 const $=id=>document.getElementById(id),canvas=$('view')
 const gl=canvas.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:false})
+// Software WebGL has no dedicated GPU. Bound its render targets and the
+// number of in-flight frames without lowering hardware quality.
+const rendererInfo=gl?.getExtension('WEBGL_debug_renderer_info')
+const cpuRaster=rendererInfo&&/SwiftShader|llvmpipe|softpipe/i.test(gl.getParameter(rendererInfo.UNMASKED_RENDERER_WEBGL))
+const syncPixel=new Uint8Array(4)
 const keys=new Set()
 let x,y,z,yaw,pitch,vy,eyeHeight,grounded,flight=false,walking=false,active=false,ready=false,dragging=false
 let stickX=0,stickY=0,phase=0,bob=0
@@ -218,7 +223,7 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
  drawCamps();drawShelters(shadow)
  let liquid=[]
  for(let block of mesh){
-  if(shadow&&!inShadow(block)||!shadow&&block.rx<1e4&&(block.cx-x)**2+(block.cz-z)**2>3900**2)continue
+  if(shadow&&!inShadow(block)||!shadow&&block.rx<1e4&&(block.cx-x)**2+(block.cz-z)**2>(cpuRaster?1460:3900)**2)continue
   if(block.cell!=null&&terrainTiles.has(block.cell)&&
      !(mirror&&(block.cx-x)**2+(block.cz-z)**2>440**2))continue
   if(!shadow&&!visible(block,planes,mirror,level))continue
@@ -272,8 +277,8 @@ function depthTarget(size){
  return {tex,fb,size}
 }
 function shadows(){
- let size=min(3072,gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE))
- shadowMap=depthTarget(size);animMap=depthTarget(1024)
+ let size=min(cpuRaster?768:3072,gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE))
+ shadowMap=depthTarget(size);animMap=depthTarget(cpuRaster?384:1024)
  gl.useProgram(geo);gl.uniform1i(geo.animShadows,3)
  updateShadows(true)
 }
@@ -404,7 +409,7 @@ let wildTime=0
 function render(t){
  wildTime=t
  refreshDetails()
- let scale=min(devicePixelRatio,1.6,Math.sqrt(2300000/(innerWidth*innerHeight)))
+ let scale=min(devicePixelRatio,1.6,Math.sqrt((cpuRaster?250000:2300000)/(innerWidth*innerHeight)))
  let W=floor(innerWidth*scale),H=floor(innerHeight*scale)
  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
  let sn=sin(yaw),cs=cos(yaw),sp=sin(pitch),cp=cos(pitch),f=cameraFocal(W,H)
@@ -444,6 +449,7 @@ function render(t){
  }
  pass(0)
  if(magnification<1.1)drawHand()
+ if(cpuRaster)gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,syncPixel)
  let a=(yaw*180/PI%360+360)%360
  $('tape').style.transform='translateX('+(-a*2)+'px)'
  // The country you're in, under the compass (or the place, if you're in one).

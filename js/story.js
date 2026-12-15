@@ -76,24 +76,59 @@ function folkStep(dt){
   f.u=nu;f.v=nv;f.yaw=Math.atan2(dx,-dz);f.moving=1
  }
 }
+// hair, accent and occupational silhouette
+const wardrobe={
+ wren:['#793e22','#edb455','pack braid brim'],edric:['#392521','#ba966c','fur beard'],hettie:['#744531','#cdc0a2','apron bun'],
+ aldric:['#432e21','#9c5035','fur brim beard'],martha:['#4d2922','#f1cb91','apron braid'],bram:['#aba89a','#b18045','beard staff'],
+ maud:['#a16630','#e7e0c2','apron brim'],ewan:['#5d422b','#d7c79e','fur staff'],nell:['#863922','#cf852e','braid pack'],
+ jory:['#a34921','#372e2b','beard apron'],ines:['#2a1f20','#ecaf43','brim braid pack'],sigrid:['#b38854','#e2d5c0','braid fur'],
+ halvard:['#ddd9ca','#bc4c30','beard fur staff pack'],traveller:['#433020','#c48e46','fur pack']
+}
 function folkModel(){
- const {X,box,cc}=OBM
- for(let f of PEOPLE){
-  if(abs(f.u-x)>160||abs(f.v-z)>160)continue
-  let g=groundY(f.u,f.v),s=f.kid?.7:1,sw=f.moving?sin(f.t*7)*.5:0,[shirt,legs,skin]=f.col
-  if(f.id==='halvard'){let p=placeById('lookout');if(p)g=max(g,groundY(f.u,f.v))}
-  X.reset();X.t(f.u,g,f.v);X.r(1,-f.yaw);X.s(s,s,s)
-  if(f.old)X.r(0,.12)
-  for(let sg of [-1,1]){X.push();X.t(sg*.11,.82,0);X.r(0,sg*sw);box(-.09,-.82,-.1,.09,0,.1,cc(legs));box(-.1,-.86,-.14,.1,-.74,.12,cc('#2a2018'));X.pop()}
-  box(-.25,.8,-.14,.25,1.45,.14,cc(shirt))
-  if(f.boss||f.old){box(-.27,.78,-.16,.27,.92,.16,cc('#3a2a1a'))}
-  for(let sg of [-1,1]){X.push();X.t(sg*.32,1.42,0);X.r(0,-sg*sw);box(-.08,-.6,-.08,.08,0,.08,cc(shirt));box(-.07,-.7,-.07,.07,-.58,.07,cc(skin));X.pop()}
-  box(-.17,1.46,-.17,.17,1.8,.17,cc(skin))
-  box(-.18,1.72,-.18,.18,1.84,.18,cc(f.hat||(f.kid?'#6a4a2a':'#4a3a2a')))
-  if(f.old)box(-.14,1.44,-.19,.14,1.56,-.16,cc('#d8d8d8'))
-  if(f.boss){box(-.2,1.66,.06,.2,1.86,.2,cc('#2a3a1a'));X.push();X.t(.05,1.2,.22);X.r(2,.6);box(-.02,-.7,-.02,.02,.7,.02,cc('#6a4a2a'));X.pop()}
-  box(-.1,1.58,-.18,-.04,1.64,-.17,[.1,.1,.1]);box(.04,1.58,-.18,.1,1.64,-.17,[.1,.1,.1])
+ for(let f of PEOPLE)if(abs(f.u-x)<160&&abs(f.v-z)<160)drawFolk(f)
+ 
+}
+function drawFolk(f){
+ let {X,box,cc,cyl,blob}=OBM,[shirt,legs,skin]=f.col.map(cc)
+ let [hair,trim,gear]=wardrobe[f.id]||['#513525','#a88454','']
+ hair=cc(hair);trim=cc(trim)
+ let has=t=>gear.includes(t),boot=cc('#392722'),hat=cc(f.hat||'#534033'),gold=cc('#e1af57')
+ let s=f.kid?.7:f.id==='halvard'?1.09:1,sw=f.moving?sin(f.t*7)*.48:0
+ X.reset();X.t(f.u,groundY(f.u,f.v),f.v);X.r(1,-f.yaw);X.s(s,s,s)
+ for(let q of [-1,1]){
+  X.push();X.t(q*.112,.8,0);X.r(0,q*sw)
+  cyl(0,-.64,0,.084,.113,.66,7,legs);cyl(0,-.74,0,.09,.106,.32,7,boot)
+  blob(0,-.718,-.045,.119,.103,.19,boot,3,.02);X.pop()
+  X.push();X.t(q*.237,1.35,0);X.r(0,-q*sw+.13);X.r(2,q*.08)
+  cyl(0,-.51,0,.079,.104,.52,7,shirt);cyl(0,-.51,0,.088,.088,.094,7,trim)
+  blob(0,-.56,0,.087,.117,.089,skin);X.pop()
  }
+ if(f.old)X.r(0,-.048)
+ X.push();X.s(1,1,.72)
+ cyl(0,.67,0,.31,.237,.37,9,shirt);cyl(0,1,0,.238,.30,.39,9,shirt)
+ cyl(0,.97,0,.262,.259,.088,9,boot);X.pop()
+ box(-.05,.98,-.2,.05,1.05,-.182,gold)
+ if(has('apron'))box(-.166,.5,-.218,.166,.97,-.181,trim)
+ if(has('pack')){
+  box(-.206,.91,.146,.206,1.38,.37,boot)
+  X.push();X.t(.29,1.38,.27);X.r(2,PI/2);cyl(0,0,0,.116,.116,.58,8,trim);X.pop()
+ }
+ if(has('staff'))cyl(.35,0,-.14,.027,.034,1.7,6,boot,.04)
+ if(has('fur'))for(let j=0;j<9;j++)blob(.248*cos(j*.698),1.36,.17*sin(j*.698),.132,.106,.127,f.id==='halvard'?hair:trim,j+2)
+ cyl(0,1.37,0,.215,.184,.115,9,trim)
+ blob(0,1.607,0,.193,.217,.188,skin,2,.02)
+ blob(0,1.651,.065,.21,.21,.17,hair,5,.05)
+ if(has('bun'))blob(0,1.68,.192,.113,.115,.106,hair)
+ if(has('braid'))for(let i=0;i<5;i++)blob(.155+.014*cos(i*3),1.58-.093*i,-.055-i*.039,.073,.087,.068,hair,i+1)
+ if(has('beard'))cyl(0,f.old?1.26:1.36,-.099,.043,.173,f.old?.30:.20,7,hair)
+ for(let q of [-1,1]){
+  box(q*.064-.017,1.604,-.174,q*.064+.017,1.632,-.154,boot)
+  box(q*.064-.045,1.645,-.174,q*.064+.045,1.666,-.143,hair)
+ }
+ blob(0,1.578,-.17,.043,.052,.043,skin)
+ cyl(0,1.702,0,.209,.127,.157,9,hat,.23)
+ cyl(0,1.68,0,has('brim')?.33:.216,.21,has('brim')?.045:.068,9,hat)
+ blob(-.155,1.757,-.112,.04,.044,.04,gold)
 }
 // ---- quests -------------------------------------------------------------------------------------------------
 // Steps: {talk:npc, say:[…]} · {bring:item, n, to:npc, say:[…]} · {kill:species, n} · {go:place|[u,v], r}

@@ -107,7 +107,7 @@ const riverEdge=atlas.waterEdge.slice(),riverLevel=atlas.level.slice()
    for(let m of [k,...nb(k)]){riverEdge[m]=min(riverEdge[m],m===k?-8:-1);riverLevel[m]=riverLevel[m]>-50?min(riverLevel[m],max(l,0)):max(l,0)}
    // Down towards the sea, wandering between equally good steps so the new reach meanders.
    let next=-1,bestScore=1e9
-   for(let m of nb(k)){if(sea(m)){next=m;break}if(dist[m]<=dist[k]&&!visited.has(m)){let i=m%N,j=(m-i)/N,lat=m===k+N||m===k-N?1:0,sc=dist[m]-dist[k]+.75-1.5*lat*(noise(i/9+3.1,j/9-1.7)*(m===k+N?1:-1)>.15?1:0)+(dist[m]===dist[k]&&!lat?2:0);if(sc<bestScore){bestScore=sc;next=m}}}
+   for(let m of nb(k)){if(sea(m)){next=m;break}if(dist[m]<=dist[k]&&!visited.has(m)){let i=m%N,j=(m-i)/N,lat=m===k+N||m===k-N?1:0,sc=dist[m]-dist[k]+.75-0.42*lat*(noise(i/9+3.1,j/9-1.7)*(m===k+N?1:-1)>.15?1:0)+(dist[m]===dist[k]&&!lat?2:0);if(sc<bestScore){bestScore=sc;next=m}}}
    if(side>=3&&next>=0&&dist[next]>=dist[k])next=from[k]
    if(next<0||s>steps*2)next=from[k]
    side=next>=0&&dist[next]>=dist[k]?side+1:0
@@ -124,9 +124,45 @@ function steepReach(x,z,bank){
  if(bank>14)return bank
  let lv=sample(x,z,riverLevel)
  if(lv<=-50)return bank
- const L=(u,v)=>{let l=sample(u,v,atlas.level);return l>-50?squash(l):squash(lv)}
+ const L=(u,v)=>{let l=sample(u,v,riverLevel);return l>-50?squash(l):squash(lv)}
  let gx=(L(x+12,z)-L(x-12,z))/24,gz=(L(x,z+12)-L(x,z-12))/24,grade=hypot(gx,gz)
  return bank+smooth(.07,.3,grade)*(max(0,-bank)*.72+2)
+}
+// The inset and atlas have different bends. Interpolate the centreline
+// before carving a single cross-section, never blend two separate beds.
+const outletProfile=atlas.rivers.at(-1).map(([u,v,l,w])=>[u*10-4840,v*10-3080,squash(l),w*10])
+// Index only steep runs. Project onto the actual river instead of sampling
+// neighbouring bank heights as water levels on near-vertical slopes.
+const chutes=new Map()
+for(let line of atlas.rivers)for(let i=1;i<line.length;i++){
+ let [a,b,c,r]=line[i-1],[u,v,l]=line[i]
+ let dx=(u-a)*10,dz=(v-b)*10,len=hypot(dx,dz),drop=squash(c)-squash(l)
+ if(!len||drop/len<.12||r>2.8||l<2)continue
+ a=a*10-4840;b=b*10-3080
+ let f=atlas.falls
+ if(f&&hypot(a-f.x*10+4840,b-f.y*10+3080)<140)continue
+ let item={a,b,c:squash(c),dx,dz,len,drop}
+ for(let m=floor((a+min(dx,0)-25)/48);m<=floor((a+max(dx,0)+25)/48);m++)
+ for(let n=floor((b+min(dz,0)-25)/48);n<=floor((b+max(dz,0)+25)/48);n++){
+  let k=m+n*512
+  if(!chutes.has(k))chutes.set(k,[])
+  chutes.get(k).push(item)
+ }
+}
+function runnel(x,z,h,w){
+ let items=chutes.get(floor(x/48)+512*floor(z/48))
+ if(!items)return [h,w]
+ let nearest=24,level,grade
+ for(let {a,b,c,dx,dz,len,drop} of items){
+  let t=clamp(((x-a)*dx+(z-b)*dz)/(len*len))
+  let dist=hypot(x-a-t*dx,z-b-t*dz)
+  if(dist<nearest){nearest=dist;grade=drop/len;level=c-drop*t}
+ }
+ if(level===undefined)return [h,w]
+ let k=smooth(24,5,nearest)*smooth(.12,.35,grade)
+ let edge=nearest-(3.8+.65*noise(x/10,z/10))
+ let bed=level+max(-1.15,.43*edge)
+ return [mix(h,bed,k),mix(w,level,k)]
 }
 function terrainNode(x,z,step=16){
  let edge=max(abs(x),abs(z))-1088,blendOut=smooth(0,240,edge)
@@ -159,6 +195,18 @@ function terrainNode(x,z,step=16){
   let local=shore(x,z),outlet=surfaceY(z)-valley
   water=h+mix(local<16?outlet:-4,water-h,blendOut)
  }
+ if(z>1088&&z<1328&&abs(x)<340){
+  let i=outletProfile.findIndex(p=>p[1]>=z)
+  if(i>0){
+   let a=outletProfile[i-1],b=outletProfile[i],t=(z-a[1])/(b[1]-a[1])
+   let [u,,l,r]=a.map((q,k)=>mix(q,b[k],t)),cx=mix(stream(z),u,blendOut)
+   let dist=abs(x-cx)-mix(breadth(z),r,blendOut),surface=mix(surfaceY(z),l,blendOut)
+   let weight=smooth(1088,1116,z)*smooth(1328,1300,z)*smooth(65,18,dist)
+   h=mix(h,surface+max(-2.6,dist*.31),weight)
+   water=mix(water,min(surface,h+max(0,-dist)),weight)
+  }
+ }
+ if(coast>55&&edge>240&&bank<32)[h,water]=runnel(x,z,h,water)
  return gorgeProfile(x,z,h,water)
 }
 // The atlas is too coarse to resolve a vertical drop. Use the same

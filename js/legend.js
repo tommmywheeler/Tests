@@ -48,24 +48,59 @@ function examineClue(id){
 // The signs, drawn in the effects pass. Deliberately bare: the art pass will dress them.
 function legendModel(){
  if(!legendOpen()||LEGEND.u==null||hypot(LEGEND.u-x,LEGEND.v-z)>LEGEND.r+300)return
- const {X,box,cc}=OBM
+ const {X,box,cc,blob,cyl,tri}=OBM
  let [pu,pv,pa]=LEGEND.clues.prints
  for(let i=0;i<14;i++){
-  let s=i*2.2,side=i%2?.55:-.55,u=pu+sin(pa)*s+cos(pa)*side,v=pv-cos(pa)*s+sin(pa)*side,g=groundY(u,v)
-  X.reset();X.t(u,g+.02,v);X.r(1,-pa)
-  box(-.32,0,-.42,.32,.03,.42,cc('#9aa4b8'));for(let k=0;k<4;k++)box(-.3+k*.2,0,-.72,-.2+k*.2,.035,-.5,cc('#8a94a8'))
+  let s=i*2.2,side=i%2?.55:-.55,u=pu+sin(pa)*s+cos(pa)*side,v=pv-cos(pa)*s+sin(pa)*side
+  let pad=(a,b,w,d)=>{
+   let p=u+a*cos(pa)-b*sin(pa),q=v+a*sin(pa)+b*cos(pa)
+   X.reset();X.t(p,groundY(p,q)+.026,q);X.r(1,-pa)
+   blob(0,0,0,w,.046,d,cc('#748297'),i+1,.09)
+  }
+  pad(0,.09,.37,.4);pad(0,-.13,.44,.28)
+  for(let j=-2;j<=2;j++){let b=-.48+.032*j*j;pad(j*.161,b,.094,.138);pad(j*.17,b-.173,.034,.072)}
  }
- let [ku,kv,ka]=LEGEND.clues.kill,kg=groundY(ku,kv)
- X.reset();X.t(ku,kg,kv);X.r(1,ka)
- box(-1.6,0,-1.2,1.8,.04,1.4,cc('#7a1a16'));box(-.9,.05,-.6,1.1,.6,.6,cc('#3a2a20'))
- for(let k=0;k<6;k++)box(-.7+k*.32,.1,-.5,-.6+k*.32,.9,-.42,cc('#e8e0d0'))
- box(1.1,.05,-.3,1.7,.5,.3,cc('#2a1e18'));box(1.6,.4,-.5,1.7,.8,-.4,cc('#c8c0b0'));box(1.6,.4,.4,1.7,.8,.5,cc('#c8c0b0'))
- let [cu,cv,ca]=LEGEND.clues.camp,cg=groundY(cu,cv)
- X.reset();X.t(cu,cg,cv);X.r(1,ca)
- box(-1.8,.15,-.5,1.4,.25,.5,cc('#6a4a2e'));box(-1.8,0,-.55,1.6,.12,-.45,cc('#4a3420'));box(-1.8,0,.45,1.6,.12,.55,cc('#4a3420'));box(1.4,.1,-.5,1.9,.6,.5,cc('#5a3e26'))
- X.push();X.t(-.5,0,1.8);X.r(2,.5);box(-1.2,0,-.05,1.2,1.4,.05,cc('#b8b0a0'));X.pop()
- X.push();X.t(-.5,0,2.6);X.r(2,-.4);box(-1.2,0,-.05,1.2,1.1,.05,cc('#a8a090'));X.pop()
- if(!story().clues.camp){box(.3,.02,1.6,.6,.12,1.9,cc('#5a2a1a'))}
+ let [u,v,a]=LEGEND.clues.kill
+ X.reset();X.t(u,groundY(u,v),v);X.r(1,a)
+ let fur=cc('#43312b'),ivory=cc('#d6bf98'),oak=cc('#704226'),wine=cc('#752427')
+ blob(0,.054,0,1.64,.086,1.13,wine)
+ blob(0,.37,0,1.45,.66,.78,fur)
+ blob(.99,.46,0,.84,.72,.78,cc('#342727'))
+ blob(1.57,.39,0,.52,.45,.52,fur)
+ for(let q of [-1,1]){
+  for(let t of [-1,1])box(q*.86-.116,.14,t*.35-.49,q*.86+.116,.37,t*.35+.49,fur)
+  blob(1.63,.65,q*.37,.2,.19,.32,ivory)
+  cyl(1.69,.56,q*.59,.126,0,.38,6,ivory,.36)
+ }
+ blob(-.23,.78,.15,.77,.29,.41,wine)
+ for(let i=0;i<4;i++){X.push();X.t(-.64+i*.26,1.015,.22);X.r(1,.33);X.r(0,.32);box(-.042,-.11,-.43,.042,.04,.43,cc('#431c20'));X.pop()}
+ let [cu,cv,ca]=LEGEND.clues.camp
+ X.reset();X.t(cu,groundY(cu,cv),cv);X.r(1,ca)
+ X.push();X.r(2,.078)
+ for(let q of [-1,1]){
+  box(-1.85,0,q*.48-.04,1.48,.19,q*.48+.04,oak)
+  X.push();X.t(1.44,.1,q*.48);X.r(2,.65);box(-.05,-.09,-.044,.69,.09,.044,oak);X.pop()
+ }
+ for(let j=0;j<12;j++)box(-1.71+j*.256,.19,-.565,-1.49+j*.256,.265,.565,cc(j%2?'#905934':'#875230'))
+ box(-.48,.26,-.39,.57,.61,.39,cc('#6b684d'))
+ for(let q of [-.33,.4])box(q,.256,-.41,q+.067,.63,.41,fur)
+ X.pop()
+ blob(-1.44,.066,.28,1.36,.39,.97,cc('#d6dfeb'))
+ for(let q of [-1,1]){
+  X.push();X.t(q*1.18,.015,2);X.r(2,.19);cyl(0,0,0,.049,.032,1.58,6,oak);X.pop()
+  for(let j=0;j<7;j++){
+   let x=-1.47+j*.39,t=j===3&&q===1?.29:.94+.11*cos(j*7)
+   let A=[x,1.44,2],B=[x+.39,1.44,2],C=[x+.61,.13,2+q],D=[x+.23,1.44-1.39*t,2+q*t]
+   let cloth=cc(q===1?'#ae835b':'#886448')
+   tri(A,B,D,cloth);if(t>.5)tri(B,C,D,cloth)
+  }
+ }
+ box(-1.54,1.43,1.95,1.16,1.51,2.05,oak)
+ if(!story().clues.camp){
+  X.t(.86,.303,.015);X.r(1,.21)
+  box(-.18,0,-.23,.18,.078,.23,ivory);box(-.19,.077,-.24,.19,.094,.24,wine)
+  box(-.163,.094,-.244,-.126,.102,.244,oak);box(-.064,.094,-.092,.067,.104,.016,cc('#e3b651'))
+ }
 }
 // ---- the hunt ---------------------------------------------------------------------------------------------
 const PALE_SIZE=2.6,PALE_HP=60

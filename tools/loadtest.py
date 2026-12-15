@@ -1,5 +1,5 @@
 # Usage: serve this folder (python3 -m http.server 8765) and run python3 tools/loadtest.py. Needs Playwright and Chrome.
-import asyncio,json,sys
+import asyncio,json,sys,shutil,tempfile,os
 from playwright.async_api import async_playwright
 # Loads the game under several saved states and plays a little; fails on any page error.
 SEED_KEY="'fells.expedition.'+seed"
@@ -35,18 +35,23 @@ async def run(page_url,name,setup,b):
         await asyncio.sleep(2)
         await pg.evaluate("keys.clear();sprinting=false;selectSlot(0);runCommand('/tp thunder falls');runCommand('/speed 1');DEV.labels=false")
         await asyncio.sleep(4)
-        await pg.screenshot(path=f'/home/claude/lt_{name}.png')
+        await pg.screenshot(path=os.path.join(tempfile.gettempdir(),f'lt_{page_url.split("/")[-1]}_{name}.png'),timeout=120000)
     await pg.close()
     return ok,errs
 async def main():
     async with async_playwright() as p:
-        bad=0
-        for url in ['http://localhost:8765/index.html','http://localhost:8765/The-Fells.html']:
-            for name,setup in SCEN.items():
-                b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
-                ok,errs=await run(url,name,setup,b)
-                await b.close()
+        pool=asyncio.Semaphore(int(os.getenv('LOAD_JOBS','1')))
+        async def case(url,name,setup):
+            async with pool:
+                b=await p.chromium.launch(executable_path=shutil.which('google-chrome') or shutil.which('chromium'),args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
+                try:
+                    ok,errs=await run(url,name,setup,b)
+                finally:
+                    await b.close()
                 errs=list(dict.fromkeys(errs))
-                print(('OK  ' if ok and not errs else 'FAIL'),url.split('/')[-1],name,errs[:5]);bad+=not(ok and not errs)
+                print(('OK  ' if ok and not errs else 'FAIL'),url.split('/')[-1],name,errs[:5],flush=True)
+                return not(ok and not errs)
+        bad=sum(await asyncio.gather(*(case('http://localhost:8765/'+file,name,setup)
+            for file in ['index.html','The-Fells.html'] for name,setup in SCEN.items())))
         print('FAILURES',bad);sys.exit(1 if bad else 0)
 asyncio.run(main())

@@ -129,7 +129,7 @@ body.sleeping>*:not(#view):not(#fade):not(#sleepcap):not(#hudcv){visibility:hidd
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v2.10</span></div><h1>The Last Expedition</h1></div>
+<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v2.11</span></div><h1>The Last Expedition</h1></div>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -485,6 +485,58 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts){
   for(let i=1;i<out.length;i++)out[i][2]=Math.min(out[i-1][2],out[i][2])
  }
  const falls=bigFalls(outs,lakeId,N,d)
+ // Extend independent springs upstream through the drainage tree.
+ for(let i=0;i<paths.length;i++){
+  let k=paths[i][0],head=[],line=outs[i]
+  if(hasUp[k]||shore[k]<45||i%3===0||nb.some(o=>parent[k+o]===k&&lakeId[k+o]>=0))continue
+  for(let j=0;j<12;j++){
+   let best=-1
+   for(let o of nb){let q=k+o;if(parent[q]===k&&!traced[q]&&lakeId[q]<0&&F[q]-F[k]<7&&(best<0||acc[q]>acc[best]))best=q}
+   if(best<0)break
+   k=best
+   head.push([k%N*d,Math.floor(k/N)*d,F[k],mix(line[0][3],.49,(j+1)/12)])
+  }
+  if(head.length>=5)line.unshift(...head.reverse())
+ }
+ // Capture adjacent downhill reaches before rasterisation. Protect lake
+ // outlets, the inset, the main falls and any reach supporting a fork.
+ let held=new Set(),bins=new Map(),cell=(a,b)=>Math.floor(a/14)+128*Math.floor(b/14)
+ for(let [i,l] of outs.entries()){
+  if(i>=paths.length)continue
+  for(let j=0;j<l.length;j+=6){
+   let [a,b]=l[j],key=cell(a,b)
+   if(!bins.has(key))bins.set(key,[])
+   bins.get(key).push([i,j])
+   if(falls&&Math.hypot(a-falls.x,b-falls.y)<30)held.add(i)
+  }
+ }
+ function nearby(p,fn){
+  let k=cell(...p)
+  for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)for(let [i,j] of bins.get(k+128*u+v)||[]){
+   let b=outs[i][j];if(b)fn(i,j,b,Math.hypot(p[0]-b[0],p[1]-b[1]))
+  }
+ }
+ for(let [i,l] of outs.entries())nearby(l.at(-1),(m,n,b,r)=>{if(i!==m&&r<3)held.add(m)})
+ let joined=new Set()
+ for(let [i,l] of outs.entries()){
+  if(i>=paths.length||held.has(i)||lakeId[paths[i].at(-1)]>=0)continue
+  for(let j=50;j<l.length-50&&!joined.has(i);j+=8){
+   let a=l[j],prev=l[j-32]
+   nearby(a,(m,n,b,r)=>{
+    if(i===m||joined.has(i)||joined.has(m)||n<32||n+40>=outs[m].length||r>13||r<2||a[2]<b[2]||prev[2]-b[2]>13||b[3]<a[3]*.94)return
+    let c=outs[m][n-32],dx=a[0]-prev[0],dy=a[1]-prev[1],du=b[0]-c[0],dv=b[1]-c[1]
+    if(dx*du+dy*dv<.55*Math.hypot(dx,dy)*Math.hypot(du,dv))return
+    for(let t=0;t<=1;t+=.1){
+     let k=Math.round(mix(prev[0],b[0],t)/d)+N*Math.round(mix(prev[1],b[1],t)/d)
+     if(lakeId[k]>=0||F[k]>prev[2]+10||shore[k]<4)return
+    }
+    l.length=j-31
+    for(let t=1;t<=56;t++)l.push(prev.map((v,q)=>mix(v,q===3?a[3]:b[q],t/56)))
+    for(let k=n;k<outs[m].length;k++)outs[m][k][3]+=a[3]*.27*smooth(0,25,k-n)
+    joined.add(i);held.add(m)
+   })
+  }
+ }
  shapeChannels(outs,falls)
  for(let out of outs){
   rivers.push(out.filter((q,i)=>i%8===0||i===out.length-1))
@@ -2170,7 +2222,7 @@ const riverEdge=atlas.waterEdge.slice(),riverLevel=atlas.level.slice()
    for(let m of [k,...nb(k)]){riverEdge[m]=min(riverEdge[m],m===k?-8:-1);riverLevel[m]=riverLevel[m]>-50?min(riverLevel[m],max(l,0)):max(l,0)}
    // Down towards the sea, wandering between equally good steps so the new reach meanders.
    let next=-1,bestScore=1e9
-   for(let m of nb(k)){if(sea(m)){next=m;break}if(dist[m]<=dist[k]&&!visited.has(m)){let i=m%N,j=(m-i)/N,lat=m===k+N||m===k-N?1:0,sc=dist[m]-dist[k]+.75-1.5*lat*(noise(i/9+3.1,j/9-1.7)*(m===k+N?1:-1)>.15?1:0)+(dist[m]===dist[k]&&!lat?2:0);if(sc<bestScore){bestScore=sc;next=m}}}
+   for(let m of nb(k)){if(sea(m)){next=m;break}if(dist[m]<=dist[k]&&!visited.has(m)){let i=m%N,j=(m-i)/N,lat=m===k+N||m===k-N?1:0,sc=dist[m]-dist[k]+.75-0.42*lat*(noise(i/9+3.1,j/9-1.7)*(m===k+N?1:-1)>.15?1:0)+(dist[m]===dist[k]&&!lat?2:0);if(sc<bestScore){bestScore=sc;next=m}}}
    if(side>=3&&next>=0&&dist[next]>=dist[k])next=from[k]
    if(next<0||s>steps*2)next=from[k]
    side=next>=0&&dist[next]>=dist[k]?side+1:0
@@ -2187,9 +2239,45 @@ function steepReach(x,z,bank){
  if(bank>14)return bank
  let lv=sample(x,z,riverLevel)
  if(lv<=-50)return bank
- const L=(u,v)=>{let l=sample(u,v,atlas.level);return l>-50?squash(l):squash(lv)}
+ const L=(u,v)=>{let l=sample(u,v,riverLevel);return l>-50?squash(l):squash(lv)}
  let gx=(L(x+12,z)-L(x-12,z))/24,gz=(L(x,z+12)-L(x,z-12))/24,grade=hypot(gx,gz)
  return bank+smooth(.07,.3,grade)*(max(0,-bank)*.72+2)
+}
+// The inset and atlas have different bends. Interpolate the centreline
+// before carving a single cross-section, never blend two separate beds.
+const outletProfile=atlas.rivers.at(-1).map(([u,v,l,w])=>[u*10-4840,v*10-3080,squash(l),w*10])
+// Index only steep runs. Project onto the actual river instead of sampling
+// neighbouring bank heights as water levels on near-vertical slopes.
+const chutes=new Map()
+for(let line of atlas.rivers)for(let i=1;i<line.length;i++){
+ let [a,b,c,r]=line[i-1],[u,v,l]=line[i]
+ let dx=(u-a)*10,dz=(v-b)*10,len=hypot(dx,dz),drop=squash(c)-squash(l)
+ if(!len||drop/len<.12||r>2.8||l<2)continue
+ a=a*10-4840;b=b*10-3080
+ let f=atlas.falls
+ if(f&&hypot(a-f.x*10+4840,b-f.y*10+3080)<140)continue
+ let item={a,b,c:squash(c),dx,dz,len,drop}
+ for(let m=floor((a+min(dx,0)-25)/48);m<=floor((a+max(dx,0)+25)/48);m++)
+ for(let n=floor((b+min(dz,0)-25)/48);n<=floor((b+max(dz,0)+25)/48);n++){
+  let k=m+n*512
+  if(!chutes.has(k))chutes.set(k,[])
+  chutes.get(k).push(item)
+ }
+}
+function runnel(x,z,h,w){
+ let items=chutes.get(floor(x/48)+512*floor(z/48))
+ if(!items)return [h,w]
+ let nearest=24,level,grade
+ for(let {a,b,c,dx,dz,len,drop} of items){
+  let t=clamp(((x-a)*dx+(z-b)*dz)/(len*len))
+  let dist=hypot(x-a-t*dx,z-b-t*dz)
+  if(dist<nearest){nearest=dist;grade=drop/len;level=c-drop*t}
+ }
+ if(level===undefined)return [h,w]
+ let k=smooth(24,5,nearest)*smooth(.12,.35,grade)
+ let edge=nearest-(3.8+.65*noise(x/10,z/10))
+ let bed=level+max(-1.15,.43*edge)
+ return [mix(h,bed,k),mix(w,level,k)]
 }
 function terrainNode(x,z,step=16){
  let edge=max(abs(x),abs(z))-1088,blendOut=smooth(0,240,edge)
@@ -2222,6 +2310,18 @@ function terrainNode(x,z,step=16){
   let local=shore(x,z),outlet=surfaceY(z)-valley
   water=h+mix(local<16?outlet:-4,water-h,blendOut)
  }
+ if(z>1088&&z<1328&&abs(x)<340){
+  let i=outletProfile.findIndex(p=>p[1]>=z)
+  if(i>0){
+   let a=outletProfile[i-1],b=outletProfile[i],t=(z-a[1])/(b[1]-a[1])
+   let [u,,l,r]=a.map((q,k)=>mix(q,b[k],t)),cx=mix(stream(z),u,blendOut)
+   let dist=abs(x-cx)-mix(breadth(z),r,blendOut),surface=mix(surfaceY(z),l,blendOut)
+   let weight=smooth(1088,1116,z)*smooth(1328,1300,z)*smooth(65,18,dist)
+   h=mix(h,surface+max(-2.6,dist*.31),weight)
+   water=mix(water,min(surface,h+max(0,-dist)),weight)
+  }
+ }
+ if(coast>55&&edge>240&&bank<32)[h,water]=runnel(x,z,h,water)
  return gorgeProfile(x,z,h,water)
 }
 // The atlas is too coarse to resolve a vertical drop. Use the same
@@ -2515,6 +2615,7 @@ function* dressShores(nodes,n,rng,skip){
     if(q.w>q[1])grade=max(grade,abs(q.w-p.w)/hypot(q[0]-u,q[2]-v))
    }
    p.swift=smooth(.038,.21,grade)
+   if(grade>=.48&&rng()<.32)shoreStone(u,v,.55+rng()*.86,p.w-.45,p.w,rng)
    // Broken riffles alternate with quieter reaches down the widened gorge.
    // Derive the current from the sampled river spine so it follows bends.
    let riffle=0,f=atlas.falls
@@ -5365,26 +5466,77 @@ function house(u,v,yaw,w,d,wallH,roof,seed,style='timber'){
   for(let n=0;n<5;n++){let a=P(-.45,-(n+1)*.32,d+.9+n*.32),b=P(.45,-(n+1)*.32,d+.9+n*.32);beam(a,b,.14,.1,VC.logd)}
  }else cub(u,(base+lo-1.2)/2,v,w+.15,(base-lo+1.2)/2,d+.15,yaw,style==='stone'?VC.drystone:VC.stone,VC.stone2)
  let wall=style==='stone'?VC.drystone:style==='log'?VC.log:stilt?rgb(0xa88a5a):VC.plaster
- cub(u,base+wallH/2,v,w,wallH/2,d,yaw,wall)
- if(style==='timber'){
-  for(let i of [-w,-w/3,w/3,w])for(let k of [-d,d])beam(P(i,0,k*1.005),P(i,wallH,k*1.005),.22,.22,VC.beam)
-  for(let k of [-d,0,d])for(let i of [-w,w])beam(P(i*1.005,0,k),P(i*1.005,wallH,k),.22,.22,VC.beam)
-  for(let k of [-d,d]){beam(P(-w,wallH*.5,k*1.01),P(w,wallH*.5,k*1.01),.16,.18,VC.beam);beam(P(-w,wallH,k*1.01),P(w,wallH,k*1.01),.22,.22,VC.beam);beam(P(-w,0,k*1.01),P(-w/3,wallH*.5,k*1.01),.14,.14,VC.beam);beam(P(w,0,k*1.01),P(w/3,wallH*.5,k*1.01),.14,.14,VC.beam)}
- }else if(style==='log'){
-  let n=0
-  for(let y_=.25;y_<wallH;y_+=.5,n++){for(let k of [-d,d])beam(P(-w-.3,y_,k*1.02),P(w+.3,y_,k*1.02),.34,.34,n%2?VC.log:VC.logd);for(let i of [-w,w])beam(P(i*1.02,y_+.25,-d-.3),P(i*1.02,y_+.25,d+.3),.34,.34,n%2?VC.logd:VC.log)}
+ // Joinery is local to the plot. Keep all traversable space and doors in plot coordinates.
+ const B=(i,j,k,a,b,l,col)=>cub(...P(i,j,k),a,b,l,yaw,col)
+ const timber=VC.beam,glass=rgb(0xffbe63),snowy=seed.startsWith('frostgate'),port=seed.startsWith('gullhaven')
+ let accent=port?rgb(0x38616a):rgb([0x81362a,0x456256,0x3e5262,0x99652e][floor(rng()*4)])
+ if(style==='timber')wall=mul(wall,.8+rng()*.19)
+ B(0,wallH/2,0,w,wallH/2,d,wall)
+ let rh=d*(stilt?1.24:port?.82:1.03+rng()*.31),e=d+(stilt?.94:.54),W=w+.46,H=wallH+rh
+ let col=snowy?rgb(0xd4d6e1):port||style==='stone'?VC.slate:stilt?VC.palm:roof
+ for(let s of [-1,1]){
+  let face=d*s
+  if(style==='log'){
+   for(let j=.16;j<wallH;j+=.31){
+    B(0,j,face,w+.24,.14,.105,mul(VC.log,.78+rng()*.4))
+    B(s*w,j+.08,0,.12,.144,d+.27,mul(VC.log,.78+rng()*.4))
+   }
+  }else if(style==='stone'){
+   for(let j=.2;j<wallH;j+=.4)for(let t of [-1,1])B(t*(w-.22),j,face,.25+rng()*.15,.18,.11,mul(VC.stone,.84+rng()*.4))
+  }else{
+   for(let i of [-w,-w*.33,w*.33,w])B(i,wallH/2,face,.094,wallH/2,.09,timber)
+   for(let i of [-d,0,d])B(s*w,wallH/2,i,.1,wallH/2,.09,timber)
+   for(let t of [-1,1]){
+    beam(P(t*w,.16,face),P(t*w*.34,wallH*.56,face),.16,.17,timber)
+    beam(P(s*w,.1,t*d),P(s*w,wallH-.1,0),.17,.18,timber)
+   }
+  }
+  for(let j of [.13,wallH-.09]){
+   B(0,j,face,w+.19,.115,.126,timber);B(w*s,j,0,.13,.105,d+.08,timber)
+  }
+  tri(P(s*w,wallH,-d),P(s*w,wallH,d),P(s*w,H,0),wall)
+  B(w*s,wallH+rh*.45,0,.09,rh*.5,.09,timber)
+  for(let t of [-1,1])beam(P(w*s,wallH,t*d*.68),P(w*s,H-.2,0),.13,.13,timber)
+  for(let i of [-w*.65,w*.65]){
+   let j=wallH*.59
+   B(i,j,face+s*.14,.52,.65,.072,VC.logd)
+   B(i,j,face+s*.216,.41,.52,.018,rng()<.63?glass:rgb(0x4b5959))
+   B(i,j,face+s*.244,.035,.56,.03,timber)
+   B(i,j+.08,face+s*.244,.44,.034,.036,timber)
+   B(i,j-.63,face+s*.22,.59,.064,.2,VC.log)
+   for(let q of [-1,1])B(i+q*.68,j,face+s*.122,.135,.56,.06,accent)
+  }
+  // Courses of slate, rush or cedar. Slightly kicked eaves and a deep dark fascia.
+  let R=(i,t)=>P(i,H-(rh+.21)*t+.13*t**5,s*e*t)
+  for(let n=0;n<7;n++){
+   let a=n/7,b=(n+1)/7,A=R(-W,a),C=R(W,a),D=R(W,b),E=R(-W,b)
+   quad(A,C,D,E,mul(col,.88+rng()*.18))
+   beam(D,E,.062,.074,mul(col,.7))
+   for(let q of [-1,1])beam(R(q*W,a),R(q*W,b),.16,.16,timber)
+  }
+  beam(R(-W,1),R(W,1),.19,.2,timber)
  }
- cub(...P(0,1,d+.05),.55,1,.06,yaw,VC.door)
- for(let i of [-w*.66,w*.66]){cub(...P(i,wallH*.68,d+.06),.38,.32,.05,yaw,VC.window);if(style==='timber'){cub(...P(i-.55,wallH*.68,d+.07),.14,.34,.04,yaw,rgb(0x5a6a4a));cub(...P(i+.55,wallH*.68,d+.07),.14,.34,.04,yaw,rgb(0x5a6a4a))}}
- cub(...P(0,wallH*.68,-d-.06),.4,.32,.05,yaw,VC.window)
- let rh=w*(stilt?.8:1.05),o=.55,col=style==='stone'?VC.slate:stilt?VC.palm:roof
- let a1=P(-w-o,-.15,-d-o),a2=P(w+o,-.15,-d-o),b1=P(-w-o,-.15,d+o),b2=P(w+o,-.15,d+o)
- for(let p of [a1,a2,b1,b2])p[1]+=wallH
- let r1=P(-w-o,wallH+rh,0),r2=P(w+o,wallH+rh,0)
- quad(a1,a2,r2,r1,mul(col,.92),0);quad(b2,b1,r1,r2,col,0)
- tri(P(-w,wallH,-d),P(-w,wallH,d),P(-w,wallH+rh*.97,0),wall);tri(P(w,wallH,d),P(w,wallH,-d),P(w,wallH+rh*.97,0),wall)
- beam(r1,r2,.25,.25,mul(col,.7))
- if(!stilt&&rng()<.75){let ci=w*.55*(rng()<.5?1:-1);cub(...P(ci,wallH+rh*.75,-d*.45),.35,rh*.55,.35,yaw,VC.stone2)}
+ B(0,H,0,W+.17,.13,.124,VC.logd)
+ if(!stilt){
+  let ci=w*(rng()>.5?.57:-.57)
+  B(ci,H-.42,-d*.37,.36,rh*.56+.27,.37,VC.stone2)
+  B(ci,H+rh*.56-.2,-d*.37,.435,.11,.45,VC.stone)
+ }
+ B(0,1.09,d+.1,.71,1.1,.135,timber)
+ for(let i=-2;i<=2;i++)B(.22*i,1,d+.253,.106,1,.03,mul(VC.log,.92+.16*rng()))
+ for(let j of [.4,1.57])B(-.29,j,d+.296,.25,.045,.026,VC.window)
+ B(.38,.96,d+.31,.06,.065,.06,glass)
+ for(let i of [-.82,.82])beam(P(i,1.88,d),P(i,2.31,d+.77),.09,.09,timber)
+ quad(P(-1,2.58,d),P(1,2.58,d),P(1,2.31,d+.86),P(-1,2.31,d+.86),col)
+ B(0,2.3,d+.86,1.03,.072,.074,timber)
+ B(-.86,1.72,d+.29,.1,.18,.11,glass)
+ for(let j of [1.51,1.93])B(-.86,j,d+.29,.137,.039,.14,timber)
+ if(/^hm[0-3]$/.test(seed)){
+  let dye=rgb([0x8e3830,0x995526,0x335767,0x3e6042][+seed[2]])
+  B(1.35,2.49,d+.71,.065,.07,.76,timber)
+  B(1.35,1.94,d+1,.062,.46,.38,dye)
+  for(let t of [-1,1])for(let q of [-1,1])beam(P(1.35+t*.07,1.94,d+1+q*.24),P(1.35+t*.07,2.25,d+1),.052,.05,glass)
+ }
  let door=P(0,0,d+(stilt?2.7:1.3))
  return {solid:{u,v,yaw,w:w+.2,d:d+(stilt?.8:.2)},door:[door[0],door[2],yaw]}
 }
@@ -5475,34 +5627,84 @@ function layHamlet(p){
  let a=rng()*tau,tu=p.u+cos(a)*8,tv=p.v+sin(a)*8,tg=groundY(tu,tv)
  if(p.id==='millbrook'){ // a mill wheel standing in the yard (the leat comes later)
   for(let k=0;k<8;k++){let b=k/8*tau;beam([tu,tg+2+cos(b)*.2,tv+sin(b)*.2],[tu,tg+2+cos(b)*1.9,tv+sin(b)*1.9],.16,.3,VC.log)}
+  for(let j=0;j<16;j++){
+   let R=(i,t,r)=>[tu+i,tg+2+r*cos(t*PI/8),tv+r*sin(t*PI/8)]
+   for(let i of [-.37,.37])beam(R(i,j,1.83),R(i,j+1,1.83),.17,.19,VC.logd)
+   beam(R(-.46,j,1.94),R(.46,j,1.94),.23,.19,VC.log)
+  }
+  for(let i of [-.55,.55])for(let q of [-1,1])beam([tu+i,tg-.35,tv+q*.84],[tu+i,tg+2,tv],.23,.23,VC.logd)
   beam([tu-.4,tg+2,tv],[tu+.4,tg+2,tv],.3,.3,VC.logd);p.solid.push({u:tu,v:tv,yaw:0,w:.6,d:2})
  }else if(p.id==='gullhaven'||p.id==='frostgate'||p.id==='emberwood'){ // drying racks: nets, pelts or split logs
   let col=p.id==='gullhaven'?rgb(0x8a8a7a):p.id==='frostgate'?rgb(0x9a8a72):VC.log
   for(let k=0;k<3;k++){let o=(k-1)*1.6;beam([tu+o,tg,tv],[tu+o,tg+2,tv],.12,.12,VC.logd)}
   beam([tu-1.8,tg+2,tv],[tu+1.8,tg+2,tv],.1,.1,VC.logd)
-  for(let k=0;k<4;k++)cub(tu-1.2+k*.8,tg+1.4,tv,.28,.55,.04,0,mul(col,.9+k%2*.15))
+  if(p.id==='gullhaven'){
+   for(let i=-7;i<=7;i++)for(let q of [-1,1])beam([tu+i*.18,tg+2,tv],[tu+i*.18+q*.28,tg+.7+.27*cos(i*.76),tv+.08],.027,.027,col)
+  }else if(p.id==='emberwood'){
+   for(let j=0;j<4;j++)for(let i=0;i<8-j;i++)cub(tu+(i+j*.5-3.5)*.37,tg+.18+j*.36,tv,.175,.17,.43+.06*cos(i*5),0,mul(VC.log,.82+.3*sin(i+j)),VC.earth)
+  }else for(let k=0;k<4;k++)cub(tu-1.2+k*.8,tg+1.4,tv,.28,.55,.04,0,mul(col,.9+k%2*.15))
   p.solid.push({u:tu,v:tv,yaw:0,w:1.9,d:.3})
  }else if(p.id==='cragfold'){ // a drystone sheepfold
-  for(let k=0;k<14;k++){let b=k/14*tau;if(k===3)continue;cub(tu+cos(b)*4,tg+.45,tv+sin(b)*4,.95,.45,.35,-b+PI/2,VC.drystone,VC.stone2)}
+  for(let j=0;j<3;j++)for(let k=0;k<14;k++){let b=(k+.25*(j%2))/14*tau;if(k===3)continue;cub(tu+cos(b)*4,tg+.14+j*.3,tv+sin(b)*4,.88,.152,.35,b+PI/2,VC.drystone,VC.stone2)}
  }else if(p.id==='tamarind'){ // a jetty of planks
+  for(let k=0;k<3;k++){
+   let u=tu+k*cos(a),v=tv+k*sin(a)
+   cub(u,tg+.79,v,.39,.4,.39,a,VC.log,VC.earth)
+   for(let h of [.54,1.04])cub(u,tg+h,v,.405,.04,.405,a,VC.logd)
+  }
   for(let k=0;k<6;k++)cub(tu+k*1.1*cos(a),tg+.3,tv+k*1.1*sin(a),.55,.08,1,a+PI/2,VC.log)
  }
  p.wander=10
 }
 // Three Fingers Lookout: a square cabin with a hipped roof and a catwalk, on stilts on the very summit, a
-// ladder down the south side. Halvard keeps a little fire at its foot. Deliberately bare for now.
+// ladder down the south side. Halvard keeps a little fire at its foot.
 function layLookout(p){
  let g=p.g,u=p.u,v=p.v,F=g+2.6,W=2.3
- cub(u,g-.4,v,3.2,1.2,3.2,0,VC.stone2,VC.stone)
- for(let i of [-1,1])for(let k of [-1,1])beam([u+i*2.6,g-.6,v+k*2.6],[u+i*2.2,F,v+k*2.2],.22,.22,VC.logd)
- cub(u,F,v,3.3,.1,3.3,0,VC.log)
- cub(u,F+1.3,v,W,1.2,W,0,rgb(0x8a6a48))
- for(let i of [-1,1])cub(u+i*W*1.01,F+1.6,v,.04,.5,1.4,0,VC.window);for(let k of [-1,1])cub(u,F+1.6,v+k*W*1.01,1.4,.5,.04,0,VC.window)
- let top=[u,F+4.2,v],e=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,k])=>[u+i*(W+.7),F+2.5,v+k*(W+.7)])
- for(let i=0;i<4;i++)tri(e[i],e[(i+1)%4],top,rgb(0x5a5a62))
- let c4=[[-3.2,-3.2],[3.2,-3.2],[3.2,3.2],[-3.2,3.2]];for(let i=0;i<4;i++){let [ai,ak]=c4[i],[bi,bk]=c4[(i+1)%4];beam([u+ai,F+1,v+ak],[u+bi,F+1,v+bk],.08,.08,VC.log);beam([u+ai,F,v+ak],[u+ai,F+1,v+ak],.08,.08,VC.log)}
- for(let s of [-.45,.45])beam([u+s,g-.4,v+3.6],[u+s,F,v+3.25],.1,.1,VC.log)
- for(let y_=.3;y_<F-g+.4;y_+=.45)beam([u-.45,g-.4+y_,v+3.6-y_*.12],[u+.45,g-.4+y_,v+3.6-y_*.12],.06,.06,VC.logd)
+ const snow=rgb(0xe3e5ee),cedar=rgb(0x945b39),trim=rgb(0xf1d9a6)
+ for(let i=0;i<11;i++){
+  let a=i*tau/11,h=1+.53*sin(5*a)
+  cub(u+cos(a)*2,g+h-3,v+sin(a)*2,1.22,3,1.04,a,VC.stone2,snow)
+ }
+ cub(u,F,v,3.34,.13,3.34,0,VC.log)
+ cub(u,F+1.3,v,W,1.18,W,0,cedar)
+ let top=[u,F+4.09,v]
+ for(let n=0;n<4;n++){
+  const R=(i,j,k)=>[[u+i,F+j,v+k],[u+k,F+j,v-i],[u-i,F+j,v-k],[u-k,F+j,v+i]][n]
+  const bar=(a,b,r,c)=>beam(R(...a),R(...b),r,r,c)
+  bar([-2.6,-3,2.5],[2.6,0,2.5],.18,VC.logd)
+  bar([2.6,-3,2.5],[-2.6,0,2.5],.18,VC.logd)
+  bar([2.55,-4,2.55],[2.55,0,2.55],.26,VC.logd)
+  for(let i=-3;i<=3;i++){
+   let a=i*1.08
+   if(n||i)bar([a,0,3.24],[a,1.16,3.24],.098,cedar)
+   if(i<3&&(n||i<-1||i>0))for(let h of [.57,1.13])bar([a,h,3.24],[a+1.08,h,3.24],.09,h>1?snow:cedar)
+  }
+  for(let j=.2;j<1;j+=.18)bar([-W,j,W],[W,j,W],.18,j<.59?VC.log:cedar)
+  for(let i=-2;i<=2;i++){
+   let a=i*.9
+   if(!n&&!i)bar([0,.14,W],[0,1.98,W],.82,VC.logd)
+   quad(R(a-.43,1,W+.062),R(a+.43,1,W+.062),R(a+.43,2.29,W+.062),R(a-.43,2.29,W+.062),rgb(i===-2||n===2?0x645457:0xffc56e))
+   for(let t of [-.45,-.15,.15])bar([a+t,1,W+.094],[a+t,2.37,W+.094],t<-.3?.079:.038,trim)
+  }
+  for(let j of [1,1.43,1.86,2.29])bar([-W,j,W+.1],[W,j,W+.1],j===1?.14:.049,trim)
+  let a=R(-2.94,2.54,2.94),b=R(2.94,2.54,2.94)
+  tri(a,top,b,mul(snow,.91+.03*n));beam(a,b,.19,.17,VC.logd);beam(a,top,.1,.1,snow)
+  let [i,,k]=R(4.6,0,4.6);beam(a,[i,groundY(i,k),k],.036,.036,VC.window)
+ }
+ for(let j of [3.6,4.59])cub(u-1.46,F+j,v-.84,j>4?.21:.125,j>4?.07:1,.15,0,VC.window)
+ let foot=groundY(u,v+4.4),lad=(i,t)=>[u+i,mix(foot,F+.14,t),v+4.4-1.1*t]
+ for(let i of [-.48,.48])beam(lad(i,0),lad(i,1.23),.11,.11,cedar)
+ for(let j=.16;j<F+.14-foot;j+=.31)beam(lad(-.48,j/(F+.14-foot)),lad(.48,j/(F+.14-foot)),.094,.08,trim)
+ // Rope guides along the exposed last traverse, outside the walkable tread.
+ let L=PATHS.lookout||[],prev
+ for(let i=L.length-2;i>0&&i>L.length-17;i--){
+  let [a,b]=L[i],[c,d]=L[i-1],r=hypot(c-a,d-b)||1
+  a+=2*(d-b)/r;b-=2*(c-L[i][0])/r
+  let h=groundY(a,b),q=[a,h+1,b]
+  beam([a,h-.4,b],q,.13,.13,cedar)
+  if(prev){let mid=[(prev[0]+a)/2,(prev[1]+q[1])/2-.24,(prev[2]+b)/2];beam(prev,mid,.045,.045,trim);beam(mid,q,.045,.045,trim)}
+  prev=q
+ }
  p.solid.push({u,v,yaw:0,w:3.3,d:3.3})
  let fu=u+1.6,fv=v+5.4,fg=groundY(fu,fv)
  for(let i=0;i<7;i++){let a=i/7*tau;cub(fu+cos(a)*.7,fg+.1,fv+sin(a)*.7,.18,.12,.15,-a,VC.stone2)}
@@ -5624,24 +5826,59 @@ function folkStep(dt){
   f.u=nu;f.v=nv;f.yaw=Math.atan2(dx,-dz);f.moving=1
  }
 }
+// hair, accent and occupational silhouette
+const wardrobe={
+ wren:['#793e22','#edb455','pack braid brim'],edric:['#392521','#ba966c','fur beard'],hettie:['#744531','#cdc0a2','apron bun'],
+ aldric:['#432e21','#9c5035','fur brim beard'],martha:['#4d2922','#f1cb91','apron braid'],bram:['#aba89a','#b18045','beard staff'],
+ maud:['#a16630','#e7e0c2','apron brim'],ewan:['#5d422b','#d7c79e','fur staff'],nell:['#863922','#cf852e','braid pack'],
+ jory:['#a34921','#372e2b','beard apron'],ines:['#2a1f20','#ecaf43','brim braid pack'],sigrid:['#b38854','#e2d5c0','braid fur'],
+ halvard:['#ddd9ca','#bc4c30','beard fur staff pack'],traveller:['#433020','#c48e46','fur pack']
+}
 function folkModel(){
- const {X,box,cc}=OBM
- for(let f of PEOPLE){
-  if(abs(f.u-x)>160||abs(f.v-z)>160)continue
-  let g=groundY(f.u,f.v),s=f.kid?.7:1,sw=f.moving?sin(f.t*7)*.5:0,[shirt,legs,skin]=f.col
-  if(f.id==='halvard'){let p=placeById('lookout');if(p)g=max(g,groundY(f.u,f.v))}
-  X.reset();X.t(f.u,g,f.v);X.r(1,-f.yaw);X.s(s,s,s)
-  if(f.old)X.r(0,.12)
-  for(let sg of [-1,1]){X.push();X.t(sg*.11,.82,0);X.r(0,sg*sw);box(-.09,-.82,-.1,.09,0,.1,cc(legs));box(-.1,-.86,-.14,.1,-.74,.12,cc('#2a2018'));X.pop()}
-  box(-.25,.8,-.14,.25,1.45,.14,cc(shirt))
-  if(f.boss||f.old){box(-.27,.78,-.16,.27,.92,.16,cc('#3a2a1a'))}
-  for(let sg of [-1,1]){X.push();X.t(sg*.32,1.42,0);X.r(0,-sg*sw);box(-.08,-.6,-.08,.08,0,.08,cc(shirt));box(-.07,-.7,-.07,.07,-.58,.07,cc(skin));X.pop()}
-  box(-.17,1.46,-.17,.17,1.8,.17,cc(skin))
-  box(-.18,1.72,-.18,.18,1.84,.18,cc(f.hat||(f.kid?'#6a4a2a':'#4a3a2a')))
-  if(f.old)box(-.14,1.44,-.19,.14,1.56,-.16,cc('#d8d8d8'))
-  if(f.boss){box(-.2,1.66,.06,.2,1.86,.2,cc('#2a3a1a'));X.push();X.t(.05,1.2,.22);X.r(2,.6);box(-.02,-.7,-.02,.02,.7,.02,cc('#6a4a2a'));X.pop()}
-  box(-.1,1.58,-.18,-.04,1.64,-.17,[.1,.1,.1]);box(.04,1.58,-.18,.1,1.64,-.17,[.1,.1,.1])
+ for(let f of PEOPLE)if(abs(f.u-x)<160&&abs(f.v-z)<160)drawFolk(f)
+ 
+}
+function drawFolk(f){
+ let {X,box,cc,cyl,blob}=OBM,[shirt,legs,skin]=f.col.map(cc)
+ let [hair,trim,gear]=wardrobe[f.id]||['#513525','#a88454','']
+ hair=cc(hair);trim=cc(trim)
+ let has=t=>gear.includes(t),boot=cc('#392722'),hat=cc(f.hat||'#534033'),gold=cc('#e1af57')
+ let s=f.kid?.7:f.id==='halvard'?1.09:1,sw=f.moving?sin(f.t*7)*.48:0
+ X.reset();X.t(f.u,groundY(f.u,f.v),f.v);X.r(1,-f.yaw);X.s(s,s,s)
+ for(let q of [-1,1]){
+  X.push();X.t(q*.112,.8,0);X.r(0,q*sw)
+  cyl(0,-.64,0,.084,.113,.66,7,legs);cyl(0,-.74,0,.09,.106,.32,7,boot)
+  blob(0,-.718,-.045,.119,.103,.19,boot,3,.02);X.pop()
+  X.push();X.t(q*.237,1.35,0);X.r(0,-q*sw+.13);X.r(2,q*.08)
+  cyl(0,-.51,0,.079,.104,.52,7,shirt);cyl(0,-.51,0,.088,.088,.094,7,trim)
+  blob(0,-.56,0,.087,.117,.089,skin);X.pop()
  }
+ if(f.old)X.r(0,-.048)
+ X.push();X.s(1,1,.72)
+ cyl(0,.67,0,.31,.237,.37,9,shirt);cyl(0,1,0,.238,.30,.39,9,shirt)
+ cyl(0,.97,0,.262,.259,.088,9,boot);X.pop()
+ box(-.05,.98,-.2,.05,1.05,-.182,gold)
+ if(has('apron'))box(-.166,.5,-.218,.166,.97,-.181,trim)
+ if(has('pack')){
+  box(-.206,.91,.146,.206,1.38,.37,boot)
+  X.push();X.t(.29,1.38,.27);X.r(2,PI/2);cyl(0,0,0,.116,.116,.58,8,trim);X.pop()
+ }
+ if(has('staff'))cyl(.35,0,-.14,.027,.034,1.7,6,boot,.04)
+ if(has('fur'))for(let j=0;j<9;j++)blob(.248*cos(j*.698),1.36,.17*sin(j*.698),.132,.106,.127,f.id==='halvard'?hair:trim,j+2)
+ cyl(0,1.37,0,.215,.184,.115,9,trim)
+ blob(0,1.607,0,.193,.217,.188,skin,2,.02)
+ blob(0,1.651,.065,.21,.21,.17,hair,5,.05)
+ if(has('bun'))blob(0,1.68,.192,.113,.115,.106,hair)
+ if(has('braid'))for(let i=0;i<5;i++)blob(.155+.014*cos(i*3),1.58-.093*i,-.055-i*.039,.073,.087,.068,hair,i+1)
+ if(has('beard'))cyl(0,f.old?1.26:1.36,-.099,.043,.173,f.old?.30:.20,7,hair)
+ for(let q of [-1,1]){
+  box(q*.064-.017,1.604,-.174,q*.064+.017,1.632,-.154,boot)
+  box(q*.064-.045,1.645,-.174,q*.064+.045,1.666,-.143,hair)
+ }
+ blob(0,1.578,-.17,.043,.052,.043,skin)
+ cyl(0,1.702,0,.209,.127,.157,9,hat,.23)
+ cyl(0,1.68,0,has('brim')?.33:.216,.21,has('brim')?.045:.068,9,hat)
+ blob(-.155,1.757,-.112,.04,.044,.04,gold)
 }
 // ---- quests -------------------------------------------------------------------------------------------------
 // Steps: {talk:npc, say:[…]} · {bring:item, n, to:npc, say:[…]} · {kill:species, n} · {go:place|[u,v], r}
@@ -6018,24 +6255,59 @@ function examineClue(id){
 // The signs, drawn in the effects pass. Deliberately bare: the art pass will dress them.
 function legendModel(){
  if(!legendOpen()||LEGEND.u==null||hypot(LEGEND.u-x,LEGEND.v-z)>LEGEND.r+300)return
- const {X,box,cc}=OBM
+ const {X,box,cc,blob,cyl,tri}=OBM
  let [pu,pv,pa]=LEGEND.clues.prints
  for(let i=0;i<14;i++){
-  let s=i*2.2,side=i%2?.55:-.55,u=pu+sin(pa)*s+cos(pa)*side,v=pv-cos(pa)*s+sin(pa)*side,g=groundY(u,v)
-  X.reset();X.t(u,g+.02,v);X.r(1,-pa)
-  box(-.32,0,-.42,.32,.03,.42,cc('#9aa4b8'));for(let k=0;k<4;k++)box(-.3+k*.2,0,-.72,-.2+k*.2,.035,-.5,cc('#8a94a8'))
+  let s=i*2.2,side=i%2?.55:-.55,u=pu+sin(pa)*s+cos(pa)*side,v=pv-cos(pa)*s+sin(pa)*side
+  let pad=(a,b,w,d)=>{
+   let p=u+a*cos(pa)-b*sin(pa),q=v+a*sin(pa)+b*cos(pa)
+   X.reset();X.t(p,groundY(p,q)+.026,q);X.r(1,-pa)
+   blob(0,0,0,w,.046,d,cc('#748297'),i+1,.09)
+  }
+  pad(0,.09,.37,.4);pad(0,-.13,.44,.28)
+  for(let j=-2;j<=2;j++){let b=-.48+.032*j*j;pad(j*.161,b,.094,.138);pad(j*.17,b-.173,.034,.072)}
  }
- let [ku,kv,ka]=LEGEND.clues.kill,kg=groundY(ku,kv)
- X.reset();X.t(ku,kg,kv);X.r(1,ka)
- box(-1.6,0,-1.2,1.8,.04,1.4,cc('#7a1a16'));box(-.9,.05,-.6,1.1,.6,.6,cc('#3a2a20'))
- for(let k=0;k<6;k++)box(-.7+k*.32,.1,-.5,-.6+k*.32,.9,-.42,cc('#e8e0d0'))
- box(1.1,.05,-.3,1.7,.5,.3,cc('#2a1e18'));box(1.6,.4,-.5,1.7,.8,-.4,cc('#c8c0b0'));box(1.6,.4,.4,1.7,.8,.5,cc('#c8c0b0'))
- let [cu,cv,ca]=LEGEND.clues.camp,cg=groundY(cu,cv)
- X.reset();X.t(cu,cg,cv);X.r(1,ca)
- box(-1.8,.15,-.5,1.4,.25,.5,cc('#6a4a2e'));box(-1.8,0,-.55,1.6,.12,-.45,cc('#4a3420'));box(-1.8,0,.45,1.6,.12,.55,cc('#4a3420'));box(1.4,.1,-.5,1.9,.6,.5,cc('#5a3e26'))
- X.push();X.t(-.5,0,1.8);X.r(2,.5);box(-1.2,0,-.05,1.2,1.4,.05,cc('#b8b0a0'));X.pop()
- X.push();X.t(-.5,0,2.6);X.r(2,-.4);box(-1.2,0,-.05,1.2,1.1,.05,cc('#a8a090'));X.pop()
- if(!story().clues.camp){box(.3,.02,1.6,.6,.12,1.9,cc('#5a2a1a'))}
+ let [u,v,a]=LEGEND.clues.kill
+ X.reset();X.t(u,groundY(u,v),v);X.r(1,a)
+ let fur=cc('#43312b'),ivory=cc('#d6bf98'),oak=cc('#704226'),wine=cc('#752427')
+ blob(0,.054,0,1.64,.086,1.13,wine)
+ blob(0,.37,0,1.45,.66,.78,fur)
+ blob(.99,.46,0,.84,.72,.78,cc('#342727'))
+ blob(1.57,.39,0,.52,.45,.52,fur)
+ for(let q of [-1,1]){
+  for(let t of [-1,1])box(q*.86-.116,.14,t*.35-.49,q*.86+.116,.37,t*.35+.49,fur)
+  blob(1.63,.65,q*.37,.2,.19,.32,ivory)
+  cyl(1.69,.56,q*.59,.126,0,.38,6,ivory,.36)
+ }
+ blob(-.23,.78,.15,.77,.29,.41,wine)
+ for(let i=0;i<4;i++){X.push();X.t(-.64+i*.26,1.015,.22);X.r(1,.33);X.r(0,.32);box(-.042,-.11,-.43,.042,.04,.43,cc('#431c20'));X.pop()}
+ let [cu,cv,ca]=LEGEND.clues.camp
+ X.reset();X.t(cu,groundY(cu,cv),cv);X.r(1,ca)
+ X.push();X.r(2,.078)
+ for(let q of [-1,1]){
+  box(-1.85,0,q*.48-.04,1.48,.19,q*.48+.04,oak)
+  X.push();X.t(1.44,.1,q*.48);X.r(2,.65);box(-.05,-.09,-.044,.69,.09,.044,oak);X.pop()
+ }
+ for(let j=0;j<12;j++)box(-1.71+j*.256,.19,-.565,-1.49+j*.256,.265,.565,cc(j%2?'#905934':'#875230'))
+ box(-.48,.26,-.39,.57,.61,.39,cc('#6b684d'))
+ for(let q of [-.33,.4])box(q,.256,-.41,q+.067,.63,.41,fur)
+ X.pop()
+ blob(-1.44,.066,.28,1.36,.39,.97,cc('#d6dfeb'))
+ for(let q of [-1,1]){
+  X.push();X.t(q*1.18,.015,2);X.r(2,.19);cyl(0,0,0,.049,.032,1.58,6,oak);X.pop()
+  for(let j=0;j<7;j++){
+   let x=-1.47+j*.39,t=j===3&&q===1?.29:.94+.11*cos(j*7)
+   let A=[x,1.44,2],B=[x+.39,1.44,2],C=[x+.61,.13,2+q],D=[x+.23,1.44-1.39*t,2+q*t]
+   let cloth=cc(q===1?'#ae835b':'#886448')
+   tri(A,B,D,cloth);if(t>.5)tri(B,C,D,cloth)
+  }
+ }
+ box(-1.54,1.43,1.95,1.16,1.51,2.05,oak)
+ if(!story().clues.camp){
+  X.t(.86,.303,.015);X.r(1,.21)
+  box(-.18,0,-.23,.18,.078,.23,ivory);box(-.19,.077,-.24,.19,.094,.24,wine)
+  box(-.163,.094,-.244,-.126,.102,.244,oak);box(-.064,.094,-.092,.067,.104,.016,cc('#e3b651'))
+ }
 }
 // ---- the hunt ---------------------------------------------------------------------------------------------
 const PALE_SIZE=2.6,PALE_HP=60
@@ -7854,6 +8126,117 @@ function seatModel(){
 }
 </script>
 <script>
+// ===== kit.js =====
+// First-person props. Local coordinates run up the handle from the palm.
+// Rings share edges, with separate palette values for the chamfers.
+function fieldKit(now){
+ const {X,tri,cc}=OBM
+ const id=heldItem(), timber=cc('#b17649'),grain=cc('#825035'),hide=cc('#654035'),seam=cc('#bc8454'),
+  coal=cc('#40373b'),iron=cc('#756e70'),edge=cc('#e5dfce'),brass=cc('#d9a161')
+ function face(a,b,c,d,t){tri(a,b,c,t);tri(c,d,a,t)}
+ function join(a,b,t){
+  for(let i=0;i<a.length;i++){
+   let j=(i+1)%a.length
+   face(a[i],a[j],b[j],b[i],mul(t,[1,.92,1.05,.87,.96][i%5]))
+  }
+ }
+ function cap(r,c,flip=false){
+  for(let i=2;i<r.length;i++)tri(r[0],r[flip?i:i-1],r[flip?i-1:i],c)
+ }
+ function shaft(rows,n=8){
+  let prev
+  for(let [y,x,z,r,s,c] of rows){
+   let ring=Array.from({length:n},(_,i)=>[x+r*sin(tau*(i+.5)/n),y,z+s*cos(tau*(i+.5)/n)])
+   if(prev)join(prev,ring,c);else cap(ring,c)
+   prev=ring
+  }
+  cap(prev,rows.at(-1)[5],true)
+ }
+ // Counterclockwise profile in the picture plane.
+ function relief(path,z,depth,body,rim=body,scale=.89){
+  let cx=0,cy=0
+  for(let [u,v] of path){cx+=u/path.length;cy+=v/path.length}
+  let ring=(t,k)=>path.map(([u,v])=>[mix(cx,u,k),mix(cy,v,k),z+t*depth])
+  let a=ring(-1,scale),b=ring(-.62,1),c=ring(.62,1),d=ring(1,scale)
+  cap(a,body,true);join(a,b,rim);join(b,c,mul(body,.77));join(c,d,rim);cap(d,body)
+ }
+ function plate(x,y,z,w,h,d,t,bevel=.18,rim=t){
+  let a=min(w,h)*bevel
+  relief([[-w,-h+a],[-w+a,-h],[w-a,-h],[w,-h+a],[w,h-a],[w-a,h],[-w+a,h],[-w,h-a]].map(([u,v])=>[x+u,y+v]),z,d,t,rim)
+ }
+ function stripe(x,y,z,l,r,angle,t){
+  X.push();X.t(x,y,z);X.r(2,angle);plate(0,0,0,l,r,r,t,.45);X.pop()
+ }
+ const moving=grounded&&walkSpeed>.5,b=moving?phase:0
+ let wave=sin(PI*clamp((now-swingAt)/380)),pull=drawStart?clamp((now-drawStart)/850):0
+ X.reset();X.s(2.4,2.4,2.4)
+ let small=id==='tinderbox'||id==='log'
+ X.t((id==='bow'?.285:.38)+sin(b)*.011-.13*wave-.17*pull,(small?-.284:-.307)-.012*abs(sin(b))+.002*sin(now*.002)+.075*pull+.052*wave,-.70-.08*wave)
+ X.s(.025,.025,.025)
+ // Wool sleeve, turned cuff and a leather mitten.
+ X.push();X.r(2,.47);X.r(0,-.94)
+ shaft([[-14,0,0,4,3.7,coal],[-5,0,0,3.2,3,cc('#445153')],[-4.9,0,0,3.35,3.15,hide],[-3.2,0,0,3,2.9,grain],[-3,0,0,3,2.9,seam],[-2,0,0,2,2,hide]])
+ X.pop()
+ plate(.65,-.75,-.48,2.05,2.25,1.54,hide,.64,grain)
+ X.r(2,(id==='bow'?-.48:small?.06:.22)+wave*.55)
+ X.r(0,-.1-wave*.86+(act?.11*sin(now*.008):0));X.r(1,-.28)
+ if(id==='axe'||id==='hammer'){
+  shaft([[-5,0,0,1.12,1,hide],[-4.4,0,0,1.21,1.02,seam],[-3,0,0,1,1,hide],[4,0,0,.94,.87,grain],[8,-.31,0,.78,.75,timber],[13,-.1,0,.96,.89,timber],[16,0,0,.87,.73,grain]])
+  for(let i=0;i<4;i++)shaft([[2.15+i*.52,0,0,1.05,1,hide],[2.57+i*.52,0,0,1.08,1,i%2?grain:hide]])
+  if(id==='axe'){
+   relief([[-6.5,9.7],[-4.4,11.1],[-1,11.88],[1.66,12],[1.8,15.5],[-5.7,16.5],[-6.8,13.4]],0,.98,cc('#665f64'),cc('#a59c92'))
+   relief([[-7,9.2],[-5.78,10.18],[-6.08,13.3],[-5,16.38],[-6.3,16.86],[-7.32,13.55]],0,1.01,cc('#b4aca4'),edge)
+   plate(.04,13.79,0,1.32,2,1.26,iron,.23,cc('#968b7f'))
+   plate(.05,15.99,0,.9,.4,.73,timber)
+  }else{
+   plate(0,13,0,4.5,2.06,1.93,iron,.28,cc('#b1a599'))
+   for(let s of [-1,1])plate(s*4.4,13,0,.55,1.94,1.87,cc('#938882'),.47,cc('#cabca8'))
+   for(let i=-1;i<=1;i++)stripe(i*.64,13,2.15,2.55,.37,1.24,i?hide:grain)
+   stripe(0,13,2.54,2.35,.29,-1.14,seam)
+  }
+ }else if(id==='knife'){
+  plate(0,.36,0,1.04,4.7,.74,grain,.67,timber)
+  for(let y of [2.35,4.16])plate(0,y,.78,.23,.23,.12,brass,.58,edge)
+  plate(0,5,0,1.57,.34,.94,coal,.4,brass)
+  relief([[-1.34,5.3],[1,5.3],[.96,15.9],[-.8,12.5],[-1.48,9]],0,.37,cc('#b2aeb0'),edge)
+  relief([[-1.34,5.36],[-.68,5.36],[-.68,9.1],[.96,15.9],[-.82,12.45],[-1.48,9]],.39,.03,edge)
+ }else if(id==='bow'){
+  X.push();X.r(1,-.52)
+  for(let s of [-1,1]){
+   let pts=[[0,0],[-.2,4],[.65,9],[2.3+pull,14],[4.6+pull*2,18-pull],[4.7+pull*2,20-pull*2],[4.1+pull*2,21-pull*2]]
+   for(let i=1;i<pts.length;i++){
+    let [x,y]=pts[i-1],[u,v]=pts[i]
+    stripe((x+u)/2,s*(y+v)/2,0,hypot(x-u,y-v)/2+.24,.89-i*.089,Math.atan2(s*(v-y),u-x),i===6?hide:timber)
+   }
+   let a=4.65+pull*2,h=19-pull,b=4.65+pull*12
+   stripe((a+b)/2,s*h/2,0,hypot(a-b,h)/2,.068,Math.atan2(s*h,a-b),edge)
+  }
+  plate(0,0,0,1,4,1,hide)
+  for(let i=-4;i<=4;i++)stripe(0,i*.87,1,1.04,.14,.19,seam)
+  if(pull)stripe(-4+pull*12,.89,.72,8.65,.16,0,grain)
+  X.pop()
+ }else if(id==='tinderbox'){
+  X.r(0,.56)
+  plate(0,3.92,-2.32,3.8,2.48,.42,coal,.46,edge)
+  plate(0,3.92,-1.85,3.24,1.95,.12,iron,.48)
+  plate(0,.45,0,3.75,1.04,2.52,iron,.28,edge)
+  plate(0,1.57,0,3.15,.1,2.12,coal)
+  for(let i=0;i<12;i++)stripe(sin(i*13)*1.6,1.73+.21*sin(i),cos(i*3)*1.21,1.29,.18,sin(i*4)*.39,i%2?seam:cc('#ebc78a'))
+  plate(.16,.45,2.55,.61,.54,.16,brass)
+ }else if(id==='log'){
+  X.r(0,-1.28);X.r(1,.12)
+  let bark=[grain,cc('#5c4541'),cc('#873f2c')][slot-5]
+  for(let [u,v] of [[-1.8,1.9],[1.8,1.9],[0,4.98]]){
+   shaft([[-5.4,u,v,1.84,1.82,bark],[1,u+.14,v,1.88,1.82,bark],[6,u,v,1.8,1.75,bark]],9)
+   for(let i=0;i<4;i++)shaft([[-5.41-i*.04,u,v,1.48-i*.36,1.48-i*.36,seam],[-5.44-i*.04,u,v,1.48-i*.36,1.48-i*.36,i%2?grain:cc('#dcaa76')]],9)
+   if(slot===6)plate(u,2,v+1.71,1.16,2.75,.27,cc('#818239'),.8)
+  }
+ }
+ for(let i=0;i<4;i++)plate(-.34,-2.14+i*.93,1.02,1.45-.13*abs(i-2),.51,.83,cc('#83513b'),.6,grain)
+ stripe(1.04,1.04,1.87,1.48,.62,-.74,cc('#9d6846'))
+}
+</script>
+<script>
 // ===== held.js =====
 // ===== held.js =====
 // What's in your hand: Outdoor Boys' first-person arm and its tool models (axe, hammer, knife, bow,
@@ -7865,32 +8248,7 @@ let carcassN=0,swingAt=-1e9,drawStart=null,arrows=[],sparks=[],handGB=null,fxGB=
 function swingTool(){swingAt=performance.now()}
 function chips(u,v_,w,n,col=[.54,.42,.25]){for(let i=0;i<n;i++)sparks.push({x:u,y:v_,z:w,vx:(Math.random()-.5)*3,vy:1+Math.random()*2.5,vz:(Math.random()-.5)*3,t:0,life:.7+Math.random()*.5,c:col,s:.014+Math.random()*.018})}
 function heldItem(){return slot<5?TOOLS[slot]:slot<8?'log':null}
-// The arm and tool are drawn in camera space, then placed in front of the eye. Everything is scaled up
-// 2.4× and pushed out as far, which looks the same but stays clear of the near plane.
-// Each tool turned so you see it as its pack icon does: the axe's bearded blade and the hammer's lashed head
-// face-on, the knife's riveted handle and broad blade side-on, the tinderbox open.
-const HELDPOSE={axe:[.4,-.41,-.62,-1.2],hammer:[.4,-.41,-.62,-1.25],knife:[.4,-.4,-.62,.15],tinderbox:[.38,-.38,-.6,0],log:[.42,-.46,-.62,0]}
-let HP=null
-function handModel(now){
- const {X,box,cc,HELD3}=OBM,S=2.4,id=heldItem(),moving=grounded&&!flight&&walkSpeed>.5
- const b=moving?phase:0
- X.reset();X.s(S,S,S)
- if(id==='bow'){
-  let dr=drawStart?min(1,(now-drawStart)/850):0,e=1-Math.pow(1-dr,3)
-  X.t(.25+cos(b)*.01,-.27+e*.03-abs(sin(b))*.015,-.6+e*.04);X.r(2,-.62);X.r(1,-PI/2+.6);X.r(0,.18);X.s(.0115,.0115,.0115)
-  HELD3.bow();return
- }
- let sw=now-swingAt<380?(now-swingAt)/380:0,s=sin(sw*PI),k=.032
- let hp=HP||HELDPOSE[id]||HELDPOSE.log
- X.t(hp[0]+cos(b)*.012,hp[1]-abs(sin(b))*.018,hp[2])
- X.r(1,-.15+s*.4);X.r(0,1.25+s*1.1-(act?sin(now/150)*.15:0));X.s(k,k,k)
- box(-2,-12,-2,2,0,2,cc('#5e4a36'));box(-2.05,-12.05,-2.05,2.05,-10,2.05,cc('#d6a07c'))
- X.t(0,-11,0);X.r(0,PI/2);X.r(1,hp[3])
- if(id==='log'){let c=[[.55,.4,.25],[.47,.33,.2],[.36,.24,.14]][slot-5];X.t(0,-5,0);box(-3,-3,-9,3,3,9,c);box(-2.4,-2.4,-9.2,2.4,2.4,9.2,[.7,.56,.38]);return}
- if(!id)return
- if(id==='tinderbox'){X.t(0,-3,0);X.s(1.4,1.4,1.4);return tinderModel()}
- HELD3[id]()
-}
+function handModel(now){fieldKit(now)}
 const viewBasis=()=>{
  let sn=sin(yaw),cs=cos(yaw),sp=sin(pitch),cp=cos(pitch)
  return [cs,0,sn, -sn*sp,cp,cs*sp, -sn*cp,-sp,cs*cp]
@@ -8071,20 +8429,6 @@ function stab(){
  return false
 }
 
-// The tinderbox as its icon shows it: a dark tin with the lid hinged open, dry tinder inside, a flint and a
-// steel striker beside it.
-function tinderModel(){
- const {X,box,cc}=OBM,Tn=cc('#3e3e44'),Tl=cc('#6a6a72'),In=cc('#26262a'),Td=cc('#c8a050'),Tdl=cc('#e8c878'),F=cc('#7a7e86'),St=cc('#4a4a52')
- X.push();X.r(1,.5)
- box(-2.6,-1.2,-1.7,2.6,.9,1.7,Tn);box(-2.3,.2,-1.4,2.3,.92,1.4,In)
- for(let i=0;i<7;i++){let a=-1.8+i*.6;box(a-.18,.5,-.9+(i%3)*.5,a+.18,1.5+(i%2)*.3,-.5+(i%3)*.5,i%2?Td:Tdl)}
- // The lid, swung up behind.
- X.push();X.t(0,.9,-1.7);X.r(0,-1.9);box(-2.6,0,-.25,2.6,3.4,.25,Tl);box(-2.3,.3,.25,2.3,3.1,.4,Tn);X.pop()
- // Flint and a ring of steel.
- X.push();X.t(3.6,-.6,1.2);X.r(1,.6);box(-.8,-.6,-.6,.8,.6,.6,F);box(-.5,.4,-.4,.6,.9,.3,cc('#9a9ea6'));X.pop()
- X.push();X.t(-3.4,-.9,1.4);X.r(1,-.4);box(-1.2,-.3,-.7,1.2,.3,-.35,St);box(-1.2,-.3,.35,1.2,.3,.7,St);box(-1.2,-.3,-.7,-.85,.3,.7,St);box(.85,-.3,-.7,1.2,.3,.7,St);X.pop()
- X.pop()
-}
 </script>
 <script>
 // ===== field.js =====
@@ -8388,6 +8732,11 @@ function watchStep(dt){
 // ===== engine.js =====
 const $=id=>document.getElementById(id),canvas=$('view')
 const gl=canvas.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:false})
+// Software WebGL has no dedicated GPU. Bound its render targets and the
+// number of in-flight frames without lowering hardware quality.
+const rendererInfo=gl?.getExtension('WEBGL_debug_renderer_info')
+const cpuRaster=rendererInfo&&/SwiftShader|llvmpipe|softpipe/i.test(gl.getParameter(rendererInfo.UNMASKED_RENDERER_WEBGL))
+const syncPixel=new Uint8Array(4)
 const keys=new Set()
 let x,y,z,yaw,pitch,vy,eyeHeight,grounded,flight=false,walking=false,active=false,ready=false,dragging=false
 let stickX=0,stickY=0,phase=0,bob=0
@@ -8606,7 +8955,7 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
  drawCamps();drawShelters(shadow)
  let liquid=[]
  for(let block of mesh){
-  if(shadow&&!inShadow(block)||!shadow&&block.rx<1e4&&(block.cx-x)**2+(block.cz-z)**2>3900**2)continue
+  if(shadow&&!inShadow(block)||!shadow&&block.rx<1e4&&(block.cx-x)**2+(block.cz-z)**2>(cpuRaster?1460:3900)**2)continue
   if(block.cell!=null&&terrainTiles.has(block.cell)&&
      !(mirror&&(block.cx-x)**2+(block.cz-z)**2>440**2))continue
   if(!shadow&&!visible(block,planes,mirror,level))continue
@@ -8660,8 +9009,8 @@ function depthTarget(size){
  return {tex,fb,size}
 }
 function shadows(){
- let size=min(3072,gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE))
- shadowMap=depthTarget(size);animMap=depthTarget(1024)
+ let size=min(cpuRaster?768:3072,gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE))
+ shadowMap=depthTarget(size);animMap=depthTarget(cpuRaster?384:1024)
  gl.useProgram(geo);gl.uniform1i(geo.animShadows,3)
  updateShadows(true)
 }
@@ -8792,7 +9141,7 @@ let wildTime=0
 function render(t){
  wildTime=t
  refreshDetails()
- let scale=min(devicePixelRatio,1.6,Math.sqrt(2300000/(innerWidth*innerHeight)))
+ let scale=min(devicePixelRatio,1.6,Math.sqrt((cpuRaster?250000:2300000)/(innerWidth*innerHeight)))
  let W=floor(innerWidth*scale),H=floor(innerHeight*scale)
  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
  let sn=sin(yaw),cs=cos(yaw),sp=sin(pitch),cp=cos(pitch),f=cameraFocal(W,H)
@@ -8832,6 +9181,7 @@ function render(t){
  }
  pass(0)
  if(magnification<1.1)drawHand()
+ if(cpuRaster)gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,syncPixel)
  let a=(yaw*180/PI%360+360)%360
  $('tape').style.transform='translateX('+(-a*2)+'px)'
  // The country you're in, under the compass (or the place, if you're in one).

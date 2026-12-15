@@ -8,32 +8,7 @@ let carcassN=0,swingAt=-1e9,drawStart=null,arrows=[],sparks=[],handGB=null,fxGB=
 function swingTool(){swingAt=performance.now()}
 function chips(u,v_,w,n,col=[.54,.42,.25]){for(let i=0;i<n;i++)sparks.push({x:u,y:v_,z:w,vx:(Math.random()-.5)*3,vy:1+Math.random()*2.5,vz:(Math.random()-.5)*3,t:0,life:.7+Math.random()*.5,c:col,s:.014+Math.random()*.018})}
 function heldItem(){return slot<5?TOOLS[slot]:slot<8?'log':null}
-// The arm and tool are drawn in camera space, then placed in front of the eye. Everything is scaled up
-// 2.4× and pushed out as far, which looks the same but stays clear of the near plane.
-// Each tool turned so you see it as its pack icon does: the axe's bearded blade and the hammer's lashed head
-// face-on, the knife's riveted handle and broad blade side-on, the tinderbox open.
-const HELDPOSE={axe:[.4,-.41,-.62,-1.2],hammer:[.4,-.41,-.62,-1.25],knife:[.4,-.4,-.62,.15],tinderbox:[.38,-.38,-.6,0],log:[.42,-.46,-.62,0]}
-let HP=null
-function handModel(now){
- const {X,box,cc,HELD3}=OBM,S=2.4,id=heldItem(),moving=grounded&&!flight&&walkSpeed>.5
- const b=moving?phase:0
- X.reset();X.s(S,S,S)
- if(id==='bow'){
-  let dr=drawStart?min(1,(now-drawStart)/850):0,e=1-Math.pow(1-dr,3)
-  X.t(.25+cos(b)*.01,-.27+e*.03-abs(sin(b))*.015,-.6+e*.04);X.r(2,-.62);X.r(1,-PI/2+.6);X.r(0,.18);X.s(.0115,.0115,.0115)
-  HELD3.bow();return
- }
- let sw=now-swingAt<380?(now-swingAt)/380:0,s=sin(sw*PI),k=.032
- let hp=HP||HELDPOSE[id]||HELDPOSE.log
- X.t(hp[0]+cos(b)*.012,hp[1]-abs(sin(b))*.018,hp[2])
- X.r(1,-.15+s*.4);X.r(0,1.25+s*1.1-(act?sin(now/150)*.15:0));X.s(k,k,k)
- box(-2,-12,-2,2,0,2,cc('#5e4a36'));box(-2.05,-12.05,-2.05,2.05,-10,2.05,cc('#d6a07c'))
- X.t(0,-11,0);X.r(0,PI/2);X.r(1,hp[3])
- if(id==='log'){let c=[[.55,.4,.25],[.47,.33,.2],[.36,.24,.14]][slot-5];X.t(0,-5,0);box(-3,-3,-9,3,3,9,c);box(-2.4,-2.4,-9.2,2.4,2.4,9.2,[.7,.56,.38]);return}
- if(!id)return
- if(id==='tinderbox'){X.t(0,-3,0);X.s(1.4,1.4,1.4);return tinderModel()}
- HELD3[id]()
-}
+function handModel(now){fieldKit(now)}
 const viewBasis=()=>{
  let sn=sin(yaw),cs=cos(yaw),sp=sin(pitch),cp=cos(pitch)
  return [cs,0,sn, -sn*sp,cp,cs*sp, -sn*cp,-sp,cs*cp]
@@ -214,17 +189,3 @@ function stab(){
  return false
 }
 
-// The tinderbox as its icon shows it: a dark tin with the lid hinged open, dry tinder inside, a flint and a
-// steel striker beside it.
-function tinderModel(){
- const {X,box,cc}=OBM,Tn=cc('#3e3e44'),Tl=cc('#6a6a72'),In=cc('#26262a'),Td=cc('#c8a050'),Tdl=cc('#e8c878'),F=cc('#7a7e86'),St=cc('#4a4a52')
- X.push();X.r(1,.5)
- box(-2.6,-1.2,-1.7,2.6,.9,1.7,Tn);box(-2.3,.2,-1.4,2.3,.92,1.4,In)
- for(let i=0;i<7;i++){let a=-1.8+i*.6;box(a-.18,.5,-.9+(i%3)*.5,a+.18,1.5+(i%2)*.3,-.5+(i%3)*.5,i%2?Td:Tdl)}
- // The lid, swung up behind.
- X.push();X.t(0,.9,-1.7);X.r(0,-1.9);box(-2.6,0,-.25,2.6,3.4,.25,Tl);box(-2.3,.3,.25,2.3,3.1,.4,Tn);X.pop()
- // Flint and a ring of steel.
- X.push();X.t(3.6,-.6,1.2);X.r(1,.6);box(-.8,-.6,-.6,.8,.6,.6,F);box(-.5,.4,-.4,.6,.9,.3,cc('#9a9ea6'));X.pop()
- X.push();X.t(-3.4,-.9,1.4);X.r(1,-.4);box(-1.2,-.3,-.7,1.2,.3,-.35,St);box(-1.2,-.3,.35,1.2,.3,.7,St);box(-1.2,-.3,-.7,-.85,.3,.7,St);box(.85,-.3,-.7,1.2,.3,.7,St);X.pop()
- X.pop()
-}

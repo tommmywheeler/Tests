@@ -121,26 +121,77 @@ function house(u,v,yaw,w,d,wallH,roof,seed,style='timber'){
   for(let n=0;n<5;n++){let a=P(-.45,-(n+1)*.32,d+.9+n*.32),b=P(.45,-(n+1)*.32,d+.9+n*.32);beam(a,b,.14,.1,VC.logd)}
  }else cub(u,(base+lo-1.2)/2,v,w+.15,(base-lo+1.2)/2,d+.15,yaw,style==='stone'?VC.drystone:VC.stone,VC.stone2)
  let wall=style==='stone'?VC.drystone:style==='log'?VC.log:stilt?rgb(0xa88a5a):VC.plaster
- cub(u,base+wallH/2,v,w,wallH/2,d,yaw,wall)
- if(style==='timber'){
-  for(let i of [-w,-w/3,w/3,w])for(let k of [-d,d])beam(P(i,0,k*1.005),P(i,wallH,k*1.005),.22,.22,VC.beam)
-  for(let k of [-d,0,d])for(let i of [-w,w])beam(P(i*1.005,0,k),P(i*1.005,wallH,k),.22,.22,VC.beam)
-  for(let k of [-d,d]){beam(P(-w,wallH*.5,k*1.01),P(w,wallH*.5,k*1.01),.16,.18,VC.beam);beam(P(-w,wallH,k*1.01),P(w,wallH,k*1.01),.22,.22,VC.beam);beam(P(-w,0,k*1.01),P(-w/3,wallH*.5,k*1.01),.14,.14,VC.beam);beam(P(w,0,k*1.01),P(w/3,wallH*.5,k*1.01),.14,.14,VC.beam)}
- }else if(style==='log'){
-  let n=0
-  for(let y_=.25;y_<wallH;y_+=.5,n++){for(let k of [-d,d])beam(P(-w-.3,y_,k*1.02),P(w+.3,y_,k*1.02),.34,.34,n%2?VC.log:VC.logd);for(let i of [-w,w])beam(P(i*1.02,y_+.25,-d-.3),P(i*1.02,y_+.25,d+.3),.34,.34,n%2?VC.logd:VC.log)}
+ // Joinery is local to the plot. Keep all traversable space and doors in plot coordinates.
+ const B=(i,j,k,a,b,l,col)=>cub(...P(i,j,k),a,b,l,yaw,col)
+ const timber=VC.beam,glass=rgb(0xffbe63),snowy=seed.startsWith('frostgate'),port=seed.startsWith('gullhaven')
+ let accent=port?rgb(0x38616a):rgb([0x81362a,0x456256,0x3e5262,0x99652e][floor(rng()*4)])
+ if(style==='timber')wall=mul(wall,.8+rng()*.19)
+ B(0,wallH/2,0,w,wallH/2,d,wall)
+ let rh=d*(stilt?1.24:port?.82:1.03+rng()*.31),e=d+(stilt?.94:.54),W=w+.46,H=wallH+rh
+ let col=snowy?rgb(0xd4d6e1):port||style==='stone'?VC.slate:stilt?VC.palm:roof
+ for(let s of [-1,1]){
+  let face=d*s
+  if(style==='log'){
+   for(let j=.16;j<wallH;j+=.31){
+    B(0,j,face,w+.24,.14,.105,mul(VC.log,.78+rng()*.4))
+    B(s*w,j+.08,0,.12,.144,d+.27,mul(VC.log,.78+rng()*.4))
+   }
+  }else if(style==='stone'){
+   for(let j=.2;j<wallH;j+=.4)for(let t of [-1,1])B(t*(w-.22),j,face,.25+rng()*.15,.18,.11,mul(VC.stone,.84+rng()*.4))
+  }else{
+   for(let i of [-w,-w*.33,w*.33,w])B(i,wallH/2,face,.094,wallH/2,.09,timber)
+   for(let i of [-d,0,d])B(s*w,wallH/2,i,.1,wallH/2,.09,timber)
+   for(let t of [-1,1]){
+    beam(P(t*w,.16,face),P(t*w*.34,wallH*.56,face),.16,.17,timber)
+    beam(P(s*w,.1,t*d),P(s*w,wallH-.1,0),.17,.18,timber)
+   }
+  }
+  for(let j of [.13,wallH-.09]){
+   B(0,j,face,w+.19,.115,.126,timber);B(w*s,j,0,.13,.105,d+.08,timber)
+  }
+  tri(P(s*w,wallH,-d),P(s*w,wallH,d),P(s*w,H,0),wall)
+  B(w*s,wallH+rh*.45,0,.09,rh*.5,.09,timber)
+  for(let t of [-1,1])beam(P(w*s,wallH,t*d*.68),P(w*s,H-.2,0),.13,.13,timber)
+  for(let i of [-w*.65,w*.65]){
+   let j=wallH*.59
+   B(i,j,face+s*.14,.52,.65,.072,VC.logd)
+   B(i,j,face+s*.216,.41,.52,.018,rng()<.63?glass:rgb(0x4b5959))
+   B(i,j,face+s*.244,.035,.56,.03,timber)
+   B(i,j+.08,face+s*.244,.44,.034,.036,timber)
+   B(i,j-.63,face+s*.22,.59,.064,.2,VC.log)
+   for(let q of [-1,1])B(i+q*.68,j,face+s*.122,.135,.56,.06,accent)
+  }
+  // Courses of slate, rush or cedar. Slightly kicked eaves and a deep dark fascia.
+  let R=(i,t)=>P(i,H-(rh+.21)*t+.13*t**5,s*e*t)
+  for(let n=0;n<7;n++){
+   let a=n/7,b=(n+1)/7,A=R(-W,a),C=R(W,a),D=R(W,b),E=R(-W,b)
+   quad(A,C,D,E,mul(col,.88+rng()*.18))
+   beam(D,E,.062,.074,mul(col,.7))
+   for(let q of [-1,1])beam(R(q*W,a),R(q*W,b),.16,.16,timber)
+  }
+  beam(R(-W,1),R(W,1),.19,.2,timber)
  }
- cub(...P(0,1,d+.05),.55,1,.06,yaw,VC.door)
- for(let i of [-w*.66,w*.66]){cub(...P(i,wallH*.68,d+.06),.38,.32,.05,yaw,VC.window);if(style==='timber'){cub(...P(i-.55,wallH*.68,d+.07),.14,.34,.04,yaw,rgb(0x5a6a4a));cub(...P(i+.55,wallH*.68,d+.07),.14,.34,.04,yaw,rgb(0x5a6a4a))}}
- cub(...P(0,wallH*.68,-d-.06),.4,.32,.05,yaw,VC.window)
- let rh=w*(stilt?.8:1.05),o=.55,col=style==='stone'?VC.slate:stilt?VC.palm:roof
- let a1=P(-w-o,-.15,-d-o),a2=P(w+o,-.15,-d-o),b1=P(-w-o,-.15,d+o),b2=P(w+o,-.15,d+o)
- for(let p of [a1,a2,b1,b2])p[1]+=wallH
- let r1=P(-w-o,wallH+rh,0),r2=P(w+o,wallH+rh,0)
- quad(a1,a2,r2,r1,mul(col,.92),0);quad(b2,b1,r1,r2,col,0)
- tri(P(-w,wallH,-d),P(-w,wallH,d),P(-w,wallH+rh*.97,0),wall);tri(P(w,wallH,d),P(w,wallH,-d),P(w,wallH+rh*.97,0),wall)
- beam(r1,r2,.25,.25,mul(col,.7))
- if(!stilt&&rng()<.75){let ci=w*.55*(rng()<.5?1:-1);cub(...P(ci,wallH+rh*.75,-d*.45),.35,rh*.55,.35,yaw,VC.stone2)}
+ B(0,H,0,W+.17,.13,.124,VC.logd)
+ if(!stilt){
+  let ci=w*(rng()>.5?.57:-.57)
+  B(ci,H-.42,-d*.37,.36,rh*.56+.27,.37,VC.stone2)
+  B(ci,H+rh*.56-.2,-d*.37,.435,.11,.45,VC.stone)
+ }
+ B(0,1.09,d+.1,.71,1.1,.135,timber)
+ for(let i=-2;i<=2;i++)B(.22*i,1,d+.253,.106,1,.03,mul(VC.log,.92+.16*rng()))
+ for(let j of [.4,1.57])B(-.29,j,d+.296,.25,.045,.026,VC.window)
+ B(.38,.96,d+.31,.06,.065,.06,glass)
+ for(let i of [-.82,.82])beam(P(i,1.88,d),P(i,2.31,d+.77),.09,.09,timber)
+ quad(P(-1,2.58,d),P(1,2.58,d),P(1,2.31,d+.86),P(-1,2.31,d+.86),col)
+ B(0,2.3,d+.86,1.03,.072,.074,timber)
+ B(-.86,1.72,d+.29,.1,.18,.11,glass)
+ for(let j of [1.51,1.93])B(-.86,j,d+.29,.137,.039,.14,timber)
+ if(/^hm[0-3]$/.test(seed)){
+  let dye=rgb([0x8e3830,0x995526,0x335767,0x3e6042][+seed[2]])
+  B(1.35,2.49,d+.71,.065,.07,.76,timber)
+  B(1.35,1.94,d+1,.062,.46,.38,dye)
+  for(let t of [-1,1])for(let q of [-1,1])beam(P(1.35+t*.07,1.94,d+1+q*.24),P(1.35+t*.07,2.25,d+1),.052,.05,glass)
+ }
  let door=P(0,0,d+(stilt?2.7:1.3))
  return {solid:{u,v,yaw,w:w+.2,d:d+(stilt?.8:.2)},door:[door[0],door[2],yaw]}
 }
@@ -231,34 +282,84 @@ function layHamlet(p){
  let a=rng()*tau,tu=p.u+cos(a)*8,tv=p.v+sin(a)*8,tg=groundY(tu,tv)
  if(p.id==='millbrook'){ // a mill wheel standing in the yard (the leat comes later)
   for(let k=0;k<8;k++){let b=k/8*tau;beam([tu,tg+2+cos(b)*.2,tv+sin(b)*.2],[tu,tg+2+cos(b)*1.9,tv+sin(b)*1.9],.16,.3,VC.log)}
+  for(let j=0;j<16;j++){
+   let R=(i,t,r)=>[tu+i,tg+2+r*cos(t*PI/8),tv+r*sin(t*PI/8)]
+   for(let i of [-.37,.37])beam(R(i,j,1.83),R(i,j+1,1.83),.17,.19,VC.logd)
+   beam(R(-.46,j,1.94),R(.46,j,1.94),.23,.19,VC.log)
+  }
+  for(let i of [-.55,.55])for(let q of [-1,1])beam([tu+i,tg-.35,tv+q*.84],[tu+i,tg+2,tv],.23,.23,VC.logd)
   beam([tu-.4,tg+2,tv],[tu+.4,tg+2,tv],.3,.3,VC.logd);p.solid.push({u:tu,v:tv,yaw:0,w:.6,d:2})
  }else if(p.id==='gullhaven'||p.id==='frostgate'||p.id==='emberwood'){ // drying racks: nets, pelts or split logs
   let col=p.id==='gullhaven'?rgb(0x8a8a7a):p.id==='frostgate'?rgb(0x9a8a72):VC.log
   for(let k=0;k<3;k++){let o=(k-1)*1.6;beam([tu+o,tg,tv],[tu+o,tg+2,tv],.12,.12,VC.logd)}
   beam([tu-1.8,tg+2,tv],[tu+1.8,tg+2,tv],.1,.1,VC.logd)
-  for(let k=0;k<4;k++)cub(tu-1.2+k*.8,tg+1.4,tv,.28,.55,.04,0,mul(col,.9+k%2*.15))
+  if(p.id==='gullhaven'){
+   for(let i=-7;i<=7;i++)for(let q of [-1,1])beam([tu+i*.18,tg+2,tv],[tu+i*.18+q*.28,tg+.7+.27*cos(i*.76),tv+.08],.027,.027,col)
+  }else if(p.id==='emberwood'){
+   for(let j=0;j<4;j++)for(let i=0;i<8-j;i++)cub(tu+(i+j*.5-3.5)*.37,tg+.18+j*.36,tv,.175,.17,.43+.06*cos(i*5),0,mul(VC.log,.82+.3*sin(i+j)),VC.earth)
+  }else for(let k=0;k<4;k++)cub(tu-1.2+k*.8,tg+1.4,tv,.28,.55,.04,0,mul(col,.9+k%2*.15))
   p.solid.push({u:tu,v:tv,yaw:0,w:1.9,d:.3})
  }else if(p.id==='cragfold'){ // a drystone sheepfold
-  for(let k=0;k<14;k++){let b=k/14*tau;if(k===3)continue;cub(tu+cos(b)*4,tg+.45,tv+sin(b)*4,.95,.45,.35,-b+PI/2,VC.drystone,VC.stone2)}
+  for(let j=0;j<3;j++)for(let k=0;k<14;k++){let b=(k+.25*(j%2))/14*tau;if(k===3)continue;cub(tu+cos(b)*4,tg+.14+j*.3,tv+sin(b)*4,.88,.152,.35,b+PI/2,VC.drystone,VC.stone2)}
  }else if(p.id==='tamarind'){ // a jetty of planks
+  for(let k=0;k<3;k++){
+   let u=tu+k*cos(a),v=tv+k*sin(a)
+   cub(u,tg+.79,v,.39,.4,.39,a,VC.log,VC.earth)
+   for(let h of [.54,1.04])cub(u,tg+h,v,.405,.04,.405,a,VC.logd)
+  }
   for(let k=0;k<6;k++)cub(tu+k*1.1*cos(a),tg+.3,tv+k*1.1*sin(a),.55,.08,1,a+PI/2,VC.log)
  }
  p.wander=10
 }
 // Three Fingers Lookout: a square cabin with a hipped roof and a catwalk, on stilts on the very summit, a
-// ladder down the south side. Halvard keeps a little fire at its foot. Deliberately bare for now.
+// ladder down the south side. Halvard keeps a little fire at its foot.
 function layLookout(p){
  let g=p.g,u=p.u,v=p.v,F=g+2.6,W=2.3
- cub(u,g-.4,v,3.2,1.2,3.2,0,VC.stone2,VC.stone)
- for(let i of [-1,1])for(let k of [-1,1])beam([u+i*2.6,g-.6,v+k*2.6],[u+i*2.2,F,v+k*2.2],.22,.22,VC.logd)
- cub(u,F,v,3.3,.1,3.3,0,VC.log)
- cub(u,F+1.3,v,W,1.2,W,0,rgb(0x8a6a48))
- for(let i of [-1,1])cub(u+i*W*1.01,F+1.6,v,.04,.5,1.4,0,VC.window);for(let k of [-1,1])cub(u,F+1.6,v+k*W*1.01,1.4,.5,.04,0,VC.window)
- let top=[u,F+4.2,v],e=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,k])=>[u+i*(W+.7),F+2.5,v+k*(W+.7)])
- for(let i=0;i<4;i++)tri(e[i],e[(i+1)%4],top,rgb(0x5a5a62))
- let c4=[[-3.2,-3.2],[3.2,-3.2],[3.2,3.2],[-3.2,3.2]];for(let i=0;i<4;i++){let [ai,ak]=c4[i],[bi,bk]=c4[(i+1)%4];beam([u+ai,F+1,v+ak],[u+bi,F+1,v+bk],.08,.08,VC.log);beam([u+ai,F,v+ak],[u+ai,F+1,v+ak],.08,.08,VC.log)}
- for(let s of [-.45,.45])beam([u+s,g-.4,v+3.6],[u+s,F,v+3.25],.1,.1,VC.log)
- for(let y_=.3;y_<F-g+.4;y_+=.45)beam([u-.45,g-.4+y_,v+3.6-y_*.12],[u+.45,g-.4+y_,v+3.6-y_*.12],.06,.06,VC.logd)
+ const snow=rgb(0xe3e5ee),cedar=rgb(0x945b39),trim=rgb(0xf1d9a6)
+ for(let i=0;i<11;i++){
+  let a=i*tau/11,h=1+.53*sin(5*a)
+  cub(u+cos(a)*2,g+h-3,v+sin(a)*2,1.22,3,1.04,a,VC.stone2,snow)
+ }
+ cub(u,F,v,3.34,.13,3.34,0,VC.log)
+ cub(u,F+1.3,v,W,1.18,W,0,cedar)
+ let top=[u,F+4.09,v]
+ for(let n=0;n<4;n++){
+  const R=(i,j,k)=>[[u+i,F+j,v+k],[u+k,F+j,v-i],[u-i,F+j,v-k],[u-k,F+j,v+i]][n]
+  const bar=(a,b,r,c)=>beam(R(...a),R(...b),r,r,c)
+  bar([-2.6,-3,2.5],[2.6,0,2.5],.18,VC.logd)
+  bar([2.6,-3,2.5],[-2.6,0,2.5],.18,VC.logd)
+  bar([2.55,-4,2.55],[2.55,0,2.55],.26,VC.logd)
+  for(let i=-3;i<=3;i++){
+   let a=i*1.08
+   if(n||i)bar([a,0,3.24],[a,1.16,3.24],.098,cedar)
+   if(i<3&&(n||i<-1||i>0))for(let h of [.57,1.13])bar([a,h,3.24],[a+1.08,h,3.24],.09,h>1?snow:cedar)
+  }
+  for(let j=.2;j<1;j+=.18)bar([-W,j,W],[W,j,W],.18,j<.59?VC.log:cedar)
+  for(let i=-2;i<=2;i++){
+   let a=i*.9
+   if(!n&&!i)bar([0,.14,W],[0,1.98,W],.82,VC.logd)
+   quad(R(a-.43,1,W+.062),R(a+.43,1,W+.062),R(a+.43,2.29,W+.062),R(a-.43,2.29,W+.062),rgb(i===-2||n===2?0x645457:0xffc56e))
+   for(let t of [-.45,-.15,.15])bar([a+t,1,W+.094],[a+t,2.37,W+.094],t<-.3?.079:.038,trim)
+  }
+  for(let j of [1,1.43,1.86,2.29])bar([-W,j,W+.1],[W,j,W+.1],j===1?.14:.049,trim)
+  let a=R(-2.94,2.54,2.94),b=R(2.94,2.54,2.94)
+  tri(a,top,b,mul(snow,.91+.03*n));beam(a,b,.19,.17,VC.logd);beam(a,top,.1,.1,snow)
+  let [i,,k]=R(4.6,0,4.6);beam(a,[i,groundY(i,k),k],.036,.036,VC.window)
+ }
+ for(let j of [3.6,4.59])cub(u-1.46,F+j,v-.84,j>4?.21:.125,j>4?.07:1,.15,0,VC.window)
+ let foot=groundY(u,v+4.4),lad=(i,t)=>[u+i,mix(foot,F+.14,t),v+4.4-1.1*t]
+ for(let i of [-.48,.48])beam(lad(i,0),lad(i,1.23),.11,.11,cedar)
+ for(let j=.16;j<F+.14-foot;j+=.31)beam(lad(-.48,j/(F+.14-foot)),lad(.48,j/(F+.14-foot)),.094,.08,trim)
+ // Rope guides along the exposed last traverse, outside the walkable tread.
+ let L=PATHS.lookout||[],prev
+ for(let i=L.length-2;i>0&&i>L.length-17;i--){
+  let [a,b]=L[i],[c,d]=L[i-1],r=hypot(c-a,d-b)||1
+  a+=2*(d-b)/r;b-=2*(c-L[i][0])/r
+  let h=groundY(a,b),q=[a,h+1,b]
+  beam([a,h-.4,b],q,.13,.13,cedar)
+  if(prev){let mid=[(prev[0]+a)/2,(prev[1]+q[1])/2-.24,(prev[2]+b)/2];beam(prev,mid,.045,.045,trim);beam(mid,q,.045,.045,trim)}
+  prev=q
+ }
  p.solid.push({u,v,yaw:0,w:3.3,d:3.3})
  let fu=u+1.6,fv=v+5.4,fg=groundY(fu,fv)
  for(let i=0;i<7;i++){let a=i/7*tau;cub(fu+cos(a)*.7,fg+.1,fv+sin(a)*.7,.18,.12,.15,-a,VC.stone2)}

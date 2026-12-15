@@ -314,6 +314,58 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts){
   for(let i=1;i<out.length;i++)out[i][2]=Math.min(out[i-1][2],out[i][2])
  }
  const falls=bigFalls(outs,lakeId,N,d)
+ // Extend independent springs upstream through the drainage tree.
+ for(let i=0;i<paths.length;i++){
+  let k=paths[i][0],head=[],line=outs[i]
+  if(hasUp[k]||shore[k]<45||i%3===0||nb.some(o=>parent[k+o]===k&&lakeId[k+o]>=0))continue
+  for(let j=0;j<12;j++){
+   let best=-1
+   for(let o of nb){let q=k+o;if(parent[q]===k&&!traced[q]&&lakeId[q]<0&&F[q]-F[k]<7&&(best<0||acc[q]>acc[best]))best=q}
+   if(best<0)break
+   k=best
+   head.push([k%N*d,Math.floor(k/N)*d,F[k],mix(line[0][3],.49,(j+1)/12)])
+  }
+  if(head.length>=5)line.unshift(...head.reverse())
+ }
+ // Capture adjacent downhill reaches before rasterisation. Protect lake
+ // outlets, the inset, the main falls and any reach supporting a fork.
+ let held=new Set(),bins=new Map(),cell=(a,b)=>Math.floor(a/14)+128*Math.floor(b/14)
+ for(let [i,l] of outs.entries()){
+  if(i>=paths.length)continue
+  for(let j=0;j<l.length;j+=6){
+   let [a,b]=l[j],key=cell(a,b)
+   if(!bins.has(key))bins.set(key,[])
+   bins.get(key).push([i,j])
+   if(falls&&Math.hypot(a-falls.x,b-falls.y)<30)held.add(i)
+  }
+ }
+ function nearby(p,fn){
+  let k=cell(...p)
+  for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)for(let [i,j] of bins.get(k+128*u+v)||[]){
+   let b=outs[i][j];if(b)fn(i,j,b,Math.hypot(p[0]-b[0],p[1]-b[1]))
+  }
+ }
+ for(let [i,l] of outs.entries())nearby(l.at(-1),(m,n,b,r)=>{if(i!==m&&r<3)held.add(m)})
+ let joined=new Set()
+ for(let [i,l] of outs.entries()){
+  if(i>=paths.length||held.has(i)||lakeId[paths[i].at(-1)]>=0)continue
+  for(let j=50;j<l.length-50&&!joined.has(i);j+=8){
+   let a=l[j],prev=l[j-32]
+   nearby(a,(m,n,b,r)=>{
+    if(i===m||joined.has(i)||joined.has(m)||n<32||n+40>=outs[m].length||r>13||r<2||a[2]<b[2]||prev[2]-b[2]>13||b[3]<a[3]*.94)return
+    let c=outs[m][n-32],dx=a[0]-prev[0],dy=a[1]-prev[1],du=b[0]-c[0],dv=b[1]-c[1]
+    if(dx*du+dy*dv<.55*Math.hypot(dx,dy)*Math.hypot(du,dv))return
+    for(let t=0;t<=1;t+=.1){
+     let k=Math.round(mix(prev[0],b[0],t)/d)+N*Math.round(mix(prev[1],b[1],t)/d)
+     if(lakeId[k]>=0||F[k]>prev[2]+10||shore[k]<4)return
+    }
+    l.length=j-31
+    for(let t=1;t<=56;t++)l.push(prev.map((v,q)=>mix(v,q===3?a[3]:b[q],t/56)))
+    for(let k=n;k<outs[m].length;k++)outs[m][k][3]+=a[3]*.27*smooth(0,25,k-n)
+    joined.add(i);held.add(m)
+   })
+  }
+ }
  shapeChannels(outs,falls)
  for(let out of outs){
   rivers.push(out.filter((q,i)=>i%8===0||i===out.length-1))

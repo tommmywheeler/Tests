@@ -1,4 +1,10 @@
-# The Last Expedition (v2.10)
+# The Last Expedition (v2.11)
+
+## v2.11 — The northern road
+
+Rebuilt the settlement architecture within the existing plots and gave the summit cabin a snow roof, glazed walls, guy wires and a roped approach. The cast now wears individual trade outfits. Look for paw pads, claw marks and a journal on the wrecked sledge on the Rimeshelf. New first-person meshes live in js/kit.js.
+
+The drainage pass captures nearby parallel tributaries, adds feeder streams and shapes narrow rocky runs on steep ground. The starting valley and atlas share one interpolated river course across their join.
 
 A browser survival prototype. It combines **The Fells**, a 10 × 10 km low-poly island, with the
 **wildlife of Outdoor Boys**. You can walk or fly anywhere and watch the animals move along game
