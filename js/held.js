@@ -14,7 +14,7 @@ const viewBasis=()=>{
  return [cs,0,sn, -sn*sp,cp,cs*sp, -sn*cp,-sp,cs*cp]
 }
 function drawHand(){
- if(flight||!active||sleeping||(slot>=8&&!heldItem()))return
+ if(flight||!active||sleeping||DEV.hideUI||(slot>=8&&!heldItem()))return
  let now=performance.now()
  OBM.setBow(drawStart)
  let r=OBM.draw(()=>handModel(now))

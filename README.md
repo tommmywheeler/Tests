@@ -1,4 +1,8 @@
-# The Last Expedition (v2.12)
+# The Last Expedition (v2.13)
+
+## v2.13 — Hacker view
+
+Goal lines are now dotted, like the trails. Every label sits centred above its diamond. Marks on the same spot (a herd's goal and a drinking place, say) merge into one nested diamond with a combined label. Labels never overlap: one that would collide lifts clear, with a thin leader line back to its diamond. In the hacker view, **B** (or `/nv`) toggles night vision: the scene turns green and bright, and every animal, bird and person near you glows through it, sized to them. **U** hides the rest of the interface, including the hand, leaving only the view and the labels. Leaving the hacker view turns both off.
 
 ## v2.12 — Interface, landing page and performance
 

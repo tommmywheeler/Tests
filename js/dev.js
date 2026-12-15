@@ -30,7 +30,7 @@ function devTag(c,p,text,col,size=12,force){
  c.fillRect(s[0]-1,s[1]-6,2,6)
 }
 // A line through world points, lifted off the ground, broken where it goes behind you.
-function devPath(c,pts,col,dash=[],lift=.4,width=1.5){
+function devPath(c,pts,col,dash=[4,4],lift=.4,width=1.5){
  c.strokeStyle=col.length>7?'#ffffff'+col.slice(7):'#ffffffb0';c.lineWidth=width;c.setLineDash(dash);c.beginPath()
  let pen=false
  for(let p of pts){
@@ -40,11 +40,40 @@ function devPath(c,pts,col,dash=[],lift=.4,width=1.5){
  }
  c.stroke();c.setLineDash([])
 }
+// Diamonds are collected through the frame and drawn together at the end, so that two marks on the same
+// spot (a herd's goal and a drinking place, say) become one diamond with one label, and no two labels
+// overlap. Each label sits centred above its diamond.
+let devMarks=[]
 function devMark(c,p,col,txt){
  let y_=p[2]??(max(groundY(p[0],p[1]),waterAt(p[0],p[1]))+.4),s=devProject([p[0],y_,p[1]])
- if(!s)return
- c.strokeStyle=col;c.lineWidth=2;c.beginPath();c.moveTo(s[0],s[1]-6);c.lineTo(s[0]+6,s[1]);c.lineTo(s[0],s[1]+6);c.lineTo(s[0]-6,s[1]);c.closePath();c.stroke()
- if(txt){c.font='11px RSSmall,monospace';c.fillStyle='#000';c.fillText(txt,s[0]+10,s[1]+5);c.fillStyle='#fff';c.fillText(txt,s[0]+9,s[1]+4)}
+ if(!s||s[0]<-20||s[0]>innerWidth+20||s[1]<-20||s[1]>innerHeight+20)return
+ devMarks.push({s,col,txt})
+}
+function devFlushMarks(c){
+ let groups=[]
+ for(let m of devMarks){
+  let g=groups.find(g=>abs(g.s[0]-m.s[0])<11&&abs(g.s[1]-m.s[1])<11)
+  if(!g){g={s:m.s,cols:[],txts:[]};groups.push(g)}
+  if(!g.cols.includes(m.col))g.cols.push(m.col)
+  if(m.txt&&!g.txts.includes(m.txt))g.txts.push(m.txt)
+ }
+ devMarks=[]
+ c.font='11px RSSmall,monospace';c.textAlign='center'
+ for(let g of groups){
+  let [sx,sy]=g.s
+  // One diamond per colour, nested, so a shared spot still shows what's there.
+  g.cols.slice(0,3).forEach((col,i)=>{let r=6+i*3;c.strokeStyle=col;c.lineWidth=2;c.beginPath();c.moveTo(sx,sy-r);c.lineTo(sx+r,sy);c.lineTo(sx,sy+r);c.lineTo(sx-r,sy);c.closePath();c.stroke()})
+  if(!g.txts.length)continue
+  let txt=g.txts.join(' · '),w=c.measureText(txt).width+6,h=13,ly=sy-10-min(3,g.cols.length-1)*3
+  // Lift the label until it clears every other label and tag.
+  let box,ok=false
+  for(let k=0;k<6&&!ok;k++){box=[sx-w/2,ly-h-k*(h+1),w,h];ok=!devBoxes.some(b=>box[0]<b[0]+b[2]&&b[0]<box[0]+box[2]&&box[1]<b[1]+b[3]&&b[1]<box[1]+box[3])}
+  if(!ok)continue
+  devBoxes.push(box)
+  if(box[1]+h<ly-1){c.strokeStyle='#ffffff55';c.lineWidth=1;c.beginPath();c.moveTo(sx,box[1]+h);c.lineTo(sx,sy-8);c.stroke()}
+  c.fillStyle='#000';c.fillText(txt,sx+1,box[1]+h-2);c.fillStyle='#fff';c.fillText(txt,sx,box[1]+h-3)
+ }
+ c.textAlign='left'
 }
 const atlasToWorld=(u,v)=>[u*10-4840,v*10-3080]
 let devFrames=0,devFps=0,devT=performance.now()
@@ -56,7 +85,7 @@ function devDraw(){
  if(DEV.labels)for(let h of herds.values())if(!h.none&&!h.dead)h.id??=++devIds
  if(!DEV.labels&&!DEV.info){if(DEV.cv)DEV.cv.style.display='none';return}
  if(!DEV.cv){
-  DEV.cv=document.createElement('canvas')
+  DEV.cv=document.createElement('canvas');DEV.cv.id='devcv'
   DEV.cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5'
   document.body.appendChild(DEV.cv);DEV.cx=DEV.cv.getContext('2d')
  }
@@ -66,6 +95,7 @@ function devDraw(){
  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,innerWidth,innerHeight)
  if(DEV.labels){
   devBoxes=[]
+  if(DEV.nv)nightVision(c)
   // A faint green wash and scanlines.
   c.fillStyle='#00000018';for(let yy=0;yy<innerHeight;yy+=3)c.fillRect(0,yy,innerWidth,1)
   let eye=[x,y+eyeHeight,z]
@@ -80,7 +110,7 @@ function devDraw(){
    else if(h.stare>0)devPath(c,[here,[x,z]],HK.yellow,[2,4],1.2)
    if(h.route?.pts?.length){
     let pts=[here,...h.route.pts]
-    devPath(c,pts,col,h.route.cross?[8,3]:[],.35,1.5)
+    devPath(c,pts,col,h.route.cross?[8,3]:[4,4],.35,1.8)
     let e=h.route.pts[h.route.pts.length-1]
     devMark(c,e,col,h.route.cross?'FORD · '+h.route.cross.depth.toFixed(1)+'m deep':h.route.bank?'WATER':h.route.home?'HOME RANGE':'GOAL '+Math.round(hypot(e[0]-m.x,e[1]-m.z))+'m')
     if(h.route.cross){devMark(c,h.route.cross.a,HK.cyan);devMark(c,h.route.cross.b,HK.cyan)}
@@ -126,6 +156,7 @@ function devDraw(){
    devMark(c,hb,ways>=3?HK.yellow:HK.dim,ways>=3?'HUB · '+ways+' trails cross'+(busy?' · '+busy+' herd'+(busy>1?'s':'')+' here':''):'trail end')
   }
   if(act){let s=act.s;devTag(c,[s.u,s.g+3,s.v],`BUILD ${act.k} ${act.step}/${act.steps}`,HK.yellow,11,true)}
+  devFlushMarks(c)
  }
  if(DEV.info){
   let id=zone(x,z),hs=[...herds.values()].filter(h=>!h.none&&!h.dead),st={}
@@ -160,10 +191,40 @@ function devSpawn(key,count,off=0){
 }
 try{Object.assign(DEV,JSON.parse(localStorage.getItem('fells_dev')||'{}'))}catch(_){}
 DEV.info=false
-// /dev (or the backquote key) toggles the hacker view. The developer panel and the system readout are gone.
+// /dev (or the backquote key) toggles the hacker view. In it, B toggles night vision and U hides the rest of
+// the interface. The developer panel and the system readout are gone.
+function devSync(){
+ if(!DEV.labels){DEV.nv=false;DEV.hideUI=false}
+ document.body.classList.toggle('nv',!!DEV.nv)
+ document.body.classList.toggle('hideui',!!DEV.hideUI)
+ try{localStorage.setItem('fells_dev',JSON.stringify({labels:DEV.labels}))}catch(_){}
+}
 addEventListener('keydown',e=>{
- if(e.code==='Backquote'&&ready&&!(e.target&&e.target.tagName==='INPUT')){DEV.labels=!DEV.labels;try{localStorage.setItem('fells_dev',JSON.stringify({labels:DEV.labels}))}catch(_){};e.preventDefault();return}
+ if(!ready||e.target&&e.target.tagName==='INPUT')return
+ if(e.code==='Backquote'){DEV.labels=!DEV.labels;devSync();e.preventDefault();return}
+ if(!DEV.labels)return
+ if(e.code==='KeyB'){DEV.nv=!DEV.nv;devSync();notice(DEV.nv?'Night vision on (B)':'Night vision off');e.preventDefault();e.stopImmediatePropagation()}
+ if(e.code==='KeyU'){DEV.hideUI=!DEV.hideUI;devSync();e.preventDefault();e.stopImmediatePropagation()}
 },true)
+// Night vision: the scene goes green and bright (a filter on the 3D view), and every animal and bird near
+// you glows through it, sized to the animal, with its label on top as usual.
+function nightVision(c){
+ let f=cameraFocal(innerWidth,innerHeight)*innerHeight/2
+ c.globalCompositeOperation='lighter'
+ const glow=(p,r,core)=>{
+  let s=devProject(p);if(!s||s[2]>320)return
+  let R=max(4,r*f/s[2])*1.6,g=c.createRadialGradient(s[0],s[1],0,s[0],s[1],R)
+  g.addColorStop(0,core);g.addColorStop(.35,'rgba(170,255,170,.45)');g.addColorStop(1,'rgba(80,255,120,0)')
+  c.fillStyle=g;c.beginPath();c.arc(s[0],s[1],R,0,tau);c.fill()
+ }
+ for(let h of herds.values()){
+  if(h.none||!h.members)continue
+  for(let m of h.members){let sz=h.sp.size*(m.size||1);glow([m.x,m.y+sz*.55,m.z],sz*.75,h.dead?'rgba(255,190,150,.5)':'rgba(240,255,240,.95)')}
+ }
+ for(let fl of flocks)for(let b of fl.mem)glow([b.x,b.y+.15,b.z],.35,'rgba(240,255,240,.8)')
+ for(let p of typeof PEOPLE!=='undefined'?PEOPLE:[])glow([p.u,groundY(p.u,p.v)+1,p.v],.8,'rgba(255,240,200,.7)')
+ c.globalCompositeOperation='source-over'
+}
 // The AI event log was retired in v2.7; calls to it (bear fishing, charges, seals, the Pale King) are kept as
 // no-ops so turning on the hacker view can never stop the game.
 function devLog(){}

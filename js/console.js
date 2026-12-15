@@ -66,7 +66,8 @@ const COMMANDS={
  clear:['','Clear all shelters, fires and chopped trees',()=>{for(let s of expedition.shelters)if(s.gb)gl.deleteBuffer(s.gb.buf);expedition.shelters=[];expedition.fires=[];saveCamp();say('Cleared your camps (felled trees stay felled)')}],
  wildlife:['','Turn the wildlife on or off',()=>{faunaOn=!faunaOn;say(faunaOn?'Wildlife on':'Wildlife off')}],
  labels:['','Same as /dev',()=>runCommand('/dev')],
- dev:['','Toggle the hacker view: what every animal is thinking, its goals and the game trails (also the ` key)',()=>{DEV.labels=!DEV.labels;try{localStorage.setItem('fells_dev',JSON.stringify({labels:DEV.labels}))}catch(_){};say(DEV.labels?'Hacker view on. /dev again to turn it off':'Hacker view off')}],
+ nv:['','Night vision (hacker view only; also B)',()=>{if(!DEV.labels){DEV.labels=true}DEV.nv=!DEV.nv;devSync();say(DEV.nv?'Night vision on':'Night vision off')}],
+ dev:['','Toggle the hacker view: what every animal is thinking, its goals and the game trails (also the ` key)',()=>{DEV.labels=!DEV.labels;devSync();say(DEV.labels?'Hacker view on. /dev again to turn it off · B night vision · U hide the interface':'Hacker view off')}],
  fps:['','Frame rate readout',()=>{DEV.info=!DEV.info;say(DEV.info?'Info on':'Info off')}],
  animals:['','List the animals',()=>say(Object.values(SPECIES).map(s=>s.key).sort().join(', '))],
 }
