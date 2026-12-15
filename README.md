@@ -1,4 +1,8 @@
-# The Last Expedition (v2.11)
+# The Last Expedition (v2.11.1)
+
+## v2.11.1 — Three Fingers
+
+South-facing summit cabin at X 99, Z −1435, 789 m. Follow the wider eastern ridge from Frostgate to the porch and keeper’s fire. The fire is a permanent scenic light and does not consume player fuel.
 
 ## v2.11 — The northern road
 

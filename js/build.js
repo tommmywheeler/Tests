@@ -258,7 +258,7 @@ function pitModel(s){
 }
 // Warm light from fires, at most four, nearest first.
 function fireLights(){
- let list=expedition.fires.map(f=>[hypot(f.u-x,f.v-z),f]).filter(e=>e[0]<90).sort((a,b)=>a[0]-b[0]).slice(0,4),a=new Float32Array(16),t=performance.now()/1000
+ let list=(summitFire?[...expedition.fires,summitFire]:expedition.fires).map(f=>[hypot(f.u-x,f.v-z),f]).filter(e=>e[0]<90).sort((a,b)=>a[0]-b[0]).slice(0,4),a=new Float32Array(16),t=performance.now()/1000
  list.forEach(([d,f],i)=>{a[i*4]=f.u;a[i*4+1]=f.g+.6;a[i*4+2]=f.v;a[i*4+3]=min(1,f.t/120)*(.6+.7*fireSize(f))*(.85+.15*sin(t*11+i)*sin(t*7.3))})
  return a
 }

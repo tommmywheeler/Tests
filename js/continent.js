@@ -164,6 +164,26 @@ function runnel(x,z,h,w){
  let bed=level+max(-1.15,.43*edge)
  return [mix(h,bed,k),mix(w,level,k)]
 }
+// East arête. The trail and the crest share this alignment, including at
+// the coarse terrain LOD. Two narrower rock fins flank the main shoulder.
+const crown={u:99,v:-1435,g:789}
+function crestZ(dx){return crown.v+6+7*sin(dx/21)-.13*dx}
+function crownHeight(x,z,h){
+ let a=x-crown.u,b=z-crown.v
+ if(a< -120||a>163||abs(b)>130)return h
+ let r=hypot(a,b),ledge=abs(z-crestZ(a)),j=3*noise(x/13,z/17)+1.7*sin(z*.34+x*.14)
+ let face=max(abs(a)*.9+abs(b)*.36,abs(b)*.96+abs(a)*.22,r*.89)
+ let peak=789-max(0,face-11+j*smooth(12,30,r))*3.4
+ let saddle=789-max(0,a-10)*.65-max(0,ledge-7-.018*a+j*.36)*3.1
+ let base=mix(h,min(h,621+abs(a)*.42+abs(b)*.38+j),smooth(118,52,r))
+ let east=mix(base,saddle,smooth(-7,5,a)*smooth(151,92,a))
+ let height=max(base,peak,east)
+ for(let [u,v,y,k] of [[-37,-19,768,3.2],[27,40,745,3.85],[-48,26,706,3.5]]){
+  let i=a-u,l=b-v,d=max(abs(i+.27*l)*1.2,abs(l)*.76+.44*abs(i))
+  height=max(height,y-k*max(0,d-2+j*.42))
+ }
+ return mix(h,height,smooth(120,90,abs(b))*smooth(-115,-85,a))
+}
 function terrainNode(x,z,step=16){
  let edge=max(abs(x),abs(z))-1088,blendOut=smooth(0,240,edge)
  let coast=sample(x,z,atlas.shore)*10,bank=sample(x,z,riverEdge)
@@ -207,6 +227,7 @@ function terrainNode(x,z,step=16){
   }
  }
  if(coast>55&&edge>240&&bank<32)[h,water]=runnel(x,z,h,water)
+ h=crownHeight(x,z,h)
  return gorgeProfile(x,z,h,water)
 }
 // The atlas is too coarse to resolve a vertical drop. Use the same

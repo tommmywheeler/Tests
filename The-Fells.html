@@ -129,7 +129,7 @@ body.sleeping>*:not(#view):not(#fade):not(#sleepcap):not(#hudcv){visibility:hidd
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v2.11</span></div><h1>The Last Expedition</h1></div>
+<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v2.11.1</span></div><h1>The Last Expedition</h1></div>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -2279,6 +2279,26 @@ function runnel(x,z,h,w){
  let bed=level+max(-1.15,.43*edge)
  return [mix(h,bed,k),mix(w,level,k)]
 }
+// East arête. The trail and the crest share this alignment, including at
+// the coarse terrain LOD. Two narrower rock fins flank the main shoulder.
+const crown={u:99,v:-1435,g:789}
+function crestZ(dx){return crown.v+6+7*sin(dx/21)-.13*dx}
+function crownHeight(x,z,h){
+ let a=x-crown.u,b=z-crown.v
+ if(a< -120||a>163||abs(b)>130)return h
+ let r=hypot(a,b),ledge=abs(z-crestZ(a)),j=3*noise(x/13,z/17)+1.7*sin(z*.34+x*.14)
+ let face=max(abs(a)*.9+abs(b)*.36,abs(b)*.96+abs(a)*.22,r*.89)
+ let peak=789-max(0,face-11+j*smooth(12,30,r))*3.4
+ let saddle=789-max(0,a-10)*.65-max(0,ledge-7-.018*a+j*.36)*3.1
+ let base=mix(h,min(h,621+abs(a)*.42+abs(b)*.38+j),smooth(118,52,r))
+ let east=mix(base,saddle,smooth(-7,5,a)*smooth(151,92,a))
+ let height=max(base,peak,east)
+ for(let [u,v,y,k] of [[-37,-19,768,3.2],[27,40,745,3.85],[-48,26,706,3.5]]){
+  let i=a-u,l=b-v,d=max(abs(i+.27*l)*1.2,abs(l)*.76+.44*abs(i))
+  height=max(height,y-k*max(0,d-2+j*.42))
+ }
+ return mix(h,height,smooth(120,90,abs(b))*smooth(-115,-85,a))
+}
 function terrainNode(x,z,step=16){
  let edge=max(abs(x),abs(z))-1088,blendOut=smooth(0,240,edge)
  let coast=sample(x,z,atlas.shore)*10,bank=sample(x,z,riverEdge)
@@ -2322,6 +2342,7 @@ function terrainNode(x,z,step=16){
   }
  }
  if(coast>55&&edge>240&&bank<32)[h,water]=runnel(x,z,h,water)
+ h=crownHeight(x,z,h)
  return gorgeProfile(x,z,h,water)
 }
 // The atlas is too coarse to resolve a vertical drop. Use the same
@@ -5426,7 +5447,7 @@ function placeWorld(){
   let score=f+r*.002;if(!fg||score<fg[2])fg=[u,v,score]
  }
  placeAt(PLACE_DEFS.find(d=>d.id==='frostgate'),...(fg||[pu+300,pv+1600]))
- let lk=placeAt(PLACE_DEFS.find(d=>d.id==='lookout'),pu,pv);lk.g=ph
+ let lk=placeAt(PLACE_DEFS.find(d=>d.id==='lookout'),crown.u,crown.v);lk.g=crown.g
  PATH_CENTRE[0]=VILLAGE.u;PATH_CENTRE[1]=VILLAGE.v
 }
 // Every place is a node of the footpath network.
@@ -5656,59 +5677,101 @@ function layHamlet(p){
  }
  p.wander=10
 }
-// Three Fingers Lookout: a square cabin with a hipped roof and a catwalk, on stilts on the very summit, a
-// ladder down the south side. Halvard keeps a little fire at its foot.
+// Three Fingers — south porch, storm shutters and a split cedar roof.
+let summitFire
 function layLookout(p){
- let g=p.g,u=p.u,v=p.v,F=g+2.6,W=2.3
- const snow=rgb(0xe3e5ee),cedar=rgb(0x945b39),trim=rgb(0xf1d9a6)
- for(let i=0;i<11;i++){
-  let a=i*tau/11,h=1+.53*sin(5*a)
-  cub(u+cos(a)*2,g+h-3,v+sin(a)*2,1.22,3,1.04,a,VC.stone2,snow)
- }
- cub(u,F,v,3.34,.13,3.34,0,VC.log)
- cub(u,F+1.3,v,W,1.18,W,0,cedar)
- let top=[u,F+4.09,v]
- for(let n=0;n<4;n++){
-  const R=(i,j,k)=>[[u+i,F+j,v+k],[u+k,F+j,v-i],[u-i,F+j,v-k],[u-k,F+j,v+i]][n]
-  const bar=(a,b,r,c)=>beam(R(...a),R(...b),r,r,c)
-  bar([-2.6,-3,2.5],[2.6,0,2.5],.18,VC.logd)
-  bar([2.6,-3,2.5],[-2.6,0,2.5],.18,VC.logd)
-  bar([2.55,-4,2.55],[2.55,0,2.55],.26,VC.logd)
-  for(let i=-3;i<=3;i++){
-   let a=i*1.08
-   if(n||i)bar([a,0,3.24],[a,1.16,3.24],.098,cedar)
-   if(i<3&&(n||i<-1||i>0))for(let h of [.57,1.13])bar([a,h,3.24],[a+1.08,h,3.24],.09,h>1?snow:cedar)
+ const {u,v,g}=p,F=g+1.08
+ const oak=rgb(0x916044),beamC=rgb(0x603e30),iron=rgb(0x35313a),trim=rgb(0xc68b57),frost=rgb(0xe1e4ef),glow=rgb(0xffbe59)
+ const P=(i,j,k)=>[u+i,F+j,v+k]
+ const B=(i,j,k,w,h,d,c)=>cub(...P(i,j,k),w,h,d,0,c)
+ const post=(a,b,r,c=oak)=>beam(P(...a),P(...b),r,r,c)
+ for(let i=-10;i<=10;i++)B(i*.36,0,0,.178,.1,3.74,mul(oak,.83+.13*cos(i*6.9)))
+ for(let s of [-1,1]){
+  B(0,-.16,s*3.69,3.82,.12,.11,beamC)
+  B(3.69*s,-.16,0,.12,.12,3.73,beamC)
+  for(let k of [-3.45,0,3.45]){
+   B(s*3.42,-.58,k,.17,.78,.17,beamC)
+   post([s*3.42,-1,k],[s*2.44,-.15,k],.19)
   }
-  for(let j=.2;j<1;j+=.18)bar([-W,j,W],[W,j,W],.18,j<.59?VC.log:cedar)
   for(let i=-2;i<=2;i++){
-   let a=i*.9
-   if(!n&&!i)bar([0,.14,W],[0,1.98,W],.82,VC.logd)
-   quad(R(a-.43,1,W+.062),R(a+.43,1,W+.062),R(a+.43,2.29,W+.062),R(a-.43,2.29,W+.062),rgb(i===-2||n===2?0x645457:0xffc56e))
-   for(let t of [-.45,-.15,.15])bar([a+t,1,W+.094],[a+t,2.37,W+.094],t<-.3?.079:.038,trim)
+   let q=i*1.79
+   for(let a of [[s*3.58,q],[q,s*3.58]]){
+    if(s===1&&i===0&&a[1]>3)continue
+    B(a[0],.64,a[1],.095,.61,.095,oak);B(a[0],1.27,a[1],.116,.04,.116,frost)
+   }
   }
-  for(let j of [1,1.43,1.86,2.29])bar([-W,j,W+.1],[W,j,W+.1],j===1?.14:.049,trim)
-  let a=R(-2.94,2.54,2.94),b=R(2.94,2.54,2.94)
-  tri(a,top,b,mul(snow,.91+.03*n));beam(a,b,.19,.17,VC.logd);beam(a,top,.1,.1,snow)
-  let [i,,k]=R(4.6,0,4.6);beam(a,[i,groundY(i,k),k],.036,.036,VC.window)
+  for(let j of [.51,1.09]){
+   B(s*3.58,j,0,.067,.072,3.58,oak)
+   B(0,j,-3.58,3.58,.067,.072,oak)
+   B(s*2.19,j,3.58,1.39,.073,.068,oak)
+  }
+  B(.8*s,.65,3.58,.1,.62,.1,oak)
+  post([.78*s,-1.13,5.3],[.78*s,.08,3.55],.16,beamC)
+  B(s*2.22,1.55,3.13,.126,1.49,.126,oak)
+  post([s*2.22,2.26,3.13],[s*1.59,2.93,3.13],.14,trim)
  }
- for(let j of [3.6,4.59])cub(u-1.46,F+j,v-.84,j>4?.21:.125,j>4?.07:1,.15,0,VC.window)
- let foot=groundY(u,v+4.4),lad=(i,t)=>[u+i,mix(foot,F+.14,t),v+4.4-1.1*t]
- for(let i of [-.48,.48])beam(lad(i,0),lad(i,1.23),.11,.11,cedar)
- for(let j=.16;j<F+.14-foot;j+=.31)beam(lad(-.48,j/(F+.14-foot)),lad(.48,j/(F+.14-foot)),.094,.08,trim)
+ for(let i=0;i<6;i++)B(0,-.08-.2*i,3.88+.28*i,.79,.092,.157,oak)
+ for(let i=0;i<12;i++)B(0,.22+i*.232,-.51,2.46,.115,2.26,mul(beamC,.85+.27*sin(i*13)))
+ for(let s of [-1,1]){
+  for(let t of [-1,1])B(s*2.46,1.54,-.51+t*2.26,.114,1.48,.114,oak)
+  for(let k of [-1.64,.57]){
+   B(2.49*s,1.61,k,.063,.62,.675,glow)
+   for(let t of [-1,0,1]){
+    B(2.58*s,1.61+t*.615,k,.06,t?.069:.034,.77,oak)
+    B(2.58*s,1.61,k+t*.67,.06,.62,t?.066:.036,oak)
+   }
+  }
+  B(s*1.49,1.54,1.8,.51,.61,.061,glow)
+  for(let t of [-1,0,1]){
+   B(s*1.49,1.54+t*.6,1.91,.626,t?.078:.034,.09,oak)
+   B(s*1.49+t*.51,1.54,1.89,t?.059:.031,.6,.05,oak)
+  }
+  B(s*.64,1.2,1.88,.085,1.14,.105,trim)
+  tri(P(-2.49,2.85,-.51+s*2.26),P(2.49,2.85,-.51+s*2.26),P(0,4.73,-.51+s*2.26),beamC)
+  B(0,3.69,-.51+s*2.31,.096,.94,.069,oak)
+  // Individual staggered shakes, with a broken skirt of snow.
+  for(let j=0;j<6;j++)for(let i=0;i<10;i++){
+   let k=-3.29+.556*i
+   let R=(t,b,dy)=>P(s*t,4.89-.73*t+dy,b)
+   let a=.5*j,b=a+.54+.04*cos(i*41+j),d=-.034*j
+   let c=mul(rgb(0x714b40),.83+.23*cos(i*9+j*3))
+   quad(R(a,k,d),R(a,k+.556,d),R(b,k+.556,d),R(b,k,d),c)
+   if(j<3+1.24*sin(i*1.25+s)+.64*cos(i*3))quad(R(a,k,d+.099),R(a,k+.556,d+.099),R(b,k+.556,d+.064),R(b,k,d+.064),frost)
+  }
+  for(let q of [-3.3,2.29])post([0,4.91,q],[s*3.07,2.49,q],.21,oak)
+  B(s*3,2.47,-.51,.12,.119,2.91,beamC)
+ }
+ B(0,4.98,-.5,.142,.11,2.97,frost)
+ B(0,2.33,1.89,.78,.11,.12,oak)
+ for(let i=-2;i<=2;i++)B(i*.217,1.15,1.82,.105,1.06,.067,mul(oak,.94+i*.046))
+ for(let i of [.48,1.83])B(-.33,i,1.91,.216,.045,.028,iron)
+ for(let i=0;i<8;i++){
+  let ring=t=>[.31+.092*cos(t*PI/4),1.17+.098*sin(t*PI/4),1.97]
+  post(ring(i),ring(i+1),.026,iron)
+ }
+ B(.31,1.29,1.93,.045,.05,.064,iron)
+ for(let i=-5;i<=5;i++){
+  let X=i*.493
+  quad(P(X-.247,3.31,1.73),P(X+.247,3.31,1.73),P(X+.247,2.86,3.52),P(X-.247,2.86,3.52),mul(oak,.72+.18*cos(i*4)))
+ }
+ B(0,2.82,3.48,2.78,.1,.11,beamC)
+ B(-1.53,4.4,-1.57,.233,1.02,.233,iron)
+ B(-1.53,5.43,-1.57,.31,.08,.31,VC.stone)
+ B(-1.53,5.58,-1.57,.16,.09,.16,iron)
  // Rope guides along the exposed last traverse, outside the walkable tread.
  let L=PATHS.lookout||[],prev
- for(let i=L.length-2;i>0&&i>L.length-17;i--){
+ for(let i=L.length-2;i>0&&i>L.length-27;i--){
   let [a,b]=L[i],[c,d]=L[i-1],r=hypot(c-a,d-b)||1
   a+=2*(d-b)/r;b-=2*(c-L[i][0])/r
   let h=groundY(a,b),q=[a,h+1,b]
-  beam([a,h-.4,b],q,.13,.13,cedar)
+  beam([a,h-.4,b],q,.13,.13,oak)
   if(prev){let mid=[(prev[0]+a)/2,(prev[1]+q[1])/2-.24,(prev[2]+b)/2];beam(prev,mid,.045,.045,trim);beam(mid,q,.045,.045,trim)}
   prev=q
  }
  p.solid.push({u,v,yaw:0,w:3.3,d:3.3})
- let fu=u+1.6,fv=v+5.4,fg=groundY(fu,fv)
- for(let i=0;i<7;i++){let a=i/7*tau;cub(fu+cos(a)*.7,fg+.1,fv+sin(a)*.7,.18,.12,.15,-a,VC.stone2)}
- p.spots.home=[u-1.2,v+5.6,PI*.9];p.spots.fire=[fu,fv]
+ let fu=u-3.2,fv=v+5.3,fg=groundY(fu,fv)
+ summitFire={u:fu,v:fv,g:fg,t:1060}
+ p.spots.home=[u-1.46,v+5.72,PI*.9];p.spots.fire=[fu,fv]
  p.wander=0
 }
 function buildPlace(p){
@@ -5743,6 +5806,39 @@ function drawVillage(shadow){
   let d=hypot(p.u-x,p.v-z)
   if(d>(p.kind==='village'?2200:p.kind==='lookout'?3000:1400)||shadow&&d>500)continue
   for(let q of p.parts)submit(q)
+ }
+}
+
+// The keeper's hearth is scenery, independent of saved player camps.
+function keeperHearth(t){
+ let f=summitFire
+ if(!f||hypot(f.u-x,f.v-z)>180)return
+ const {X,cyl,blob,cc}=OBM
+ X.reset();X.t(f.u,f.g,f.v)
+ for(let i=0;i<11;i++){
+  let a=i*tau/11
+  blob(.62*cos(a),.083,.62*sin(a),.23,.17+.047*sin(7*i),.214,cc(i%2?'#67606a':'#534e58'),i+2)
+ }
+ for(let i=0;i<5;i++){
+  X.push();X.r(1,2.51*i);X.t(-.39,.12+i*.047,.15);X.r(2,-PI*.48)
+  cyl(0,0,0,.112,.094,.85,7,cc('#342424'));cyl(0,.85,0,.069,.068,.008,7,cc('#b76736'));X.pop()
+ }
+ for(let i=0;i<12;i++){
+  let a=i*2.4,h=.52+.17*sin(t*6+i)+.18*cos(i*8+t*4),r=.33*(i%4)/3
+  X.push();X.t(r*cos(a),.19,r*sin(a))
+  blob(0,0,0,.16,.12,.17,[1,.24,.05],i+1,.23,1)
+  X.r(2,.18*sin(t*5+i)-.12)
+  cyl(0,0,0,.138,.099,h*.46,5,[1.84,.68,.1])
+  cyl(0,h*.46,0,.099,0,h*.69,5,[1.88,.42,.044],.21*sin(i+t*7))
+  blob(0,h*.26,0,.149,h*.33,.15,[1.7,1,.22],i+2,.18,1)
+  let k=(t*.59+i*.317)%1
+  blob(.23*k,.59+k*1.46,0,.016,.042,.016,[1,.52,.08],i+3,.08,1)
+  X.pop()
+ }
+ X.reset();X.t(crown.u-1.53,crown.g+6.74,crown.v-1.57)
+ for(let i=0;i<7;i++){
+  let k=(t*.2+i/7)%1,r=.12+.23*sin(k*PI)
+  blob(k*k*1.86,k*3.1,.13*sin(k*8),r*(1-k),r*(1-k),r*(1-k),cc('#a09a9e'),i+5)
  }
 }
 </script>
@@ -6543,7 +6639,7 @@ function* buildPaths(){
   if(pts)PATHS.lines.push(drape(pts))
   yield
  }
- if(lk&&fg){let pts=routeGrid([fg.u,fg.v],[lk.u,lk.v+6],hgt,wet,G,X0,Z0,W,H);if(pts){pts.push([lk.u,lk.v+6]);PATHS.lines.push(drape(pts));PATHS.lookout=PATHS.lines[PATHS.lines.length-1]}}
+ if(lk&&fg){let pts=routeGrid([fg.u,fg.v],[lk.u+140,crestZ(140)],hgt,wet,G,X0,Z0,W,H);if(pts){for(let d=140;d>=0;d-=5)pts.push([lk.u+d,crestZ(d)]);PATHS.lines.push(drape(pts));PATHS.lookout=PATHS.lines[PATHS.lines.length-1]}}
  for(let L of PATHS.lines){let n=L.length,x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(let p of L){x0=min(x0,p[0]);z0=min(z0,p[1]);x1=max(x1,p[0]);z1=max(z1,p[1])}L.box=[x0,z0,x1,z1]}
  PATHS.ready=true
 }
@@ -6611,7 +6707,7 @@ function buildPathTile(ti,tj){
    acc+=hypot(cx-ax,cz-az)
    if(mx<x0||mx>=x1||mz<z0||mz>=z1)continue
    if(waterAt(mx,mz)>groundY(mx,mz)-.1)continue
-   let d=pathDef(mx,mz),w=mix(.45,1.35,d)*(1+.15*noise(mx/13,mz/17)),bin=d>.75?3:d>.5?2:d>.25?1:0
+   let d=pathDef(mx,mz),w=L===PATHS.lookout?1.23:mix(.45,1.35,d)*(1+.15*noise(mx/13,mz/17)),bin=d>.75?3:d>.5?2:d>.25?1:0
    let s0=side(k-1),s1=side(k)
    const at=(p,s,o,lift)=>{let u=p[0]+s[0]*o,v=p[1]+s[1]*o;return [u,groundY(u,v)+lift,v]}
    let gravel=blend(rgb(0x8a7a5e),rgb(0xb3a27e),clamp(.5+.6*noise(mx/9,mz/9)))
@@ -7987,7 +8083,7 @@ function pitModel(s){
 }
 // Warm light from fires, at most four, nearest first.
 function fireLights(){
- let list=expedition.fires.map(f=>[hypot(f.u-x,f.v-z),f]).filter(e=>e[0]<90).sort((a,b)=>a[0]-b[0]).slice(0,4),a=new Float32Array(16),t=performance.now()/1000
+ let list=(summitFire?[...expedition.fires,summitFire]:expedition.fires).map(f=>[hypot(f.u-x,f.v-z),f]).filter(e=>e[0]<90).sort((a,b)=>a[0]-b[0]).slice(0,4),a=new Float32Array(16),t=performance.now()/1000
  list.forEach(([d,f],i)=>{a[i*4]=f.u;a[i*4+1]=f.g+.6;a[i*4+2]=f.v;a[i*4+3]=min(1,f.t/120)*(.6+.7*fireSize(f))*(.85+.15*sin(t*11+i)*sin(t*7.3))})
  return a
 }
@@ -8347,6 +8443,7 @@ function fxModel(t){
   if(k>2.6){FALLING.splice(i,1);if(f.gb)gl.deleteBuffer(f.gb.buf);for(let d=2;d<f.h;d+=2.5)chips(f.u+sin(f.dir)*d,f.g+.3,f.v-cos(f.dir)*d,3,[.45,.5,.32]);continue}
  }
  for(let p of sparks){X.reset();X.t(p.x,p.y,p.z);X.r(1,p.t*7);let s=p.s;box(-s,-s,-s,s,s,s,p.c)}
+ keeperHearth(t)
  for(let f of expedition.fires)if(hypot(f.u-x,f.v-z)<140)fireModel(f,t)
  bearFishModel();remainsModel();folkModel();sleeperModel();legendModel();seatModel()
  for(let s of expedition.shelters)if(s.prog>=1&&hypot(s.u-x,s.v-z)<100)pitModel(s)
