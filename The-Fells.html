@@ -102,7 +102,7 @@ kbd{font-size:16px;border:1px solid #fff6;border-bottom-width:2px;border-radius:
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v2.1.1</span></div><h1>The Fells</h1><button id="styleBtn" title="Choose visual style (V to cycle)" aria-controls="styles" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="9" r="6"/><circle cx="12" cy="15" r="6"/></svg><span id="grade">Alpine dusk</span><kbd>V</kbd><span aria-hidden="true">⌄</span></button></div>
+<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v2.1.2</span></div><h1>The Fells</h1><button id="styleBtn" title="Choose visual style (V to cycle)" aria-controls="styles" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="9" r="6"/><circle cx="12" cy="15" r="6"/></svg><span id="grade">Alpine dusk</span><kbd>V</kbd><span aria-hidden="true">⌄</span></button></div>
 <div id="compass"><div id="tape"></div></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -4741,7 +4741,7 @@ function devDraw(){
    if(h.dead){devTag(c,[m.x,m.y+1,m.z],`${h.sp.key} · CARCASS`,HK.dim,11);continue}
    let col=stateCol(h)
    devTag(c,[m.x,m.y+h.sp.size*1.3+.6,m.z],
-    `${h.sp.key}#${h.id??'?'} ×${h.members.length}  ${h.state.toUpperCase()}\nfood ${(h.food??0).toFixed(2)}  water ${(h.water??0).toFixed(2)}  ${m.spd.toFixed(1)}m/s\n${BIOMES[zone(m.x,m.z)].key}${habOk(h.sp,m.x,m.z)?'':' (!OUT OF RANGE)'} · ${Math.round(d)}m`,col,11)
+    `${h.sp.key}#${h.id??'?'} ×${h.members.length}  ${(h.state||'new').toUpperCase()}\nfood ${(h.food??0).toFixed(2)}  water ${(h.water??0).toFixed(2)}  ${m.spd.toFixed(1)}m/s\n${BIOMES[zone(m.x,m.z)].key}${habOk(h.sp,m.x,m.z)?'':' (!OUT OF RANGE)'} · ${Math.round(d)}m`,col,11)
   }
   // Birds.
   for(let f of flocks){
@@ -4804,7 +4804,7 @@ function devPanel(){
  let views=spots.map((s,i)=>`<option value="${i}">${s[4]||'Valley viewpoint '+(i+1)}${s[5]?' · '+s[5]:''}</option>`).join('')
  let p=DEV.panel=document.createElement('section')
  p.id='devpanel'
- p.innerHTML=`<button id="devClose" aria-label="Close">×</button><div class="eyebrow">DEVELOPER · v2.1.1</div><h2>Developer panel</h2>
+ p.innerHTML=`<button id="devClose" aria-label="Close">×</button><div class="eyebrow">DEVELOPER · v2.1.2</div><h2>Developer panel</h2>
  <div class="dv"><button data-d="labels">Hacker view: AI goals, lines and log</button><button data-d="info">System readout</button><button data-d="trails">Trails at full strength</button><button data-d="fauna">Wildlife</button></div>
  <h3>Spawn in front of you</h3><div class="dv"><select id="dvSp">${opts}</select><input id="dvN" type="number" min="1" max="8" value="3"><button data-d="spawn">Spawn</button></div>
  <h3>Weather and time</h3><div class="dv"><select id="dvLevel">${['Clear','Fair','Cloudy','Rain or snow','Storm 1','Storm 2','Storm 3','Storm 4','Storm 5','Storm 6'].map((n,i)=>'<option value="'+(i+1)+'" '+(climate.level===i+1?'selected':'')+'>'+(i+1)+' · '+n+'</option>').join('')}</select><input aria-label="Hour" type="number" min="0" max="23" id="dvHour" value="${floor(climate.hour)}"><button data-d="weather">Apply</button></div>
@@ -6139,7 +6139,8 @@ function render(t){
  $('tape').style.transform='translateX('+(-a*2)+'px)'
  let label=(flight?'Free flight  ·  ':'')+Math.round(y)+' m'
  if($('altitude').textContent!==label)$('altitude').textContent=label
- devDraw()
+ // The developer overlay must never stop the game.
+ try{devDraw()}catch(e){if(!render.devErr){render.devErr=1;console.error(e)}}
  let seen=faunaInView()
  if(!seen){let fw=[sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)],b=birdInView(fw,[x,y+eyeHeight,z],70);if(b)seen={bird:b[0]}}
  fieldHud(seen)

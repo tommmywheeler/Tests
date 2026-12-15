@@ -413,7 +413,8 @@ function render(t){
  $('tape').style.transform='translateX('+(-a*2)+'px)'
  let label=(flight?'Free flight  ·  ':'')+Math.round(y)+' m'
  if($('altitude').textContent!==label)$('altitude').textContent=label
- devDraw()
+ // The developer overlay must never stop the game.
+ try{devDraw()}catch(e){if(!render.devErr){render.devErr=1;console.error(e)}}
  let seen=faunaInView()
  if(!seen){let fw=[sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)],b=birdInView(fw,[x,y+eyeHeight,z],70);if(b)seen={bird:b[0]}}
  fieldHud(seen)
