@@ -164,7 +164,8 @@ function fieldHud(){
   $('warm').style.setProperty('--w',w+'%');$('warm').className=w<30?'low':''
   $('warm').title='Warmth '+w+'%'
  }
- let p=(zoomed?[['R','10× · let go to zoom out']]:prompts()).map(([k,t])=>(k?'<kbd>'+k+'</kbd>':'')+t).join('<i></i>')
+ // Always on offer for now: O walks you home along the footpaths as a timelapse.
+ let p=(zoomed?[['R','10× · let go to zoom out']]:prompts().concat([['O','Travel to '+VILLAGE.name]])).map(([k,t])=>(k?'<kbd>'+k+'</kbd>':'')+t).join('<i></i>')
  if(p!==lastPrompt){$('intent').innerHTML=p;$('intent').hidden=!p;lastPrompt=p}
  document.body.classList.toggle('cold',warmth<30)
  $('frost').style.opacity=warmth<30?(1-warmth/30)*.8:0

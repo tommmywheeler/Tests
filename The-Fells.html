@@ -111,7 +111,7 @@ body:not(.active) #notice{display:block}
 #health{--tint:#a74439}#food{--tint:#a8742b}#water{--tint:#36728b}
 @media(max-height:480px){#field{bottom:1%}#packInfo{display:none}}
 
-body.sleeping>*:not(#view):not(#fade):not(#sleepcap):not(#hudcv){visibility:hidden}
+body.sleeping>*:not(#view):not(#fade):not(#sleepcap):not(#hudcv),body.travelling>*:not(#view):not(#fade):not(#sleepcap):not(#hudcv){visibility:hidden}
 #sleepcap{position:fixed;left:50%;bottom:8%;transform:translateX(-50%);font:26px RSQuill,RS,serif;color:#f4e8c8;text-shadow:2px 2px 0 #000;letter-spacing:.04em;z-index:6}
 @media(min-width:751px){.active #compass{position:fixed;top:2px}}
 #biome{position:fixed;left:50%;top:48px;transform:translateX(-50%);font:30px RSQuill,RS,serif;color:#f4e8c8;text-shadow:1px 1px 0 #000,0 0 8px #0008;letter-spacing:.04em;pointer-events:none;display:none;white-space:nowrap}.active #biome{display:block}
@@ -168,7 +168,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.22</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.23</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -192,7 +192,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <button data-spot="8">Windfall Grove</button><button data-spot="9">Snowpine Hollow</button>
 </section>
 <section id="help" hidden><button id="close" aria-label="Close">×</button><div class="eyebrow">WILDLANDS · 10 × 10 KM</div><h2>Field controls</h2>
-<div>Move <kbd>W A S D</kbd></div><div>Look <kbd>Mouse</kbd></div><div>Jump <kbd>Space</kbd></div><div>Free flight (developer view) <kbd>/dev then /fly</kbd></div><div>Hide the interface <kbd>U</kbd></div><div>Film mode, nothing on screen (developer view) <kbd>P</kbd></div>
+<div>Move <kbd>W A S D</kbd></div><div>Look <kbd>Mouse</kbd></div><div>Jump <kbd>Space</kbd></div><div>Free flight (developer view) <kbd>/dev then /fly</kbd></div><div>Travel home to Hollowmere along the footpaths <kbd>O</kbd></div><div>Hide the interface <kbd>U</kbd></div><div>Film mode, nothing on screen (developer view) <kbd>P</kbd></div>
 <div>Hotbar: axe, hammer, knife, bow, tinderbox <kbd>1 – 5</kbd></div><div>Use what you hold <kbd>Click</kbd></div><div>Use what you look at (fire, sleep, talk, pick) <kbd>F</kbd></div>
 <div>Sprint · crouch <kbd>Double-tap W · Shift</kbd></div><div>Butcher a kill <kbd>Knife + click, or F</kbd></div><div>Pack <kbd>E, I or Tab</kbd></div><div>Turn a shelter plan · repair <kbd>V · G</kbd></div><div>Cancel a plan <kbd>Right-click</kbd></div><div>Commands and cheats <kbd>T or /</kbd></div><div>Hacker view <kbd>`</kbd></div>
 <div>Viewpoints <kbd>Viewpoints menu</kbd></div><div>Find wildlife <kbd>N</kbd></div><div>10× zoom (hold) · sound <kbd>R · M</kbd></div><div>Minimap zoom · face north <kbd>Scroll · click compass</kbd></div><div>Developer panel <kbd>Ctrl/⌘ S</kbd></div><div>Release cursor <kbd>Esc</kbd></div>
@@ -6735,6 +6735,7 @@ function* buildPaths(){
  }
  if(lk&&fg){let pts=routeGrid([fg.u,fg.v],[lk.u+140,crestZ(140)],hgt,wet,G,X0,Z0,W,H);if(pts){for(let d=140;d>=0;d-=5)pts.push([lk.u+d,crestZ(d)]);PATHS.lines.push(drape(pts));PATHS.lookout=PATHS.lines[PATHS.lines.length-1]}}
  for(let L of PATHS.lines){let n=L.length,x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(let p of L){x0=min(x0,p[0]);z0=min(z0,p[1]);x1=max(x1,p[0]);z1=max(z1,p[1])}L.box=[x0,z0,x1,z1]}
+ PATHS.grid={hgt,wet,G,X0,Z0,W,H}  // kept for routing you home (travel.js)
  PATHS.ready=true
 }
 // A small binary heap of [priority, node] pairs.
@@ -8357,6 +8358,151 @@ function seatModel(){
 }
 </script>
 <script>
+// ===== travel.js =====
+// ===== travel.js =====
+// Travel home (O): you walk back to the village along the footpaths, and we watch it as a timelapse. The route
+// is worked out over the real path network: first across country to the nearest footpath (round water and
+// cliffs, the same way the paths themselves were laid), then path to path by the shortest way to the village,
+// then the last few steps in. The camera follows from behind and above while the world runs on at the speed
+// it takes to walk it: the light changes, the animals go about their day, and hunger and thirst go down as they
+// would on foot. The whole walk takes five to ten seconds to watch, longer for longer walks. O again stops
+// where you are.
+let travel=null
+wardrobe.you=['#4a3020','#7a5a34','pack']
+const TRAVEL_WALK=3.95  // m/s, your ordinary walking pace
+const travelEnd=()=>[VILLAGE.u+9,VILLAGE.v+16]
+
+function travelRoute(){
+ let [gu,gv]=travelEnd(),home=hypot(gu-x,gv-z)
+ const grid=(a,b)=>{
+  let G=PATHS.grid,p=G&&routeGrid(a,b,G.hgt,G.wet,G.G,G.X0,G.Z0,G.W,G.H)
+  return p?[a,...p.slice(1,-1),b]:[a,b]
+ }
+ // Close to the village already: straight there, round anything in the way.
+ if(home<300||!PATHS.lines.length)return drape(grid([x,z],[gu,gv]))
+ // The nearest point on any footpath.
+ let near=null
+ PATHS.lines.forEach((L,li)=>{for(let k=0;k<L.length;k+=1){let d=hypot(L[k][0]-x,L[k][1]-z);if(!near||d<near.d)near={li,k,d}}})
+ // The path network as a graph of its ends (paths meet at the places they join).
+ // Path ends a few metres apart are the same junction (the paths were resampled every 4 m).
+ let ends=new Map(),node=[]
+ const key=p=>{let n=node.find(n=>hypot(n[0]-p[0],n[1]-p[1])<10);if(!n)node.push(n=[p[0],p[1],node.length]);return n[2]}
+ PATHS.lines.forEach((L,li)=>{for(let e of [0,L.length-1]){let k=key(L[e]);if(!ends.has(k))ends.set(k,{p:L[e],lines:[]});ends.get(k).lines.push([li,e])}})
+ let goal=null
+ for(let [k,n] of ends){let d=hypot(n.p[0]-VILLAGE.u,n.p[1]-VILLAGE.v);if(!goal||d<goal.d)goal={k,d}}
+ const arc=P=>{let s=0;for(let i=1;i<P.length;i++)s+=hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);return s}
+ // Dijkstra from the point where you join the path, both ways along it.
+ let L=PATHS.lines[near.li],dist=new Map(),prev=new Map(),open=new PQ()
+ for(let pts of [L.slice(0,near.k+1).reverse(),L.slice(near.k)]){
+  let k=key(pts[pts.length-1]),c=arc(pts)
+  if(c<(dist.get(k)??Infinity)){dist.set(k,c);prev.set(k,{from:null,pts});open.push([c,k])}
+ }
+ let done=new Set()
+ while(open.size()){
+  let [c,k]=open.pop()
+  if(done.has(k))continue
+  done.add(k)
+  if(k===goal.k)break
+  for(let [li,e] of ends.get(k).lines){
+   let M=PATHS.lines[li],pts=e?M.slice().reverse():M,n=key(pts[pts.length-1]),nc=c+(M.len??=arc(M))
+   if(nc<(dist.get(n)??Infinity)){dist.set(n,nc);prev.set(n,{from:k,pts});open.push([nc,n])}
+  }
+ }
+ // The walk across country to the path is longer than going straight home: just go home.
+ if(!prev.has(goal.k)||home<near.d+dist.get(goal.k)*.25)return drape(grid([x,z],[gu,gv]))
+ let legs=[],k=goal.k
+ while(k!=null){let p=prev.get(k);legs.unshift(p.pts);k=p.from}
+ let route=near.d>6?grid([x,z],L[near.k]):[[x,z]]
+ for(let pts of legs)route.push(...pts)
+ route.push(...grid(route[route.length-1],[gu,gv]).slice(1))
+ return drape(route)
+}
+
+function startTravel(){
+ if(travel)return stopTravel()
+ if(!active||sleeping||LANDING.on)return
+ if(act)return notice('Finish building first')
+ let [gu,gv]=travelEnd()
+ if(hypot(gu-x,gv-z)<40)return notice('You\'re in '+VILLAGE.name+' already')
+ if(!PATHS.ready)return notice('The footpaths are still being laid out')
+ let pts=travelRoute()
+ if(pts.length<2)return
+ // Spaced every two metres, with the distance walked to each.
+ let P=[pts[0]],S=[0]
+ for(let i=1;i<pts.length;i++){
+  let a=P[P.length-1],b=pts[i],d=hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(d/2)
+  for(let j=1;j<=n;j++){let q=[a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n];P.push(q);S.push(S[S.length-1]+d/n)}
+ }
+ let total=S[S.length-1]
+ if(spectator)leaveSpectator()
+ if(seated)standUp()
+ fadeScreen(()=>{
+  travel={P,S,total,secs:min(10,max(5,5+total/900)),t:0,i:0,heading:null,legs:0,save:[x,z],wall:null}
+  BUILD.on=false;setFlight(false);keys.clear();sprinting=false;zoomed=false
+  document.body.classList.add('travelling');$('sleepcap').hidden=false
+ })
+}
+// Where you are along the walk, d metres in.
+function travelAt(d){
+ let T=travel,P=T.P,S=T.S
+ d=max(0,min(T.total,d))
+ while(T.i<S.length-2&&S[T.i+1]<d)T.i++
+ while(T.i>0&&S[T.i]>d)T.i--
+ let i=T.i,f=(d-S[i])/max(1e-6,S[i+1]-S[i])
+ return [P[i][0]+(P[i+1][0]-P[i][0])*f,P[i][1]+(P[i+1][1]-P[i][1])*f]
+}
+function travelStep(dt){
+ // Paced by the clock, not the frame rate.
+ let T=travel,now=performance.now()/1000;T.wall??=now
+ let real=min(.6,max(dt,now-T.wall));T.wall=now
+ let t0=T.t;T.t=min(T.secs,T.t+real)
+ // Eases in and out so the start and the arrival aren't a jolt.
+ const ease=s=>{s=s/T.secs;return s*s*(3-2*s)}
+ let d0=ease(t0)*T.total,d1=ease(T.t)*T.total
+ // The world runs on for as long as the walk would take on foot.
+ let sim=(d1-d0)/TRAVEL_WALK,step=max(.08,sim/40)
+ while(sim>1e-5){let t=min(sim,step);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);vitalStep(t);sim-=t}
+ // A long walk leaves you hungry and thirsty, but it never kills you on the way.
+ vitals.health=max(vitals.health,25);vitals.food=max(vitals.food,8);vitals.water=max(vitals.water,8)
+ let [u,v]=travelAt(d1),[au,av]=travelAt(d1+14)
+ let want=Math.atan2(au-u,-(av-v))
+ if(T.heading==null)T.heading=want
+ let dh=((want-T.heading+PI*3)%(PI*2))-PI
+ T.heading+=dh*min(1,real*2.2)
+ T.u=u;T.v=v;T.legs+=real*1.7
+ // Behind and above you, looking past you down the path.
+ let h=T.heading,bx=sin(h),bz=-cos(h)
+ x=u-bx*11;z=v-bz*11
+ let gy=groundY(u,v)
+ y=max(floorY(x,z)+2.5,gy+6.5)
+ let tx=u+bx*10,tz=v+bz*10,ty=groundY(tx,tz)+.8
+ yaw=Math.atan2(tx-x,-(tz-z));pitch=-Math.atan2(y-ty,hypot(tx-x,tz-z));eyeHeight=bob=walkSpeed=0
+ let hr=climate.hour,left=max(0,T.total-d1)
+ let label='Travelling to '+VILLAGE.name+'  ·  '+(left>=1000?(left/1000).toFixed(1)+' km':Math.round(left)+' m')+'  ·  '+String(floor(hr)).padStart(2,'0')+':'+String(floor(hr%1*60)).padStart(2,'0')
+ if($('sleepcap').textContent!==label)$('sleepcap').textContent=label
+ if(T.t>=T.secs)stopTravel(true)
+}
+function stopTravel(arrived){
+ let T=travel
+ if(!T)return
+ let u=T.u??T.save[0],v=T.v??T.save[1],face=T.heading??yaw
+ fadeScreen(()=>{
+  travel=null;document.body.classList.remove('travelling');$('sleepcap').hidden=true
+  if(arrived){[x,z]=travelEnd();yaw=Math.atan2(VILLAGE.u-x,-(VILLAGE.v-z))}
+  else{x=u;z=v;yaw=face}
+  y=floorY(x,z);vy=0;pitch=0;eyeHeight=1.72;setFlight(false);setHour(climate.hour);refreshDetails(true)
+  saveCamp()
+  notice(arrived?'Day '+(expedition.day||1)+' · You walk into '+VILLAGE.name+' · '+(T.total/1000).toFixed(1)+' km':'You stop on the way · '+Math.round(T.total-(T.S[T.i]||0))+' m from '+VILLAGE.name)
+ })
+}
+// You, walking: the same figure the villagers use, with a pack on your back.
+function travellerModel(){
+ let T=travel
+ if(!T||T.u==null)return
+ drawFolk({id:'you',u:T.u,v:T.v,yaw:T.heading,moving:1,t:T.legs,col:['#3e5a3a','#3a3026','#d8a882'],hat:'#4a3a28'})
+}
+</script>
+<script>
 // ===== kit.js =====
 // First-person props. Local coordinates run up the handle from the palm.
 // Rings share edges, with separate palette values for the chamfers.
@@ -8485,7 +8631,7 @@ const viewBasis=()=>{
  return [cs,0,sn, -sn*sp,cp,cs*sp, -sn*cp,-sp,cs*cp]
 }
 function drawHand(){
- if(flight||!hudOn()||sleeping||DEV.hideUI||DEV.film||(slot>=8&&!heldItem()))return
+ if(flight||!hudOn()||sleeping||travel||DEV.hideUI||DEV.film||(slot>=8&&!heldItem()))return
  let now=performance.now()
  OBM.setBow(drawStart)
  let r=OBM.draw(()=>handModel(now))
@@ -8580,7 +8726,7 @@ function fxModel(t){
  for(let p of sparks){X.reset();X.t(p.x,p.y,p.z);X.r(1,p.t*7);let s=p.s;box(-s,-s,-s,s,s,s,p.c)}
  keeperHearth(t)
  for(let f of expedition.fires)if(hypot(f.u-x,f.v-z)<140)fireModel(f,t)
- bearFishModel();remainsModel();folkModel();sleeperModel();legendModel();seatModel()
+ bearFishModel();remainsModel();folkModel();sleeperModel();travellerModel();legendModel();seatModel()
  for(let s of expedition.shelters)if(s.prog>=1&&hypot(s.u-x,s.v-z)<100)pitModel(s)
 }
 function prepareFx(t){
@@ -8830,7 +8976,8 @@ function fieldHud(){
   $('warm').style.setProperty('--w',w+'%');$('warm').className=w<30?'low':''
   $('warm').title='Warmth '+w+'%'
  }
- let p=(zoomed?[['R','10× · let go to zoom out']]:prompts()).map(([k,t])=>(k?'<kbd>'+k+'</kbd>':'')+t).join('<i></i>')
+ // Always on offer for now: O walks you home along the footpaths as a timelapse.
+ let p=(zoomed?[['R','10× · let go to zoom out']]:prompts().concat([['O','Travel to '+VILLAGE.name]])).map(([k,t])=>(k?'<kbd>'+k+'</kbd>':'')+t).join('<i></i>')
  if(p!==lastPrompt){$('intent').innerHTML=p;$('intent').hidden=!p;lastPrompt=p}
  document.body.classList.toggle('cold',warmth<30)
  $('frost').style.opacity=warmth<30?(1-warmth/30)*.8:0
@@ -9618,14 +9765,15 @@ function frame(ms){
  if(active&&LANDING.on)endLanding()
  // The landing page lives: animals graze and wander, water moves, the light follows your clock.
  if(!active&&LANDING.on&&ready){let s=min(dt,.05);fieldStep(s);faunaStep(s);folkStep(s);if(ms-(LANDING.t||0)>2000){LANDING.t=ms;setHour(realHour())}else climate.hour=realHour()}
- if(active&&sleeping){sleepStep(dt);dt=0}
+ if(active&&travel){travelStep(dt);dt=0}
+ else if(active&&sleeping){sleepStep(dt);dt=0}
  else if(active){
   let s=dt*simSpeed
   while(s>1e-5){let t=min(s,.05);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);s-=t}
   if(!spectator){workStep(dt);warmthStep(dt);vitalStep(dt);ambience(dt)}
   arrowStep(dt);bedStep(dt);berryStep(dt);folkStep(dt);storyStep(dt);legendStep(dt)
  }
- if(sleeping){}
+ if(sleeping||travel){}
  else if(active&&seated)sitStep(dt)
  else if(active&&spectator)watchStep(dt)
  else if(active)while(dt>.00001){let t=min(dt,.015);step(t);dt-=t}
@@ -9730,6 +9878,8 @@ window.onkeydown=e=>{
  if(!ready||e.repeat)return
  if(spectator&&!['KeyT','Slash','Enter','KeyR','KeyM','Backquote'].includes(k))return
  if(sleeping)return
+ // Walking home: O again stops where you are; Esc still pauses.
+ if(travel){if(k==='KeyO')stopTravel();else if(k==='Escape'){pause();closePanels()}return}
  // On the log seat: Space fast-forwards (and stops it), F or a step in any direction gets you up.
  if(seated&&active&&$('talk').hidden){
   if(k==='Space'){e.preventDefault();toggleWait();return}
@@ -9741,6 +9891,7 @@ window.onkeydown=e=>{
  // E opens the pack, F uses what you look at, and R is held to zoom.
  if(k==='KeyE'||k==='KeyI'||k==='Tab'){e.preventDefault();toggleInventory();return}
  if(k==='KeyF'){interact();return}
+ if(k==='KeyO'){startTravel();return}
  if(k==='KeyR'){if(active&&!e.ctrlKey&&!e.metaKey)zoomed=true;return}
  if(k==='KeyG'){let s=lookShelter();if(slot===1&&s&&s.prog>=1)repair(s);return}
  if(k==='KeyQ'){selectSlot((slot+9)%10);return}

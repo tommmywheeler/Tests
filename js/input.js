@@ -92,6 +92,8 @@ window.onkeydown=e=>{
  if(!ready||e.repeat)return
  if(spectator&&!['KeyT','Slash','Enter','KeyR','KeyM','Backquote'].includes(k))return
  if(sleeping)return
+ // Walking home: O again stops where you are; Esc still pauses.
+ if(travel){if(k==='KeyO')stopTravel();else if(k==='Escape'){pause();closePanels()}return}
  // On the log seat: Space fast-forwards (and stops it), F or a step in any direction gets you up.
  if(seated&&active&&$('talk').hidden){
   if(k==='Space'){e.preventDefault();toggleWait();return}
@@ -103,6 +105,7 @@ window.onkeydown=e=>{
  // E opens the pack, F uses what you look at, and R is held to zoom.
  if(k==='KeyE'||k==='KeyI'||k==='Tab'){e.preventDefault();toggleInventory();return}
  if(k==='KeyF'){interact();return}
+ if(k==='KeyO'){startTravel();return}
  if(k==='KeyR'){if(active&&!e.ctrlKey&&!e.metaKey)zoomed=true;return}
  if(k==='KeyG'){let s=lookShelter();if(slot===1&&s&&s.prog>=1)repair(s);return}
  if(k==='KeyQ'){selectSlot((slot+9)%10);return}

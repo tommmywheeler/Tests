@@ -50,6 +50,7 @@ function* buildPaths(){
  }
  if(lk&&fg){let pts=routeGrid([fg.u,fg.v],[lk.u+140,crestZ(140)],hgt,wet,G,X0,Z0,W,H);if(pts){for(let d=140;d>=0;d-=5)pts.push([lk.u+d,crestZ(d)]);PATHS.lines.push(drape(pts));PATHS.lookout=PATHS.lines[PATHS.lines.length-1]}}
  for(let L of PATHS.lines){let n=L.length,x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(let p of L){x0=min(x0,p[0]);z0=min(z0,p[1]);x1=max(x1,p[0]);z1=max(z1,p[1])}L.box=[x0,z0,x1,z1]}
+ PATHS.grid={hgt,wet,G,X0,Z0,W,H}  // kept for routing you home (travel.js)
  PATHS.ready=true
 }
 // A small binary heap of [priority, node] pairs.

@@ -624,14 +624,15 @@ function frame(ms){
  if(active&&LANDING.on)endLanding()
  // The landing page lives: animals graze and wander, water moves, the light follows your clock.
  if(!active&&LANDING.on&&ready){let s=min(dt,.05);fieldStep(s);faunaStep(s);folkStep(s);if(ms-(LANDING.t||0)>2000){LANDING.t=ms;setHour(realHour())}else climate.hour=realHour()}
- if(active&&sleeping){sleepStep(dt);dt=0}
+ if(active&&travel){travelStep(dt);dt=0}
+ else if(active&&sleeping){sleepStep(dt);dt=0}
  else if(active){
   let s=dt*simSpeed
   while(s>1e-5){let t=min(s,.05);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);s-=t}
   if(!spectator){workStep(dt);warmthStep(dt);vitalStep(dt);ambience(dt)}
   arrowStep(dt);bedStep(dt);berryStep(dt);folkStep(dt);storyStep(dt);legendStep(dt)
  }
- if(sleeping){}
+ if(sleeping||travel){}
  else if(active&&seated)sitStep(dt)
  else if(active&&spectator)watchStep(dt)
  else if(active)while(dt>.00001){let t=min(dt,.015);step(t);dt-=t}

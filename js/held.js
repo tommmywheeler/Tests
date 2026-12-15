@@ -14,7 +14,7 @@ const viewBasis=()=>{
  return [cs,0,sn, -sn*sp,cp,cs*sp, -sn*cp,-sp,cs*cp]
 }
 function drawHand(){
- if(flight||!hudOn()||sleeping||DEV.hideUI||DEV.film||(slot>=8&&!heldItem()))return
+ if(flight||!hudOn()||sleeping||travel||DEV.hideUI||DEV.film||(slot>=8&&!heldItem()))return
  let now=performance.now()
  OBM.setBow(drawStart)
  let r=OBM.draw(()=>handModel(now))
@@ -109,7 +109,7 @@ function fxModel(t){
  for(let p of sparks){X.reset();X.t(p.x,p.y,p.z);X.r(1,p.t*7);let s=p.s;box(-s,-s,-s,s,s,s,p.c)}
  keeperHearth(t)
  for(let f of expedition.fires)if(hypot(f.u-x,f.v-z)<140)fireModel(f,t)
- bearFishModel();remainsModel();folkModel();sleeperModel();legendModel();seatModel()
+ bearFishModel();remainsModel();folkModel();sleeperModel();travellerModel();legendModel();seatModel()
  for(let s of expedition.shelters)if(s.prog>=1&&hypot(s.u-x,s.v-z)<100)pitModel(s)
 }
 function prepareFx(t){

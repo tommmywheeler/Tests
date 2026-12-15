@@ -1,4 +1,12 @@
-# The Last Expedition (v2.22)
+# The Last Expedition (v2.23)
+
+## v2.23
+
+**Travel home (O).** "O · Travel to Hollowmere" is always shown in the prompt line above the health bars, for now. Press O to walk home as a 5–10 second timelapse:
+- **The route.** You head across country to the nearest footpath, going round water and cliffs. Then you follow the footpaths by the shortest way to the village and walk the last few steps in.
+- **What you see.** The camera follows from behind and above as you walk with a pack on your back. The caption counts down the distance left and shows the time of day.
+- **Time and vitals.** The world runs on for as long as the walk would really take at walking pace, so the light changes, animals move about, and hunger and thirst drop. A long walk can't kill you on the way.
+- **Controls.** Esc pauses the walk. O again stops you where you are.
 
 ## v2.22
 
