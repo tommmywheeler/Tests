@@ -67,16 +67,16 @@ assert(pack.quarry===prey&&prey.fear>0)
  let later=hypot(dh.members[0].x-px0,dh.members[0].z-pz0);flight=true
  console.log('deer fled',far.toFixed(0),'m in',fledT.toFixed(0),'s; a minute later',later.toFixed(0),'m away,',dh.state)
  assert(far>100&&later>far-25)
- herds.clear();devSpawn('deer',1)
- let h=[...herds.values()][0],m=h.members[0]
+ herds.clear();devSpawn('deer',3)
+ let h=[...herds.values()].find(h=>String(h.slot).startsWith('dev')),m=h.members[0]
  flight=true;senses(h);h.water=.15
  let [key,b]=[...watering.entries()].find(([key,b])=>hypot(b.b[0]-x,b.b[1]-z)<220)
  let path=trailLines[hubLines.get(key)[0]].pts
- ;[m.x,m.z]=path[max(0,path.length-12)]
- m.y=groundY(m.x,m.z)
- for(let i=0;i<900&&h.water<.95;i++)faunaStep(.05)
- console.log('drink',h.water,h.state,m.x,m.z,b)
- assert(h.water>.9)
+ for(let n of h.members){[n.x,n.z]=path[max(0,path.length-12)];n.y=groundY(n.x,n.z)}
+ let allDrank=0
+ for(let i=0;i<2400&&!(h.water>.99&&!h.route);i++){faunaStep(.05);allDrank=max(allDrank,h.drinking||0)}
+ console.log('drink',h.water.toFixed(2),h.state,'share of the group at the water',allDrank)
+ assert(h.water>.9&&allDrank>.99)
  for(let i of [10,11,13,15,24,0]){
   visit(i);fieldStep(.1)
   for(let j=0;j<6;j++){faunaStep(.05);render(i+j*.05)}
@@ -103,6 +103,18 @@ assert(pack.quarry===prey&&prey.fear>0)
  let big=turns.filter(t=>t>1.9).length
  console.log('route changes',turns.length,'about-turns',big,'sudden about-turns',sudden)
  assert(sudden===0)
+ // Footpaths join the places; beds are found and slept in.
+ console.log('paths',PATHS.lines.length,'total km',(PATHS.lines.reduce((a,L)=>a+L.length*4,0)/1000).toFixed(1))
+ assert(PATHS.lines.length>10)
+ visit(spots.findIndex(s=>s[4]==='Heartlands'));herds.clear();refreshDetails(true);flight=true
+ let beds=bedsNear(x,z,400);console.log('beds near',beds.length,beds.map(b=>b.cover).join(','))
+ assert(beds.length>3)
+ devSpawn('bison',4);let bh=[...herds.values()].find(h=>String(h.slot).startsWith('dev'));senses(bh);bh.water=bh.food=1
+ setHour(23);for(let i=0;i<4000&&bh.state!=='Sleeping';i++)faunaStep(.05)
+ for(let i=0;i<200;i++)faunaStep(.05)
+ let bb=bh.bed;console.log('bison',bh.state,bb?Math.round(hypot(bh.members[0].x-bb.u,bh.members[0].z-bb.v))+' m from its bed':'no bed')
+ assert(bh.state==='Sleeping'&&bb&&hypot(bh.members[0].x-bb.u,bh.members[0].z-bb.v)<bb.r)
+ setHour(12)
  console.log('passed')
 }`)(assert)
 cb();let frames=0;while(!els.loading?.hidden&&frames++<4000)frameFn()

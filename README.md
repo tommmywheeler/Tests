@@ -1,4 +1,4 @@
-# Tests: The Fells × Outdoor Boys (v2.2)
+# Tests: The Fells × Outdoor Boys (v2.3)
 
 A visual-style test bed. It combines **The Fells**, a 10 × 10 km low-poly island, with the
 **wildlife of Outdoor Boys**. You can walk or fly anywhere and watch the animals move along game
@@ -32,6 +32,23 @@ same thing as a single file; rebuild it with `python3 tools/bundle.py` after edi
 `/spawn starlings` · `/despawn` · `/tp 200 -400` or `/tp thunder falls` · `/pos` · `/fly` · `/walkspeed 3` · `/dev` ·
 `/give all 30` · `/build cabin` · `/fire` · `/warm` · `/clear` · `/wildlife` · `/labels` · `/fps` ·
 `/animals` · `/style gouache`. Up and down recall earlier commands; Tab completes.
+
+## What's new in v2.3
+
+- **Coordinates**: bottom left shows where you are, `X … Z …` (x runs west to east, z north to south), the same
+  numbers `/tp` takes, so you can name a place.
+- **Bedding sites** (`js/beds.js`): worn, darker patches of earth just off the game trails, one in most 150 m
+  squares, many with a boulder or a clump of bushes at their back. Grazers walk to the nearest one at night (and
+  now and then at midday) and lie down there together; hunters lie up at midday after a meal. Hacker view marks them.
+- **Footpaths for people** (`js/paths.js`): 31 paths, about 37 km, join the viewpoints and the middle of the
+  island, routed round water and steep ground. Near the middle they're wide, well-trodden gravel; towards the
+  edges they thin to faint tracks with a cairn here and there.
+- **Groups that move like the real thing**: horses, bison, cattle, sheep and reindeer travel as a wide, loose band,
+  each drifting about its own place, stopping for a mouthful and trotting to catch up; deer, elk, moose and goats
+  walk in file in the leader's footsteps with the gaps opening and closing; wolf and coyote packs keep a loose file
+  with one ranging out to the side; bears keep their young close; monkeys, coatis, peccaries and capybara move
+  as a tight, busy clump.
+- **The whole group drinks**: each animal takes its own place along the bank, side by side, and drinks.
 
 ## What's new in v2.2
 

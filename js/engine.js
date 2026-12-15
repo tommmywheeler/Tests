@@ -166,6 +166,8 @@ function refreshDetails(force=false){
  streamTrails(force)
  streamStands(force)
  streamFauna(force)
+ streamBeds()
+ streamPaths(force)
  let u=floor(x/32),v=floor(z/32),id=u+','+v
  if(!force&&lastTile===id)return
  lastTile=''
@@ -213,7 +215,7 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
  for(let t of stands.values()){
   if(shadow?inShadow(t):visible(t,planes,mirror,level))for(let part of t.parts)submit(part)
  }
- drawRoosts(shadow)
+ drawRoosts(shadow);drawBeds();drawCairns(shadow)
  if(shadow){for(let t of terrainTiles.values())if(t.ready&&inShadow(t))for(let p of t.parts)submit(p);return}
  for(let t of terrainTiles.values()){
   if(mirror&&(t.cx-x)**2+(t.cz-z)**2>440**2||!visible(t,planes,mirror,level))continue
@@ -228,7 +230,7 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
    for(let part of tile.parts)submit(part)
   }
  }
- if(!shadow){drawBirds();drawFish();drawFx();drawFalling();drawFauna(planes,mirror,level);if(!mirror){drawGhost();drawPrecip()}if(!mirror)drawTrails(planes,mirror,level)}
+ if(!shadow){drawBirds();drawFish();drawFx();drawFalling();drawFauna(planes,mirror,level);if(!mirror){drawGhost();drawPrecip()}if(!mirror){drawTrails(planes,mirror,level);drawPaths(planes,mirror,level)}}
  if(liquid.length){
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
   for(let b of liquid)submit(b)
@@ -359,6 +361,9 @@ function* prepare(){
   }
   finish()
   for(let a of batches.splice(0))mesh.push({...uploadDetail(a),cx:0,cz:0,cy:0,rx:F,rz:F,ry:2,outer:true,water:true})}
+ $('loading').textContent='Laying out the footpaths…'
+ yield
+ yield* buildPaths()
  $('loading').textContent='Casting shadows…'
  yield
  refreshDetails(true);shadows();setupReflection();ready=true;render(0);$('loading').hidden=true;requestAnimationFrame(frame)
@@ -411,7 +416,8 @@ function render(t){
  if(styleMode>=3)printFrame(W,H)
  let a=(yaw*180/PI%360+360)%360
  $('tape').style.transform='translateX('+(-a*2)+'px)'
- let label=(flight?'Free flight  ·  ':'')+Math.round(y)+' m'
+ // Your position, so you can name a place: x runs west to east, z north to south (the same numbers /tp takes).
+ let label=(flight?'Free flight  ·  ':'')+'X '+Math.round(x)+'  Z '+Math.round(z)+'  ·  '+Math.round(y)+' m'
  if($('altitude').textContent!==label)$('altitude').textContent=label
  // The developer overlay must never stop the game.
  try{devDraw()}catch(e){if(!render.devErr){render.devErr=1;console.error(e)}}
@@ -429,7 +435,7 @@ function blocked(nx,nz){
   for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)
    for(let [u,v,r] of stands.get(a*512+b)?.solid||[])if(!expedition.cut[woodKey(u,v)]&&hypot(nx-u,nz-v)<min(r,hypot(x-u,z-v)))return true
  }
- if(roostBlocked(nx,nz))return true
+ if(roostBlocked(nx,nz)||bedBlocked(nx,nz))return true
  for(let o of collisions.get(cell(nx,nz))||[]){
   if(o.wood&&expedition.cut[o.wood])continue
   let [u,v,r]=o
@@ -480,7 +486,7 @@ function frame(ms){
  if(active){
   let s=dt*simSpeed
   while(s>1e-5){let t=min(s,.05);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);s-=t}
-  workStep(dt);arrowStep(dt);warmthStep(dt);ambience(dt)
+  workStep(dt);arrowStep(dt);warmthStep(dt);ambience(dt);bedStep(dt)
  }
  if(active)while(dt>.00001){let t=min(dt,.015);step(t);dt-=t}
  if(active||ms-lastDraw>80){render(ms/1000);lastDraw=ms;audioUpdate()}

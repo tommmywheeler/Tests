@@ -3,6 +3,7 @@ const hunters=new Set('coyote brownbear wolf grizzly polar lynx fox arcticfox ja
 const flyers=new Set('macaw toucan condor owl eagle jabiru'.split(' '))
 const losses=new Map()
 function animalObstacle(u,v){
+ if(bedBlocked(u,v))return true
  if(!outside(u,v))return obstacleNear(u,v,.11)
  for(let [p,q,r] of stands.get(floor(u/128)*512+floor(v/128))?.solid||[]){
   if((p-u)**2+(q-v)**2<(r+.11)**2&&!expedition.cut[woodKey(p,q)])return true
@@ -162,7 +163,7 @@ function liveHerd(h,dt){
  h.stareCool=max(0,(h.stareCool||0)-dt)
  h.stam=min(1,(h.stam??1)+dt*(h.fear>0||h.quarry?0:.03))
  if(h.fear>0){
-  h.fear-=dt;h.fled=(h.fled||0)+dt;h.state='Fleeing';h.rest=0;h.feed=null
+  h.fear-=dt;h.fled=(h.fled||0)+dt;h.state='Fleeing';h.rest=0;h.bed=null;h.feed=null;h.pending=null
   // Runs until it's well clear (deer run far, cattle not far at all), or it's spent.
   if(!h.hunter&&!STANDERS.has(sp.key))h.stam=max(0,h.stam-dt*.012)
   let fp=fleeProfile(sp),ed=hypot(m.x-h.enemy.x,m.z-h.enemy.z)
@@ -207,23 +208,58 @@ function liveHerd(h,dt){
   for(let n of h.members){n.spd=mix(n.spd,0,min(1,dt*5));n.mode='alert';let want=Math.atan2(x-n.x,-(z-n.z)),t=angleGap(want,n.yaw);n.yaw+=clamp(abs(t)/(dt*2.5+1e-6))*Math.sign(t)*dt*2.5}
   return
  }
- // At night the grazers bed down for a while; predators are about.
- if(!h.hunter&&!h.quarry&&climate.night>.7&&!(h.route?.bank)){
-  if(h.rest==null||h.rest<=0&&h.rng()<dt*.02)h.rest=40+h.rng()*90
+ // Sleep: grazers bed down at night, and now and then through the middle of the day; hunters lie up at
+ // midday when they've eaten. A herd walks to the nearest bedding site and lies down there together.
+ let night=climate.night>.7,midday=climate.hour>11.5&&climate.hour<15
+ let roaming=!h.route||!h.route.bank&&!h.route.cross&&!h.route.bed&&!h.route.away&&!h.route.home
+ if(!h.quarry&&!h.feed&&roaming&&!(h.rest>0)&&!h.pending&&(!h.route||night)){
+  let want=h.hunter?midday&&h.food>.6&&h.rng()<dt*.01:night?h.rng()<dt*.06:midday&&h.rng()<dt*.004
+  if(want){
+   h.rest=h.hunter?60+h.rng()*120:night?150+h.rng()*250:50+h.rng()*90;h.night=night
+   let b=bedFor(h),pts=b&&carve([m.x,m.z],[b.u,b.v],h.rng)
+   if(pts){h.route={pts,bed:b};h.bed=b}else h.bed=null
+  }
  }
- if(h.rest>0&&!h.hunter){
-  h.rest-=dt;h.state='Resting'
-  for(let n of h.members){n.spd=0;n.mode='rest'}
-  if(climate.night<.3)h.rest=0
+ if(h.rest>0&&!h.route){
+  h.rest-=dt;h.state=h.bed?'Sleeping':'Resting'
+  if(h.night&&climate.night<.3)h.rest=min(h.rest,h.rng()*25)
+  let b=h.bed
+  h.members.forEach((n,k)=>{
+   if(b){
+    let a=k*2.4+b.seed,rr=b.r*.55*Math.sqrt((k+.5)/h.members.length),tx=b.u+cos(a)*rr,tz=b.v+sin(a)*rr
+    if(hypot(tx-n.x,tz-n.z)>.45){n.mode='walk';steer(n,tx,tz,sp.walk*.7,dt,sp);return}
+   }
+   n.spd=0;n.mode='rest'
+  })
+  if(h.rest<=0)h.bed=null
   return
  }
  if(h.quarry)return hunt(h,dt)
  let bank=h.route?.bank
- if(bank&&hypot(m.x-bank.b[0],m.z-bank.b[1])<1.7){
-  h.state='Drinking';h.water=min(1,h.water+dt*.17)
-  m.yaw=Math.atan2(bank.water[0]-m.x,m.z-bank.water[1])
-  for(let n of h.members){n.spd=0;n.mode='drink'}
-  if(h.water===1){h.hub=h.route.end;h.home=bank.b;h.route=null}
+ if(bank&&(h.atBank===bank||hypot(m.x-bank.b[0],m.z-bank.b[1])<1.7)){
+  h.atBank=bank;h.state='Drinking';h.water=min(1,h.water+dt*.17*(.4+.6*(h.drinking||0)))
+  // The whole group comes down to the water: each takes its own place along the bank, side by side.
+  let dx=bank.water[0]-bank.b[0],dz=bank.water[1]-bank.b[1],dl=hypot(dx,dz)||1;dx/=dl;dz/=dl
+  let spots=h.drinkSpots
+  if(!spots||spots.bank!==bank){
+   spots=h.drinkSpots=h.members.map((n,k)=>{
+    let side=k?(k%2?1:-1)*Math.ceil(k/2)*(.9+sp.size*1.1):0,u=bank.b[0]-dz*side,v=bank.b[1]+dx*side
+    // Up to the edge: the last dry ground before the water.
+    let best=[u-dx*2,v-dz*2]
+    for(let s=-3;s<=6;s+=.5){let p=u+dx*s,q=v+dz*s;if(waterAt(p,q)>groundY(p,q)-.02)break;best=[p,q]}
+    return best
+   })
+   spots.bank=bank
+  }
+  let at=0
+  h.members.forEach((n,k)=>{
+   let [u,v]=spots[k]||bank.b
+   if(hypot(u-n.x,v-n.z)>.5){n.mode='walk';steer(n,u,v,sp.walk,dt,sp);return}
+   n.spd=0;n.mode='drink';at++
+   let want=Math.atan2(dx,-dz),t=angleGap(want,n.yaw);n.yaw+=clamp(abs(t)/(dt*3+1e-6))*Math.sign(t)*dt*3
+  })
+  h.drinking=at/h.members.length
+  if(h.water===1&&h.drinking>.99||h.water===1&&(h.drinkT=(h.drinkT||0)+dt)>25){h.hub=h.route.end;h.home=bank.b;h.route=null;h.drinkSpots=null;h.drinkT=0;h.atBank=null}
   return
  }
  if(h.meal>0||!bank&&!h.hunter&&h.food<.32&&dryGround(m.x,m.z)){
@@ -275,7 +311,7 @@ function liveHerd(h,dt){
  }
  if(h.route){
   let cross=h.route.cross
-  h.state=cross?'Crossing the river':h.route.home?'Heading home':h.route.away?'Moving off':bank?'Seeking water':h.hunter&&h.food<.52?'Tracking':'Roaming';m.mode='walk'
+  h.state=cross?'Crossing the river':h.route.bed?'Going to bed':h.route.home?'Heading home':h.route.away?'Moving off':bank?'Seeking water':h.hunter&&h.food<.52?'Tracking':'Roaming';m.mode='walk'
   for(let n of h.members)n.wade=!!cross
   let pts=h.route.pts
   while(pts.length&&hypot(m.x-pts[0][0],m.z-pts[0][1])<1.32)pts.shift()
@@ -289,16 +325,62 @@ function liveHerd(h,dt){
  }else{
   m.timer-=dt;m.mode=m.look%7<3.5?'graze':'idle';h.state='Pausing';m.spd=0
  }
+ followTheLeader(h,dt)
+}
+// --- how a group moves together ------------------------------------------------------------------------
+// Every kind of animal keeps company its own way:
+//  spread  – horses, bison, cattle, sheep, reindeer, guanaco, pronghorn: a wide, loose band; each one drifts
+//            about its own place, stops to snatch a mouthful and trots to catch up.
+//  file    – deer, elk, moose, goats: one behind another along the leader's own footsteps, the gaps opening
+//            and closing.
+//  pack    – wolves, coyotes: a loose file, with one or another ranging out to the side and back.
+//  family  – bears with young, pairs: the young stay close and potter round the parent.
+//  troop   – monkeys, coatis, peccaries, capybara: a tight, busy clump, always shuffling.
+const STYLE={horse:'spread',bison:'spread',cow:'spread',hcattle:'spread',sheep:'spread',reindeer:'spread',guanaco:'spread',vicuna:'spread',pronghorn:'spread',muskox:'spread',
+ deer:'file',elk:'file',reddeer:'file',roedeer:'file',moose:'file',goat:'file',marshdeer:'file',
+ wolf:'pack',coyote:'pack',manedwolf:'pack',
+ capuchin:'troop',howler:'troop',coati:'troop',peccary:'troop',capybara:'troop'}
+function groupStyle(sp){return STYLE[sp.key]||(sp.size>1?'family':'spread')}
+function followTheLeader(h,dt){
+ let m=h.members[0],sp=h.sp,style=groupStyle(sp),t=simT,s=sin(m.yaw),c=cos(m.yaw)
+ // The leader's footsteps, for animals that walk in file.
+ let hist=h.hist??=[[m.x,m.z]],last=hist[hist.length-1]
+ if(hypot(m.x-last[0],m.z-last[1])>1){hist.push([m.x,m.z]);if(hist.length>90)hist.shift()}
+ let moving=m.spd>.3,back=0
  for(let k=1;k<h.members.length;k++){
-  let n=h.members[k],s=sin(m.yaw),c=cos(m.yaw)
-  let u=m.x+c*n.offset[0]-s*(2+k*1.45),v=m.z+s*n.offset[0]+c*(2+k*1.45)
+  let n=h.members[k],seed=n.look*13.7+k*3.1
+  n.gap??=2+h.rng()*3.5
+  let u,v
+  if(style==='file'||style==='pack'&&moving){
+   // Walk back along the leader's track by this member's share of the gaps.
+   back+=n.gap*(.8+.4*noise(t*.07,seed))
+   let i=hist.length-1,left=back
+   while(i>0&&left>0){let d=hypot(hist[i][0]-hist[i-1][0],hist[i][1]-hist[i-1][1]);if(d>=left)break;left-=d;i--}
+   ;[u,v]=hist[max(0,i)]
+   if(style==='pack'){let side=12*noise(t*.05,seed+9)*smooth(.2,.6,abs(noise(t*.03,seed)));u+=c*side;v+=s*side}
+   if(!moving){u+=c*n.offset[0];v+=s*n.offset[0]}
+  }else{
+   // A place in a loose band about the leader that drifts slowly over time.
+   let wide=style==='spread'?3+sp.size*5:style==='troop'?1.2+sp.size*2:style==='family'?1.5+sp.size:2.5+sp.size*2
+   let deep=style==='spread'?2+k*(1.2+sp.size*1.4):style==='troop'?1+k*.4:1.2+k*.8
+   let side=n.offset[0]/4*wide+wide*.8*noise(t*.04,seed),depth=deep*(.7+.5*noise(t*.05,seed+4))
+   if(style==='troop'){side+=1.5*noise(t*.35,seed+2);depth+=1.5*noise(t*.3,seed+5)}
+   if(style==='family'){let a=t*.15+seed;side=cos(a)*wide*1.4;depth=sin(a)*wide*1.4}
+   u=m.x+c*side-s*depth;v=m.z+s*side+c*depth
+  }
+  // Grazers on the move stop now and then for a mouthful, then trot to catch up.
+  if(n.snack>0){n.snack-=dt;n.spd=mix(n.spd,0,min(1,dt*4));n.mode='graze';continue}
+  if(moving&&(style==='spread'||style==='file')&&!h.hunter&&h.rng()<dt*.025)n.snack=2+h.rng()*5
   let d=hypot(u-n.x,v-n.z)
-  if(d>1.8){n.mode='walk';steer(n,u,v,d>9?sp.run*.78:sp.walk*1.2,dt,sp)}
-  else{
+  if(d>1.5){
+   n.mode='walk'
+   let pace=d>14?sp.run*.75:d>6?sp.walk*1.5:sp.walk*(.85+.3*noise(t*.2,seed))
+   steer(n,u,v,pace,dt,sp)
+  }else{
    // Each one gets on with its own thing: grazing, looking about, a step or two.
    n.idleT=(n.idleT||0)-dt
    if(n.idleT<=0){n.idleT=2+h.rng()*6;n.idleMode=h.rng()<.55?'graze':'idle';n.offset[0]+=(h.rng()-.5)*1.5;n.offset[0]=clamp((n.offset[0]+4)/8)*8-4}
-   n.mode=n.idleMode||'idle';n.spd=0
+   n.mode=n.idleMode||'idle';n.spd=mix(n.spd,0,min(1,dt*4))
   }
  }
 }

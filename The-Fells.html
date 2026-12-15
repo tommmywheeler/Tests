@@ -102,7 +102,7 @@ kbd{font-size:16px;border:1px solid #fff6;border-bottom-width:2px;border-radius:
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v2.2</span></div><h1>The Fells</h1><button id="styleBtn" title="Choose visual style (V to cycle)" aria-controls="styles" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="9" r="6"/><circle cx="12" cy="15" r="6"/></svg><span id="grade">Alpine dusk</span><kbd>V</kbd><span aria-hidden="true">⌄</span></button></div>
+<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v2.3</span></div><h1>The Fells</h1><button id="styleBtn" title="Choose visual style (V to cycle)" aria-controls="styles" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="9" r="6"/><circle cx="12" cy="15" r="6"/></svg><span id="grade">Alpine dusk</span><kbd>V</kbd><span aria-hidden="true">⌄</span></button></div>
 <div id="compass"><div id="tape"></div></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -3210,6 +3210,7 @@ const hunters=new Set('coyote brownbear wolf grizzly polar lynx fox arcticfox ja
 const flyers=new Set('macaw toucan condor owl eagle jabiru'.split(' '))
 const losses=new Map()
 function animalObstacle(u,v){
+ if(bedBlocked(u,v))return true
  if(!outside(u,v))return obstacleNear(u,v,.11)
  for(let [p,q,r] of stands.get(floor(u/128)*512+floor(v/128))?.solid||[]){
   if((p-u)**2+(q-v)**2<(r+.11)**2&&!expedition.cut[woodKey(p,q)])return true
@@ -3369,7 +3370,7 @@ function liveHerd(h,dt){
  h.stareCool=max(0,(h.stareCool||0)-dt)
  h.stam=min(1,(h.stam??1)+dt*(h.fear>0||h.quarry?0:.03))
  if(h.fear>0){
-  h.fear-=dt;h.fled=(h.fled||0)+dt;h.state='Fleeing';h.rest=0;h.feed=null
+  h.fear-=dt;h.fled=(h.fled||0)+dt;h.state='Fleeing';h.rest=0;h.bed=null;h.feed=null;h.pending=null
   // Runs until it's well clear (deer run far, cattle not far at all), or it's spent.
   if(!h.hunter&&!STANDERS.has(sp.key))h.stam=max(0,h.stam-dt*.012)
   let fp=fleeProfile(sp),ed=hypot(m.x-h.enemy.x,m.z-h.enemy.z)
@@ -3414,23 +3415,58 @@ function liveHerd(h,dt){
   for(let n of h.members){n.spd=mix(n.spd,0,min(1,dt*5));n.mode='alert';let want=Math.atan2(x-n.x,-(z-n.z)),t=angleGap(want,n.yaw);n.yaw+=clamp(abs(t)/(dt*2.5+1e-6))*Math.sign(t)*dt*2.5}
   return
  }
- // At night the grazers bed down for a while; predators are about.
- if(!h.hunter&&!h.quarry&&climate.night>.7&&!(h.route?.bank)){
-  if(h.rest==null||h.rest<=0&&h.rng()<dt*.02)h.rest=40+h.rng()*90
+ // Sleep: grazers bed down at night, and now and then through the middle of the day; hunters lie up at
+ // midday when they've eaten. A herd walks to the nearest bedding site and lies down there together.
+ let night=climate.night>.7,midday=climate.hour>11.5&&climate.hour<15
+ let roaming=!h.route||!h.route.bank&&!h.route.cross&&!h.route.bed&&!h.route.away&&!h.route.home
+ if(!h.quarry&&!h.feed&&roaming&&!(h.rest>0)&&!h.pending&&(!h.route||night)){
+  let want=h.hunter?midday&&h.food>.6&&h.rng()<dt*.01:night?h.rng()<dt*.06:midday&&h.rng()<dt*.004
+  if(want){
+   h.rest=h.hunter?60+h.rng()*120:night?150+h.rng()*250:50+h.rng()*90;h.night=night
+   let b=bedFor(h),pts=b&&carve([m.x,m.z],[b.u,b.v],h.rng)
+   if(pts){h.route={pts,bed:b};h.bed=b}else h.bed=null
+  }
  }
- if(h.rest>0&&!h.hunter){
-  h.rest-=dt;h.state='Resting'
-  for(let n of h.members){n.spd=0;n.mode='rest'}
-  if(climate.night<.3)h.rest=0
+ if(h.rest>0&&!h.route){
+  h.rest-=dt;h.state=h.bed?'Sleeping':'Resting'
+  if(h.night&&climate.night<.3)h.rest=min(h.rest,h.rng()*25)
+  let b=h.bed
+  h.members.forEach((n,k)=>{
+   if(b){
+    let a=k*2.4+b.seed,rr=b.r*.55*Math.sqrt((k+.5)/h.members.length),tx=b.u+cos(a)*rr,tz=b.v+sin(a)*rr
+    if(hypot(tx-n.x,tz-n.z)>.45){n.mode='walk';steer(n,tx,tz,sp.walk*.7,dt,sp);return}
+   }
+   n.spd=0;n.mode='rest'
+  })
+  if(h.rest<=0)h.bed=null
   return
  }
  if(h.quarry)return hunt(h,dt)
  let bank=h.route?.bank
- if(bank&&hypot(m.x-bank.b[0],m.z-bank.b[1])<1.7){
-  h.state='Drinking';h.water=min(1,h.water+dt*.17)
-  m.yaw=Math.atan2(bank.water[0]-m.x,m.z-bank.water[1])
-  for(let n of h.members){n.spd=0;n.mode='drink'}
-  if(h.water===1){h.hub=h.route.end;h.home=bank.b;h.route=null}
+ if(bank&&(h.atBank===bank||hypot(m.x-bank.b[0],m.z-bank.b[1])<1.7)){
+  h.atBank=bank;h.state='Drinking';h.water=min(1,h.water+dt*.17*(.4+.6*(h.drinking||0)))
+  // The whole group comes down to the water: each takes its own place along the bank, side by side.
+  let dx=bank.water[0]-bank.b[0],dz=bank.water[1]-bank.b[1],dl=hypot(dx,dz)||1;dx/=dl;dz/=dl
+  let spots=h.drinkSpots
+  if(!spots||spots.bank!==bank){
+   spots=h.drinkSpots=h.members.map((n,k)=>{
+    let side=k?(k%2?1:-1)*Math.ceil(k/2)*(.9+sp.size*1.1):0,u=bank.b[0]-dz*side,v=bank.b[1]+dx*side
+    // Up to the edge: the last dry ground before the water.
+    let best=[u-dx*2,v-dz*2]
+    for(let s=-3;s<=6;s+=.5){let p=u+dx*s,q=v+dz*s;if(waterAt(p,q)>groundY(p,q)-.02)break;best=[p,q]}
+    return best
+   })
+   spots.bank=bank
+  }
+  let at=0
+  h.members.forEach((n,k)=>{
+   let [u,v]=spots[k]||bank.b
+   if(hypot(u-n.x,v-n.z)>.5){n.mode='walk';steer(n,u,v,sp.walk,dt,sp);return}
+   n.spd=0;n.mode='drink';at++
+   let want=Math.atan2(dx,-dz),t=angleGap(want,n.yaw);n.yaw+=clamp(abs(t)/(dt*3+1e-6))*Math.sign(t)*dt*3
+  })
+  h.drinking=at/h.members.length
+  if(h.water===1&&h.drinking>.99||h.water===1&&(h.drinkT=(h.drinkT||0)+dt)>25){h.hub=h.route.end;h.home=bank.b;h.route=null;h.drinkSpots=null;h.drinkT=0;h.atBank=null}
   return
  }
  if(h.meal>0||!bank&&!h.hunter&&h.food<.32&&dryGround(m.x,m.z)){
@@ -3482,7 +3518,7 @@ function liveHerd(h,dt){
  }
  if(h.route){
   let cross=h.route.cross
-  h.state=cross?'Crossing the river':h.route.home?'Heading home':h.route.away?'Moving off':bank?'Seeking water':h.hunter&&h.food<.52?'Tracking':'Roaming';m.mode='walk'
+  h.state=cross?'Crossing the river':h.route.bed?'Going to bed':h.route.home?'Heading home':h.route.away?'Moving off':bank?'Seeking water':h.hunter&&h.food<.52?'Tracking':'Roaming';m.mode='walk'
   for(let n of h.members)n.wade=!!cross
   let pts=h.route.pts
   while(pts.length&&hypot(m.x-pts[0][0],m.z-pts[0][1])<1.32)pts.shift()
@@ -3496,16 +3532,62 @@ function liveHerd(h,dt){
  }else{
   m.timer-=dt;m.mode=m.look%7<3.5?'graze':'idle';h.state='Pausing';m.spd=0
  }
+ followTheLeader(h,dt)
+}
+// --- how a group moves together ------------------------------------------------------------------------
+// Every kind of animal keeps company its own way:
+//  spread  – horses, bison, cattle, sheep, reindeer, guanaco, pronghorn: a wide, loose band; each one drifts
+//            about its own place, stops to snatch a mouthful and trots to catch up.
+//  file    – deer, elk, moose, goats: one behind another along the leader's own footsteps, the gaps opening
+//            and closing.
+//  pack    – wolves, coyotes: a loose file, with one or another ranging out to the side and back.
+//  family  – bears with young, pairs: the young stay close and potter round the parent.
+//  troop   – monkeys, coatis, peccaries, capybara: a tight, busy clump, always shuffling.
+const STYLE={horse:'spread',bison:'spread',cow:'spread',hcattle:'spread',sheep:'spread',reindeer:'spread',guanaco:'spread',vicuna:'spread',pronghorn:'spread',muskox:'spread',
+ deer:'file',elk:'file',reddeer:'file',roedeer:'file',moose:'file',goat:'file',marshdeer:'file',
+ wolf:'pack',coyote:'pack',manedwolf:'pack',
+ capuchin:'troop',howler:'troop',coati:'troop',peccary:'troop',capybara:'troop'}
+function groupStyle(sp){return STYLE[sp.key]||(sp.size>1?'family':'spread')}
+function followTheLeader(h,dt){
+ let m=h.members[0],sp=h.sp,style=groupStyle(sp),t=simT,s=sin(m.yaw),c=cos(m.yaw)
+ // The leader's footsteps, for animals that walk in file.
+ let hist=h.hist??=[[m.x,m.z]],last=hist[hist.length-1]
+ if(hypot(m.x-last[0],m.z-last[1])>1){hist.push([m.x,m.z]);if(hist.length>90)hist.shift()}
+ let moving=m.spd>.3,back=0
  for(let k=1;k<h.members.length;k++){
-  let n=h.members[k],s=sin(m.yaw),c=cos(m.yaw)
-  let u=m.x+c*n.offset[0]-s*(2+k*1.45),v=m.z+s*n.offset[0]+c*(2+k*1.45)
+  let n=h.members[k],seed=n.look*13.7+k*3.1
+  n.gap??=2+h.rng()*3.5
+  let u,v
+  if(style==='file'||style==='pack'&&moving){
+   // Walk back along the leader's track by this member's share of the gaps.
+   back+=n.gap*(.8+.4*noise(t*.07,seed))
+   let i=hist.length-1,left=back
+   while(i>0&&left>0){let d=hypot(hist[i][0]-hist[i-1][0],hist[i][1]-hist[i-1][1]);if(d>=left)break;left-=d;i--}
+   ;[u,v]=hist[max(0,i)]
+   if(style==='pack'){let side=12*noise(t*.05,seed+9)*smooth(.2,.6,abs(noise(t*.03,seed)));u+=c*side;v+=s*side}
+   if(!moving){u+=c*n.offset[0];v+=s*n.offset[0]}
+  }else{
+   // A place in a loose band about the leader that drifts slowly over time.
+   let wide=style==='spread'?3+sp.size*5:style==='troop'?1.2+sp.size*2:style==='family'?1.5+sp.size:2.5+sp.size*2
+   let deep=style==='spread'?2+k*(1.2+sp.size*1.4):style==='troop'?1+k*.4:1.2+k*.8
+   let side=n.offset[0]/4*wide+wide*.8*noise(t*.04,seed),depth=deep*(.7+.5*noise(t*.05,seed+4))
+   if(style==='troop'){side+=1.5*noise(t*.35,seed+2);depth+=1.5*noise(t*.3,seed+5)}
+   if(style==='family'){let a=t*.15+seed;side=cos(a)*wide*1.4;depth=sin(a)*wide*1.4}
+   u=m.x+c*side-s*depth;v=m.z+s*side+c*depth
+  }
+  // Grazers on the move stop now and then for a mouthful, then trot to catch up.
+  if(n.snack>0){n.snack-=dt;n.spd=mix(n.spd,0,min(1,dt*4));n.mode='graze';continue}
+  if(moving&&(style==='spread'||style==='file')&&!h.hunter&&h.rng()<dt*.025)n.snack=2+h.rng()*5
   let d=hypot(u-n.x,v-n.z)
-  if(d>1.8){n.mode='walk';steer(n,u,v,d>9?sp.run*.78:sp.walk*1.2,dt,sp)}
-  else{
+  if(d>1.5){
+   n.mode='walk'
+   let pace=d>14?sp.run*.75:d>6?sp.walk*1.5:sp.walk*(.85+.3*noise(t*.2,seed))
+   steer(n,u,v,pace,dt,sp)
+  }else{
    // Each one gets on with its own thing: grazing, looking about, a step or two.
    n.idleT=(n.idleT||0)-dt
    if(n.idleT<=0){n.idleT=2+h.rng()*6;n.idleMode=h.rng()<.55?'graze':'idle';n.offset[0]+=(h.rng()-.5)*1.5;n.offset[0]=clamp((n.offset[0]+4)/8)*8-4}
-   n.mode=n.idleMode||'idle';n.spd=0
+   n.mode=n.idleMode||'idle';n.spd=mix(n.spd,0,min(1,dt*4))
   }
  }
 }
@@ -4292,6 +4374,277 @@ function prepareFish(){
 function drawFish(){if(faunaOn&&fishGB&&fishGB.length)submit(fishGB)}
 </script>
 <script>
+// ===== beds.js =====
+// ===== beds.js =====
+// Bedding sites: worn, darker patches of bare earth just off the game trails, where animals lie down to
+// sleep. Many have some cover at their back: a boulder or two, or a clump of bushes. They're dotted
+// across the map, one in most 150 m squares, and are made once the trails around them are known.
+// Grazers bed down at night and sometimes rest through the middle of the day; hunters lie up at midday.
+// A resting herd walks to the nearest site that suits it and lies down there together.
+const BEDS={C:150,cells:new Map(),near:[],parts:[],cell:'',solid:[]}
+function bedIn(gx,gz){
+ let key=gx*4096+gz
+ if(BEDS.cells.has(key))return BEDS.cells.get(key)
+ let C=BEDS.C
+ if(!trailsReady(gx*C-40,gz*C-40,gx*C+C+40,gz*C+C+40))return undefined
+ let rng=random('bed'+gx+','+gz),b=null
+ if(rng()<.78)for(let i=0;i<10&&!b;i++){
+  let u=gx*C+15+rng()*(C-30),v=gz*C+15+rng()*(C-30)
+  if(u<-4800||u>5120||v<-3040||v>6880)continue
+  let td=trailDist(u,v),g=groundY(u,v)
+  if(td<4||td>40||!dryGround(u,v)||waterAt(u,v)>g-.3)continue
+  let flat=true
+  for(let a=0;a<6&&flat;a++)if(abs(groundY(u+cos(a)*3.5,v+sin(a)*3.5)-g)>1.1)flat=false
+  if(!flat||(!outside(u,v)&&obstacleNear(u,v,2.5)))continue
+  let id=zone(u,v),r=2.3+rng()*1.8,cover=rng(),ca=rng()*tau
+  b={u,v,g,r,id,cover:cover<.45?'rocks':cover<.72?'bushes':'open',ca,seed:floor(rng()*1e6),used:0}
+ }
+ BEDS.cells.set(key,b)
+ return b
+}
+function bedsNear(u,v,R){
+ let out=[],C=BEDS.C,n=Math.ceil(R/C),cx=floor(u/C),cz=floor(v/C)
+ BEDS.missing=0
+ for(let a=-n;a<=n;a++)for(let c=-n;c<=n;c++){let b=bedIn(cx+a,cz+c);if(b===undefined)BEDS.missing++;if(b&&hypot(b.u-u,b.v-v)<R)out.push(b)}
+ return out
+}
+function bedModel(b){
+ let rng=random('bedmesh'+b.seed),dark=rgb(0x4a3a2a),rim=blend(toneAt(b.u,b.v),rgb(0x6a5236),.55)
+ // The worn patch: a dark middle fading into a ragged rim, laid on the ground.
+ let n=14,inner=[],outer=[]
+ for(let i=0;i<n;i++){
+  let a=i/n*tau,k=1+.22*(rng()-.5),ri=b.r*.62*k,ro=b.r*k*(1+.15*rng())
+  let pi=[b.u+cos(a)*ri,0,b.v+sin(a)*ri*.85],po=[b.u+cos(a)*ro,0,b.v+sin(a)*ro*.85]
+  pi[1]=groundY(pi[0],pi[2])+.05;po[1]=groundY(po[0],po[2])+.035
+  inner.push(pi);outer.push(po)
+ }
+ let c=[b.u,groundY(b.u,b.v)+.055,b.v]
+ for(let i=0;i<n;i++){
+  let j=(i+1)%n
+  tri(c,inner[i],inner[j],mul(dark,.92+.12*rng()),9)
+  quad(inner[i],outer[i],outer[j],inner[j],blend(dark,rim,.55),9)
+ }
+ // Flattened stems and a few tufts left at the edge.
+ for(let i=0;i<5;i++){let a=rng()*tau,d=b.r*(.3+.5*rng()),p=[b.u+cos(a)*d,0,b.v+sin(a)*d];p[1]=groundY(p[0],p[2])+.06;let q=[p[0]+cos(a+1.4)*.5,p[1]+.01,p[2]+sin(a+1.4)*.5];tri(p,q,[p[0]+.05,p[1]+.015,p[2]+.05],rgb(0x8a7a4a),9)}
+ // Cover at its back.
+ let bx=b.u+cos(b.ca)*b.r*1.05,bz=b.v+sin(b.ca)*b.r*1.05
+ if(b.cover==='rocks'){
+  let r1=.8+rng()*.9
+  rockLump([bx,groundY(bx,bz)+r1*.55,bz],r1,blend(rgb(0x897879),rgb(0x595668),rng()*.7),rng,.6+.3*rng())
+  BEDS.solid.push([bx,bz,r1*.7])
+  if(rng()<.6){let a=b.ca+.7,r2=.4+rng()*.5,px=b.u+cos(a)*b.r*1.15,pz=b.v+sin(a)*b.r*1.15;rockLump([px,groundY(px,pz)+r2*.5,pz],r2,rgb(0x7d7472),rng,.6);BEDS.solid.push([px,pz,r2*.7])}
+ }else if(b.cover==='bushes'){
+  for(let i=-1;i<=1;i++){let a=b.ca+i*.5,px=b.u+cos(a)*b.r*1.1,pz=b.v+sin(a)*b.r*1.1;bushMesh(px,pz,.8+.5*rng(),[0,3,5,7][floor(rng()*4)])}
+ }
+}
+function streamBeds(){
+ let id=floor(x/75)+','+floor(z/75)
+ if(id===BEDS.cell)return
+ let list=bedsNear(x,z,520)
+ // Wait until most of the neighbourhood's trails exist, then build in one go.
+ BEDS.cell=id
+ for(let p of BEDS.parts)gl.deleteBuffer(p.buf)
+ BEDS.near=list;BEDS.solid=[]
+ finish()
+ let save=batches.splice(0),ob=obstacles.length
+ for(let b of list)bedModel(b)
+ finish();obstacles.length=ob
+ BEDS.parts=batches.splice(0).map(uploadDetail)
+ batches.push(...save)
+ shadowWant=true
+}
+// Some trails may not have been ready when we last looked: look again as they stream in.
+let bedRetry=0
+function bedStep(dt){if(BEDS.missing&&(bedRetry+=dt)>3){bedRetry=0;if(bedsNear(x,z,520).length!==BEDS.near.length)BEDS.cell=''}}
+function drawBeds(){for(let p of BEDS.parts)submit(p)}
+function bedBlocked(u,v){for(let [p,q,r] of BEDS.solid)if((p-u)**2+(q-v)**2<r*r)return true;return false}
+// The nearest bedding site that suits a herd.
+function bedFor(h,R=200){
+ let m=h.members[0],best=null,bd=R
+ for(let b of bedsNear(m.x,m.z,R)){
+  let d=hypot(b.u-m.x,b.v-m.z)
+  if(d<bd&&habOk(h.sp,b.u,b.v)&&!(h.avoid&&simT<h.avoid.until&&hypot(b.u-h.avoid.x,b.v-h.avoid.z)<60)){bd=d;best=b}
+ }
+ return best
+}
+</script>
+<script>
+// ===== paths.js =====
+// ===== paths.js =====
+// Footpaths for people. They join the viewpoints and landmarks across the island (a spanning tree with a few
+// extra links for loops), routed over the ground to avoid water and steep slopes. In the middle of the map,
+// around the Heartlands, they're wide, well-trodden gravel; out towards the edges they thin to faint, remote
+// tracks marked here and there by a cairn.
+const PATHS={lines:[],tiles:new Map(),ready:false}
+const PATH_CENTRE=[160,1920]
+const pathDef=(u,v)=>1-smooth(700,4300,hypot(u-PATH_CENTRE[0],v-PATH_CENTRE[1]))
+function* buildPaths(){
+ const G=20,X0=-4840,Z0=-3080,W=500,H=500
+ let hgt=new Float32Array(W*H),wet=new Uint8Array(W*H)
+ for(let j=0;j<H;j++){
+  for(let i=0;i<W;i++){
+   let u=X0+i*G+G/2,v=Z0+j*G+G/2,k=j*W+i,id=zone(u,v)
+   hgt[k]=squash(sample(u,v))
+   wet[k]=id===B.ocean||id===B.lake||id===B.river||sample(u,v,atlas.waterEdge)<6?1:0
+  }
+  if(j%50===0)yield
+ }
+ // Places to join: the viewpoints (the valley's own count as one) and the middle of the island.
+ let nodes=[]
+ const add=(u,v)=>{if(!nodes.some(n=>hypot(n[0]-u,n[1]-v)<350))nodes.push([u,v])}
+ add(...PATH_CENTRE);add(spots[0][0],spots[0][1])
+ for(let s of spots)add(s[0],s[1])
+ nodes=nodes.map(([u,v])=>{
+  // Start from dry ground.
+  for(let r=0;r<400;r+=20)for(let a=0;a<8;a++){let p=u+cos(a*.785)*r,q=v+sin(a*.785)*r,i=floor((p-X0)/G),j=floor((q-Z0)/G);if(i>=0&&j>=0&&i<W&&j<H&&!wet[j*W+i])return [p,q]}
+  return [u,v]
+ })
+ // A spanning tree by distance, plus a second link from some places for loops.
+ let edges=[],inTree=new Set([0])
+ while(inTree.size<nodes.length){
+  let best=null
+  for(let a of inTree)for(let b=0;b<nodes.length;b++){if(inTree.has(b))continue;let d=hypot(nodes[a][0]-nodes[b][0],nodes[a][1]-nodes[b][1]);if(!best||d<best[2])best=[a,b,d]}
+  inTree.add(best[1]);edges.push(best)
+ }
+ for(let a=0;a<nodes.length;a++){
+  let near=nodes.map((n,b)=>[b,hypot(n[0]-nodes[a][0],n[1]-nodes[a][1])]).filter(e=>e[0]!==a).sort((p,q)=>p[1]-q[1])
+  for(let [b,d] of near.slice(0,2))if(d<2600&&!edges.some(e=>e[0]===a&&e[1]===b||e[0]===b&&e[1]===a)&&(a*7+b)%3===0)edges.push([a,b,d])
+ }
+ // Route each link over the ground: A* on a 20 m grid, slopes and water cost dearly.
+ for(let [a,b] of edges){
+  let pts=routeGrid(nodes[a],nodes[b],hgt,wet,G,X0,Z0,W,H)
+  if(pts)PATHS.lines.push(drape(pts))
+  yield
+ }
+ for(let L of PATHS.lines){let n=L.length,x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(let p of L){x0=min(x0,p[0]);z0=min(z0,p[1]);x1=max(x1,p[0]);z1=max(z1,p[1])}L.box=[x0,z0,x1,z1]}
+ PATHS.ready=true
+}
+// A small binary heap of [priority, node] pairs.
+function PQ(){
+ let a=[]
+ return {size:()=>a.length,
+  push(e){a.push(e);let i=a.length-1;while(i){let p=(i-1)>>1;if(a[p][0]<=e[0])break;a[i]=a[p];i=p}a[i]=e},
+  pop(){let top=a[0],last=a.pop();if(a.length){let i=0,n=a.length;for(;;){let l=2*i+1,r=l+1,m=i,mv=last[0];if(l<n&&a[l][0]<mv){m=l;mv=a[l][0]}if(r<n&&a[r][0]<mv)m=r;if(m===i)break;a[i]=a[m];i=m}a[i]=last}return top}}
+}
+function routeGrid(A,Bp,hgt,wet,G,X0,Z0,W,H){
+ const cell=(u,v)=>[max(0,min(W-1,floor((u-X0)/G))),max(0,min(H-1,floor((v-Z0)/G)))]
+ let [si,sj]=cell(...A),[ti,tj]=cell(...Bp),start=sj*W+si,goal=tj*W+ti
+ let g=new Map([[start,0]]),from=new Map(),open=new PQ(),closed=new Set()
+ open.push([0,start])
+ const D=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]]
+ let guard=0
+ while(open.size()&&guard++<400000){
+  let [,k]=open.pop()
+  if(k===goal)break
+  if(closed.has(k))continue
+  closed.add(k)
+  let i=k%W,j=(k-i)/W,gk=g.get(k)
+  for(let [di,dj,l] of D){
+   let ni=i+di,nj=j+dj
+   if(ni<0||nj<0||ni>=W||nj>=H)continue
+   let n=nj*W+ni,slope=abs(hgt[n]-hgt[k])/(l*G)
+   let c=l*G*(1+slope*slope*40+(slope>.55?30:0))+(wet[n]?l*G*60:0)
+   let ng=gk+c
+   if(ng<(g.get(n)??Infinity)){g.set(n,ng);from.set(n,k);open.push([ng+hypot(ni-ti,nj-tj)*G*1.25,n])}
+  }
+ }
+ if(!from.has(goal))return null
+ let out=[],k=goal
+ while(k!==undefined){let i=k%W,j=(k-i)/W;out.push([X0+i*G+G/2,Z0+j*G+G/2]);k=from.get(k)}
+ out.reverse()
+ return out
+}
+// Smooth the grid steps away and resample every 4 m.
+function drape(P){
+ for(let r=0;r<3;r++){
+  let Q=[P[0]]
+  for(let i=0;i<P.length-1;i++){let a=P[i],b=P[i+1];Q.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}
+  Q.push(P[P.length-1]);P=Q
+ }
+ let out=[P[0]],acc=0
+ for(let i=1;i<P.length;i++){
+  let a=out[out.length-1],b=P[i],d=hypot(b[0]-a[0],b[1]-a[1])
+  if(d>=4)out.push(b)
+ }
+ return out
+}
+const PATH_BINS=[.2,.4,.62,.86]
+function buildPathTile(ti,tj){
+ const T=256,x0=ti*T,z0=tj*T,x1=x0+T,z1=z0+T
+ let bins=[[],[],[],[]]
+ for(let L of PATHS.lines){
+  let [bx0,bz0,bx1,bz1]=L.box
+  if(bx1<x0-4||bx0>x1+4||bz1<z0-4||bz0>z1+4)continue
+  let n=L.length
+  const side=k=>{let a=L[max(0,k-1)],b=L[min(n-1,k+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=hypot(dx,dz)||1;return [-dz/l,dx/l]}
+  let acc=0
+  for(let k=1;k<n;k++){
+   let [ax,az]=L[k-1],[cx,cz]=L[k],mx=(ax+cx)/2,mz=(az+cz)/2
+   acc+=hypot(cx-ax,cz-az)
+   if(mx<x0||mx>=x1||mz<z0||mz>=z1)continue
+   if(waterAt(mx,mz)>groundY(mx,mz)-.1)continue
+   let d=pathDef(mx,mz),w=mix(.45,1.35,d)*(1+.15*noise(mx/13,mz/17)),bin=d>.75?3:d>.5?2:d>.25?1:0
+   let s0=side(k-1),s1=side(k)
+   const at=(p,s,o,lift)=>{let u=p[0]+s[0]*o,v=p[1]+s[1]*o;return [u,groundY(u,v)+lift,v]}
+   let gravel=blend(rgb(0x8a7a5e),rgb(0xb3a27e),clamp(.5+.6*noise(mx/9,mz/9)))
+   if(snow(mx,groundY(mx,mz),mz)>.5)gravel=blend(gravel,rgb(0xc8c8d4),.6)
+   let edge=blend(gravel,toneAt(mx,mz),.5)
+   let pts0=[at(L[k-1],s0,-w,.05),at(L[k-1],s0,-w*.55,.07),at(L[k-1],s0,w*.55,.07),at(L[k-1],s0,w,.05)]
+   let pts1=[at(L[k],s1,-w,.05),at(L[k],s1,-w*.55,.07),at(L[k],s1,w*.55,.07),at(L[k],s1,w,.05)]
+   let into=bins[bin]
+   into.push([pts0,pts1,gravel,edge])
+   // Out in the remote country, a cairn now and then marks the way.
+   if(d<.35&&floor(acc/130)!==floor((acc-hypot(cx-ax,cz-az))/130)){
+    let rng=random('cairn'+floor(cx)+','+floor(cz)),u=cx+s1[0]*(w+.8),v=cz+s1[1]*(w+.8),g=groundY(u,v)
+    if(waterAt(u,v)<g-.2)into.push(['cairn',u,g,v,rng])
+   }
+  }
+ }
+ let out=[],solid=[]
+ finish()
+ for(let list of bins)for(let e of list)if(e[0]==='cairn'){let [,u,g,v,rng]=e,c=rgb(0x8b8580),r=.45;rockLump([u,g+.25,v],r,c,rng,.6);rockLump([u,g+.6,v],r*.75,mul(c,1.05),rng,.6);rockLump([u,g+.88,v],r*.5,mul(c,1.1),rng,.7)}
+ finish();solid=batches.splice(0).map(uploadDetail)
+ bins.forEach((list,bi)=>{
+  if(!list.length)return
+  finish()
+  for(let e of list){
+   if(e[0]==='cairn')continue
+   let [p0,p1,gr,ed]=e
+   for(let q=0;q<3;q++)quad(p0[q],p0[q+1],p1[q+1],p1[q],q===1?gr:ed,9)
+  }
+  finish()
+  out.push(...batches.splice(0).map(p=>Object.assign(uploadDetail(p),{alpha:PATH_BINS[bi]})))
+ })
+ return {parts:out,solid}
+}
+function streamPaths(force){
+ if(!PATHS.ready)return
+ const T=256
+ let a=floor(x/T),b=floor(z/T),built=0
+ for(let [key,t] of PATHS.tiles)if(abs(t.i-a)>3||abs(t.j-b)>3){for(let p of [...t.parts,...t.solid])gl.deleteBuffer(p.buf);PATHS.tiles.delete(key)}
+ let want=[]
+ for(let i=a-2;i<=a+2;i++)for(let j=b-2;j<=b+2;j++){let key=i*512+j;if(!PATHS.tiles.has(key))want.push([hypot(i-a,j-b),i,j,key])}
+ want.sort((p,q)=>p[0]-q[0])
+ for(let [d,i,j,key] of want){
+  if(built>=(force?99:1))break
+  let save=batches.splice(0),ob=obstacles.length
+  let {parts,solid}=buildPathTile(i,j)
+  obstacles.length=ob;batches.push(...save)
+  PATHS.tiles.set(key,{i,j,parts,solid,cx:i*T+128,cz:j*T+128,cy:groundY(i*T+128,j*T+128),rx:140,rz:140,ry:160})
+  built++
+ }
+}
+function drawPaths(planes,mirror,level){
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)
+ for(let t of PATHS.tiles.values()){
+  if(hypot(t.cx-x,t.cz-z)>700||!visible(t,planes,mirror,level))continue
+  for(let p of t.parts){gl.uniform1f(geo.fade,p.alpha);submit(p)}
+ }
+ gl.uniform1f(geo.fade,0);gl.depthMask(true);gl.disable(gl.BLEND)
+}
+function drawCairns(shadow){for(let t of PATHS.tiles.values()){if(hypot(t.cx-x,t.cz-z)>500)continue;if(shadow&&!inShadow(t))continue;for(let p of t.solid)submit(p)}}
+</script>
+<script>
 // ===== jungle.js =====
 // ===== jungle.js =====
 // Rainforest in layers, replacing the open broadleaf parkland the outer map used for zone 4:
@@ -4805,7 +5158,7 @@ function devMark(c,p,col,txt){
 }
 const atlasToWorld=(u,v)=>[u*10-4840,v*10-3080]
 let devFrames=0,devFps=0,devT=performance.now()
-const stateCol=h=>h.state==='Fleeing'?HK.orange:h.quarry?HK.red:h.state==='Watching you'?HK.yellow:h.route?.cross?HK.cyan:h.route?.bank||h.state==='Drinking'?HK.blue:h.state==='Resting'?HK.dim:HK.green
+const stateCol=h=>h.state==='Sleeping'||h.state==='Going to bed'?'#c89a60':h.state==='Fleeing'?HK.orange:h.quarry?HK.red:h.state==='Watching you'?HK.yellow:h.route?.cross?HK.cyan:h.route?.bank||h.state==='Drinking'?HK.blue:h.state==='Resting'?HK.dim:HK.green
 function devDraw(){
  devFrames++
  let now=performance.now()
@@ -4870,6 +5223,7 @@ function devDraw(){
   for(let r of ROOST.near)if(hypot(r.u-x,r.v-z)<500)devMark(c,[r.u,r.v,r.g+RTOP[r.t]+.5],'#c8a8ff',r.t)
   for(let s of shoals){let m=s.mem[0];if(!m||!s.t)continue;devPath(c,[[m.x,m.z,m.y],[s.t.x,s.t.z,s.t.y]],HK.cyan,[2,2],0,1);devTag(c,[m.x,m.y+.6,m.z],`${s.k} ×${s.mem.length}${s.flee>now?' SCATTER':''}`,HK.cyan,11)}
   for(let f of SKY)devTag(c,[f.x,f.y+3,f.z],(f.k==='geese'?'GEESE':'STARLINGS')+' ×'+f.b.length+' hdg '+Math.round((f.dir*180/PI+450)%360)+'°',HK.mag,11)
+  for(let b of BEDS.near)if(hypot(b.u-x,b.v-z)<300)devMark(c,[b.u,b.v],'#c89a60','bed'+(b.cover!=='open'?' · '+b.cover:''))
   for(let {b} of watering.values())if(hypot(b[0]-x,b[1]-z)<300)devMark(c,b,HK.blue,'drink')
   for(let [key,hb] of hubs){if(!hb||hypot(hb[0]-x,hb[1]-z)>300)continue;devMark(c,hb,HK.dim,'hub·'+(hubLines.get(key)||[]).length)}
   if(act){let s=act.s;devTag(c,[s.u,s.g+3,s.v],`BUILD ${act.k} ${act.step}/${act.steps}`,HK.yellow,11,true)}
@@ -4918,7 +5272,7 @@ function devPanel(){
  let views=spots.map((s,i)=>`<option value="${i}">${s[4]||'Valley viewpoint '+(i+1)}${s[5]?' · '+s[5]:''}</option>`).join('')
  let p=DEV.panel=document.createElement('section')
  p.id='devpanel'
- p.innerHTML=`<button id="devClose" aria-label="Close">×</button><div class="eyebrow">DEVELOPER · v2.2</div><h2>Developer panel</h2>
+ p.innerHTML=`<button id="devClose" aria-label="Close">×</button><div class="eyebrow">DEVELOPER · v2.3</div><h2>Developer panel</h2>
  <div class="dv"><button data-d="labels">Hacker view: AI goals, lines and log</button><button data-d="info">System readout</button><button data-d="trails">Trails at full strength</button><button data-d="fauna">Wildlife</button></div>
  <h3>Spawn in front of you</h3><div class="dv"><select id="dvSp">${opts}</select><input id="dvN" type="number" min="1" max="8" value="3"><button data-d="spawn">Spawn</button></div>
  <h3>Weather and time</h3><div class="dv"><select id="dvLevel">${['Clear','Fair','Cloudy','Rain or snow','Storm 1','Storm 2','Storm 3','Storm 4','Storm 5','Storm 6'].map((n,i)=>'<option value="'+(i+1)+'" '+(climate.level===i+1?'selected':'')+'>'+(i+1)+' · '+n+'</option>').join('')}</select><input aria-label="Hour" type="number" min="0" max="23" id="dvHour" value="${floor(climate.hour)}"><button data-d="weather">Apply</button></div>
@@ -6006,6 +6360,8 @@ function refreshDetails(force=false){
  streamTrails(force)
  streamStands(force)
  streamFauna(force)
+ streamBeds()
+ streamPaths(force)
  let u=floor(x/32),v=floor(z/32),id=u+','+v
  if(!force&&lastTile===id)return
  lastTile=''
@@ -6053,7 +6409,7 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
  for(let t of stands.values()){
   if(shadow?inShadow(t):visible(t,planes,mirror,level))for(let part of t.parts)submit(part)
  }
- drawRoosts(shadow)
+ drawRoosts(shadow);drawBeds();drawCairns(shadow)
  if(shadow){for(let t of terrainTiles.values())if(t.ready&&inShadow(t))for(let p of t.parts)submit(p);return}
  for(let t of terrainTiles.values()){
   if(mirror&&(t.cx-x)**2+(t.cz-z)**2>440**2||!visible(t,planes,mirror,level))continue
@@ -6068,7 +6424,7 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
    for(let part of tile.parts)submit(part)
   }
  }
- if(!shadow){drawBirds();drawFish();drawFx();drawFalling();drawFauna(planes,mirror,level);if(!mirror){drawGhost();drawPrecip()}if(!mirror)drawTrails(planes,mirror,level)}
+ if(!shadow){drawBirds();drawFish();drawFx();drawFalling();drawFauna(planes,mirror,level);if(!mirror){drawGhost();drawPrecip()}if(!mirror){drawTrails(planes,mirror,level);drawPaths(planes,mirror,level)}}
  if(liquid.length){
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
   for(let b of liquid)submit(b)
@@ -6199,6 +6555,9 @@ function* prepare(){
   }
   finish()
   for(let a of batches.splice(0))mesh.push({...uploadDetail(a),cx:0,cz:0,cy:0,rx:F,rz:F,ry:2,outer:true,water:true})}
+ $('loading').textContent='Laying out the footpaths…'
+ yield
+ yield* buildPaths()
  $('loading').textContent='Casting shadows…'
  yield
  refreshDetails(true);shadows();setupReflection();ready=true;render(0);$('loading').hidden=true;requestAnimationFrame(frame)
@@ -6251,7 +6610,8 @@ function render(t){
  if(styleMode>=3)printFrame(W,H)
  let a=(yaw*180/PI%360+360)%360
  $('tape').style.transform='translateX('+(-a*2)+'px)'
- let label=(flight?'Free flight  ·  ':'')+Math.round(y)+' m'
+ // Your position, so you can name a place: x runs west to east, z north to south (the same numbers /tp takes).
+ let label=(flight?'Free flight  ·  ':'')+'X '+Math.round(x)+'  Z '+Math.round(z)+'  ·  '+Math.round(y)+' m'
  if($('altitude').textContent!==label)$('altitude').textContent=label
  // The developer overlay must never stop the game.
  try{devDraw()}catch(e){if(!render.devErr){render.devErr=1;console.error(e)}}
@@ -6269,7 +6629,7 @@ function blocked(nx,nz){
   for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)
    for(let [u,v,r] of stands.get(a*512+b)?.solid||[])if(!expedition.cut[woodKey(u,v)]&&hypot(nx-u,nz-v)<min(r,hypot(x-u,z-v)))return true
  }
- if(roostBlocked(nx,nz))return true
+ if(roostBlocked(nx,nz)||bedBlocked(nx,nz))return true
  for(let o of collisions.get(cell(nx,nz))||[]){
   if(o.wood&&expedition.cut[o.wood])continue
   let [u,v,r]=o
@@ -6320,7 +6680,7 @@ function frame(ms){
  if(active){
   let s=dt*simSpeed
   while(s>1e-5){let t=min(s,.05);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);s-=t}
-  workStep(dt);arrowStep(dt);warmthStep(dt);ambience(dt)
+  workStep(dt);arrowStep(dt);warmthStep(dt);ambience(dt);bedStep(dt)
  }
  if(active)while(dt>.00001){let t=min(dt,.015);step(t);dt-=t}
  if(active||ms-lastDraw>80){render(ms/1000);lastDraw=ms;audioUpdate()}

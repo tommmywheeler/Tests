@@ -1,0 +1,92 @@
+// ===== beds.js =====
+// Bedding sites: worn, darker patches of bare earth just off the game trails, where animals lie down to
+// sleep. Many have some cover at their back: a boulder or two, or a clump of bushes. They're dotted
+// across the map, one in most 150 m squares, and are made once the trails around them are known.
+// Grazers bed down at night and sometimes rest through the middle of the day; hunters lie up at midday.
+// A resting herd walks to the nearest site that suits it and lies down there together.
+const BEDS={C:150,cells:new Map(),near:[],parts:[],cell:'',solid:[]}
+function bedIn(gx,gz){
+ let key=gx*4096+gz
+ if(BEDS.cells.has(key))return BEDS.cells.get(key)
+ let C=BEDS.C
+ if(!trailsReady(gx*C-40,gz*C-40,gx*C+C+40,gz*C+C+40))return undefined
+ let rng=random('bed'+gx+','+gz),b=null
+ if(rng()<.78)for(let i=0;i<10&&!b;i++){
+  let u=gx*C+15+rng()*(C-30),v=gz*C+15+rng()*(C-30)
+  if(u<-4800||u>5120||v<-3040||v>6880)continue
+  let td=trailDist(u,v),g=groundY(u,v)
+  if(td<4||td>40||!dryGround(u,v)||waterAt(u,v)>g-.3)continue
+  let flat=true
+  for(let a=0;a<6&&flat;a++)if(abs(groundY(u+cos(a)*3.5,v+sin(a)*3.5)-g)>1.1)flat=false
+  if(!flat||(!outside(u,v)&&obstacleNear(u,v,2.5)))continue
+  let id=zone(u,v),r=2.3+rng()*1.8,cover=rng(),ca=rng()*tau
+  b={u,v,g,r,id,cover:cover<.45?'rocks':cover<.72?'bushes':'open',ca,seed:floor(rng()*1e6),used:0}
+ }
+ BEDS.cells.set(key,b)
+ return b
+}
+function bedsNear(u,v,R){
+ let out=[],C=BEDS.C,n=Math.ceil(R/C),cx=floor(u/C),cz=floor(v/C)
+ BEDS.missing=0
+ for(let a=-n;a<=n;a++)for(let c=-n;c<=n;c++){let b=bedIn(cx+a,cz+c);if(b===undefined)BEDS.missing++;if(b&&hypot(b.u-u,b.v-v)<R)out.push(b)}
+ return out
+}
+function bedModel(b){
+ let rng=random('bedmesh'+b.seed),dark=rgb(0x4a3a2a),rim=blend(toneAt(b.u,b.v),rgb(0x6a5236),.55)
+ // The worn patch: a dark middle fading into a ragged rim, laid on the ground.
+ let n=14,inner=[],outer=[]
+ for(let i=0;i<n;i++){
+  let a=i/n*tau,k=1+.22*(rng()-.5),ri=b.r*.62*k,ro=b.r*k*(1+.15*rng())
+  let pi=[b.u+cos(a)*ri,0,b.v+sin(a)*ri*.85],po=[b.u+cos(a)*ro,0,b.v+sin(a)*ro*.85]
+  pi[1]=groundY(pi[0],pi[2])+.05;po[1]=groundY(po[0],po[2])+.035
+  inner.push(pi);outer.push(po)
+ }
+ let c=[b.u,groundY(b.u,b.v)+.055,b.v]
+ for(let i=0;i<n;i++){
+  let j=(i+1)%n
+  tri(c,inner[i],inner[j],mul(dark,.92+.12*rng()),9)
+  quad(inner[i],outer[i],outer[j],inner[j],blend(dark,rim,.55),9)
+ }
+ // Flattened stems and a few tufts left at the edge.
+ for(let i=0;i<5;i++){let a=rng()*tau,d=b.r*(.3+.5*rng()),p=[b.u+cos(a)*d,0,b.v+sin(a)*d];p[1]=groundY(p[0],p[2])+.06;let q=[p[0]+cos(a+1.4)*.5,p[1]+.01,p[2]+sin(a+1.4)*.5];tri(p,q,[p[0]+.05,p[1]+.015,p[2]+.05],rgb(0x8a7a4a),9)}
+ // Cover at its back.
+ let bx=b.u+cos(b.ca)*b.r*1.05,bz=b.v+sin(b.ca)*b.r*1.05
+ if(b.cover==='rocks'){
+  let r1=.8+rng()*.9
+  rockLump([bx,groundY(bx,bz)+r1*.55,bz],r1,blend(rgb(0x897879),rgb(0x595668),rng()*.7),rng,.6+.3*rng())
+  BEDS.solid.push([bx,bz,r1*.7])
+  if(rng()<.6){let a=b.ca+.7,r2=.4+rng()*.5,px=b.u+cos(a)*b.r*1.15,pz=b.v+sin(a)*b.r*1.15;rockLump([px,groundY(px,pz)+r2*.5,pz],r2,rgb(0x7d7472),rng,.6);BEDS.solid.push([px,pz,r2*.7])}
+ }else if(b.cover==='bushes'){
+  for(let i=-1;i<=1;i++){let a=b.ca+i*.5,px=b.u+cos(a)*b.r*1.1,pz=b.v+sin(a)*b.r*1.1;bushMesh(px,pz,.8+.5*rng(),[0,3,5,7][floor(rng()*4)])}
+ }
+}
+function streamBeds(){
+ let id=floor(x/75)+','+floor(z/75)
+ if(id===BEDS.cell)return
+ let list=bedsNear(x,z,520)
+ // Wait until most of the neighbourhood's trails exist, then build in one go.
+ BEDS.cell=id
+ for(let p of BEDS.parts)gl.deleteBuffer(p.buf)
+ BEDS.near=list;BEDS.solid=[]
+ finish()
+ let save=batches.splice(0),ob=obstacles.length
+ for(let b of list)bedModel(b)
+ finish();obstacles.length=ob
+ BEDS.parts=batches.splice(0).map(uploadDetail)
+ batches.push(...save)
+ shadowWant=true
+}
+// Some trails may not have been ready when we last looked: look again as they stream in.
+let bedRetry=0
+function bedStep(dt){if(BEDS.missing&&(bedRetry+=dt)>3){bedRetry=0;if(bedsNear(x,z,520).length!==BEDS.near.length)BEDS.cell=''}}
+function drawBeds(){for(let p of BEDS.parts)submit(p)}
+function bedBlocked(u,v){for(let [p,q,r] of BEDS.solid)if((p-u)**2+(q-v)**2<r*r)return true;return false}
+// The nearest bedding site that suits a herd.
+function bedFor(h,R=200){
+ let m=h.members[0],best=null,bd=R
+ for(let b of bedsNear(m.x,m.z,R)){
+  let d=hypot(b.u-m.x,b.v-m.z)
+  if(d<bd&&habOk(h.sp,b.u,b.v)&&!(h.avoid&&simT<h.avoid.until&&hypot(b.u-h.avoid.x,b.v-h.avoid.z)<60)){bd=d;best=b}
+ }
+ return best
+}
