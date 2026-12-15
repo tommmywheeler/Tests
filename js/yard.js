@@ -299,6 +299,7 @@ function yardGeometry(){
     }
     face(c,...prev)
    }
+   const fleece=0xd9b797
    const box=(c,x,y,z,w,h,d)=>form(c,[[y-h,w,d,x,z],[y+h,w,d,x,z]],rect)
    for(let s of [-1,1]){
     joint=s
@@ -308,12 +309,14 @@ function yardGeometry(){
     joint=2*s
     let r=elder?.098:.078,k=s*(elder?.351:.368),el=s*(elder?.302:.32)
     form(coat,[[.815,r,.097,k,.067,s*.013],[1.039,r*.9,.092,el,-.009],[1.267,.073,.101,s*.227,0,-.04*s]])
+    if(elder)form(fleece,[[.802,.106,.104,k,.072,.015*s],[.813,.12,.117,k,.067,.015*s],[.905,.115,.11,k-.02*s,.041,.015*s],[.918,.099,.098,k-.023*s,.038,.015*s]])
     box(skin,k,.76,.083,.068,.068,.068)
     joint=0
     if(!elder)form(0x693f43,[[1.176,.112,.143,.237*s,0,.023*s],[1.31,.077,.118,.203*s,0,-.034*s]])
    }
    let hem=elder?.327:.57
    form(coat,[[hem,elder?.341:.264,elder?.26:.204],[.95,elder?.199:.162,.142],[1.165,.226,.165],[1.303,.219,.134],[1.356,.147,.107]])
+   if(elder)form(fleece,[[.297,.343,.263],[.313,.363,.277],[.403,.343,.263],[.417,.325,.248]])
    if(!elder)face(0x331e22,[-.019,hem,.207],[.037,hem,.207],[.004,.9,.154])
    form(0x79503a,[[.91,elder?.26:.204,.164],[.972,elder?.26:.204,.164]])
    box(0xad7852,0,.94,.18,.052,elder?.051:.036,.014)
@@ -367,11 +370,10 @@ function yardGeometry(){
      face(0xf1ded3,a,b,d);face(0xe3cfc2,b,c,d)
     }
     head=false
-    const rim=[[0,1.217],[.209,1.371],[.278,1.509],[.213,1.723],[.079,1.839],[-.084,1.813],[-.22,1.67],[-.272,1.46],[-.2,1.354]]
-    let ring=(scale,z)=>rim.map(([x,y])=>[x*scale,1.55+(y-1.55)*scale,z])
-    let inner=ring(.865,.224),lip=ring(1,.224),rear=ring(.82,-.202)
-    link(0x412724,inner,lip);link(0x2d1b1c,inner,ring(.86,-.05))
-    link(0x5a3433,lip,ring(1.025,-.018));link(shade,ring(1.025,-.018),rear);face(0x301d1b,...rear)
+    // Wool cap with a turned-up band over the silver fringe.
+    const cap=[[-.58,1],[.58,1],[1,.46],[1,-.48],[.58,-1],[-.58,-1],[-1,-.48],[-1,.46]]
+    form(0x623630,[[1.72,.164,.176,0,.018],[1.793,.149,.152,-.005,.014],[1.841,.085,.088,-.017,-.003]],cap)
+    form(0x804638,[[1.681,.169,.182,0,.02],[1.694,.181,.194,0,.02],[1.757,.178,.19,0,.02],[1.766,.164,.174,0,.02]],cap)
    }
    head=false;joint=9
    for(let i=0;i<24;i++){
@@ -419,7 +421,7 @@ function poseWalk(part,time){
     d=(low?elbowZ:0)-dy*sin(a)+z*cos(a)
    }else if(!elder&&y<.61){
     d+=.055*cos(2*PI*t)*((src[i]-ox)*cs-src[i+2]*sn)/.18+.02
-   }else if(elder&&y<.4){
+   }else if(elder&&y<.43){
     let across=clamp(.5+((src[i]-ox)*cs-src[i+2]*sn)*2.3)
     d+=.125*(2*across-1)*cos(2*PI*t)+.039
     h+=.02
