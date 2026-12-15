@@ -228,7 +228,7 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
    for(let part of tile.parts)submit(part)
   }
  }
- if(!shadow){drawBirds();drawFish();drawFx();drawFauna(planes,mirror,level);if(!mirror){drawGhost();drawPrecip()}if(!mirror)drawTrails(planes,mirror,level)}
+ if(!shadow){drawBirds();drawFish();drawFx();drawFalling();drawFauna(planes,mirror,level);if(!mirror){drawGhost();drawPrecip()}if(!mirror)drawTrails(planes,mirror,level)}
  if(liquid.length){
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
   for(let b of liquid)submit(b)
@@ -475,8 +475,12 @@ function step(dt){
 let previous=0
 function frame(ms){
  let dt=min(.10,(ms-previous)*.001);previous=ms
- if(active){fieldStep(dt);workStep(dt);arrowStep(dt);warmthStep(dt);fireStep(dt);shelterWear(dt);ambience(dt)}
- if(active)faunaStep(dt)
+ // /speed runs the world faster (or slower) in small steps; you still move at your own pace.
+ if(active){
+  let s=dt*simSpeed
+  while(s>1e-5){let t=min(s,.05);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);s-=t}
+  workStep(dt);arrowStep(dt);warmthStep(dt);ambience(dt)
+ }
  if(active)while(dt>.00001){let t=min(dt,.015);step(t);dt-=t}
  if(active||ms-lastDraw>80){render(ms/1000);lastDraw=ms;audioUpdate()}
  requestAnimationFrame(frame)

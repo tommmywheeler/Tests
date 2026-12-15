@@ -41,7 +41,8 @@ const COMMANDS={
   visit(i);say('Teleported to '+(spots[i][4]||'viewpoint '+(i+1)))}],
  pos:['','Where you are',()=>say('x '+Math.round(x)+'  z '+Math.round(z)+'  ·  '+Math.round(y)+' m  ·  '+BIOMES[zone(x,z)].name+' · band '+bandAt((z+3080)/10))],
  fly:['','Toggle free flight',()=>{setFlight(!flight);say(flight?'Flying':'Walking')}],
- speed:['<x>','Walking speed multiplier',a=>{speedK=max(.1,min(20,parseFloat(a[0])||1));say('Speed ×'+speedK)}],
+ speed:['<x>','Run the whole world faster: animals, birds, fish, weather and the clock (1 = normal)',a=>{let k=parseFloat(a[0]);if(!(k>0))return say('Usage: /speed 10  (and /speed 1 to go back)');simSpeed=max(.1,min(60,k));say(simSpeed===1?'The world runs at normal speed':'The world runs at '+simSpeed+'× speed. /speed 1 to go back')}],
+ walkspeed:['<x>','Your own walking speed',a=>{speedK=max(.1,min(20,parseFloat(a[0])||1));say('Walking speed ×'+speedK)}],
  give:['<logs|matured|hardwood|all> [n]','Add timber to your hotbar',a=>{
   let k=(a[0]||'all').toLowerCase(),n=parseInt(a[1])||20,idx={logs:0,normal:0,log:0,matured:1,mature:1,hardwood:2,hard:2}[k]
   if(k==='all'){for(let i=0;i<3;i++)expedition.logs[i]+=n}else if(idx!=null)expedition.logs[idx]+=n;else return say('Usage: /give logs 20 · /give hardwood 10 · /give all 30')
@@ -55,7 +56,8 @@ const COMMANDS={
  heal:['','Same as /warm',()=>{warmth=100;say('Toasty')}],
  clear:['','Clear all shelters, fires and chopped trees',()=>{for(let s of expedition.shelters)if(s.gb)gl.deleteBuffer(s.gb.buf);expedition.shelters=[];expedition.fires=[];saveCamp();say('Cleared your camps (felled trees stay felled)')}],
  wildlife:['','Turn the wildlife on or off',()=>{faunaOn=!faunaOn;say(faunaOn?'Wildlife on':'Wildlife off')}],
- labels:['','Developer labels',()=>{DEV.labels=!DEV.labels;say(DEV.labels?'Labels on':'Labels off')}],
+ labels:['','Hacker view: AI goals, lines and the decision log (also the ` key)',()=>{DEV.labels=DEV.info=!DEV.labels;say(DEV.labels?'Hacker view on':'Hacker view off')}],
+ dev:['','Same as /labels',()=>{DEV.labels=DEV.info=!DEV.labels;say(DEV.labels?'Hacker view on':'Hacker view off')}],
  fps:['','Frame rate readout',()=>{DEV.info=!DEV.info;say(DEV.info?'Info on':'Info off')}],
  animals:['','List the animals',()=>say(Object.values(SPECIES).map(s=>s.key).sort().join(', '))],
  style:['<name>','Visual style',a=>{let q=(a.join(' ')||'').toLowerCase(),i=looks.findIndex(l=>l.toLowerCase().includes(q));if(i<0)return say('Styles: '+looks.join(', '));setStyle(i);say(looks[i])}],

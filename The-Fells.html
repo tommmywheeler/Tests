@@ -78,7 +78,7 @@ body{font-size:16px}h1,h2{font-family:'RSQuill','RS',serif!important;font-weight
 #field,#forecast,#animal,#notice,#intent,#chatlog,#chat{text-shadow:1px 1px 0 #000}
 kbd{font-size:16px;border:1px solid #fff6;border-bottom-width:2px;border-radius:4px;padding:0 5px;background:#0006;color:#ffe9a8}
 #forecast{display:none;gap:14px;font-size:16px!important;padding:6px 12px!important;align-items:center}.active #forecast{display:flex}
-#forecast span{display:flex;align-items:center;gap:6px;white-space:nowrap}#forecast img{width:22px;height:22px;image-rendering:pixelated}#forecast small{opacity:.75}
+#forecast span{display:flex;align-items:center;gap:6px;white-space:nowrap}#forecast img{width:22px;height:22px;image-rendering:pixelated}#forecast small{opacity:.75}#forecast .fast{color:#ffd36a}
 #belt button img{width:38px;height:38px;margin-top:6px;image-rendering:auto;filter:drop-shadow(0 1px 1px #000a)}
 #belt button{height:54px;width:clamp(36px,4.6vw,58px)}#belt strong{font-size:16px!important;color:#ffe9a8}#belt small{font-size:16px!important;opacity:.7}
 #intent{display:flex!important;gap:4px;justify-content:center;flex-wrap:wrap;font-size:16px!important;background:none!important;backdrop-filter:none!important;padding:0!important;margin-bottom:8px}
@@ -102,7 +102,7 @@ kbd{font-size:16px;border:1px solid #fff6;border-bottom-width:2px;border-radius:
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v2.0</span></div><h1>The Fells</h1><button id="styleBtn" title="Choose visual style (V to cycle)" aria-controls="styles" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="9" r="6"/><circle cx="12" cy="15" r="6"/></svg><span id="grade">Alpine dusk</span><kbd>V</kbd><span aria-hidden="true">⌄</span></button></div>
+<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v2.1</span></div><h1>The Fells</h1><button id="styleBtn" title="Choose visual style (V to cycle)" aria-controls="styles" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="9" r="6"/><circle cx="12" cy="15" r="6"/></svg><span id="grade">Alpine dusk</span><kbd>V</kbd><span aria-hidden="true">⌄</span></button></div>
 <div id="compass"><div id="tape"></div></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -138,11 +138,11 @@ kbd{font-size:16px;border:1px solid #fff6;border-bottom-width:2px;border-radius:
 <section id="help" hidden><button id="close" aria-label="Close">×</button><div class="eyebrow">WILDLANDS · 10 × 10 KM</div><h2>Field controls</h2>
 <div>Move <kbd>W A S D</kbd></div><div>Look <kbd>Mouse</kbd></div><div>Sprint · jump · crouch <kbd>Shift · Space · C</kbd></div><div>Free flight <kbd>F</kbd></div>
 <div>Hotbar: axe, hammer, knife, bow, tinderbox <kbd>1 – 5</kbd></div><div>Use what you hold <kbd>Click</kbd></div><div>Use what you look at (fire, sleep) <kbd>E</kbd></div>
-<div>Turn a shelter plan · repair <kbd>R · G</kbd></div><div>Cancel a plan <kbd>Right-click</kbd></div><div>Commands and cheats <kbd>T or /</kbd></div>
+<div>Turn a shelter plan · repair <kbd>R · G</kbd></div><div>Cancel a plan <kbd>Right-click</kbd></div><div>Commands and cheats <kbd>T or /</kbd></div><div>Hacker view <kbd>`</kbd></div>
 <div>Viewpoints <kbd>Shift + digit</kbd></div><div>Find wildlife <kbd>N</kbd></div><div>Visual style · sound <kbd>V · M</kbd></div><div>Developer panel <kbd>Ctrl/⌘ S</kbd></div><div>Release cursor <kbd>Esc</kbd></div>
 <p>Chop trees with the axe (1): pines give normal logs, tall conifers matured logs, birches and broadleaf trees hardwood. Hold the hammer (2) and click to plan a shelter in front of you: it starts as a lean-to, and you build it a log at a time. Click it again with the hammer to upgrade it to a bivouac and then a log cabin, from the same wood. Light a fire in front with E or the tinderbox (5), and sleep there after 19:00.</p>
 <p>Keep warm: the cold, wind and rain drain the bar under your hotbar; a fire or a roof brings it back. Birds work along roosts across the map, raptors stoop on hares, geese pass over in V's, fish shoal in the water.</p>
-<p>Type <kbd>/help</kbd> in the command box for cheats: <kbd>/time 16</kbd>, <kbd>/weather storm</kbd>, <kbd>/spawn deer 3</kbd>, <kbd>/spawn birds</kbd>, <kbd>/give all 30</kbd>, <kbd>/tp thunder falls</kbd>…</p>
+<p>Type <kbd>/help</kbd> in the command box for cheats: <kbd>/speed 10</kbd>, <kbd>/time 16</kbd>, <kbd>/weather storm</kbd>, <kbd>/spawn deer 3</kbd>, <kbd>/spawn birds</kbd>, <kbd>/give all 30</kbd>, <kbd>/tp thunder falls</kbd>…</p>
 </section>
 <div id="pad"><i></i></div><button id="hop" aria-label="Jump or ascend">↑</button><button id="down" aria-label="Descend">↓</button>
 <div id="loading">Shaping The Fells…</div>
@@ -3206,7 +3206,7 @@ return {build,bird,fish,held,shelter,draw,snag,setBow,drawBird:b=>drawBird(b),dr
 <script>
 // ===== ecology.js =====
 // Herd decisions run at 3–5 Hz. Locomotion and individual animation run every frame.
-const hunters=new Set('wolf grizzly polar lynx fox arcticfox jaguar ocelot caiman anaconda puma wolverine andeanfox manedwolf snake specbear'.split(' '))
+const hunters=new Set('coyote brownbear wolf grizzly polar lynx fox arcticfox jaguar ocelot caiman anaconda puma wolverine andeanfox manedwolf snake specbear'.split(' '))
 const flyers=new Set('macaw toucan condor owl eagle jabiru'.split(' '))
 const losses=new Map()
 function animalObstacle(u,v){
@@ -3285,7 +3285,11 @@ function hunt(h,dt){
  let distance=Infinity
  for(let [k,n] of h.members.entries()){
   let flank=(k%2?1:-1)*min(5,hypot(n.x-p.x,n.z-p.z)*.15)*(k?1:0)
-  n.mode='run'
+  // Out of sight and far off, the hunter stalks; close in, it charges.
+  let dd=hypot(n.x-p.x,n.z-p.z),stalk=dd>26&&!(prey.fear>0)
+  h.state=stalk?'Stalking':'Charging'
+  n.mode=stalk?'walk':'run'
+  if(stalk){steer(n,p.x,p.z,h.sp.walk*1.35,dt,h.sp);distance=min(distance,dd);continue}
   steer(n,p.x+cos(p.yaw)*flank,p.z+sin(p.yaw)*flank,h.sp.run*(h.members.length>1?1.28:1.14)*mix(.55,1,clamp(h.chase/5)),dt,h.sp)
   distance=min(distance,hypot(n.x-p.x,n.z-p.z))
  }
@@ -3356,9 +3360,18 @@ function liveHerd(h,dt){
   return
  }
  if(!h.route&&m.timer<=0){
-  let path=h.hub!=null?nextTrail(h.hub,h.line,h.rng):joinTrail(m.x,m.z,92,h.rng)
+  // Stay in country that suits the animal: a trail that leads out of its biomes is passed over.
+  let path=null
+  for(let k=0;k<4&&!path;k++){
+   let p=h.hub!=null?nextTrail(h.hub,h.line,h.rng):joinTrail(m.x,m.z,92,h.rng)
+   if(p&&leashed(h,p.pts))path=p
+   if(!p)break
+  }
+  // Now and then, a herd by a river wades or swims across rather than walking round.
+  if(!h.hunter||h.food>.5)if(h.rng()<(path?.12:.5)){let c=findCrossing(m,sp,h.rng);if(c){path=c;h.hub=null}}
+  if(!path&&!habOk(sp,m.x,m.z)){let c=homeward(h);if(c)path=c}
   if(path&&h.rng()<.89){
-   h.route=path;h.line=path.line.id
+   h.route=path;if(path.line)h.line=path.line.id
    if(!bank&&h.hunter&&h.food<.52&&h.rng()<.48){
     let ambush=drinkPath(m,h.rng)
     if(ambush)h.route={pts:ambush.pts,end:ambush.end}
@@ -3370,25 +3383,75 @@ function liveHerd(h,dt){
   }
  }
  if(h.route){
-  h.state=bank?'Seeking water':h.hunter&&h.food<.52?'Tracking':'Roaming';m.mode='walk'
+  let cross=h.route.cross
+  h.state=cross?'Crossing the river':h.route.home?'Heading home':bank?'Seeking water':h.hunter&&h.food<.52?'Tracking':'Roaming';m.mode='walk'
+  for(let n of h.members)n.wade=!!cross
   let pts=h.route.pts
   while(pts.length&&hypot(m.x-pts[0][0],m.z-pts[0][1])<1.32)pts.shift()
-  if(!pts.length){h.hub=h.route.end;h.route=null;m.timer=1+4*h.rng();h.stuck=0}
+  if(!pts.length){h.hub=h.route.end??null;if(cross)for(let n of h.members)n.wade=false;h.route=null;m.timer=1+4*h.rng();h.stuck=0}
   else{
-   let p=pts[0],result=steer(m,p[0],p[1],sp.walk*(bank?1.5:1),dt,sp)
+   let p=pts[0],wet=waterAt(m.x,m.z)>groundY(m.x,m.z)+.1,result=steer(m,p[0],p[1],sp.walk*(bank?1.5:1)*(wet?.6:1),dt,sp)
    h.stuck=result==='blocked'?h.stuck+dt:max(0,h.stuck-dt)
-   if(h.stuck>1.2){h.route=null;h.hub=null;h.stuck=0;m.yaw+=1.6}
+   if(h.stuck>(cross?4:1.2)){h.route=null;h.hub=null;h.stuck=0;m.yaw+=1.6;for(let n of h.members)n.wade=false}
   }
  }else{
-  m.timer-=dt;m.mode='idle';h.state='Listening';m.spd=0
+  m.timer-=dt;m.mode=m.look%7<3.5?'graze':'idle';h.state='Pausing';m.spd=0
  }
  for(let k=1;k<h.members.length;k++){
   let n=h.members[k],s=sin(m.yaw),c=cos(m.yaw)
   let u=m.x+c*n.offset[0]-s*(2+k*1.45),v=m.z+s*n.offset[0]+c*(2+k*1.45)
   let d=hypot(u-n.x,v-n.z)
   if(d>1.8){n.mode='walk';steer(n,u,v,d>9?sp.run*.78:sp.walk*1.2,dt,sp)}
-  else{n.mode='idle';n.spd=0}
+  else{
+   // Each one gets on with its own thing: grazing, looking about, a step or two.
+   n.idleT=(n.idleT||0)-dt
+   if(n.idleT<=0){n.idleT=2+h.rng()*6;n.idleMode=h.rng()<.55?'graze':'idle';n.offset[0]+=(h.rng()-.5)*1.5;n.offset[0]=clamp((n.offset[0]+4)/8)*8-4}
+   n.mode=n.idleMode||'idle';n.spd=0
+  }
  }
+}
+
+// --- staying at home, and crossing rivers -------------------------------------------------------------
+// A route is fine if the country along it (and where it ends) suits the species.
+function leashed(h,pts){
+ if(!pts||!pts.length)return true
+ let sp=h.sp,bad=0,n=0
+ for(let i=0;i<pts.length;i+=max(1,floor(pts.length/6))){n++;if(!habOk(sp,pts[i][0],pts[i][1]))bad++}
+ let e=pts[pts.length-1]
+ return habOk(sp,e[0],e[1])&&bad<=n*.34
+}
+// Back towards the nearest country that suits it, after a chase or a scare took it out.
+function homeward(h){
+ let m=h.members[0]
+ for(let r=40;r<=320;r+=40)for(let a=0;a<12;a++){
+  let u=m.x+cos(a*.52)*r,v=m.z+sin(a*.52)*r
+  if(habOk(h.sp,u,v)&&dryGround(u,v)){let pts=carve([m.x,m.z],[u,v],h.rng);if(pts)return {pts,home:true}}
+ }
+ return null
+}
+// A ford: from dry ground, across a narrow, shallow stretch of river, to dry ground with room beyond.
+// Swimmers take wider and deeper water.
+function findCrossing(m,sp,rng){
+ let g0=groundY(m.x,m.z)
+ if(waterAt(m.x,m.z)>g0)return null
+ // Deer, elk, moose, bears, wolves, horses and cattle all swim a river when they must; small animals only wade.
+ let strong=sp.swim||sp.m==='quad'&&sp.size>=.6,best=null,maxW=strong?32:12,maxD=strong?4.5:.45+sp.size*.5
+ let a0=rng()*tau
+ for(let k=0;k<16;k++){
+  let a=a0+k*tau/16,cx=sin(a),cz=-cos(a),inW=-1,outW=-1,depth=0
+  for(let d=1;d<=40;d+=1){
+   let u=m.x+cx*d,v=m.z+cz*d,g=groundY(u,v),w=waterAt(u,v)-g
+   if(w>.12){if(inW<0)inW=d;depth=max(depth,w)}
+   else if(inW>=0){outW=d;break}
+   if(inW<0&&d>22)break
+  }
+  if(inW<0||outW<0||outW-inW>maxW||depth>maxD)continue
+  let ex=m.x+cx*(outW+7),ez=m.z+cz*(outW+7)
+  if(!dryGround(ex,ez)||abs(groundY(ex,ez)-groundY(m.x+cx*outW,m.z+cz*outW))>4)continue
+  let score=outW-inW+depth*4+inW*.3
+  if(!best||score<best.score)best={score,pts:[[m.x+cx*(inW-1),m.z+cz*(inW-1)],[m.x+cx*(outW+1),m.z+cz*(outW+1)],[ex,ez]],cross:{a:[m.x+cx*inW,m.z+cz*inW],b:[m.x+cx*outW,m.z+cz*outW],depth}}
+ }
+ return best
 }
 </script>
 <script>
@@ -3398,26 +3461,58 @@ function liveHerd(h,dt){
 // and grazing animation, living in The Fells. Herds follow game trails hub to hub, wander and
 // graze, and the timid ones run from you. No combat, needs or drops.
 
-// Outdoor Boys biomes -> The Fells zones (see world.js BIOMES).
-const OBZ={OC:[],BE:[B.beach],PL:[B.plains,B.meadow],FO:[B.broadleaf,B.mixed],AU:[B.autumn],SW:[B.swamp,B.wetland],DE:[B.steppe],SN:[B.snow,B.tundra],
- HI:[B.highland],MO:[B.mountain],VO:[],EN:[],RV:[B.wetland],TG:[B.taiga,B.conifer],MR:[B.moor],SV:[B.savanna,B.steppe],JU:[B.rainforest,B.cloud]}
-const OBBIO=['OC','BE','PL','FO','AU','SW','DE','SN','HI','MO','VO','EN','RV','TG','MR','SV','JU']
-const RARW=[0,8,5,3,1.6,.8,.35,.12]
+// More animals, built on Outdoor Boys' own bodies with their own coats (as OB does for its bears).
+const MORE={
+ blackbear:{n:'Black bear',base:'bear',sc:1,g:[1,1],tm:'defend',pal:{'#6a4a2a':'#1c1916','#5a3a1e':'#121010'}},
+ brownbear:{n:'Brown bear',base:'bear',sc:1.18,g:[1,1],tm:'defend',pal:{'#6a4a2a':'#7a5232','#5a3a1e':'#5c3c22'}},
+ sunbear:{n:'Sun bear',base:'bear',sc:.72,g:[1,1],tm:'defend',pal:{'#6a4a2a':'#1a1612','#5a3a1e':'#2a2016'}},
+ elk:{n:'Elk',base:'deer',sc:1.3,g:[3,7],tm:'flee',pal:{'#9a5a30':'#8a6440','#7a4222':'#5a3a22'}},
+ reddeer:{n:'Red deer',base:'deer',sc:1.1,g:[3,6],tm:'flee',pal:{'#9a5a30':'#8a4a2a','#7a4222':'#6a3418'}},
+ roedeer:{n:'Roe deer',base:'deer',sc:.72,g:[1,3],tm:'flee',pal:{'#9a5a30':'#a8603a','#7a4222':'#8a4a28'}},
+ pronghorn:{n:'Pronghorn',base:'deer',sc:.85,g:[3,7],tm:'flee',pal:{'#9a5a30':'#c08a50','#7a4222':'#a06a38'}},
+ bison:{n:'Bison',base:'cow',sc:1.35,g:[4,9],tm:'defend',pal:{'#f0ece4':'#4a3020','#262626':'#2a1c12','#e8e4dc':'#5a3a24','#f0b8b8':'#3a2a1e','#e8a0a0':'#2a1e16','#3a3a3a':'#1e1612'}},
+ coyote:{n:'Coyote',base:'wolf',sc:.8,g:[1,3],tm:'flee',pal:{'#7a7a80':'#9a8466','#8a8a90':'#b09878','#d8d8dc':'#e8dcc8'}},
+ badger:{n:'Badger',base:'boar',sc:.45,g:[1,1],tm:'defend',pal:{'#4a3628':'#5e5e5e','#3a2a1e':'#2a2a2a','#2a1a10':'#e8e8e8'}},
+ otter:{n:'River otter',base:'wolf',sc:.42,g:[1,3],tm:'flee',pal:{'#7a7a80':'#4a3424','#8a8a90':'#5a3e2a','#d8d8dc':'#a08060'}},
+}
+for(let k in MORE)OBM.ANIM[k]=Object.assign({zr:{},hab:[],stat:[10,20],lv:10},MORE[k])
+// Where each animal lives in The Fells, and how common it is there (1 rare … 6 common). Written out
+// by hand for The Fells' own biomes, so tropical animals stay south and northern ones north.
+const HAB={
+ tundra:'reindeer 6,muskox 4,arcticfox 4,wolf 2,ptarmigan 4,hare 3,polar 1',
+ snow:'polar 3,arcticfox 3,ptarmigan 3,muskox 2',
+ mountain:'goat 6,ptarmigan 3,wolverine 2,hare 1',
+ taiga:'moose 5,reindeer 3,wolf 4,lynx 3,wolverine 2,brownbear 3,grouse 4,hare 4,fox 2,beaver 2',
+ conifer:'deer 5,elk 3,moose 3,wolf 3,lynx 2,fox 3,grouse 4,grizzly 2,blackbear 2,hare 3,beaver 2',
+ mixed:'deer 5,roedeer 4,fox 4,hare 4,boar 3,grouse 3,blackbear 2,badger 3,lynx 1',
+ highland:'reddeer 5,hcattle 5,sheep 4,goat 2,fox 3,hare 4,ptarmigan 2,wolf 1',
+ moor:'sheep 5,hcattle 4,reddeer 4,hare 4,grouse 3,fox 3,ptarmigan 2',
+ plains:'horse 5,bison 4,pronghorn 4,coyote 3,hare 4,pheasant 3,wolf 1,deer 2',
+ meadow:'cow 4,sheep 4,horse 3,roedeer 4,hare 4,pheasant 4,fox 3,badger 2',
+ broadleaf:'deer 5,roedeer 4,boar 4,fox 3,badger 3,pheasant 2,blackbear 2,wolf 1',
+ autumn:'deer 4,elk 2,boar 4,blackbear 3,fox 3,pheasant 3,wolf 2,badger 2',
+ savanna:'manedwolf 3,anteater 3,puma 2,guanaco 3,horse 3,peccary 3,viscacha 4',
+ steppe:'guanaco 5,vicuna 4,viscacha 4,andeanfox 3,horse 3,puma 2,pronghorn 3',
+ swamp:'caiman 4,anaconda 2,capybara 5,marshdeer 3,snake 3,peccary 2,otter 2',
+ wetland:'capybara 5,marshdeer 4,caiman 3,tapir 2,otter 3,snake 1',
+ rainforest:'jaguar 2,ocelot 3,tapir 3,capuchin 4,howler 4,coati 4,peccary 4,snake 3,anaconda 1,sunbear 2',
+ cloud:'specbear 3,puma 2,coati 4,tapir 2,howler 3,capuchin 3,ocelot 2',
+ beach:'seal 4',
+}
+const HABW={}
+for(let [z,list] of Object.entries(HAB))for(let e of list.split(',')){let [k,w]=e.trim().split(' ');(HABW[k]??={})[B[z]]=+w}
+const SWIMMERS=new Set('capybara tapir caiman anaconda beaver moose otter elk polar seal marshdeer brownbear grizzly'.split(' '))
 const SPECIES={}
-for(let k in OBM.ANIM){
- let A=OBM.ANIM[k]
- if(A.legend||A.aq||flyers.has(k))continue
- let z=Object.keys(A.zr).map(Number),band=Math.max(...z),best=Math.min(...Object.values(A.zr))
- let zones=[...new Set(A.hab.flatMap(h=>OBZ[OBBIO[h]]||[]))]
- // Outdoor Boys' climate bands: 6–7 tropical south, 5 southern highlands, 1–4 temperate and north.
- // The Fells keeps its bands in the same order, so tropical animals stay south and northern ones north.
- zones=zones.filter(id=>!BIOMES[id].band||BIOMES[id].band>=Math.min(...z)-1&&BIOMES[id].band<=band+1)
+for(let k in HABW){
+ let A=OBM.ANIM[k];if(!A)continue
  let size=OBM.mobSize({k}),base=A.base||A.mdl
  let m=base==='chicken'?'bird':A.mdl==='snake'?'snake':A.mdl==='rabbit'?'hop':A.mdl==='seal'?'seal':'quad'
  let ms=OBM.MSPD[A.base]||OBM.MSPD[k]||3
- SPECIES[k]={key:k,n:A.n,g:A.g,tm:A.tm,zones,weight:max(.5,RARW[best]),m,L:size*1.5,size,
-  walk:m==='snake'?.5:ms*.42,run:m==='snake'?1.2:ms*1.45,swim:['capybara','tapir','caiman','anaconda','beaver','moose'].includes(k),climb:k==='goat'}
+ SPECIES[k]={key:k,n:A.n,g:A.g,tm:A.tm,zones:Object.keys(HABW[k]).map(Number),hw:HABW[k],m,L:size*1.5,size,
+  walk:m==='snake'?.5:ms*.42,run:m==='snake'?1.2:ms*1.45,swim:SWIMMERS.has(k),climb:k==='goat'||k==='reddeer'}
 }
+// Beaches only have seals in the cold north.
+const habOk=(sp,u,v)=>{let id=zone(u,v);if(!sp.hw[id])return false;return !(sp.key==='seal'&&bandAt((v+3080)/10)>3)}
 // --- populations --------------------------------------------------------------
 // One herd per 128 m cell at most, rolled from the cell's seed against the local zone.
 const herds=new Map()
@@ -3433,10 +3528,10 @@ function rollHerd(i,j){
  let id=zone(hx,hz),g=groundY(hx,hz)
  if(id===B.ocean||id===B.river||id===B.lake)return null
  if(g>395&&rng()<.7)return null
- let pool=Object.values(SPECIES).filter(s=>s.zones.includes(id))
+ let pool=Object.values(SPECIES).filter(s=>habOk(s,hx,hz))
  if(!pool.length)return null
- let total=pool.reduce((a,s)=>a+s.weight,0),pick=rng()*total,sp=pool[0]
- for(let s of pool){pick-=s.weight;if(pick<=0){sp=s;break}}
+ let total=pool.reduce((a,s)=>a+s.hw[id],0),pick=rng()*total,sp=pool[0]
+ for(let s of pool){pick-=s.hw[id];if(pick<=0){sp=s;break}}
  let count=sp.g[0]+floor(rng()*(sp.g[1]-sp.g[0]+1))
  if(sp.key==="wolf"&&rng()<.29)count=1
  let members=[]
@@ -3468,8 +3563,9 @@ function streamFauna(force){
  }
 }
 // Walkability for a species: dry (or shallow, for swimmers) and not a cliff.
-function canStand(sp,u,v,y0,step){
+function canStand(sp,u,v,y0,step,wade){
  let g=groundY(u,v),w=waterAt(u,v)
+ if(wade)return (w<=g||w-g<(sp.swim||sp.m==='quad'&&sp.size>=.6?4.8:1.2))&&abs(g-y0)<3&&u>-4800&&u<5120&&v>-3040&&v<6880
  if(w>g+(sp.swim?1.2:.18))return false
  if(abs(g-y0)>step*(sp.climb?1.6:.85)+.05)return false
  return u>-4800&&u<5120&&v>-3040&&v<6880
@@ -3486,13 +3582,13 @@ function steer(m,tx,tz,speed,dt,sp){
   let a=m.look%2<1?1:-1
   for(let sign of [a,-a]){
    let turn=m.yaw+sign*1.27,px=m.x+sin(turn)*step,pz=m.z-cos(turn)*step
-   if(!animalObstacle(px,pz)&&canStand(sp,px,pz,m.y,max(step,.05))){
+   if(!animalObstacle(px,pz)&&canStand(sp,px,pz,m.y,max(step,.05),m.wade)){
     m.x=px;m.z=pz;m.yaw=turn;return false
    }
   }
   return 'blocked'
  }
- if(canStand(sp,u,v,m.y,max(step,.05))){m.x=u;m.z=v}
+ if(canStand(sp,u,v,m.y,max(step,.05),m.wade)){m.x=u;m.z=v}
  else{m.spd*=.3;m.yaw+=(m.look%2<1?1:-1)*dt*2.4;return 'blocked'}
  return d<1.2
 }
@@ -3507,7 +3603,8 @@ function faunaStep(dt){
   for(let m of h.members){
    let sp=h.sp
    let g=groundY(m.x,m.z),w=waterAt(m.x,m.z)
-   m.y=sp.swim&&w>g?max(g,w-sp.size*.6*m.size):g
+   m.y=(sp.swim||m.wade)&&w>g?max(g,w-sp.size*.62*m.size):g
+   if(m.wade&&w>g&&m.spd>.3&&hypot(m.x-x,m.z-z)<60&&Math.random()<.25)chips(m.x,w+.05,m.z,1,[.85,.92,1])
    let L=sp.L*m.size*.5,fx=sin(m.yaw)*L,fz=-cos(m.yaw)*L
    m.pitch=mix(m.pitch,sp.m==='snake'?0:Math.atan2(groundY(m.x+fx,m.z+fz)-groundY(m.x-fx,m.z-fz),2*L),min(1,dt*6))
    m.phase+=dt*m.spd*7
@@ -4555,25 +4652,56 @@ function devProject(p){
  let rx=dx*cs+dz*sn,ry=-dx*sn*sp+dy*cp+dz*cs*sp
  return [(rx*f*H/W/d*.5+.5)*W,(.5-ry*f/d*.5)*H,d]
 }
-// Labels are placed most important first; one that would overlap another is skipped.
-let devBoxes=[]
-function devTag(c,p,text,col,size=12){
+// Hacker view: everything the simulation is thinking, drawn over the world in terminal green. Each herd
+// shows its id, state, needs and speed, and a line to where it's going: its trail (green), water (blue),
+// a river crossing (cyan), its prey (red), what it's running from (orange) or you, if it's watching you
+// (yellow). Flocks show their next roost and stoops; shoals their target; a log on the right lists every
+// decision as it happens.
+let devBoxes=[],devIds=0
+const HK={green:'#39ff6a',dim:'#1f9c45',red:'#ff4a4a',orange:'#ffa030',blue:'#4ab8ff',cyan:'#3affe8',yellow:'#ffe84a',white:'#d8ffe0',mag:'#ff5aff'}
+const devLogLines=[]
+function devLog(t,col=HK.green){devLogLines.push([clock(),t,col]);if(devLogLines.length>26)devLogLines.shift()}
+function devTag(c,p,text,col,size=12,force){
  let s=devProject(p)
  if(!s||s[0]<-50||s[0]>innerWidth+50||s[1]<-20||s[1]>innerHeight+20)return
- c.font=`600 ${size}px system-ui`
- let w=c.measureText(text).width+10,bx=[s[0]-w/2,s[1]-size-6,w,size+6]
- if(devBoxes.some(b=>bx[0]<b[0]+b[2]+4&&b[0]<bx[0]+bx[2]+4&&bx[1]<b[1]+b[3]+2&&b[1]<bx[1]+bx[3]+2))return
+ c.font=`${size<12?11:13}px RSSmall,ui-monospace,monospace`
+ let lines=text.split('\n'),w=max(...lines.map(l=>c.measureText(l).width))+10,h=lines.length*(size+2)+5,bx=[s[0]-w/2,s[1]-h-6,w,h]
+ if(!force&&devBoxes.some(b=>bx[0]<b[0]+b[2]+3&&b[0]<bx[0]+bx[2]+3&&bx[1]<b[1]+b[3]+2&&b[1]<bx[1]+bx[3]+2))return
  devBoxes.push(bx)
- c.fillStyle='#10161fcc';c.fillRect(s[0]-w/2,s[1]-size-6,w,size+6)
- c.fillStyle=col;c.fillText(text,s[0]-w/2+5,s[1]-5)
- c.fillRect(s[0]-1,s[1],2,6)
+ c.fillStyle='#000c';c.fillRect(...bx);c.strokeStyle=col+'88';c.lineWidth=1;c.strokeRect(bx[0]+.5,bx[1]+.5,bx[2]-1,bx[3]-1)
+ c.fillStyle=col;lines.forEach((l,i)=>c.fillText(l,bx[0]+5,bx[1]+size+1+i*(size+2)))
+ c.fillRect(s[0]-1,s[1]-6,2,6)
+}
+// A line through world points, lifted off the ground, broken where it goes behind you.
+function devPath(c,pts,col,dash=[],lift=.4,width=1.5){
+ c.strokeStyle=col;c.lineWidth=width;c.setLineDash(dash);c.beginPath()
+ let pen=false
+ for(let p of pts){
+  let y_=p[2]??(max(groundY(p[0],p[1]),waterAt(p[0],p[1]))+lift),s=devProject([p[0],y_,p[1]])
+  if(!s){pen=false;continue}
+  if(pen)c.lineTo(s[0],s[1]);else c.moveTo(s[0],s[1]);pen=true
+ }
+ c.stroke();c.setLineDash([])
+}
+function devMark(c,p,col,txt){
+ let y_=p[2]??(max(groundY(p[0],p[1]),waterAt(p[0],p[1]))+.4),s=devProject([p[0],y_,p[1]])
+ if(!s)return
+ c.strokeStyle=col;c.lineWidth=1.5;c.beginPath();c.moveTo(s[0],s[1]-6);c.lineTo(s[0]+6,s[1]);c.lineTo(s[0],s[1]+6);c.lineTo(s[0]-6,s[1]);c.closePath();c.stroke()
+ if(txt){c.font='11px RSSmall,monospace';c.fillStyle=col;c.fillText(txt,s[0]+9,s[1]+4)}
 }
 const atlasToWorld=(u,v)=>[u*10-4840,v*10-3080]
 let devFrames=0,devFps=0,devT=performance.now()
+const stateCol=h=>h.state==='Fleeing'?HK.orange:h.quarry?HK.red:h.state==='Watching you'?HK.yellow:h.route?.cross?HK.cyan:h.route?.bank||h.state==='Drinking'?HK.blue:h.state==='Resting'?HK.dim:HK.green
 function devDraw(){
  devFrames++
  let now=performance.now()
  if(now-devT>500){devFps=devFrames*1000/(now-devT);devFrames=0;devT=now}
+ // The decision log keeps running in the background while the view is open.
+ if(DEV.labels)for(let h of herds.values()){
+  if(h.none||h.dead||!h.members)continue
+  h.id??=++devIds
+  if(h._ls!==h.state){if(h._ls&&hypot(h.members[0].x-x,h.members[0].z-z)<400)devLog(`${h.sp.key}#${h.id} ${h._ls} → ${h.state}`,stateCol(h));h._ls=h.state}
+ }
  if(!DEV.labels&&!DEV.info){if(DEV.cv)DEV.cv.style.display='none';return}
  if(!DEV.cv){
   DEV.cv=document.createElement('canvas')
@@ -4586,63 +4714,82 @@ function devDraw(){
  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,innerWidth,innerHeight)
  if(DEV.labels){
   devBoxes=[]
-  // Animals.
-  for(let h of herds.values()){
-   if(h.none)continue
-   h.members.forEach((m,i)=>{
-    if(hypot(m.x-x,m.z-z)>260)return
-    let col=h.sp.tm==='aggr'?'#ff8a7a':h.sp.tm==='defend'?'#ffd27a':'#9be37a'
-    let what=h.state||m.mode
-    devTag(c,[m.x,m.y+h.sp.size*1.3+.4,m.z],`${h.sp.n}${i?'':' ★'} · ${what}${i?'':h.route?' · trail':''}`,col,11)
-   })
+  // A faint green wash and scanlines.
+  c.fillStyle='#00ff4008';c.fillRect(0,0,innerWidth,innerHeight)
+  c.fillStyle='#00000018';for(let yy=0;yy<innerHeight;yy+=3)c.fillRect(0,yy,innerWidth,1)
+  let eye=[x,y+eyeHeight,z]
+  // Herds: lines first, so the tags sit on top.
+  let near=[...herds.values()].filter(h=>!h.none&&h.members?.length&&hypot(h.members[0].x-x,h.members[0].z-z)<300)
+  near.sort((a,b)=>hypot(a.members[0].x-x,a.members[0].z-z)-hypot(b.members[0].x-x,b.members[0].z-z))
+  for(let h of near){
+   if(h.dead)continue
+   let m=h.members[0],col=stateCol(h),here=[m.x,m.z]
+   if(h.quarry&&!h.quarry.none&&h.quarry.members[0]){let p=h.quarry.members[0];devPath(c,[here,[p.x,p.z]],HK.red,[6,4],.8,2);devMark(c,[p.x,p.z],HK.red,'TARGET '+h.quarry.sp.key+'#'+(h.quarry.id??'?')+' '+Math.round(hypot(p.x-m.x,p.z-m.z))+'m')}
+   else if(h.fear>0&&h.enemy){devPath(c,[[h.enemy.x,h.enemy.z],here],HK.orange,[3,3],.8,2);devMark(c,[h.enemy.x,h.enemy.z],HK.orange,'THREAT')}
+   else if(h.stare>0)devPath(c,[here,[x,z]],HK.yellow,[2,4],1.2)
+   if(h.route?.pts?.length){
+    let pts=[here,...h.route.pts]
+    devPath(c,pts,col,h.route.cross?[8,3]:[],.35,1.5)
+    let e=h.route.pts[h.route.pts.length-1]
+    devMark(c,e,col,h.route.cross?'FORD · '+h.route.cross.depth.toFixed(1)+'m deep':h.route.bank?'WATER':h.route.home?'HOME RANGE':'GOAL '+Math.round(hypot(e[0]-m.x,e[1]-m.z))+'m')
+    if(h.route.cross){devMark(c,h.route.cross.a,HK.cyan);devMark(c,h.route.cross.b,HK.cyan)}
+   }
+   if(h.members.length>1)devPath(c,h.members.map(n=>[n.x,n.z]),col+'55',[1,3],.2,1)
   }
-  for(let {b} of watering.values())if(hypot(b[0]-x,b[1]-z)<350)devTag(c,[b[0],groundY(...b)+1,b[1]],'Drinking spot','#8bd7ec')
-  for(let f of flocks){let b=f.mem[0];if(b)devTag(c,[b.x,b.y+1,b.z],BIRDS[f.k].n+(f.mem.length>1?' · '+f.mem.length:'')+' · '+(b.fl.hunt?'stooping':b.fl.soarT>0?'soaring':b.fl.st==='perch'?'perched':'flying'),'#ffe4ae')}
-  for(let r of ROOST.near)devTag(c,[r.u,r.g+RTOP[r.t]+1.5,r.v],'Roost · '+r.t,'#d8c8a8')
-  for(let s of shoals){let m=s.mem[0];if(m)devTag(c,[m.x,m.y+.6,m.z],OBM.FSP[s.k].n+' · '+s.mem.length,'#83d6c8')}
-  for(let f of SKY)devTag(c,[f.x,f.y+3,f.z],f.k==='geese'?'Geese skein · '+f.b.length:'Starlings · '+f.b.length,'#ffe4ae')
-  // Viewpoints, lakes, rivers.
-  spots.forEach((s,i)=>{if(hypot(s[0]-x,s[1]-z)<1500)devTag(c,[s[0],floorY(s[0],s[1])+4,s[1]],'◎ '+(s[4]||'Viewpoint '+(i+1)),'#ffffff')})
-  for(let l of atlas.lakes){
-   let [u,v]=atlasToWorld(l.x,l.y)
-   if(hypot(u-x,v-z)>2500||!outside(u,v))continue
-   devTag(c,[u,squash(l.level)+3,v],`Lake · ${(l.area/1e6).toFixed(2)} km² · ${Math.round(squash(l.level))} m`,'#8fd0ff')
+  for(let h of near){
+   let m=h.members[0],d=hypot(m.x-x,m.z-z)
+   if(h.dead){devTag(c,[m.x,m.y+1,m.z],`${h.sp.key} · CARCASS`,HK.dim,11);continue}
+   let col=stateCol(h)
+   devTag(c,[m.x,m.y+h.sp.size*1.3+.6,m.z],
+    `${h.sp.key}#${h.id??'?'} ×${h.members.length}  ${h.state.toUpperCase()}\nfood ${(h.food??0).toFixed(2)}  water ${(h.water??0).toFixed(2)}  ${m.spd.toFixed(1)}m/s\n${BIOMES[zone(m.x,m.z)].key}${habOk(h.sp,m.x,m.z)?'':' (!OUT OF RANGE)'} · ${Math.round(d)}m`,col,11)
   }
-  for(let r of atlas.rivers)for(let i=0;i<r.length;i+=10){
-   let [u,v]=atlasToWorld(r[i][0],r[i][1])
-   if(hypot(u-x,v-z)>700||max(abs(u),abs(v))<1300)continue
-   devTag(c,[u,squash(r[i][2])+2,v],`River · ${Math.round(r[i][3]*20)} m`,'#6fb8f0',11)
+  // Birds.
+  for(let f of flocks){
+   let b=f.mem[0];if(!b||hypot(b.x-x,b.z-z)>260)continue
+   let r=f.route[f.ri]
+   if(b.fl.hunt){let t=b.fl.hunt.m;devPath(c,[[b.x,b.z,b.y],[t.x,t.z,t.y+.4]],HK.red,[4,3],0,2);devMark(c,[t.x,t.z],HK.red,'STOOP')}
+   else if(r&&b.fl.st!=='perch'){devPath(c,[[b.x,b.z,b.y],[r.u,r.v,r.g+RTOP[r.t]]],HK.mag,[5,4]);devMark(c,[r.u,r.v,r.g+RTOP[r.t]],HK.mag,'ROOST '+r.t)}
+   if(b.fl.soarT>0)devTag(c,[b.x,b.y+1,b.z],`${f.k} THERMAL ${b.fl.soarT.toFixed(0)}s`,HK.mag,11)
+   else devTag(c,[b.x,b.y+1,b.z],`${f.k} ×${f.mem.length} ${b.fl.hunt?'STOOPING':b.fl.st==='perch'?'PERCHED '+max(0,b.fl.rest).toFixed(0)+'s':'FLYING'}`,HK.mag,11)
+   devPath(c,f.route.map(q=>[q.u,q.v,q.g+RTOP[q.t]]),HK.mag+'40',[2,6])
   }
-  // Trail hubs.
-  for(let [key,hb] of hubs){
-   if(!hb||hypot(hb[0]-x,hb[1]-z)>380)continue
-   devTag(c,[hb[0],groundY(hb[0],hb[1])+1.5,hb[1]],`hub · ${(hubLines.get(key)||[]).length} trails`,'#e8c878',11)
-  }
-  // Biome names on a 200 m grid around you.
-  let g=200,bx=Math.round(x/g),bz=Math.round(z/g)
-  for(let i=bx-2;i<=bx+2;i++)for(let j=bz-2;j<=bz+2;j++){
-   let u=i*g,v=j*g,id=zone(u,v)
-   devTag(c,[u,floorY(u,v)+2,v],BIOMES[id].name,'#c8d8a0',11)
-  }
+  for(let r of ROOST.near)if(hypot(r.u-x,r.v-z)<500)devMark(c,[r.u,r.v,r.g+RTOP[r.t]+.5],'#c8a8ff',r.t)
+  for(let s of shoals){let m=s.mem[0];if(!m||!s.t)continue;devPath(c,[[m.x,m.z,m.y],[s.t.x,s.t.z,s.t.y]],HK.cyan,[2,2],0,1);devTag(c,[m.x,m.y+.6,m.z],`${s.k} ×${s.mem.length}${s.flee>now?' SCATTER':''}`,HK.cyan,11)}
+  for(let f of SKY)devTag(c,[f.x,f.y+3,f.z],(f.k==='geese'?'GEESE':'STARLINGS')+' ×'+f.b.length+' hdg '+Math.round((f.dir*180/PI+450)%360)+'°',HK.mag,11)
+  for(let {b} of watering.values())if(hypot(b[0]-x,b[1]-z)<300)devMark(c,b,HK.blue,'drink')
+  for(let [key,hb] of hubs){if(!hb||hypot(hb[0]-x,hb[1]-z)>300)continue;devMark(c,hb,HK.dim,'hub·'+(hubLines.get(key)||[]).length)}
+  if(act){let s=act.s;devTag(c,[s.u,s.g+3,s.v],`BUILD ${act.k} ${act.step}/${act.steps}`,HK.yellow,11,true)}
+  // The decision log.
+  c.font='12px RSSmall,ui-monospace,monospace'
+  let lw=min(420,innerWidth*.34),lx=innerWidth-lw-16,ly=70
+  c.fillStyle='#000b';c.fillRect(lx,ly,lw,devLogLines.length*15+26);c.strokeStyle=HK.dim;c.strokeRect(lx+.5,ly+.5,lw-1,devLogLines.length*15+25)
+  c.fillStyle=HK.green;c.fillText('> ai.log  ['+devLogLines.length+']',lx+8,ly+15)
+  devLogLines.forEach(([t,l,col],i)=>{c.fillStyle=HK.dim;c.fillText(t,lx+8,ly+31+i*15);c.fillStyle=col;c.fillText(l.slice(0,60),lx+52,ly+31+i*15)})
  }
  if(DEV.info){
-  let id=zone(x,z),lines=[
-   `${Math.round(devFps)} fps`,
-   `x ${Math.round(x)}  z ${Math.round(z)}  ·  ${Math.round(y)} m`,
-   `map ${Math.round(x+4840)} m E, ${Math.round(z+3080)} m S`,
-   `${BIOMES[id].name} · band ${bandAt((z+3080)/10)}`,
-   `weather ${climate.L.toFixed(2)} ${climate.cond}${climate.lv?' '+climate.lv:''} · ${climate.temp}°C · wind ${climate.wind.toFixed(1)} · warmth ${Math.round(warmth)}`,
-   `birds ${flocks.reduce((a,f)=>a+f.mem.length,0)} in ${flocks.length} flocks · fish ${shoals.reduce((a,s)=>a+s.mem.length,0)} · roosts ${ROOST.near.length}`,
-   `herds ${[...herds.values()].filter(h=>!h.none).length} · animals ${[...herds.values()].reduce((a,h)=>a+(h.none?0:h.members.length),0)}`,
-   `trails ${trailLines.length} · hubs ${[...hubs.values()].filter(Boolean).length}`,
-   `stands ${stands.size} · detail cells ${detailTiles.size}`]
-  c.font='13px ui-monospace,monospace';c.fillStyle='#10161fcc';c.fillRect(12,innerHeight-30-lines.length*17,330,lines.length*17+14)
-  c.fillStyle='#e8f0d8';lines.forEach((t,i)=>c.fillText(t,20,innerHeight-16-(lines.length-1-i)*17))
+  let id=zone(x,z),hs=[...herds.values()].filter(h=>!h.none&&!h.dead),st={}
+  for(let h of hs)st[h.state||'new']=(st[h.state||'new']||0)+1
+  let lines=[
+   `> sys  ${Math.round(devFps)} fps  sim ×${simSpeed}  ${clock()} day ${expedition.day||1}`,
+   `> pos  x ${Math.round(x)} z ${Math.round(z)} y ${Math.round(y)}  ${BIOMES[id].key} band ${bandAt((z+3080)/10)}`,
+   `> wx   L ${climate.L.toFixed(2)} ${climate.cond}${climate.lv?' '+climate.lv:''} ${climate.temp}°C wind ${climate.wind.toFixed(1)} fog ${climate.fog.toFixed(2)}`,
+   `> you  warmth ${Math.round(warmth)} feels ${climate.feel??'-'}°C  logs ${expedition.logs.join('/')}`,
+   `> fauna herds ${hs.length} animals ${hs.reduce((a,h)=>a+h.members.length,0)}`,
+   '        '+Object.entries(st).map(([k,v])=>k.toLowerCase()+' '+v).join('  '),
+   `> birds ${flocks.reduce((a,f)=>a+f.mem.length,0)} in ${flocks.length} flocks · roosts ${ROOST.near.length} · sky ${SKY.length}`,
+   `> fish  ${shoals.reduce((a,s)=>a+s.mem.length,0)} in ${shoals.length} shoals`,
+   `> world trails ${trailLines.length} hubs ${[...hubs.values()].filter(Boolean).length} stands ${stands.size} tiles ${terrainTiles.size}`]
+  c.font='12px RSSmall,ui-monospace,monospace'
+  let w=max(...lines.map(l=>c.measureText(l).width))+20
+  let top=74
+  c.fillStyle='#000c';c.fillRect(12,top,w,lines.length*15+12)
+  c.strokeStyle=HK.dim;c.strokeRect(12.5,top+.5,w-1,lines.length*15+11)
+  c.fillStyle=HK.green;lines.forEach((t,i)=>c.fillText(t,20,top+17+i*15))
  }
 }
 function devSpawn(key,count,off=0){
  let sp=SPECIES[key];if(!sp)return
- let d=6+sp.L*3+off*7,s=off*.7,u=x+sin(yaw+s)*d,v=z-cos(yaw+s)*d,members=[]
+ let d=10+sp.L*4+off*7,s=off*.7,u=x+sin(yaw+s)*d,v=z-cos(yaw+s)*d,members=[]
  for(let k=0;k<count;k++){
   let a=k*2.4,r=k?2+k*.8:0,p=u+cos(a)*r,q=v+sin(a)*r
   members.push({x:p,z:q,y:groundY(p,q),yaw:yaw+PI,spd:0,phase:k,size:1,mode:'graze',timer:3+k,offset:[(k%2?1:-1)*2,2+k],look:k*1.7,pitch:0})
@@ -4657,12 +4804,12 @@ function devPanel(){
  let views=spots.map((s,i)=>`<option value="${i}">${s[4]||'Valley viewpoint '+(i+1)}${s[5]?' · '+s[5]:''}</option>`).join('')
  let p=DEV.panel=document.createElement('section')
  p.id='devpanel'
- p.innerHTML=`<button id="devClose" aria-label="Close">×</button><div class="eyebrow">DEVELOPER · v2.0</div><h2>Developer panel</h2>
- <div class="dv"><button data-d="labels">Labels: animals, trails, water, biomes</button><button data-d="info">Info readout</button><button data-d="trails">Trails at full strength</button><button data-d="fauna">Wildlife</button></div>
+ p.innerHTML=`<button id="devClose" aria-label="Close">×</button><div class="eyebrow">DEVELOPER · v2.1</div><h2>Developer panel</h2>
+ <div class="dv"><button data-d="labels">Hacker view: AI goals, lines and log</button><button data-d="info">System readout</button><button data-d="trails">Trails at full strength</button><button data-d="fauna">Wildlife</button></div>
  <h3>Spawn in front of you</h3><div class="dv"><select id="dvSp">${opts}</select><input id="dvN" type="number" min="1" max="8" value="3"><button data-d="spawn">Spawn</button></div>
  <h3>Weather and time</h3><div class="dv"><select id="dvLevel">${['Clear','Fair','Cloudy','Rain or snow','Storm 1','Storm 2','Storm 3','Storm 4','Storm 5','Storm 6'].map((n,i)=>'<option value="'+(i+1)+'" '+(climate.level===i+1?'selected':'')+'>'+(i+1)+' · '+n+'</option>').join('')}</select><input aria-label="Hour" type="number" min="0" max="23" id="dvHour" value="${floor(climate.hour)}"><button data-d="weather">Apply</button></div>
  <h3>Teleport</h3><div class="dv"><select id="dvTp">${views}</select><button data-d="tp">Go</button></div>
- <p>Ctrl/⌘+S toggles this panel. N jumps to the nearest herd. T opens the command box (/help).</p>`
+ <p>\` (backquote) toggles hacker view. Ctrl/⌘+S toggles this panel. N jumps to the nearest herd. T opens the command box (/help).</p>`
  document.body.appendChild(p)
  let sync=()=>{for(let b of p.querySelectorAll('[data-d]')){let k=b.dataset.d;b.classList.toggle('on',k==='fauna'?faunaOn:!!DEV[k])}}
  sync()
@@ -4687,6 +4834,7 @@ function devPanel(){
 }
 try{Object.assign(DEV,JSON.parse(localStorage.getItem('fells_dev')||'{}'))}catch(_){}
 addEventListener('keydown',e=>{
+ if(e.code==='Backquote'&&ready&&!(e.target&&e.target.tagName==='INPUT')){DEV.labels=DEV.info=!DEV.labels;try{localStorage.setItem('fells_dev',JSON.stringify({labels:DEV.labels,info:DEV.info}))}catch(_){};e.preventDefault();return}
  if((e.metaKey||e.ctrlKey)&&(e.key==='s'||e.key==='S')){e.preventDefault();e.stopImmediatePropagation();if(ready)devPanel()}
 },true)
 </script>
@@ -4711,7 +4859,7 @@ function woodBuilder(fn,hard=false,log=false){
   if(!t){
    let grade=hard?2:log?(args[0]>.32?1:0):h>=14?1:0
    let bin=cell(u,v)
-   t={key,id,u,v,h,grade,log,bin,ranges:[],hits:0}
+   t={key,id,u,v,h,grade,log,bin,ranges:[],hits:0,make:()=>fn(u,v,h,...args)}
    timber.set(id,t);woodKeys.set(key,id)
    if(!woodBins.has(bin))woodBins.set(bin,new Set())
    woodBins.get(bin).add(t)
@@ -4786,7 +4934,7 @@ function chop(){
  let n=t.log?2:t.h>=14||t.grade?4:3
  expedition.logs[t.grade]+=n
  notice('+'+n+' '+woodNames[t.grade].toLowerCase()+' logs')
- if(!t.log){FALLING.push({u:t.u,v:t.v,g:groundY(t.u,t.v),h:min(16,t.h||8),dir:yaw,t0:now,grade:t.grade});sfx('treefall',.5)}
+ if(!t.log){let gb=treeMesh(t);if(gb)FALLING.push({u:t.u,v:t.v,g:groundY(t.u,t.v),h:min(16,t.h||8),dir:yaw,t0:now,gb});sfx('treefall',.5)}
  let k=floor(t.u/32)*512+floor(t.v/32),cellTile=detailTiles.get(k)
  if(cellTile){for(let p of cellTile.parts)gl.deleteBuffer(p.buf);detailTiles.delete(k);lastTile=''}
  campDirty=true;shadowWant=true;previousView=null;saveCamp()
@@ -4800,6 +4948,42 @@ function drawCamps(){
   obstacles.length=start;finish();campParts=batches.splice(0).map(uploadDetail);campDirty=false
  }
  for(let p of campParts)submit(p)
+}
+
+// The tree that falls is the very same tree: its builder runs again into a buffer of its own, in local
+// space about its base, and the whole thing tips over with a transform.
+function treeMesh(t){
+ finish()
+ let n0=batches.length,ob=obstacles.length,wt=woodTag,tr=tier
+ try{woodTag=0;t.make()}catch(e){console.error(e)}finally{woodTag=wt;tier=tr;obstacles.length=ob}
+ finish()
+ let arrs=batches.splice(n0)
+ if(!arrs.length)return null
+ let g=groundY(t.u,t.v),total=arrs.reduce((a,b)=>a+b.length,0),all=new Float32Array(total),o=0
+ for(let a of arrs){for(let i=0;i<a.length;i+=7){a[i]-=t.u;a[i+1]-=g;a[i+2]-=t.v;a[i+6]=a[i+6]%10}all.set(a,o);o+=a.length}
+ let r=uploadDetail(all)
+ return {buf:r.buf,length:r.length}
+}
+// Rotation about the horizontal axis across your view: the tree tips away from you.
+function tipMatrix(dir,a){
+ let c=cos(dir),s=sin(dir),r=[c,0,s],th=-a,C=cos(th),S=sin(th),K=1-C
+ let M=[[C+K*r[0]*r[0],K*r[0]*r[1]-S*r[2],K*r[0]*r[2]+S*r[1]],
+        [K*r[1]*r[0]+S*r[2],C+K*r[1]*r[1],K*r[1]*r[2]-S*r[0]],
+        [K*r[2]*r[0]-S*r[1],K*r[2]*r[1]+S*r[0],C+K*r[2]*r[2]]]
+ return [M[0][0],M[1][0],M[2][0],M[0][1],M[1][1],M[2][1],M[0][2],M[1][2],M[2][2]]
+}
+function drawFalling(){
+ let now=performance.now()
+ if(!FALLING.length)return
+ gl.uniform1f(geo.objOn,1)
+ for(let f of FALLING){
+  let k=f.k??(now-f.t0)/1000,a=min(PI/2-.04,max(0,k)*max(0,k)*1.1)
+  // A little bounce as it lands.
+  if(k>1.25)a-=.05*sin(min(1,(k-1.25)/.5)*PI)
+  gl.uniformMatrix3fv(geo.objRot,false,tipMatrix(f.dir,a));gl.uniform3f(geo.objPos,f.u,f.g,f.v)
+  submit(f.gb)
+ }
+ gl.uniform1f(geo.objOn,0)
 }
 </script>
 <script>
@@ -4815,6 +4999,7 @@ function drawCamps(){
 // 5–10 storms 1–6, blizzards in the cold. Temperature, wind, fog, rain and snow, lightning and the sky
 // all follow it. A day lasts 24 minutes.
 const DAYMIN=24
+let simSpeed=1
 const climate={hour:expedition.hour??9.5,L:2,level:2,cond:'fair',lv:0,temp:12,night:0,dusk:0,storm:0,cloud:.2,fog:0,rain:0,snow:false,
  wind:3,windDir:.7,flash:0,name:'Fair',force:null,scale:1,frozen:false}
 // Smooth value noise in (x, y, time).
@@ -5351,12 +5536,7 @@ function fxModel(t){
  let now=performance.now()
  for(let i=FALLING.length-1;i>=0;i--){
   let f=FALLING[i],k=f.k??(now-f.t0)/1000
-  if(k>2.2){FALLING.splice(i,1);chips(f.u+sin(f.dir)*f.h*.6,f.g+.3,f.v-cos(f.dir)*f.h*.6,14,[.4,.5,.3]);continue}
-  let a=min(PI/2-.06,max(0,k)*max(0,k)*1.1),bark=[[.42,.3,.2],[.36,.26,.17],[.8,.78,.72]][f.grade],leaf=f.grade===2?[.62,.58,.28]:[.2,.36,.26],h=f.h
-  X.reset();X.t(f.u,f.g,f.v);X.r(1,-f.dir);X.r(0,-a)
-  OBM.cyl(0,0,0,.22,.12,h*.8,6,bark)
-  if(f.grade===2){OBM.blob(0,h*.75,0,h*.22,h*.2,h*.22,leaf,7,.3);OBM.blob(.4,h*.9,.2,h*.15,h*.13,h*.15,leaf,9,.3)}
-  else for(let i=0;i<3;i++)OBM.cyl(0,h*(.3+i*.22),0,h*(.22-i*.05),.05,h*.35,7,[leaf[0]*(1+i*.1),leaf[1]*(1+i*.1),leaf[2]*(1+i*.1)])
+  if(k>2.6){FALLING.splice(i,1);if(f.gb)gl.deleteBuffer(f.gb.buf);for(let d=2;d<f.h;d+=2.5)chips(f.u+sin(f.dir)*d,f.g+.3,f.v-cos(f.dir)*d,3,[.45,.5,.32]);continue}
  }
  for(let p of sparks){X.reset();X.t(p.x,p.y,p.z);X.r(1,p.t*7);let s=p.s;box(-s,-s,-s,s,s,s,p.c)}
  for(let f of expedition.fires)if(hypot(f.u-x,f.v-z)<140)fireModel(f,t)
@@ -5471,7 +5651,7 @@ function fieldHud(seen){
  let c=climate
  let hh=String(floor(c.hour)).padStart(2,'0'),mm=String(floor(c.hour*60)%60).padStart(2,'0')
  let sky='<span>'+icon('status/clock')+'Day '+(expedition.day||1)+' · '+hh+':'+mm+'</span><span>'+icon('weather/'+weatherIcon(c))+c.name+'</span><span>'+
-  icon('status/'+(c.temp<3?'cold':c.temp>24?'hot':'mild')+'-temperature')+c.temp+'°C'+(c.feel!=null&&abs(c.feel-c.temp)>2?' <small>feels '+c.feel+'°</small>':'')+'</span>'
+  icon('status/'+(c.temp<3?'cold':c.temp>24?'hot':'mild')+'-temperature')+c.temp+'°C'+(c.feel!=null&&abs(c.feel-c.temp)>2?' <small>feels '+c.feel+'°</small>':'')+'</span>'+(simSpeed!==1?'<span class="fast">▶▶ ×'+simSpeed+'</span>':'')
  if($('forecast').innerHTML!==sky)$('forecast').innerHTML=sky
  let w=Math.round(warmth),bar=slot+'/'+expedition.logs.join()+'/'+w
  if(lastBar!==bar){
@@ -5772,7 +5952,7 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
    for(let part of tile.parts)submit(part)
   }
  }
- if(!shadow){drawBirds();drawFish();drawFx();drawFauna(planes,mirror,level);if(!mirror){drawGhost();drawPrecip()}if(!mirror)drawTrails(planes,mirror,level)}
+ if(!shadow){drawBirds();drawFish();drawFx();drawFalling();drawFauna(planes,mirror,level);if(!mirror){drawGhost();drawPrecip()}if(!mirror)drawTrails(planes,mirror,level)}
  if(liquid.length){
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
   for(let b of liquid)submit(b)
@@ -6019,8 +6199,12 @@ function step(dt){
 let previous=0
 function frame(ms){
  let dt=min(.10,(ms-previous)*.001);previous=ms
- if(active){fieldStep(dt);workStep(dt);arrowStep(dt);warmthStep(dt);fireStep(dt);shelterWear(dt);ambience(dt)}
- if(active)faunaStep(dt)
+ // /speed runs the world faster (or slower) in small steps; you still move at your own pace.
+ if(active){
+  let s=dt*simSpeed
+  while(s>1e-5){let t=min(s,.05);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);s-=t}
+  workStep(dt);arrowStep(dt);warmthStep(dt);ambience(dt)
+ }
  if(active)while(dt>.00001){let t=min(dt,.015);step(t);dt-=t}
  if(active||ms-lastDraw>80){render(ms/1000);lastDraw=ms;audioUpdate()}
  requestAnimationFrame(frame)
@@ -6255,7 +6439,8 @@ const COMMANDS={
   visit(i);say('Teleported to '+(spots[i][4]||'viewpoint '+(i+1)))}],
  pos:['','Where you are',()=>say('x '+Math.round(x)+'  z '+Math.round(z)+'  ·  '+Math.round(y)+' m  ·  '+BIOMES[zone(x,z)].name+' · band '+bandAt((z+3080)/10))],
  fly:['','Toggle free flight',()=>{setFlight(!flight);say(flight?'Flying':'Walking')}],
- speed:['<x>','Walking speed multiplier',a=>{speedK=max(.1,min(20,parseFloat(a[0])||1));say('Speed ×'+speedK)}],
+ speed:['<x>','Run the whole world faster: animals, birds, fish, weather and the clock (1 = normal)',a=>{let k=parseFloat(a[0]);if(!(k>0))return say('Usage: /speed 10  (and /speed 1 to go back)');simSpeed=max(.1,min(60,k));say(simSpeed===1?'The world runs at normal speed':'The world runs at '+simSpeed+'× speed. /speed 1 to go back')}],
+ walkspeed:['<x>','Your own walking speed',a=>{speedK=max(.1,min(20,parseFloat(a[0])||1));say('Walking speed ×'+speedK)}],
  give:['<logs|matured|hardwood|all> [n]','Add timber to your hotbar',a=>{
   let k=(a[0]||'all').toLowerCase(),n=parseInt(a[1])||20,idx={logs:0,normal:0,log:0,matured:1,mature:1,hardwood:2,hard:2}[k]
   if(k==='all'){for(let i=0;i<3;i++)expedition.logs[i]+=n}else if(idx!=null)expedition.logs[idx]+=n;else return say('Usage: /give logs 20 · /give hardwood 10 · /give all 30')
@@ -6269,7 +6454,8 @@ const COMMANDS={
  heal:['','Same as /warm',()=>{warmth=100;say('Toasty')}],
  clear:['','Clear all shelters, fires and chopped trees',()=>{for(let s of expedition.shelters)if(s.gb)gl.deleteBuffer(s.gb.buf);expedition.shelters=[];expedition.fires=[];saveCamp();say('Cleared your camps (felled trees stay felled)')}],
  wildlife:['','Turn the wildlife on or off',()=>{faunaOn=!faunaOn;say(faunaOn?'Wildlife on':'Wildlife off')}],
- labels:['','Developer labels',()=>{DEV.labels=!DEV.labels;say(DEV.labels?'Labels on':'Labels off')}],
+ labels:['','Hacker view: AI goals, lines and the decision log (also the ` key)',()=>{DEV.labels=DEV.info=!DEV.labels;say(DEV.labels?'Hacker view on':'Hacker view off')}],
+ dev:['','Same as /labels',()=>{DEV.labels=DEV.info=!DEV.labels;say(DEV.labels?'Hacker view on':'Hacker view off')}],
  fps:['','Frame rate readout',()=>{DEV.info=!DEV.info;say(DEV.info?'Info on':'Info off')}],
  animals:['','List the animals',()=>say(Object.values(SPECIES).map(s=>s.key).sort().join(', '))],
  style:['<name>','Visual style',a=>{let q=(a.join(' ')||'').toLowerCase(),i=looks.findIndex(l=>l.toLowerCase().includes(q));if(i<0)return say('Styles: '+looks.join(', '));setStyle(i);say(looks[i])}],

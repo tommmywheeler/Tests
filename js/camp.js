@@ -17,7 +17,7 @@ function woodBuilder(fn,hard=false,log=false){
   if(!t){
    let grade=hard?2:log?(args[0]>.32?1:0):h>=14?1:0
    let bin=cell(u,v)
-   t={key,id,u,v,h,grade,log,bin,ranges:[],hits:0}
+   t={key,id,u,v,h,grade,log,bin,ranges:[],hits:0,make:()=>fn(u,v,h,...args)}
    timber.set(id,t);woodKeys.set(key,id)
    if(!woodBins.has(bin))woodBins.set(bin,new Set())
    woodBins.get(bin).add(t)
@@ -92,7 +92,7 @@ function chop(){
  let n=t.log?2:t.h>=14||t.grade?4:3
  expedition.logs[t.grade]+=n
  notice('+'+n+' '+woodNames[t.grade].toLowerCase()+' logs')
- if(!t.log){FALLING.push({u:t.u,v:t.v,g:groundY(t.u,t.v),h:min(16,t.h||8),dir:yaw,t0:now,grade:t.grade});sfx('treefall',.5)}
+ if(!t.log){let gb=treeMesh(t);if(gb)FALLING.push({u:t.u,v:t.v,g:groundY(t.u,t.v),h:min(16,t.h||8),dir:yaw,t0:now,gb});sfx('treefall',.5)}
  let k=floor(t.u/32)*512+floor(t.v/32),cellTile=detailTiles.get(k)
  if(cellTile){for(let p of cellTile.parts)gl.deleteBuffer(p.buf);detailTiles.delete(k);lastTile=''}
  campDirty=true;shadowWant=true;previousView=null;saveCamp()
@@ -106,4 +106,40 @@ function drawCamps(){
   obstacles.length=start;finish();campParts=batches.splice(0).map(uploadDetail);campDirty=false
  }
  for(let p of campParts)submit(p)
+}
+
+// The tree that falls is the very same tree: its builder runs again into a buffer of its own, in local
+// space about its base, and the whole thing tips over with a transform.
+function treeMesh(t){
+ finish()
+ let n0=batches.length,ob=obstacles.length,wt=woodTag,tr=tier
+ try{woodTag=0;t.make()}catch(e){console.error(e)}finally{woodTag=wt;tier=tr;obstacles.length=ob}
+ finish()
+ let arrs=batches.splice(n0)
+ if(!arrs.length)return null
+ let g=groundY(t.u,t.v),total=arrs.reduce((a,b)=>a+b.length,0),all=new Float32Array(total),o=0
+ for(let a of arrs){for(let i=0;i<a.length;i+=7){a[i]-=t.u;a[i+1]-=g;a[i+2]-=t.v;a[i+6]=a[i+6]%10}all.set(a,o);o+=a.length}
+ let r=uploadDetail(all)
+ return {buf:r.buf,length:r.length}
+}
+// Rotation about the horizontal axis across your view: the tree tips away from you.
+function tipMatrix(dir,a){
+ let c=cos(dir),s=sin(dir),r=[c,0,s],th=-a,C=cos(th),S=sin(th),K=1-C
+ let M=[[C+K*r[0]*r[0],K*r[0]*r[1]-S*r[2],K*r[0]*r[2]+S*r[1]],
+        [K*r[1]*r[0]+S*r[2],C+K*r[1]*r[1],K*r[1]*r[2]-S*r[0]],
+        [K*r[2]*r[0]-S*r[1],K*r[2]*r[1]+S*r[0],C+K*r[2]*r[2]]]
+ return [M[0][0],M[1][0],M[2][0],M[0][1],M[1][1],M[2][1],M[0][2],M[1][2],M[2][2]]
+}
+function drawFalling(){
+ let now=performance.now()
+ if(!FALLING.length)return
+ gl.uniform1f(geo.objOn,1)
+ for(let f of FALLING){
+  let k=f.k??(now-f.t0)/1000,a=min(PI/2-.04,max(0,k)*max(0,k)*1.1)
+  // A little bounce as it lands.
+  if(k>1.25)a-=.05*sin(min(1,(k-1.25)/.5)*PI)
+  gl.uniformMatrix3fv(geo.objRot,false,tipMatrix(f.dir,a));gl.uniform3f(geo.objPos,f.u,f.g,f.v)
+  submit(f.gb)
+ }
+ gl.uniform1f(geo.objOn,0)
 }

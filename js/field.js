@@ -98,7 +98,7 @@ function fieldHud(seen){
  let c=climate
  let hh=String(floor(c.hour)).padStart(2,'0'),mm=String(floor(c.hour*60)%60).padStart(2,'0')
  let sky='<span>'+icon('status/clock')+'Day '+(expedition.day||1)+' · '+hh+':'+mm+'</span><span>'+icon('weather/'+weatherIcon(c))+c.name+'</span><span>'+
-  icon('status/'+(c.temp<3?'cold':c.temp>24?'hot':'mild')+'-temperature')+c.temp+'°C'+(c.feel!=null&&abs(c.feel-c.temp)>2?' <small>feels '+c.feel+'°</small>':'')+'</span>'
+  icon('status/'+(c.temp<3?'cold':c.temp>24?'hot':'mild')+'-temperature')+c.temp+'°C'+(c.feel!=null&&abs(c.feel-c.temp)>2?' <small>feels '+c.feel+'°</small>':'')+'</span>'+(simSpeed!==1?'<span class="fast">▶▶ ×'+simSpeed+'</span>':'')
  if($('forecast').innerHTML!==sky)$('forecast').innerHTML=sky
  let w=Math.round(warmth),bar=slot+'/'+expedition.logs.join()+'/'+w
  if(lastBar!==bar){

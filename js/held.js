@@ -115,12 +115,7 @@ function fxModel(t){
  let now=performance.now()
  for(let i=FALLING.length-1;i>=0;i--){
   let f=FALLING[i],k=f.k??(now-f.t0)/1000
-  if(k>2.2){FALLING.splice(i,1);chips(f.u+sin(f.dir)*f.h*.6,f.g+.3,f.v-cos(f.dir)*f.h*.6,14,[.4,.5,.3]);continue}
-  let a=min(PI/2-.06,max(0,k)*max(0,k)*1.1),bark=[[.42,.3,.2],[.36,.26,.17],[.8,.78,.72]][f.grade],leaf=f.grade===2?[.62,.58,.28]:[.2,.36,.26],h=f.h
-  X.reset();X.t(f.u,f.g,f.v);X.r(1,-f.dir);X.r(0,-a)
-  OBM.cyl(0,0,0,.22,.12,h*.8,6,bark)
-  if(f.grade===2){OBM.blob(0,h*.75,0,h*.22,h*.2,h*.22,leaf,7,.3);OBM.blob(.4,h*.9,.2,h*.15,h*.13,h*.15,leaf,9,.3)}
-  else for(let i=0;i<3;i++)OBM.cyl(0,h*(.3+i*.22),0,h*(.22-i*.05),.05,h*.35,7,[leaf[0]*(1+i*.1),leaf[1]*(1+i*.1),leaf[2]*(1+i*.1)])
+  if(k>2.6){FALLING.splice(i,1);if(f.gb)gl.deleteBuffer(f.gb.buf);for(let d=2;d<f.h;d+=2.5)chips(f.u+sin(f.dir)*d,f.g+.3,f.v-cos(f.dir)*d,3,[.45,.5,.32]);continue}
  }
  for(let p of sparks){X.reset();X.t(p.x,p.y,p.z);X.r(1,p.t*7);let s=p.s;box(-s,-s,-s,s,s,s,p.c)}
  for(let f of expedition.fires)if(hypot(f.u-x,f.v-z)<140)fireModel(f,t)

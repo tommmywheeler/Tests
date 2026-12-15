@@ -1,5 +1,5 @@
 // Herd decisions run at 3–5 Hz. Locomotion and individual animation run every frame.
-const hunters=new Set('wolf grizzly polar lynx fox arcticfox jaguar ocelot caiman anaconda puma wolverine andeanfox manedwolf snake specbear'.split(' '))
+const hunters=new Set('coyote brownbear wolf grizzly polar lynx fox arcticfox jaguar ocelot caiman anaconda puma wolverine andeanfox manedwolf snake specbear'.split(' '))
 const flyers=new Set('macaw toucan condor owl eagle jabiru'.split(' '))
 const losses=new Map()
 function animalObstacle(u,v){
@@ -78,7 +78,11 @@ function hunt(h,dt){
  let distance=Infinity
  for(let [k,n] of h.members.entries()){
   let flank=(k%2?1:-1)*min(5,hypot(n.x-p.x,n.z-p.z)*.15)*(k?1:0)
-  n.mode='run'
+  // Out of sight and far off, the hunter stalks; close in, it charges.
+  let dd=hypot(n.x-p.x,n.z-p.z),stalk=dd>26&&!(prey.fear>0)
+  h.state=stalk?'Stalking':'Charging'
+  n.mode=stalk?'walk':'run'
+  if(stalk){steer(n,p.x,p.z,h.sp.walk*1.35,dt,h.sp);distance=min(distance,dd);continue}
   steer(n,p.x+cos(p.yaw)*flank,p.z+sin(p.yaw)*flank,h.sp.run*(h.members.length>1?1.28:1.14)*mix(.55,1,clamp(h.chase/5)),dt,h.sp)
   distance=min(distance,hypot(n.x-p.x,n.z-p.z))
  }
@@ -149,9 +153,18 @@ function liveHerd(h,dt){
   return
  }
  if(!h.route&&m.timer<=0){
-  let path=h.hub!=null?nextTrail(h.hub,h.line,h.rng):joinTrail(m.x,m.z,92,h.rng)
+  // Stay in country that suits the animal: a trail that leads out of its biomes is passed over.
+  let path=null
+  for(let k=0;k<4&&!path;k++){
+   let p=h.hub!=null?nextTrail(h.hub,h.line,h.rng):joinTrail(m.x,m.z,92,h.rng)
+   if(p&&leashed(h,p.pts))path=p
+   if(!p)break
+  }
+  // Now and then, a herd by a river wades or swims across rather than walking round.
+  if(!h.hunter||h.food>.5)if(h.rng()<(path?.12:.5)){let c=findCrossing(m,sp,h.rng);if(c){path=c;h.hub=null}}
+  if(!path&&!habOk(sp,m.x,m.z)){let c=homeward(h);if(c)path=c}
   if(path&&h.rng()<.89){
-   h.route=path;h.line=path.line.id
+   h.route=path;if(path.line)h.line=path.line.id
    if(!bank&&h.hunter&&h.food<.52&&h.rng()<.48){
     let ambush=drinkPath(m,h.rng)
     if(ambush)h.route={pts:ambush.pts,end:ambush.end}
@@ -163,23 +176,73 @@ function liveHerd(h,dt){
   }
  }
  if(h.route){
-  h.state=bank?'Seeking water':h.hunter&&h.food<.52?'Tracking':'Roaming';m.mode='walk'
+  let cross=h.route.cross
+  h.state=cross?'Crossing the river':h.route.home?'Heading home':bank?'Seeking water':h.hunter&&h.food<.52?'Tracking':'Roaming';m.mode='walk'
+  for(let n of h.members)n.wade=!!cross
   let pts=h.route.pts
   while(pts.length&&hypot(m.x-pts[0][0],m.z-pts[0][1])<1.32)pts.shift()
-  if(!pts.length){h.hub=h.route.end;h.route=null;m.timer=1+4*h.rng();h.stuck=0}
+  if(!pts.length){h.hub=h.route.end??null;if(cross)for(let n of h.members)n.wade=false;h.route=null;m.timer=1+4*h.rng();h.stuck=0}
   else{
-   let p=pts[0],result=steer(m,p[0],p[1],sp.walk*(bank?1.5:1),dt,sp)
+   let p=pts[0],wet=waterAt(m.x,m.z)>groundY(m.x,m.z)+.1,result=steer(m,p[0],p[1],sp.walk*(bank?1.5:1)*(wet?.6:1),dt,sp)
    h.stuck=result==='blocked'?h.stuck+dt:max(0,h.stuck-dt)
-   if(h.stuck>1.2){h.route=null;h.hub=null;h.stuck=0;m.yaw+=1.6}
+   if(h.stuck>(cross?4:1.2)){h.route=null;h.hub=null;h.stuck=0;m.yaw+=1.6;for(let n of h.members)n.wade=false}
   }
  }else{
-  m.timer-=dt;m.mode='idle';h.state='Listening';m.spd=0
+  m.timer-=dt;m.mode=m.look%7<3.5?'graze':'idle';h.state='Pausing';m.spd=0
  }
  for(let k=1;k<h.members.length;k++){
   let n=h.members[k],s=sin(m.yaw),c=cos(m.yaw)
   let u=m.x+c*n.offset[0]-s*(2+k*1.45),v=m.z+s*n.offset[0]+c*(2+k*1.45)
   let d=hypot(u-n.x,v-n.z)
   if(d>1.8){n.mode='walk';steer(n,u,v,d>9?sp.run*.78:sp.walk*1.2,dt,sp)}
-  else{n.mode='idle';n.spd=0}
+  else{
+   // Each one gets on with its own thing: grazing, looking about, a step or two.
+   n.idleT=(n.idleT||0)-dt
+   if(n.idleT<=0){n.idleT=2+h.rng()*6;n.idleMode=h.rng()<.55?'graze':'idle';n.offset[0]+=(h.rng()-.5)*1.5;n.offset[0]=clamp((n.offset[0]+4)/8)*8-4}
+   n.mode=n.idleMode||'idle';n.spd=0
+  }
  }
+}
+
+// --- staying at home, and crossing rivers -------------------------------------------------------------
+// A route is fine if the country along it (and where it ends) suits the species.
+function leashed(h,pts){
+ if(!pts||!pts.length)return true
+ let sp=h.sp,bad=0,n=0
+ for(let i=0;i<pts.length;i+=max(1,floor(pts.length/6))){n++;if(!habOk(sp,pts[i][0],pts[i][1]))bad++}
+ let e=pts[pts.length-1]
+ return habOk(sp,e[0],e[1])&&bad<=n*.34
+}
+// Back towards the nearest country that suits it, after a chase or a scare took it out.
+function homeward(h){
+ let m=h.members[0]
+ for(let r=40;r<=320;r+=40)for(let a=0;a<12;a++){
+  let u=m.x+cos(a*.52)*r,v=m.z+sin(a*.52)*r
+  if(habOk(h.sp,u,v)&&dryGround(u,v)){let pts=carve([m.x,m.z],[u,v],h.rng);if(pts)return {pts,home:true}}
+ }
+ return null
+}
+// A ford: from dry ground, across a narrow, shallow stretch of river, to dry ground with room beyond.
+// Swimmers take wider and deeper water.
+function findCrossing(m,sp,rng){
+ let g0=groundY(m.x,m.z)
+ if(waterAt(m.x,m.z)>g0)return null
+ // Deer, elk, moose, bears, wolves, horses and cattle all swim a river when they must; small animals only wade.
+ let strong=sp.swim||sp.m==='quad'&&sp.size>=.6,best=null,maxW=strong?32:12,maxD=strong?4.5:.45+sp.size*.5
+ let a0=rng()*tau
+ for(let k=0;k<16;k++){
+  let a=a0+k*tau/16,cx=sin(a),cz=-cos(a),inW=-1,outW=-1,depth=0
+  for(let d=1;d<=40;d+=1){
+   let u=m.x+cx*d,v=m.z+cz*d,g=groundY(u,v),w=waterAt(u,v)-g
+   if(w>.12){if(inW<0)inW=d;depth=max(depth,w)}
+   else if(inW>=0){outW=d;break}
+   if(inW<0&&d>22)break
+  }
+  if(inW<0||outW<0||outW-inW>maxW||depth>maxD)continue
+  let ex=m.x+cx*(outW+7),ez=m.z+cz*(outW+7)
+  if(!dryGround(ex,ez)||abs(groundY(ex,ez)-groundY(m.x+cx*outW,m.z+cz*outW))>4)continue
+  let score=outW-inW+depth*4+inW*.3
+  if(!best||score<best.score)best={score,pts:[[m.x+cx*(inW-1),m.z+cz*(inW-1)],[m.x+cx*(outW+1),m.z+cz*(outW+1)],[ex,ez]],cross:{a:[m.x+cx*inW,m.z+cz*inW],b:[m.x+cx*outW,m.z+cz*outW],depth}}
+ }
+ return best
 }

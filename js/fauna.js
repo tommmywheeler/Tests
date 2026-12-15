@@ -3,26 +3,58 @@
 // and grazing animation, living in The Fells. Herds follow game trails hub to hub, wander and
 // graze, and the timid ones run from you. No combat, needs or drops.
 
-// Outdoor Boys biomes -> The Fells zones (see world.js BIOMES).
-const OBZ={OC:[],BE:[B.beach],PL:[B.plains,B.meadow],FO:[B.broadleaf,B.mixed],AU:[B.autumn],SW:[B.swamp,B.wetland],DE:[B.steppe],SN:[B.snow,B.tundra],
- HI:[B.highland],MO:[B.mountain],VO:[],EN:[],RV:[B.wetland],TG:[B.taiga,B.conifer],MR:[B.moor],SV:[B.savanna,B.steppe],JU:[B.rainforest,B.cloud]}
-const OBBIO=['OC','BE','PL','FO','AU','SW','DE','SN','HI','MO','VO','EN','RV','TG','MR','SV','JU']
-const RARW=[0,8,5,3,1.6,.8,.35,.12]
+// More animals, built on Outdoor Boys' own bodies with their own coats (as OB does for its bears).
+const MORE={
+ blackbear:{n:'Black bear',base:'bear',sc:1,g:[1,1],tm:'defend',pal:{'#6a4a2a':'#1c1916','#5a3a1e':'#121010'}},
+ brownbear:{n:'Brown bear',base:'bear',sc:1.18,g:[1,1],tm:'defend',pal:{'#6a4a2a':'#7a5232','#5a3a1e':'#5c3c22'}},
+ sunbear:{n:'Sun bear',base:'bear',sc:.72,g:[1,1],tm:'defend',pal:{'#6a4a2a':'#1a1612','#5a3a1e':'#2a2016'}},
+ elk:{n:'Elk',base:'deer',sc:1.3,g:[3,7],tm:'flee',pal:{'#9a5a30':'#8a6440','#7a4222':'#5a3a22'}},
+ reddeer:{n:'Red deer',base:'deer',sc:1.1,g:[3,6],tm:'flee',pal:{'#9a5a30':'#8a4a2a','#7a4222':'#6a3418'}},
+ roedeer:{n:'Roe deer',base:'deer',sc:.72,g:[1,3],tm:'flee',pal:{'#9a5a30':'#a8603a','#7a4222':'#8a4a28'}},
+ pronghorn:{n:'Pronghorn',base:'deer',sc:.85,g:[3,7],tm:'flee',pal:{'#9a5a30':'#c08a50','#7a4222':'#a06a38'}},
+ bison:{n:'Bison',base:'cow',sc:1.35,g:[4,9],tm:'defend',pal:{'#f0ece4':'#4a3020','#262626':'#2a1c12','#e8e4dc':'#5a3a24','#f0b8b8':'#3a2a1e','#e8a0a0':'#2a1e16','#3a3a3a':'#1e1612'}},
+ coyote:{n:'Coyote',base:'wolf',sc:.8,g:[1,3],tm:'flee',pal:{'#7a7a80':'#9a8466','#8a8a90':'#b09878','#d8d8dc':'#e8dcc8'}},
+ badger:{n:'Badger',base:'boar',sc:.45,g:[1,1],tm:'defend',pal:{'#4a3628':'#5e5e5e','#3a2a1e':'#2a2a2a','#2a1a10':'#e8e8e8'}},
+ otter:{n:'River otter',base:'wolf',sc:.42,g:[1,3],tm:'flee',pal:{'#7a7a80':'#4a3424','#8a8a90':'#5a3e2a','#d8d8dc':'#a08060'}},
+}
+for(let k in MORE)OBM.ANIM[k]=Object.assign({zr:{},hab:[],stat:[10,20],lv:10},MORE[k])
+// Where each animal lives in The Fells, and how common it is there (1 rare … 6 common). Written out
+// by hand for The Fells' own biomes, so tropical animals stay south and northern ones north.
+const HAB={
+ tundra:'reindeer 6,muskox 4,arcticfox 4,wolf 2,ptarmigan 4,hare 3,polar 1',
+ snow:'polar 3,arcticfox 3,ptarmigan 3,muskox 2',
+ mountain:'goat 6,ptarmigan 3,wolverine 2,hare 1',
+ taiga:'moose 5,reindeer 3,wolf 4,lynx 3,wolverine 2,brownbear 3,grouse 4,hare 4,fox 2,beaver 2',
+ conifer:'deer 5,elk 3,moose 3,wolf 3,lynx 2,fox 3,grouse 4,grizzly 2,blackbear 2,hare 3,beaver 2',
+ mixed:'deer 5,roedeer 4,fox 4,hare 4,boar 3,grouse 3,blackbear 2,badger 3,lynx 1',
+ highland:'reddeer 5,hcattle 5,sheep 4,goat 2,fox 3,hare 4,ptarmigan 2,wolf 1',
+ moor:'sheep 5,hcattle 4,reddeer 4,hare 4,grouse 3,fox 3,ptarmigan 2',
+ plains:'horse 5,bison 4,pronghorn 4,coyote 3,hare 4,pheasant 3,wolf 1,deer 2',
+ meadow:'cow 4,sheep 4,horse 3,roedeer 4,hare 4,pheasant 4,fox 3,badger 2',
+ broadleaf:'deer 5,roedeer 4,boar 4,fox 3,badger 3,pheasant 2,blackbear 2,wolf 1',
+ autumn:'deer 4,elk 2,boar 4,blackbear 3,fox 3,pheasant 3,wolf 2,badger 2',
+ savanna:'manedwolf 3,anteater 3,puma 2,guanaco 3,horse 3,peccary 3,viscacha 4',
+ steppe:'guanaco 5,vicuna 4,viscacha 4,andeanfox 3,horse 3,puma 2,pronghorn 3',
+ swamp:'caiman 4,anaconda 2,capybara 5,marshdeer 3,snake 3,peccary 2,otter 2',
+ wetland:'capybara 5,marshdeer 4,caiman 3,tapir 2,otter 3,snake 1',
+ rainforest:'jaguar 2,ocelot 3,tapir 3,capuchin 4,howler 4,coati 4,peccary 4,snake 3,anaconda 1,sunbear 2',
+ cloud:'specbear 3,puma 2,coati 4,tapir 2,howler 3,capuchin 3,ocelot 2',
+ beach:'seal 4',
+}
+const HABW={}
+for(let [z,list] of Object.entries(HAB))for(let e of list.split(',')){let [k,w]=e.trim().split(' ');(HABW[k]??={})[B[z]]=+w}
+const SWIMMERS=new Set('capybara tapir caiman anaconda beaver moose otter elk polar seal marshdeer brownbear grizzly'.split(' '))
 const SPECIES={}
-for(let k in OBM.ANIM){
- let A=OBM.ANIM[k]
- if(A.legend||A.aq||flyers.has(k))continue
- let z=Object.keys(A.zr).map(Number),band=Math.max(...z),best=Math.min(...Object.values(A.zr))
- let zones=[...new Set(A.hab.flatMap(h=>OBZ[OBBIO[h]]||[]))]
- // Outdoor Boys' climate bands: 6–7 tropical south, 5 southern highlands, 1–4 temperate and north.
- // The Fells keeps its bands in the same order, so tropical animals stay south and northern ones north.
- zones=zones.filter(id=>!BIOMES[id].band||BIOMES[id].band>=Math.min(...z)-1&&BIOMES[id].band<=band+1)
+for(let k in HABW){
+ let A=OBM.ANIM[k];if(!A)continue
  let size=OBM.mobSize({k}),base=A.base||A.mdl
  let m=base==='chicken'?'bird':A.mdl==='snake'?'snake':A.mdl==='rabbit'?'hop':A.mdl==='seal'?'seal':'quad'
  let ms=OBM.MSPD[A.base]||OBM.MSPD[k]||3
- SPECIES[k]={key:k,n:A.n,g:A.g,tm:A.tm,zones,weight:max(.5,RARW[best]),m,L:size*1.5,size,
-  walk:m==='snake'?.5:ms*.42,run:m==='snake'?1.2:ms*1.45,swim:['capybara','tapir','caiman','anaconda','beaver','moose'].includes(k),climb:k==='goat'}
+ SPECIES[k]={key:k,n:A.n,g:A.g,tm:A.tm,zones:Object.keys(HABW[k]).map(Number),hw:HABW[k],m,L:size*1.5,size,
+  walk:m==='snake'?.5:ms*.42,run:m==='snake'?1.2:ms*1.45,swim:SWIMMERS.has(k),climb:k==='goat'||k==='reddeer'}
 }
+// Beaches only have seals in the cold north.
+const habOk=(sp,u,v)=>{let id=zone(u,v);if(!sp.hw[id])return false;return !(sp.key==='seal'&&bandAt((v+3080)/10)>3)}
 // --- populations --------------------------------------------------------------
 // One herd per 128 m cell at most, rolled from the cell's seed against the local zone.
 const herds=new Map()
@@ -38,10 +70,10 @@ function rollHerd(i,j){
  let id=zone(hx,hz),g=groundY(hx,hz)
  if(id===B.ocean||id===B.river||id===B.lake)return null
  if(g>395&&rng()<.7)return null
- let pool=Object.values(SPECIES).filter(s=>s.zones.includes(id))
+ let pool=Object.values(SPECIES).filter(s=>habOk(s,hx,hz))
  if(!pool.length)return null
- let total=pool.reduce((a,s)=>a+s.weight,0),pick=rng()*total,sp=pool[0]
- for(let s of pool){pick-=s.weight;if(pick<=0){sp=s;break}}
+ let total=pool.reduce((a,s)=>a+s.hw[id],0),pick=rng()*total,sp=pool[0]
+ for(let s of pool){pick-=s.hw[id];if(pick<=0){sp=s;break}}
  let count=sp.g[0]+floor(rng()*(sp.g[1]-sp.g[0]+1))
  if(sp.key==="wolf"&&rng()<.29)count=1
  let members=[]
@@ -73,8 +105,9 @@ function streamFauna(force){
  }
 }
 // Walkability for a species: dry (or shallow, for swimmers) and not a cliff.
-function canStand(sp,u,v,y0,step){
+function canStand(sp,u,v,y0,step,wade){
  let g=groundY(u,v),w=waterAt(u,v)
+ if(wade)return (w<=g||w-g<(sp.swim||sp.m==='quad'&&sp.size>=.6?4.8:1.2))&&abs(g-y0)<3&&u>-4800&&u<5120&&v>-3040&&v<6880
  if(w>g+(sp.swim?1.2:.18))return false
  if(abs(g-y0)>step*(sp.climb?1.6:.85)+.05)return false
  return u>-4800&&u<5120&&v>-3040&&v<6880
@@ -91,13 +124,13 @@ function steer(m,tx,tz,speed,dt,sp){
   let a=m.look%2<1?1:-1
   for(let sign of [a,-a]){
    let turn=m.yaw+sign*1.27,px=m.x+sin(turn)*step,pz=m.z-cos(turn)*step
-   if(!animalObstacle(px,pz)&&canStand(sp,px,pz,m.y,max(step,.05))){
+   if(!animalObstacle(px,pz)&&canStand(sp,px,pz,m.y,max(step,.05),m.wade)){
     m.x=px;m.z=pz;m.yaw=turn;return false
    }
   }
   return 'blocked'
  }
- if(canStand(sp,u,v,m.y,max(step,.05))){m.x=u;m.z=v}
+ if(canStand(sp,u,v,m.y,max(step,.05),m.wade)){m.x=u;m.z=v}
  else{m.spd*=.3;m.yaw+=(m.look%2<1?1:-1)*dt*2.4;return 'blocked'}
  return d<1.2
 }
@@ -112,7 +145,8 @@ function faunaStep(dt){
   for(let m of h.members){
    let sp=h.sp
    let g=groundY(m.x,m.z),w=waterAt(m.x,m.z)
-   m.y=sp.swim&&w>g?max(g,w-sp.size*.6*m.size):g
+   m.y=(sp.swim||m.wade)&&w>g?max(g,w-sp.size*.62*m.size):g
+   if(m.wade&&w>g&&m.spd>.3&&hypot(m.x-x,m.z-z)<60&&Math.random()<.25)chips(m.x,w+.05,m.z,1,[.85,.92,1])
    let L=sp.L*m.size*.5,fx=sin(m.yaw)*L,fz=-cos(m.yaw)*L
    m.pitch=mix(m.pitch,sp.m==='snake'?0:Math.atan2(groundY(m.x+fx,m.z+fz)-groundY(m.x-fx,m.z-fz),2*L),min(1,dt*6))
    m.phase+=dt*m.spd*7

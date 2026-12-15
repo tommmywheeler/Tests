@@ -1,4 +1,4 @@
-# Tests: The Fells × Outdoor Boys (v2.0)
+# Tests: The Fells × Outdoor Boys (v2.1)
 
 A visual-style test bed. It combines **The Fells**, a 10 × 10 km low-poly island, with the
 **wildlife of Outdoor Boys**. You can walk or fly anywhere and watch the animals move along game
@@ -20,17 +20,42 @@ same thing as a single file; rebuild it with `python3 tools/bundle.py` after edi
 | **Commands and cheats** | `T`, `/` or `Enter` opens the command box. `/help` lists them all |
 | Free flight · find wildlife | `F` · `N` |
 | Viewpoints | `Shift` + digit, or the Viewpoints menu |
-| Developer panel | `Ctrl/⌘ S` |
+| Hacker view (AI goals, lines, decision log) · developer panel | `` ` `` · `Ctrl/⌘ S` |
 | Visual style · sound · controls · release cursor | `V` · `M` · `H` · `Esc` |
 
 ### Commands
 
-`/time 16` (or `dawn`, `noon`, `dusk`, `night`) · `/timescale 10` · `/freeze` · `/weather storm 4`
+`/speed 10` (the whole world runs 10× faster, so you can watch the animals; `/speed 1` to go back) ·
+`/time 16` (or `dawn`, `noon`, `dusk`, `night`) · `/timescale 10` (the clock only) · `/freeze` · `/weather storm 4`
 (`clear`, `fair`, `cloudy`, `fog`, `rain`, `snow`, `storm 1–6`, `blizzard`, a level `1–10`, or `auto`) ·
 `/spawn deer 3`, `/spawn animals 2`, `/spawn birds`, `/spawn eagle`, `/spawn fish`, `/spawn pike`, `/spawn geese`,
-`/spawn starlings` · `/despawn` · `/tp 200 -400` or `/tp thunder falls` · `/pos` · `/fly` · `/speed 3` ·
+`/spawn starlings` · `/despawn` · `/tp 200 -400` or `/tp thunder falls` · `/pos` · `/fly` · `/walkspeed 3` · `/dev` ·
 `/give all 30` · `/build cabin` · `/fire` · `/warm` · `/clear` · `/wildlife` · `/labels` · `/fps` ·
 `/animals` · `/style gouache`. Up and down recall earlier commands; Tab completes.
+
+## What's new in v2.1
+
+- **`/speed 10`** runs the whole world ten times faster (animals, birds, fish, weather, the clock, fires) while
+  you move at your own pace, so you can sit and watch the wildlife. A ▶▶ ×10 tag shows in the top bar.
+- **Felled trees keep their model**: the tree that falls is the very same tree, rebuilt into its own buffer and
+  tipped over (with a small bounce as it lands), not a stand-in.
+- **11 more animals**, on Outdoor Boys' bodies with their own coats: black, brown and sun bears, elk, red deer,
+  roe deer, pronghorn, bison, coyote, badger and river otter.
+- **Animals in the right places**: a hand-written table says which animals live in each of The Fells' 21
+  biomes and how common they are (reindeer and musk ox on the tundra, highland cattle and red deer on the
+  moors, bison and pronghorn on the plains, capybara and caiman in the wetlands, jaguars and monkeys in the
+  rainforest…). Herds pass over trails that lead out of their country, and one that ends up outside it after
+  a chase heads home.
+- **River crossings**: now and then a herd by a river picks a ford, the narrowest, shallowest stretch it can
+  find, and wades or swims across instead of walking round. Deer, elk, moose, bears, wolves, horses and cattle
+  swim; small animals only wade. Splashes fly as they go.
+- **Smarter animals**: predators stalk at a walk while far off and charge when close; herd members each get on
+  with their own thing when the herd pauses (grazing, looking about, shuffling).
+- **Hacker view** (`` ` `` or `/dev`): every herd shows its id, state, food, water, speed and biome, with a
+  line to where it's going (green trail, blue water, cyan river crossing with the ford marked, red to its
+  prey, orange from what it's fleeing, yellow to you when it's watching you), birds show their next roost,
+  thermals and stoops, shoals their target, and a live log lists every decision as it happens. A system
+  readout shows the frame rate, sim speed, weather and counts of every state.
 
 ## What's new in v2.0
 

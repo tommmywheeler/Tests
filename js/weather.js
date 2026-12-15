@@ -9,6 +9,7 @@
 // 5–10 storms 1–6, blizzards in the cold. Temperature, wind, fog, rain and snow, lightning and the sky
 // all follow it. A day lasts 24 minutes.
 const DAYMIN=24
+let simSpeed=1
 const climate={hour:expedition.hour??9.5,L:2,level:2,cond:'fair',lv:0,temp:12,night:0,dusk:0,storm:0,cloud:.2,fog:0,rain:0,snow:false,
  wind:3,windDir:.7,flash:0,name:'Fair',force:null,scale:1,frozen:false}
 // Smooth value noise in (x, y, time).

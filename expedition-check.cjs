@@ -74,6 +74,20 @@ return ()=>{
   for(let j=0;j<6;j++){faunaStep(.05);render(i+j*.05)}
   console.log(i,spots[i][4],shoals.length,timber.size)
  }
+ // Every herd rolled across the map lives in country that suits it.
+ let rolled=0,counts={}
+ for(let k=0;k<1500;k++){let i=floor(-37+Math.random()*77),j=floor(-23+Math.random()*77),h=rollHerd(i,j);if(!h)continue;rolled++;counts[h.sp.key]=(counts[h.sp.key]||0)+1;assert(habOk(h.sp,...h.home),h.sp.key+' in '+BIOMES[zone(...h.home)].key)}
+ console.log('herds rolled',rolled,'species',Object.keys(counts).length)
+ // River crossings: a deer on a bank finds a ford and wades over to the far side.
+ let ford=null,rng=random('ford')
+ for(let r of atlas.rivers){for(let i=0;i<r.length&&!ford;i+=3){let [u,v]=atlasToWorld(r[i][0],r[i][1]);if(max(abs(u),abs(v))<1300)continue;for(let a=0;a<8&&!ford;a++){let p=u+cos(a)*14,q=v+sin(a)*14;if(!dryGround(p,q))continue;let c=findCrossing({x:p,z:q},SPECIES.deer,rng);if(c)ford={p,q,c}}}if(ford)break}
+ if(!ford){let st=[];for(let r of atlas.rivers.slice(0,40))for(let i=0;i<r.length;i+=6){let [u,v]=atlasToWorld(r[i][0],r[i][1]);if(max(abs(u),abs(v))<1300)continue;st.push([r[i][3].toFixed(2),(waterAt(u,v)-groundY(u,v)).toFixed(2)])};console.log(st.slice(0,60).join(' '))}
+ assert(ford,'a ford somewhere');herds.clear();x=ford.p;z=ford.q;y=groundY(x,z);flight=true;refreshDetails(true)
+ devSpawn('deer',2);let fh=[...herds.values()].find(h=>String(h.slot).startsWith('dev'));senses(fh);fh.water=1;fh.food=1;fh.members.forEach(n=>{n.x=ford.p;n.z=ford.q});let e=ford.c.pts[2].slice();fh.route=ford.c
+ for(let i=0;i<1200&&fh.route;i++){faunaStep(.05);}
+
+ let fm=fh.members[0];console.log('crossed',Math.round(hypot(fm.x-e[0],fm.z-e[1])),'m from the far bank, depth',ford.c.cross.depth.toFixed(2))
+ assert(hypot(fm.x-e[0],fm.z-e[1])<3)
  console.log('passed')
 }`)(assert)
 cb();let frames=0;while(!els.loading?.hidden&&frames++<4000)frameFn()
