@@ -376,7 +376,7 @@ function render(t){
  let scale=min(devicePixelRatio,1.6,Math.sqrt(2300000/(innerWidth*innerHeight)))
  let W=floor(innerWidth*scale),H=floor(innerHeight*scale)
  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
- let sn=sin(yaw),cs=cos(yaw),sp=sin(pitch),cp=cos(pitch),f=min(1.64,1.23*W/H+.47)
+ let sn=sin(yaw),cs=cos(yaw),sp=sin(pitch),cp=cos(pitch),f=min(1.64,1.23*W/H+.47)*(1-.09*sprintFov)
  for(let p of [geo,sky]){
   gl.useProgram(p);gl.uniform3f(p.rightV,cs,0,sn);gl.uniform3f(p.ahead,sn*cp,sp,-cs*cp);gl.uniform3f(p.upV,-sn*sp,cp,cs*sp)
   gl.uniform2f(p.focal,f*H/W,f);gl.uniform1f(p.time,t);gl.uniform3f(p.weather,climate.night,climate.storm,+climate.snow);gl.uniform4f(p.climate2,climate.dusk,climate.fog,climate.cloud,climate.flash);gl.uniform1f(p.styleMode,styleMode>=3?0:styleMode)
@@ -420,6 +420,7 @@ function render(t){
  let label=(flight?'Free flight  ·  ':'')+'X '+Math.round(x)+'  Z '+Math.round(z)+'  ·  '+Math.round(y)+' m'
  if($('altitude').textContent!==label)$('altitude').textContent=label
  // The developer overlay must never stop the game.
+ drawInventory()
  try{devDraw()}catch(e){if(!render.devErr){render.devErr=1;console.error(e)}}
  let seen=faunaInView()
  if(!seen){let fw=[sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)],b=birdInView(fw,[x,y+eyeHeight,z],70);if(b)seen={bird:b[0]}}
@@ -444,12 +445,16 @@ function blocked(nx,nz){
  return floorY(nx,nz)-y>.59
 }
 const held=k=>keys.has(k)?1:0
+// Double-tap W to sprint (as in Minecraft); Shift or C to crouch. In flight Shift still boosts.
+let sprinting=false,lastW=0,sprintFov=0
+const crouching=()=>!flight&&(keys.has('ShiftLeft')||keys.has('ShiftRight')||keys.has('KeyC'))
 function step(dt){
  let f=held('KeyW')-held('KeyS')+stickY,r=held('KeyD')-held('KeyA')+stickX
- let low=held('KeyC')||held('ControlLeft'),fast=held('ShiftLeft')||held('ShiftRight')
+ let low=flight?held('KeyC')||held('ControlLeft'):crouching()?1:0,fast=flight?held('ShiftLeft')||held('ShiftRight')||sprinting:sprinting&&!low&&held('KeyW')
  yaw+=(held('ArrowRight')-held('ArrowLeft'))*dt*1.65
  pitch=max(-1.49,min(1.49,pitch+(held('ArrowUp')-held('ArrowDown'))*dt))
- let speed=(flight?(fast?156:32):low?1.65:fast?7.4:3.95)*speedK*(flight?1:mix(.7,1,warmth/100))
+ let speed=(flight?(fast?156:32):low?1.65:fast?11:3.95)*speedK*(flight?1:mix(.7,1,warmth/100))
+ sprintFov=mix(sprintFov,fast&&!flight&&f>0?1:0,min(1,dt*6))
  let len=hypot(f,r),dist=dt*speed/max(1,len)
  let climb=held("Space")-low
  if(flight){

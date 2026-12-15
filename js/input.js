@@ -67,7 +67,7 @@ function jump(){if(!flight&&grounded){vy=6.55;grounded=false}}
 window.onkeydown=e=>{
  if(!ready||e.repeat)return
  let k=e.code
- if(k==='Escape'){pause();closePanels();return}
+ if(k==='Escape'){if(!$('pack').hidden){toggleInventory();return}pause();closePanels();return}
  if(k==='KeyT'||k==='Slash'||k==='Enter'){e.preventDefault();openChat(k==='Slash'?'/':'');return}
  if(k==='KeyE'){interact();return}
  if(k==='KeyR'){if(BUILD.on)BUILD.rot=(BUILD.rot+1)%4;else interact();return}
@@ -79,11 +79,13 @@ window.onkeydown=e=>{
  if(k==='KeyN'){findWildlife();return}
  if(k==='KeyF'){setFlight(!flight);enter(!touch&&!active);return}
  if(/^Digit[0-9]$/.test(k)){let i=(+k.slice(-1)+9)%10;if(e.shiftKey)visit(i);else selectSlot(i);return}
+ if(k==='KeyI'||k==='Tab'){e.preventDefault();toggleInventory();return}
  if(!['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ControlLeft','KeyC','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))return
+ if(k==='KeyW'){let now=performance.now();if(now-lastW<320)sprinting=true;lastW=now}
  e.preventDefault();enter(!touch&&!document.pointerLockElement);keys.add(k)
  if(k==='Space')jump()
 }
-window.onkeyup=e=>keys.delete(e.code)
+window.onkeyup=e=>{keys.delete(e.code);if(e.code==='KeyW')sprinting=false}
 for(let [id,key] of [['hop','Space'],['down','KeyC']]){
  const control=$(id)
  control.onpointerdown=e=>{
@@ -124,7 +126,7 @@ function footstep(){
  if(!sound||!audio)return
  let wet=groundY(x,z)<waterAt(x,z)-.05,cold=snow(x,y,z)>.5,inside=shelterAt(x,z),rock=!cold&&groundY(x,z)>420
  let k=inside?'stepwood_1':wet?'stepwater_'+(1+floor(Math.random()*2)):cold?'stepsnow_'+(1+floor(Math.random()*2)):rock?'stepstone_'+(1+floor(Math.random()*2)):'stepdirt_'+(1+floor(Math.random()*4))
- sfx(k,keys.has('ShiftLeft')?.32:.22,.92+Math.random()*.16)
+ sfx(k,sprinting?.34:crouching()?.12:.22,.92+Math.random()*.16)
 }
 
 let messageTimer

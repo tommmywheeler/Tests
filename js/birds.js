@@ -159,7 +159,7 @@ function birdStep(dt){
    let F=b.fl,dP=hypot(b.x-x,b.y-(y+1.6),b.z-z)
    if(F.hunt){raptorHunt(f,b,dt,T);continue}
    if(F.st==='perch'){
-    if(!flight&&dP<(T.sz>.8?18:10)*(keys.has('KeyC')?.55:1))f.alarm=now
+    if(!flight&&dP<(T.sz>.8?18:10)*(crouching()?.55:1))f.alarm=now
     if(big.some(m=>hypot(m.x-b.x,m.z-b.z)<(T.sz>.8?14:9)))f.alarm=now
     F.rest-=dt;b.spd=0
     // Only the lead decides when the flock moves on; the rest go with it, each a beat apart.

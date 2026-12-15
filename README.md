@@ -1,4 +1,4 @@
-# Tests: The Fells × Outdoor Boys (v2.3)
+# Tests: The Fells × Outdoor Boys (v2.4)
 
 A visual-style test bed. It combines **The Fells**, a 10 × 10 km low-poly island, with the
 **wildlife of Outdoor Boys**. You can walk or fly anywhere and watch the animals move along game
@@ -12,7 +12,8 @@ same thing as a single file; rebuild it with `python3 tools/bundle.py` after edi
 
 | | |
 | --- | --- |
-| Look · move | mouse · `W A S D`, `Shift` sprint, `Space` jump, `C` crouch |
+| Look · move | mouse · `W A S D`, double-tap `W` to sprint, `Shift` or `C` crouch, `Space` jump |
+| Pack | `I` or `Tab` (right-click an item to drop it) |
 | Hotbar | `1` axe · `2` hammer · `3` knife · `4` bow · `5` tinderbox · `6–8` your logs (`Q` previous) |
 | Use what you hold | click (hold and release to shoot the bow) |
 | Use what you look at | `E`: light or feed a fire, sleep in a shelter |
@@ -32,6 +33,16 @@ same thing as a single file; rebuild it with `python3 tools/bundle.py` after edi
 `/spawn starlings` · `/despawn` · `/tp 200 -400` or `/tp thunder falls` · `/pos` · `/fly` · `/walkspeed 3` · `/dev` ·
 `/give all 30` · `/build cabin` · `/fire` · `/warm` · `/clear` · `/wildlife` · `/labels` · `/fps` ·
 `/animals` · `/style gouache`. Up and down recall earlier commands; Tab completes.
+
+## What's new in v2.4
+
+- **Sprint by double-tapping W**, as in Minecraft: about three times walking pace (11 m/s), with a slight
+  widening of the view. **Shift crouches** (C still does too): slower and quieter, and animals let you closer.
+- **Butchering**: anything that dies, to your bow or to a predator, leaves a carcass. Hold the knife (3) and
+  click it, or press E, a few times to take its meat, bones, and its hide, pelt, antlers, horn, tusk, fleece or
+  feathers. Each of the 50-odd animals gives its own.
+- **A 30-slot pack** (`I` or `Tab`) with Outdoor Boys' loot icons. Items stack to 50; right-click one to drop it.
+  Your logs are listed underneath.
 
 ## What's new in v2.3
 

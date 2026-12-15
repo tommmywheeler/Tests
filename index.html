@@ -93,6 +93,13 @@ kbd{font-size:16px;border:1px solid #fff6;border-bottom-width:2px;border-radius:
 #chatlog{position:fixed;left:3%;bottom:calc(16% + 70px);width:min(640px,92vw);font-size:16px;line-height:1.35;z-index:8;pointer-events:none;white-space:pre-wrap}
 #chatlog div{background:#0b111b99;padding:2px 8px;border-radius:4px;margin-top:2px;width:fit-content;max-width:100%}
 #aim{position:fixed;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff;box-shadow:0 0 2px #000;display:none}.active:not(.flying) #aim{display:block}
+#pack{left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,94vw);z-index:7;padding:18px 20px}
+#pack h2{margin:0 0 12px}#packClose{float:right;font-size:24px;width:28px;height:28px}
+#packGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+#packGrid button{position:relative;aspect-ratio:1;border-radius:7px;background:#0006;border:1px solid #fff2}
+#packGrid button:hover{border-color:#ffd796;background:#ebbd6222}#packGrid img{width:80%;height:80%;object-fit:contain;filter:drop-shadow(0 1px 1px #000a)}
+#packGrid b{position:absolute;right:4px;bottom:1px;font-weight:normal;color:#ffe9a8;text-shadow:1px 1px 0 #000}
+#packTip{min-height:22px;margin-top:8px;color:#f4e8c8}#packInfo{display:flex;gap:14px;flex-wrap:wrap;color:#cfc4a8;font-size:14px}
 </style></head><body>
 <canvas id="view" aria-label="10 km × 10 km island exploration"></canvas>
 <div id="shading"></div>
@@ -102,19 +109,19 @@ kbd{font-size:16px;border:1px solid #fff6;border-bottom-width:2px;border-radius:
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v2.3</span></div><h1>The Fells</h1><button id="styleBtn" title="Choose visual style (V to cycle)" aria-controls="styles" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="9" r="6"/><circle cx="12" cy="15" r="6"/></svg><span id="grade">Alpine dusk</span><kbd>V</kbd><span aria-hidden="true">⌄</span></button></div>
+<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v2.4</span></div><h1>The Fells</h1><button id="styleBtn" title="Choose visual style (V to cycle)" aria-controls="styles" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="9" r="6"/><circle cx="12" cy="15" r="6"/></svg><span id="grade">Alpine dusk</span><kbd>V</kbd><span aria-hidden="true">⌄</span></button></div>
 <div id="compass"><div id="tape"></div></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
 <button id="guide" title="Controls (H)" aria-label="Show controls"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M9 15h6"/></svg></button>
 <button id="full" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
 <button id="pause" aria-label="Pause">Ⅱ</button></nav></header>
-<div id="frost"></div><div id="flash"></div><div id="fade"></div><div id="chatlog" hidden></div><div id="chat" hidden><input id="chatIn" autocomplete="off" spellcheck="false" placeholder="Type a command, e.g. /time 16 · /help"><div id="chatHint"></div></div><div id="notice" hidden></div><div id="animal" hidden></div><div id="aim"></div>
+<div id="frost"></div><div id="flash"></div><div id="fade"></div><div id="chatlog" hidden></div><div id="chat" hidden><input id="chatIn" autocomplete="off" spellcheck="false" placeholder="Type a command, e.g. /time 16 · /help"><div id="chatHint"></div></div><section id="pack" hidden><button id="packClose" aria-label="Close">×</button><h2>Pack</h2><div id="packGrid"></div><div id="packTip"></div><div id="packInfo"></div></section><div id="notice" hidden></div><div id="animal" hidden></div><div id="aim"></div>
 <div id="forecast"></div><footer>
 <div class="height"><svg><use href="#mount"/></svg><span id="altitude"></span></div>
 <div id="modes"><button id="fly"><svg viewBox="0 0 24 24"><path d="M2 10 22 2 14 22l-3-9zM11 13 22 2"/></svg><span id="flyLabel">Fly</span></button>
 <button id="start"><svg><use href="#mouse"/></svg>Walk</button></div>
-<div id="flytips">WASD move　 Space up　 C down　 Shift boost　 F land</div>
+<div id="flytips">WASD move　 Space up　 C down　 Shift or double-tap W boost　 F land</div>
 <button id="jumpTo"><svg><use href="#pin"/></svg>Viewpoints <span>⌃</span></button>
 </footer>
 <div id="field"><div id="intent"></div><div id="commands"><button id="action">Use</button><button id="plans">Interact</button><button id="sleep">Sleep</button></div><div id="belt"></div><div id="warm" title="Warmth"></div></div>
@@ -136,9 +143,9 @@ kbd{font-size:16px;border:1px solid #fff6;border-bottom-width:2px;border-radius:
 <button data-spot="8">Windfall Grove <kbd>⇧ 9</kbd></button><button data-spot="9">Snowpine Hollow <kbd>⇧ 0</kbd></button>
 </section>
 <section id="help" hidden><button id="close" aria-label="Close">×</button><div class="eyebrow">WILDLANDS · 10 × 10 KM</div><h2>Field controls</h2>
-<div>Move <kbd>W A S D</kbd></div><div>Look <kbd>Mouse</kbd></div><div>Sprint · jump · crouch <kbd>Shift · Space · C</kbd></div><div>Free flight <kbd>F</kbd></div>
+<div>Move <kbd>W A S D</kbd></div><div>Look <kbd>Mouse</kbd></div><div>Jump <kbd>Space</kbd></div><div>Free flight <kbd>F</kbd></div>
 <div>Hotbar: axe, hammer, knife, bow, tinderbox <kbd>1 – 5</kbd></div><div>Use what you hold <kbd>Click</kbd></div><div>Use what you look at (fire, sleep) <kbd>E</kbd></div>
-<div>Turn a shelter plan · repair <kbd>R · G</kbd></div><div>Cancel a plan <kbd>Right-click</kbd></div><div>Commands and cheats <kbd>T or /</kbd></div><div>Hacker view <kbd>`</kbd></div>
+<div>Sprint · crouch <kbd>Double-tap W · Shift</kbd></div><div>Butcher a kill <kbd>Knife + click, or E</kbd></div><div>Pack <kbd>I or Tab</kbd></div><div>Turn a shelter plan · repair <kbd>R · G</kbd></div><div>Cancel a plan <kbd>Right-click</kbd></div><div>Commands and cheats <kbd>T or /</kbd></div><div>Hacker view <kbd>`</kbd></div>
 <div>Viewpoints <kbd>Shift + digit</kbd></div><div>Find wildlife <kbd>N</kbd></div><div>Visual style · sound <kbd>V · M</kbd></div><div>Developer panel <kbd>Ctrl/⌘ S</kbd></div><div>Release cursor <kbd>Esc</kbd></div>
 <p>Chop trees with the axe (1): pines give normal logs, tall conifers matured logs, birches and broadleaf trees hardwood. Hold the hammer (2) and click to plan a shelter in front of you: it starts as a lean-to, and you build it a log at a time. Click it again with the hammer to upgrade it to a bivouac and then a log cabin, from the same wood. Light a fire in front with E or the tinderbox (5), and sleep there after 19:00.</p>
 <p>Keep warm: the cold, wind and rain drain the bar under your hotbar; a fire or a roof brings it back. Birds work along roosts across the map, raptors stoop on hares, geese pass over in V's, fish shoal in the water.</p>
@@ -174,4 +181,5 @@ kbd{font-size:16px;border:1px solid #fff6;border-bottom-width:2px;border-radius:
 <script src="js/engine.js"></script>
 <script src="js/input.js"></script>
 <script src="js/console.js"></script>
+<script src="js/loot.js"></script>
 </body></html>

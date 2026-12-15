@@ -115,6 +115,15 @@ assert(pack.quarry===prey&&prey.fear>0)
  let bb=bh.bed;console.log('bison',bh.state,bb?Math.round(hypot(bh.members[0].x-bb.u,bh.members[0].z-bb.v))+' m from its bed':'no bed')
  assert(bh.state==='Sleeping'&&bb&&hypot(bh.members[0].x-bb.u,bh.members[0].z-bb.v)<bb.r)
  setHour(12)
+ // Hunting and butchering: drop a deer with a full draw, then take what it gives with the knife.
+ herds.clear();devSpawn('deer',1);let hd=[...herds.values()].find(h=>String(h.slot).startsWith('dev')),dm=hd.members[0]
+ for(let k=0;k<20&&!dm.dead;k++)arrowHit({x:dm.x,y:dm.y+hd.sp.size*.55,z:dm.z,dr:1})
+ assert(dm.dead,'the deer drops')
+ x=dm.x-2;z=dm.z;y=groundY(x,z);flight=false;yaw=Math.atan2(dm.x-x,-(dm.z-z));pitch=-.3;active=true;selectSlot(2)
+ expedition.inv=Array(30).fill(null)
+ for(let k=0;k<6&&lookCarcass();k++){lastChop=-9999;useSlot()}
+ console.log('pack',expedition.inv.filter(Boolean).map(s=>s.n+' '+s.id).join(', '))
+ assert(invCount('game_meat')+invCount('small_meat')>0&&invCount('deer_hide')===1&&!lookCarcass())
  console.log('passed')
 }`)(assert)
 cb();let frames=0;while(!els.loading?.hidden&&frames++<4000)frameFn()

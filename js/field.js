@@ -16,7 +16,7 @@ function useSlot(){
  if(!active)return
  if(slot===0)return chop()
  if(slot===1)return hammerClick()
- if(slot===2){swingTool();return}
+ if(slot===2){if(harvest(lookCarcass()))return;swingTool();return}
  if(slot===3)return bowDown()
  if(slot===4){let u=x+sin(yaw)*1.8,v=z-cos(yaw)*1.8;let f=lookFire();return f?feedFire(f):lightFire(u,v)}
  swingTool()
@@ -24,6 +24,8 @@ function useSlot(){
 // E: whatever you're looking at.
 function interact(){
  if(!active)return
+ let c=lookCarcass()
+ if(c)return harvest(c)
  let f=lookFire()
  if(f)return feedFire(f)
  let s=shelterAt(x,z)||lookShelter()
@@ -56,6 +58,8 @@ function prompts(){
    }
   }else out.push(['Click','Plan a shelter'])
  }
+ let carc=lookCarcass()
+ if(carc)out.push([slot===2?'Click':'E','Butcher the '+carc.sp.n.toLowerCase()])
  if(slot===3)out.push(['Hold','Draw · release to shoot'])
  if(slot===4&&!f)out.push(['Click','Light a fire · 1 log'])
  if(f)out.push(['E','Add a log ('+(f.t>=60?Math.round(f.t/60)+' min':Math.round(f.t)+' s')+' left)'])

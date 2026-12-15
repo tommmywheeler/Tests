@@ -60,7 +60,7 @@ function fishStep(dt){
  for(let si=shoals.length-1;si>=0;si--){
   let S=shoals[si],F=OBM.FSP[S.k],lead=S.mem[0]
   if(!lead||hypot(lead.x-x,lead.z-z)>110){shoals.splice(si,1);continue}
-  let scared=S.mem.some(m=>{let d=hypot(m.x-x,m.z-z);return !flight&&(d<(wading?6:3.2)||d<4.5&&!keys.has('KeyC'))})
+  let scared=S.mem.some(m=>{let d=hypot(m.x-x,m.z-z);return !flight&&(d<(wading?6:3.2)||d<4.5&&!crouching())})
   if(scared&&!F.aggr){
    S.flee=now+2500;let a=Math.atan2(lead.z-z,lead.x-x);S.t=null
    for(let i=0;i<8&&!S.t;i++){let b=a+(Math.random()-.5)*1.6,r=6+Math.random()*6,u=lead.x+cos(b)*r,v=lead.z+sin(b)*r,dd=deepAt(u,v);if(dd>=1)S.t={x:u,z:v,y:groundY(u,v)+dd*.5}}
