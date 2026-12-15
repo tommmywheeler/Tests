@@ -178,9 +178,7 @@ function house(u,v,yaw,w,d,wallH,roof,seed,style='timber',sampleGround=groundY){
   B(ci,H+rh*.56-.2,-d*.37,.435,.11,.45,VC.stone)
  }
  B(0,1.09,d+.1,.71,1.1,.135,timber)
- for(let i=-2;i<=2;i++)B(.22*i,1,d+.253,.106,1,.03,mul(VC.log,.92+.16*rng()))
- for(let j of [.4,1.57])B(-.29,j,d+.296,.25,.045,.026,VC.window)
- B(.38,.96,d+.31,.06,.065,.06,glass)
+ villageLeaf((x,y,z,...args)=>B(x,y,d+.223+z,...args),rng,glass)
  for(let i of [-.82,.82])beam(P(i,1.88,d),P(i,2.31,d+.77),.09,.09,timber)
  quad(P(-1,2.58,d),P(1,2.58,d),P(1,2.31,d+.86),P(-1,2.31,d+.86),col)
  B(0,2.3,d+.86,1.03,.072,.074,timber)
@@ -340,7 +338,12 @@ function keeperBlocked(a,b){
  if(doorOpen&&abs(a+.55)<.22&&b>.52&&b<1.9)return true
  return i<2.5&&b<1.6&&(a>1.06&&b<.37||a< -1.03&&b< -.74||b< -1.84)
 }
-function layLookout(p,trail=PATHS.lookout){
+function villageLeaf(B,rng,glass){
+ for(let i=-2;i<=2;i++)B(.22*i,1,.03,.106,1,.03,mul(VC.log,.92+.16*rng()))
+ for(let j of [.4,1.57])B(-.29,j,.073,.25,.045,.026,VC.window)
+ B(.38,.96,.087,.06,.065,.06,glass)
+}
+function layLookout(p,trail=PATHS.lookout,studyWalls){
  const {u,v,g}=p,F=g+1.08
  const oak=rgb(0x916044),beamC=rgb(0x603e30),iron=rgb(0x35313a),trim=rgb(0xc68b57),frost=rgb(0xe1e4ef),glow=rgb(0xffbe59)
  const P=(i,j,k)=>[u+i,F+j,v+k]
@@ -372,7 +375,8 @@ function layLookout(p,trail=PATHS.lookout){
   post([s*2.22,2.26,3.13],[s*1.59,2.93,3.13],.14,trim)
  }
  for(let i=0;i<6;i++)B(0,-.08-.2*i,3.88+.28*i,.79,.092,.157,oak)
- for(let i=0;i<12;i++){
+ if(studyWalls)studyWalls(B)
+ else for(let i=0;i<12;i++){
   let h=.22+i*.232,wave=.03*sin(i*4),c=mul(beamC,.88+.16*sin(i*13))
   B(0,h,-2.69,2.49+wave,.12,.09,c)
   for(let q of [-1,1]){
@@ -400,6 +404,7 @@ function layLookout(p,trail=PATHS.lookout){
  for(let j of [-2.41,-.52,1.46])B(0,2.76,j,2.41,.12,.11,oak)
  for(let s of [-1,1]){
   for(let t of [-1,1])B(s*2.46,1.54,-.51+t*2.26,.114,1.48,.114,oak)
+  if(!studyWalls){
   for(let k of [-1.64,.57]){
    B(2.49*s,1.61,k,.063,.62,.675,glow)
    for(let t of [-1,0,1]){
@@ -411,6 +416,7 @@ function layLookout(p,trail=PATHS.lookout){
   for(let t of [-1,0,1]){
    B(s*1.49,1.54+t*.6,1.91,.626,t?.078:.034,.09,oak)
    B(s*1.49+t*.51,1.54,1.89,t?.059:.031,.6,.05,oak)
+  }
   }
   B(s*.64,1.2,1.88,.085,1.14,.105,trim)
   tri(P(-2.49,2.85,-.51+s*2.26),P(2.49,2.85,-.51+s*2.26),P(0,4.73,-.51+s*2.26),beamC)

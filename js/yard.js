@@ -20,19 +20,47 @@ function yardGeometry(){
    }
   }
   finish()
-  layLookout({u:0,v:-10,g:0,solid:[],spots:{}},[])
-  // Closed leaf for the architectural model.
-  for(let i=-2;i<=2;i++)block(i*.22,2.23,-8.16,.107,1.05,.068,0x925437)
-  block(.34,2.2,-8.04,.056,.059,.056,0xd79548)
-  // Warp only the study hut. Shared corners move together so the joinery stays sealed.
-  for(let j=0;j<count;j+=7){
-   let x=data[j],y=data[j+1],z=data[j+2]+10
-   let high=clamp((y-1.2)/3),roof=clamp((y-3.6)/1.4)
-   data[j]+=high*(.045*x+.092*sin(z*1.18)+.048*y)+.042*sin(y*2.4+x)*clamp(y)
-   data[j+1]+=clamp(y)*(.037*sin(1.44*x+.51*z)+.022*cos(z*2.1))+
-     roof*(.145*cos(z*1.09+.42)+.053*x-.15*cos(x*.8))
-   data[j+2]+=high*(.063*sin(x*1.4+y*.55)+.034*z)
+  const panes=[]
+  function walls(B){
+   for(let side=0;side<4;side++){
+    let front=side===0,lateral=side>1,axis=[1.72,-2.69,-2.39,2.39][side]
+    let put=(x,y,t,w,h,d,c)=>lateral?B(axis+t,y,x,d,h,w,c):B(x,y,axis+t,w,h,d,c)
+    let centers=front?[-1.49,1.49]:lateral?[-1.56,.56]:[0]
+    let radius=side===1?.79:.52
+    for(let i=0;i<12;i++){
+     let a=lateral?-2.7:-2.45,end=lateral?1.72:2.45
+     let cuts=i>=4&&i<9?centers.map(x=>[x-radius,x+radius]):[]
+     if(front&&i<9)cuts.push([-.555,.555])
+     for(let [b,next] of [...cuts.sort((a,b)=>a[0]-b[0]),[end,end]]){
+      put((a+b)/2,.22+i*.232,0,(b-a)/2,.117,.092+.006*sin(i*3.8+side),mul(rgb(0x754735),.93+.09*sin(i*5+side)))
+      a=next
+     }
+    }
+    for(let x of centers){
+     for(let t of [-1,1]){
+      put(x+t*radius,1.612,0,.05,.6,.135,VC.logd)
+      put(x,1.612+t*.58,0,radius+.105,.062,t<0?.19:.135,VC.log)
+     }
+     put(x,1.61,0,.023,.56,.04,VC.log)
+     put(x,1.69,0,radius,.023,.04,VC.log)
+     panes.push(()=>put(x,1.612,0,radius,.559,.003,rgb(0x98c9d2)))
+    }
+   }
   }
+  layLookout({u:0,v:-10,g:0,solid:[],spots:{}},[],walls)
+  // A restrained rake above the lintel. Keep the jambs and floor true.
+  for(let j=0;j<count;j+=7){
+   let x=data[j],y=data[j+1],z=data[j+2]+10,h=clamp((y-3.25)/2)
+   data[j]+=h*(.021*x+.049*sin(z*1.18)+.033)
+   data[j+1]+=h*(.051*cos(z*1.09+.42)+.018*x-.054*cos(x*.8))
+   data[j+2]+=h*.036*sin(x*1.4+y*.55)
+  }
+  finish()
+  let leaf=batches.length
+  block(0,2.21,-8.29,.55,1.028,.046,0x432e25)
+  villageLeaf((x,y,z,w,h,d,c)=>cub(x,1.19+y*1.023,-8.24+z,w,h*1.023,d,0,c),()=>.5,rgb(0xcc9846))
+  block(.38,2.17,-8.39,.055,.065,.057,0xcc9846)
+  finish()
   for(let [i,k,angle,w,h,style] of [[-10,-6,-1.22,3.8,4.7,'timber'],[10,-7,1.25,3,3,'stone'],[10,3,1.61,3.7,3.6,'timber'],[-9,6,-1.74,3,3,'log']]){
    house(i,k,angle,w,2.72,h,i<0?VC.shingle:VC.thatch,'study'+i+k,style,()=>-.34)
   }
@@ -82,11 +110,11 @@ function yardGeometry(){
   person(2,-2,-.38,0x853f35,0xb47852,0x483026,1)
   person(0,7,PI,0x485971,0xd69e73,0x593721,2)
   // Three silhouette studies. Local ring offsets allow a bent knee and a relaxed shoulder.
-  function study(x,style){
+  function study(x,style,face=-1){
    const heavy=style===1,hood=style===2
    const cloth=[0x376267,0x763c33,0x44503e][style],skin=[0xae7050,0xce936c,0x905137][style]
    const hide=0x50342a,gold=0xd5a259,dark=0x302832,hair=[0x39292a,0xb4a693,0x302327][style]
-   const p=(a,b,c)=>[x-a,b,5-c]
+   const p=(a,b,c)=>face>=0?[x+a,b,c]:[x-a,b,5-c]
    function shape(color,rows,n=heavy?6:8){
     let last
     for(let [y,w,d,u=0,v=0,tilt=0] of rows){
@@ -115,6 +143,40 @@ function yardGeometry(){
    shape(hide,[[.908,.223,.17,0,0,.021],[.99,.218,.164,0,0,.021]])
    rod([-.041,.942,.163],[.041,.952,.163],.028,gold)
    shape(skin,[[1.43,.079,.09],[1.55,.071,.088]])
+   if(face>=0){
+    const f=face,base=rgb(skin),shade=mul(base,.81),brow=rgb(hair)
+    const plane=(points,c)=>{for(let i=2;i<points.length;i++)tri(p(...points[0]),p(...points[i-1]),p(...points[i]),c)}
+    // Shared hairline, with independent chin, jaw, zygoma and brow profiles.
+    let prev
+    for(let [y,w,d] of [
+     [[1.512,1.489,1.52][f],[.048,.033,.042][f],.124],
+     [1.548,[.106,.079,.092][f],.133],[1.588,[.109,.094,.108][f],.135],
+     [1.628,[.121,.114,.126][f],.141],[1.661,.119,.132],
+     [1.686,.118,.146],[1.76,.112,.133],[1.8,.09,.091]]){
+     let ring=[[-.72,.91],[-.35,1],[.35,1],[.72,.91],[1,.48],[.98,-.43],[.58,-.88],[-.58,-.88],[-.98,-.43],[-1,.48]].map(([a,b])=>[a*w,y,d*b])
+     if(prev)for(let i=0;i<10;i++)plane([prev[i],prev[(i+1)%10],ring[(i+1)%10],ring[i]],i===3||i===9?shade:base)
+     else plane([...ring,[0,1.51,0]],shade)
+     prev=ring
+    }
+    for(let s of [-1,1]){
+     shape(skin,[[1.58,.011,.012,s*.117],[1.635,.023,.027,s*.119],[1.664,.013,.019,s*.12]])
+     let eye=(u,v,d=0)=>[s*u,1.651+v,.145-.22*(u-.044)+d]
+     let h=[.005,.009,.012][f],rise=[.002,.004,-.003][f]
+     let lens=[eye(.022,0),eye(.047,h),eye(.079,rise),eye(.057,-h*.74),eye(.035,-h*.7)]
+     plane(lens,rgb([0x392931,0xc99d79,0xe2c6a2][f]))
+     if(f)plane([eye(.04,h,.002),eye(.057,h,.002),eye(.055,-h*.73,.002),eye(.042,-h*.7,.002)],rgb(f===1?0x392722:0x344646))
+     plane([eye(.019,.001,.003),eye(.043,h+.004,.003),eye(.072,h+.002,.003),eye(.085,rise,.003),eye(.047,h-.001,.003)],brow)
+     plane([eye(.017,.018,.011),eye(.054,.032,.011),eye(.09,.022,.009),eye(.057,.022,.012),eye(.021,.01,.01)],brow)
+     let nose=[.024,.017,.021][f],tip=[.176,.188,.17][f]
+     plane([[0,1.674,.149],[s*nose,1.605,.147],[0,1.61,tip]],s>0?shade:base)
+     plane([[0,1.61,tip],[s*nose,1.605,.147],[0,1.594,.14]],shade)
+    }
+    plane([[-.036,1.563,.138],[0,1.566,.14],[.036,1.563,.138],[0,1.559,.141]],rgb(0x683b31))
+    shape(hair,[[1.601,.122,.077,0,-.055],[1.715,.145,.154,0,-.009],[1.782,.139,.166,-.009,.009,.018],[1.837,.074,.102,-.029]])
+    plane([[-.128,1.696,.089],[-.044,1.76,.172],[.092,1.748,.139],[-.041,1.714,.154]],brow)
+    plane([[-.118,1.658,.07],[-.124,1.74,.096],[-.042,1.749,.165]],brow)
+    return
+   }
    if(hood)shape(cloth,[[1.43,.199,.17,0,-.054],[1.68,.171,.19,0,-.055],[1.862,.116,.15,0,-.024],[1.92,.023,.044,-.04,-.1]])
    shape(skin,[[1.509,.057,.073,0,.066],[1.565,.105,.105,0,.039],[1.668,.128,.124,0,.025],[1.794,.106,.105],[1.824,.054,.062]])
    shape(skin,[[1.589,.024,.016,0,.142],[1.605,.022,.033,0,.147],[1.67,.012,.01,0,.139]])
@@ -140,9 +202,12 @@ function yardGeometry(){
    }
    shape(gold,[[1.366,.029,.017,.109,.18],[1.41,.029,.017,.109,.18]])
   }
+  for(let f=0;f<3;f++)study(5+(f-1)*.79,0,f)
   study(1.45,0);study(0,1);study(-1.45,2)
   finish()
-  return batches.splice(0).map(a=>({buf:buffer(a),n:a.length/7}))
+  let glass=batches.length
+  panes.forEach(fn=>fn());finish()
+  return batches.splice(0).map((a,i)=>({door:i===leaf,glass:i===glass,buf:buffer(a),n:a.length/7}))
  }finally{batches.splice(0,batches.length,...old);[data,count,SOLIDS,summitFire]=save}
 }
 function yardFrame(ms){
@@ -151,9 +216,19 @@ function yardFrame(ms){
  let c=cos(a.yaw),s=sin(a.yaw),p=cos(a.pitch),q=sin(a.pitch)
  let key=k=>Number(a.keys.has(k)),f=key('KeyW')-key('KeyS'),r=key('KeyD')-key('KeyA')
  let speed=t*(key('ShiftLeft')?8:3.2)
+ let ox=a.x,oz=a.z
  a.x=max(-17,min(17,a.x+speed*(s*f+c*r)))
  a.z=max(-17,min(17,a.z+speed*(s*r-c*f)))
- a.y=max(.35,min(24,a.y+speed*(key('Space')-key('KeyC'))))
+ let deck=(x,z)=>abs(x)<3.76&&abs(z+10)<3.74?1.18:abs(x)<.8&&z>=-6.26?1.18*clamp((-z-4.45)/1.81):0
+ let floor=deck(a.x,a.z)
+ if(a.y<4.1&&abs(a.x)<2.63&&a.z>-12.93&&a.z<-8.04){
+  if(abs(a.x)>2.16||a.z< -12.44||(a.z> -8.53&&(abs(a.x)>.39||a.angle<.88))||(a.angle>.88&&a.z> -9.5&&abs(a.x+.55)<.17)){
+   a.x=ox;a.z=oz
+  }
+ }
+ if(!a.fly)a.y=1.65+floor
+ if(key('Space')||key('KeyC'))a.fly=true
+ a.y=max(floor+.35,min(24,a.y+speed*(key('Space')-key('KeyC'))))
  a.yaw+=t*1.75*(key('ArrowRight')-key('ArrowLeft'))
  a.pitch=max(-1.47,min(1.47,a.pitch+t*(key('ArrowUp')-key('ArrowDown'))))
  let g=a.shader,w=canvas.width,h=canvas.height
@@ -161,9 +236,15 @@ function yardFrame(ms){
  gl.clearColor(.65,.73,.85,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
  gl.useProgram(g);gl.uniform3f(g.eye,a.x,a.y,a.z);gl.uniform3f(g.ahead,s*p,q,-c*p)
  gl.uniform3f(g.rightV,c,0,s);gl.uniform3f(g.upV,-s*q,p,c*q);gl.uniform2f(g.focal,1.54*h/w,1.54)
+ a.angle+=(Number(a.open)-a.angle)*(1-Math.exp(-t*12))
+ gl.disable(gl.BLEND)
  for(let part of yardMesh){
+  gl.uniform1f(g.angle,part.door?a.angle*1.55:0)
+  gl.uniform1f(g.opacity,part.glass?.24:1)
+  if(part.glass){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)}
   gl.bindBuffer(gl.ARRAY_BUFFER,part.buf);attribute(g,'pos',3,28,0);attribute(g,'color',3,28,12)
   gl.drawArrays(gl.TRIANGLES,0,part.n)
+  if(part.glass){gl.depthMask(true);gl.disable(gl.BLEND)}
  }
  return true
 }
@@ -179,22 +260,30 @@ COMMANDS.test=['','Visit the architecture study. Escape returns.',()=>{
  const shader=yardFrame.shader??=program(`
  attribute vec3 pos,color;
  uniform vec3 eye,rightV,upV,ahead;
- uniform vec2 focal;
+ uniform vec2 focal; uniform float angle;
  varying vec3 tintV;
  void main(){
- vec3 d=pos-eye; float z=dot(d,ahead);
+ vec3 d=pos-eye;
+ vec2 hinge=vec2(-.55,-8.29);
+ float c=cos(angle),s=sin(angle);
+ d.xz=hinge+mat2(c,-s,s,c)*(pos.xz-hinge)-eye.xz; float z=dot(d,ahead);
  gl_Position=vec4(dot(d,rightV)*focal.x,dot(d,upV)*focal.y,1.002*z-.12,z);
  tintV=mix(color*vec3(1.1,1.03,.99),vec3(.65,.73,.85),smoothstep(12.,40.,length(d)));
- }`,`precision mediump float;varying vec3 tintV;void main(){gl_FragColor=vec4(tintV,1.);}`)
+ }`,`precision mediump float;uniform float opacity;varying vec3 tintV;void main(){gl_FragColor=vec4(tintV,opacity);}`)
+ shader.angle=gl.getUniformLocation(shader,"angle")
+ shader.opacity=gl.getUniformLocation(shader,"opacity")
  let hud=document.createElement('div');hud.id='yardHud'
- hud.textContent='1 Hut   ·   2 Weaver   ·   3 Elder   ·   4 Ranger   ·   5 Group   ·   WASD + drag   ·   Esc return'
+ hud.textContent='1 Hut · E Door · 2–5 Folk · 6–8 Faces · 9 Compare · WASD + drag · Esc'
  document.body.append(hud);document.body.classList.add('yard')
- let a=yard={shader,hud,resume:active||$('chatIn').dataset.was==='1',events:new AbortController(),keys:new Set(),ms:performance.now(),x:0,y:1.65,z:2.2,yaw:0,pitch:0}
+ let a=yard={angle:0,open:false,shader,hud,resume:active||$('chatIn').dataset.was==='1',events:new AbortController(),keys:new Set(),ms:performance.now(),x:0,y:1.65,z:2.2,yaw:0,pitch:0}
  $('chatIn').dataset.was='';active=false;keys.clear()
  function listen(name,fn){window.addEventListener(name,e=>{e.stopImmediatePropagation();fn(e)},{capture:true,signal:a.events.signal})}
- listen('keydown',e=>{e.preventDefault();if(e.code==='Escape')exitYard();else if(/^Digit[1-5]$/.test(e.code)){
+ listen('keydown',e=>{e.preventDefault();if(e.code==='Escape')exitYard();else if(e.code==='KeyE'&&!e.repeat&&!(a.z< -8.02&&a.z> -9.54&&abs(a.x)<.76))a.open=!a.open
+ else if(/^Digit[1-9]$/.test(e.code)){
   let i=Number(e.key)||Number(e.code.slice(-1))
-  Object.assign(a,{x:[0,0,1.45,0,-1.45,0][i],y:i===1?2:1.05,z:i===1?2:i===5?2.3:3.25,yaw:i===1?0:PI,pitch:i===1?.084:-.05})
+  a.fly=i!==1
+  if(i>=6)Object.assign(a,{x:i===9?5:5+(i-7)*.79,y:1.64,z:i===9?1.18:.425,yaw:0,pitch:0})
+  else Object.assign(a,{x:[0,0,1.45,0,-1.45,0][i],y:i===1?2:1.05,z:i===1?2:i===5?2.3:3.25,yaw:i===1?0:PI,pitch:i===1?.084:-.05})
  }else a.keys.add(e.code)})
  listen('keyup',e=>a.keys.delete(e.code))
  listen('pointerdown',e=>canvas.setPointerCapture(e.pointerId))
