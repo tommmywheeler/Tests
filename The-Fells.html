@@ -167,7 +167,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.19</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.20</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -191,7 +191,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <button data-spot="8">Windfall Grove</button><button data-spot="9">Snowpine Hollow</button>
 </section>
 <section id="help" hidden><button id="close" aria-label="Close">×</button><div class="eyebrow">WILDLANDS · 10 × 10 KM</div><h2>Field controls</h2>
-<div>Move <kbd>W A S D</kbd></div><div>Look <kbd>Mouse</kbd></div><div>Jump <kbd>Space</kbd></div><div>Free flight (developer view) <kbd>/dev then /fly</kbd></div>
+<div>Move <kbd>W A S D</kbd></div><div>Look <kbd>Mouse</kbd></div><div>Jump <kbd>Space</kbd></div><div>Free flight (developer view) <kbd>/dev then /fly</kbd></div><div>Hide the interface <kbd>U</kbd></div>
 <div>Hotbar: axe, hammer, knife, bow, tinderbox <kbd>1 – 5</kbd></div><div>Use what you hold <kbd>Click</kbd></div><div>Use what you look at (fire, sleep, talk, pick) <kbd>F</kbd></div>
 <div>Sprint · crouch <kbd>Double-tap W · Shift</kbd></div><div>Butcher a kill <kbd>Knife + click, or F</kbd></div><div>Pack <kbd>E, I or Tab</kbd></div><div>Turn a shelter plan · repair <kbd>V · G</kbd></div><div>Cancel a plan <kbd>Right-click</kbd></div><div>Commands and cheats <kbd>T or /</kbd></div><div>Hacker view <kbd>`</kbd></div>
 <div>Viewpoints <kbd>Viewpoints menu</kbd></div><div>Find wildlife <kbd>N</kbd></div><div>10× zoom (hold) · sound <kbd>R · M</kbd></div><div>Minimap zoom · face north <kbd>Scroll · click compass</kbd></div><div>Developer panel <kbd>Ctrl/⌘ S</kbd></div><div>Release cursor <kbd>Esc</kbd></div>
@@ -7585,19 +7585,20 @@ function devSpawn(key,count,off=0){
 }
 // Every session starts outside the developer view: /dev turns it on.
 DEV.labels=false;DEV.info=false
-// /dev, and only /dev, toggles the developer (hacker) view; flying is part of it. In it, B toggles night vision and U hides the rest of
-// the interface. The developer panel and the system readout are gone.
+// /dev, and only /dev, toggles the developer (hacker) view; flying is part of it. In it, B toggles night
+// vision. U hides the interface anywhere. The developer panel and the system readout are gone.
 function devSync(){
- if(!DEV.labels){DEV.nv=false;DEV.hideUI=false}
+ if(!DEV.labels)DEV.nv=false
  document.body.classList.toggle('nv',!!DEV.nv)
  document.body.classList.toggle('hideui',!!DEV.hideUI)
  try{localStorage.setItem('fells_dev',JSON.stringify({labels:DEV.labels}))}catch(_){}
 }
 addEventListener('keydown',e=>{
  if(!ready||e.target&&e.target.tagName==='INPUT')return
+ // U hides the interface, in or out of the developer view.
+ if(e.code==='KeyU'&&!LANDING.on){DEV.hideUI=!DEV.hideUI;devSync();e.preventDefault();e.stopImmediatePropagation()}
  if(!DEV.labels)return
  if(e.code==='KeyB'){DEV.nv=!DEV.nv;devSync();notice(DEV.nv?'Night vision on (B)':'Night vision off');e.preventDefault();e.stopImmediatePropagation()}
- if(e.code==='KeyU'){DEV.hideUI=!DEV.hideUI;devSync();e.preventDefault();e.stopImmediatePropagation()}
 },true)
 // Night vision lives in the shaders (nightv): the world in grey, animals and birds solid green.
 // The AI event log was retired in v2.7; calls to it (bear fishing, charges, seals, the Pale King) are kept as
@@ -9850,7 +9851,7 @@ const COMMANDS={
  clear:['','Clear all shelters, fires and chopped trees',()=>{for(let s of expedition.shelters)if(s.gb)gl.deleteBuffer(s.gb.buf);expedition.shelters=[];expedition.fires=[];saveCamp();say('Cleared your camps (felled trees stay felled)')}],
  wildlife:['','Turn the wildlife on or off',()=>{faunaOn=!faunaOn;say(faunaOn?'Wildlife on':'Wildlife off')}],
  nv:['','Night vision (hacker view only; also B)',()=>{if(!DEV.labels){DEV.labels=true}DEV.nv=!DEV.nv;devSync();say(DEV.nv?'Night vision on':'Night vision off')}],
- dev:['','Toggle the hacker view: what every animal is thinking, its goals and the game trails (also the ` key)',()=>{DEV.labels=!DEV.labels;devSync();if(!DEV.labels&&flight){setFlight(false);y=floorY(x,z)}say(DEV.labels?'Developer view on: /fly to fly, B night vision, U hide the interface. /dev again to turn it off':'Developer view off')}],
+ dev:['','Toggle the developer view: what every animal is thinking, its goals and the game trails',()=>{DEV.labels=!DEV.labels;devSync();if(!DEV.labels&&flight){setFlight(false);y=floorY(x,z)}say(DEV.labels?'Developer view on: /fly to fly, B night vision, U hide the interface. /dev again to turn it off':'Developer view off')}],
  fps:['','Frame rate readout',()=>{DEV.info=!DEV.info;say(DEV.info?'Info on':'Info off')}],
  species:['','List the animal species',()=>say(Object.values(SPECIES).map(s=>s.key).sort().join(', '))],
 }

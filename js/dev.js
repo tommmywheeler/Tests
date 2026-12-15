@@ -213,19 +213,20 @@ function devSpawn(key,count,off=0){
 }
 // Every session starts outside the developer view: /dev turns it on.
 DEV.labels=false;DEV.info=false
-// /dev, and only /dev, toggles the developer (hacker) view; flying is part of it. In it, B toggles night vision and U hides the rest of
-// the interface. The developer panel and the system readout are gone.
+// /dev, and only /dev, toggles the developer (hacker) view; flying is part of it. In it, B toggles night
+// vision. U hides the interface anywhere. The developer panel and the system readout are gone.
 function devSync(){
- if(!DEV.labels){DEV.nv=false;DEV.hideUI=false}
+ if(!DEV.labels)DEV.nv=false
  document.body.classList.toggle('nv',!!DEV.nv)
  document.body.classList.toggle('hideui',!!DEV.hideUI)
  try{localStorage.setItem('fells_dev',JSON.stringify({labels:DEV.labels}))}catch(_){}
 }
 addEventListener('keydown',e=>{
  if(!ready||e.target&&e.target.tagName==='INPUT')return
+ // U hides the interface, in or out of the developer view.
+ if(e.code==='KeyU'&&!LANDING.on){DEV.hideUI=!DEV.hideUI;devSync();e.preventDefault();e.stopImmediatePropagation()}
  if(!DEV.labels)return
  if(e.code==='KeyB'){DEV.nv=!DEV.nv;devSync();notice(DEV.nv?'Night vision on (B)':'Night vision off');e.preventDefault();e.stopImmediatePropagation()}
- if(e.code==='KeyU'){DEV.hideUI=!DEV.hideUI;devSync();e.preventDefault();e.stopImmediatePropagation()}
 },true)
 // Night vision lives in the shaders (nightv): the world in grey, animals and birds solid green.
 // The AI event log was retired in v2.7; calls to it (bear fishing, charges, seals, the Pale King) are kept as

@@ -1,4 +1,8 @@
-# The Last Expedition (v2.19)
+# The Last Expedition (v2.20)
+
+## v2.20
+
+U hides the interface (and your hand) anywhere in the game, not only in the developer view. Press it again to bring the interface back.
 
 ## v2.19
 
