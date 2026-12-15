@@ -205,16 +205,74 @@ function yardGeometry(){
   for(let f=0;f<3;f++)study(5+(f-1)*.79,0,f)
   study(1.45,0);study(0,1);study(-1.45,2)
   finish()
+  // A single mesh shared between the court and the turntable.
+  let traveler=batches.length
+  {
+   const cloth=0x633e42,deep=0x503039,lining=0x301e25,skin=0xe3a57d,boot=0x46332b
+   const P=(x,y,z)=>[x-5,y,z]
+   function join(a,b,color){
+    for(let i=0;i<a.length;i++){
+     let j=(i+1)%a.length
+     quad(a[i],a[j],b[j],b[i],rgb(color))
+    }
+   }
+   function panel(color,rows){
+    let prev
+    for(let [y,w,d,x=0,z=0,tilt=0] of rows){
+     let ring=[[-.68,1],[.68,1],[1,.48],[1,-.57],[.6,-1],[-.6,-1],[-1,-.57],[-1,.48]].map(([i,j])=>P(x+w*i,y+i*tilt,z+d*j))
+     if(prev)join(prev,ring,color)
+     if(!prev||y===rows[rows.length-1][0])for(let j=1;j<7;j++)tri(ring[0],ring[j],ring[j+1],rgb(color))
+     prev=ring
+    }
+   }
+   for(let s of [-1,1]){
+    let x=.167*s,z=.036*s
+    panel(boot,[[0,.108,.168,x,z+.04],[.08,.101,.158,x,z+.045],[.146,.085,.094,x,z],[.332,.089,.093,x*.94,z]])
+    panel(0x523b32,[[.294,.085,.091,x*.94,z],[.366,.114,.111,x*.94,z+.02],[.421,.106,.11,x*.94,z+.018]])
+    panel(0x382b2a,[[.39,.104,.107,x*.94,z],[.77,.118,.121,x*.76]])
+    panel(deep,[[.837,.081,.086,.41*s,.066],[1.039,.076,.081,.37*s,-.016],[1.267,.072,.087,.251*s]])
+    panel(cloth,[[.82,.089,.094,.414*s,.074,.012*s],[1.035,.078,.082,.37*s,-.016]])
+    panel(skin,[[.665,.055,.058,.421*s,.12],[.733,.066,.068,.422*s,.105],[.848,.051,.05,.41*s,.076]])
+    panel(0x71464b,[[1.203,.128,.142,.263*s,0,.025*s],[1.333,.081,.113,.241*s,0,-.027*s],[1.381,.042,.083,.185*s]])
+   }
+   panel(cloth,[[.595,.283,.188],[.814,.237,.16],[.98,.17,.13],[1.198,.238,.165],[1.354,.241,.132],[1.414,.115,.105]])
+   tri(P(-.034,.595,.19),P(.023,.595,.19),P(.009,.935,.157),rgb(lining))
+   panel(0x88583a,[[.94,.193,.153],[1.003,.193,.153]])
+   block(-5,.972,.16,.05,.037,.014,0xb78152)
+   panel(0x976345,[[1.335,.068,.075],[1.55,.065,.069]])
+   panel(skin,[[1.449,.034,.052,0,.108],[1.477,.137,.107,0,.058],[1.692,.137,.107,0,.058],[1.769,.083,.068,0,.054]])
+   for(let s of [-1,1])block(-5+s*.049,1.592,.166,.019,.021,.002,0x392727)
+   // Fold the hood back into a dark recess around the face.
+   let outline=[[0,1.318],[.194,1.42],[.229,1.49],[.203,1.682],[.076,1.81],[-.076,1.838],[-.203,1.682],[-.229,1.49],[-.194,1.42]]
+   let ring=(scale,z,dy=0)=>outline.map(([x,y])=>P(x*scale,1.57+(y-1.57)*scale+dy,z+.088*(y-1.57)))
+   let lip=ring(1,.193),opening=ring(.823,.192),back=ring(.82,-.175,-.014)
+   join(lip,opening,deep);join(opening,ring(.83,.006),lining)
+   join(lip,ring(1.046,-.035,.011),cloth);join(ring(1.046,-.035,.011),back,deep)
+   for(let i=0;i<9;i++)tri(back[i],back[(i+1)%9],P(0,1.54,-.217),rgb(deep))
+   for(let i=0;i<24;i++){
+    let foot=t=>P(.49*cos(t*PI/12),.001,.235*sin(t*PI/12))
+    tri(P(0,.001,0),foot(i),foot(i+1),rgb(0x66564e))
+   }
+  }
+  finish()
   let glass=batches.length
   panes.forEach(fn=>fn());finish()
-  return batches.splice(0).map((a,i)=>({door:i===leaf,glass:i===glass,buf:buffer(a),n:a.length/7}))
+  return batches.splice(0).map((a,i)=>({traveler:i===traveler,door:i===leaf,glass:i===glass,buf:buffer(a),n:a.length/7}))
  }finally{batches.splice(0,batches.length,...old);[data,count,SOLIDS,summitFire]=save}
 }
 function yardFrame(ms){
  if(!yard)return false
  let a=yard,t=min(.09,(ms-a.ms)*.001);a.ms=ms
+ if(a.studio){
+  a.pitch=max(-1,min(.6,a.pitch))
+  a.distance=max(1.3,min(8,a.distance+t*3*(a.keys.has('KeyS')-a.keys.has('KeyW'))))
+  a.x=-5-a.distance*sin(a.yaw)*cos(a.pitch)
+  a.z=a.distance*cos(a.yaw)*cos(a.pitch)
+  a.y=.91-a.distance*sin(a.pitch)
+ }
  let c=cos(a.yaw),s=sin(a.yaw),p=cos(a.pitch),q=sin(a.pitch)
  let key=k=>Number(a.keys.has(k)),f=key('KeyW')-key('KeyS'),r=key('KeyD')-key('KeyA')
+ if(!a.studio){
  let speed=t*(key('ShiftLeft')?8:3.2)
  let ox=a.x,oz=a.z
  a.x=max(-17,min(17,a.x+speed*(s*f+c*r)))
@@ -229,16 +287,18 @@ function yardFrame(ms){
  if(!a.fly)a.y=1.65+floor
  if(key('Space')||key('KeyC'))a.fly=true
  a.y=max(floor+.35,min(24,a.y+speed*(key('Space')-key('KeyC'))))
+ }
  a.yaw+=t*1.75*(key('ArrowRight')-key('ArrowLeft'))
  a.pitch=max(-1.47,min(1.47,a.pitch+t*(key('ArrowUp')-key('ArrowDown'))))
  let g=a.shader,w=canvas.width,h=canvas.height
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.enable(gl.DEPTH_TEST)
- gl.clearColor(.65,.73,.85,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ if(a.studio)gl.clearColor(.51,.475,.45,1);else gl.clearColor(.65,.73,.85,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
  gl.useProgram(g);gl.uniform3f(g.eye,a.x,a.y,a.z);gl.uniform3f(g.ahead,s*p,q,-c*p)
- gl.uniform3f(g.rightV,c,0,s);gl.uniform3f(g.upV,-s*q,p,c*q);gl.uniform2f(g.focal,1.54*h/w,1.54)
+ gl.uniform3f(g.rightV,c,0,s);gl.uniform3f(g.upV,-s*q,p,c*q);let lens=a.studio?4.2:1.54;gl.uniform2f(g.focal,lens*h/w,lens)
  a.angle+=(Number(a.open)-a.angle)*(1-Math.exp(-t*12))
  gl.disable(gl.BLEND)
  for(let part of yardMesh){
+  if(a.studio&&!part.traveler)continue
   gl.uniform1f(g.angle,part.door?a.angle*1.55:0)
   gl.uniform1f(g.opacity,part.glass?.24:1)
   if(part.glass){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)}
@@ -273,14 +333,19 @@ COMMANDS.test=['','Visit the architecture study. Escape returns.',()=>{
  shader.angle=gl.getUniformLocation(shader,"angle")
  shader.opacity=gl.getUniformLocation(shader,"opacity")
  let hud=document.createElement('div');hud.id='yardHud'
- hud.textContent='1 Hut · E Door · 2–5 Folk · 6–8 Faces · 9 Compare · WASD + drag · Esc'
+ const guide=hud.textContent='0 Hood · 1 Hut · E Door · 2–5 Folk · 6–8 Faces · 9 Compare · WASD + drag · Esc'
  document.body.append(hud);document.body.classList.add('yard')
  let a=yard={angle:0,open:false,shader,hud,resume:active||$('chatIn').dataset.was==='1',events:new AbortController(),keys:new Set(),ms:performance.now(),x:0,y:1.65,z:2.2,yaw:0,pitch:0}
  $('chatIn').dataset.was='';active=false;keys.clear()
  function listen(name,fn){window.addEventListener(name,e=>{e.stopImmediatePropagation();fn(e)},{capture:true,signal:a.events.signal})}
  listen('keydown',e=>{e.preventDefault();if(e.code==='Escape')exitYard();else if(e.code==='KeyE'&&!e.repeat&&!(a.z< -8.02&&a.z> -9.54&&abs(a.x)<.76))a.open=!a.open
+ else if(e.code==='Digit0'&&!e.repeat){
+  Object.assign(a,{studio:true,distance:4.52,yaw:.47,pitch:-.102})
+  hud.textContent='Hooded traveller · Drag to rotate · W/S zoom · 1–9 Court · Esc return'
+ }
  else if(/^Digit[1-9]$/.test(e.code)){
   let i=Number(e.key)||Number(e.code.slice(-1))
+  a.studio=false;hud.textContent=guide
   a.fly=i!==1
   if(i>=6)Object.assign(a,{x:i===9?5:5+(i-7)*.79,y:1.64,z:i===9?1.18:.425,yaw:0,pitch:0})
   else Object.assign(a,{x:[0,0,1.45,0,-1.45,0][i],y:i===1?2:1.05,z:i===1?2:i===5?2.3:3.25,yaw:i===1?0:PI,pitch:i===1?.084:-.05})
