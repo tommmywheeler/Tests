@@ -10,6 +10,10 @@ function chips(u,v_,w,n,col=[.54,.42,.25]){for(let i=0;i<n;i++)sparks.push({x:u,
 function heldItem(){return slot<5?TOOLS[slot]:slot<8?'log':null}
 // The arm and tool are drawn in camera space, then placed in front of the eye. Everything is scaled up
 // 2.4× and pushed out as far, which looks the same but stays clear of the near plane.
+// Each tool turned so you see it as its pack icon does: the axe's bearded blade and the hammer's lashed head
+// face-on, the knife's riveted handle and broad blade side-on, the tinderbox open.
+const HELDPOSE={axe:[.4,-.41,-.62,-1.2],hammer:[.4,-.41,-.62,-1.25],knife:[.4,-.4,-.62,.15],tinderbox:[.38,-.38,-.6,0],log:[.42,-.46,-.62,0]}
+let HP=null
 function handModel(now){
  const {X,box,cc,HELD3}=OBM,S=2.4,id=heldItem(),moving=grounded&&!flight&&walkSpeed>.5
  const b=moving?phase:0
@@ -20,13 +24,14 @@ function handModel(now){
   HELD3.bow();return
  }
  let sw=now-swingAt<380?(now-swingAt)/380:0,s=sin(sw*PI),k=.032
- X.t(.42+cos(b)*.012,-.46-abs(sin(b))*.018,-.62)
+ let hp=HP||HELDPOSE[id]||HELDPOSE.log
+ X.t(hp[0]+cos(b)*.012,hp[1]-abs(sin(b))*.018,hp[2])
  X.r(1,-.15+s*.4);X.r(0,1.25+s*1.1-(act?sin(now/150)*.15:0));X.s(k,k,k)
  box(-2,-12,-2,2,0,2,cc('#5e4a36'));box(-2.05,-12.05,-2.05,2.05,-10,2.05,cc('#d6a07c'))
- X.t(0,-11,0);X.r(0,PI/2)
+ X.t(0,-11,0);X.r(0,PI/2);X.r(1,hp[3])
  if(id==='log'){let c=[[.55,.4,.25],[.47,.33,.2],[.36,.24,.14]][slot-5];X.t(0,-5,0);box(-3,-3,-9,3,3,9,c);box(-2.4,-2.4,-9.2,2.4,2.4,9.2,[.7,.56,.38]);return}
  if(!id)return
- if(id==='tinderbox'){X.t(0,-3,0);X.s(1.4,1.4,1.4)}
+ if(id==='tinderbox'){X.t(0,-3,0);X.s(1.4,1.4,1.4);return tinderModel()}
  HELD3[id]()
 }
 const viewBasis=()=>{
@@ -34,7 +39,7 @@ const viewBasis=()=>{
  return [cs,0,sn, -sn*sp,cp,cs*sp, -sn*cp,-sp,cs*cp]
 }
 function drawHand(){
- if(flight||!active||(slot>=8&&!heldItem()))return
+ if(flight||!active||sleeping||(slot>=8&&!heldItem()))return
  let now=performance.now()
  OBM.setBow(drawStart)
  let r=OBM.draw(()=>handModel(now))
@@ -81,14 +86,10 @@ function arrowHit(a){
   for(let m of h.members){
    let r=.35+h.sp.size*.45,cy=m.y+h.sp.size*.55
    if(abs(m.x-a.x)<r&&abs(m.z-a.z)<r&&abs(cy-a.y)<r+.2){
-    // A full draw drops small and middling animals; anything else bolts with the arrow in it.
-    h.enemy={x:x,z:z};h.fear=8
-    if(a.dr>.75&&h.sp.size<1.15&&Math.random()<.85){
-     h.members.splice(h.members.indexOf(m),1);m.dead=performance.now();m.spd=0;m.mode='rest'
-     herds.set('carcass'+(++carcassN),{slot:'carcass'+carcassN,i:h.i,j:h.j,sp:h.sp,members:[m],dead:true,fear:0,arrival:1,rng:h.rng})
-     if(!h.members.length){h.none=true;losses.set(h.slot,performance.now()+240000)}
-     notice('You drop the '+h.sp.n.toLowerCase())
-    }else{h.wounded=true;notice('The '+h.sp.n.toLowerCase()+' bolts')}
+    // Every animal can take so much: a full draw drops a deer, a bear takes two or three arrows.
+    // Bears, boar, bison, moose and wolves that are hit may turn on you instead of running.
+    let dmg=1+a.dr*3+(abs(cy+r*.4-a.y)<.25?1.5:0)
+    hurtAnimal(h,m,dmg)
     return m
    }
   }
@@ -119,6 +120,7 @@ function fxModel(t){
  }
  for(let p of sparks){X.reset();X.t(p.x,p.y,p.z);X.r(1,p.t*7);let s=p.s;box(-s,-s,-s,s,s,s,p.c)}
  for(let f of expedition.fires)if(hypot(f.u-x,f.v-z)<140)fireModel(f,t)
+ bearFishModel();remainsModel();folkModel();sleeperModel()
  for(let s of expedition.shelters)if(s.prog>=1&&hypot(s.u-x,s.v-z)<100)pitModel(s)
 }
 function prepareFx(t){
@@ -127,3 +129,86 @@ function prepareFx(t){
  gl.bindBuffer(gl.ARRAY_BUFFER,fxGB.buf);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(r.buf.buffer,0,r.n*16),gl.DYNAMIC_DRAW);fxGB.length=r.n
 }
 function drawFx(){if(fxGB&&fxGB.length)submit(fxGB)}
+
+// --- wounds, kills and animals that fight back ----------------------------------------------------------
+const hpFor=sp=>Math.round((1+sp.size*4.2)*10)/10
+const FIGHTERS={grizzly:[30,1.1],brownbear:[28,1.1],polar:[34,1.2],blackbear:[20,1],specbear:[18,1],sunbear:[14,.9],
+ wolf:[11,.8],coyote:[7,.7],boar:[14,.9],peccary:[8,.7],bison:[22,1.4],moose:[22,1.3],muskox:[18,1.2],elk:[14,1.1],
+ jaguar:[26,1],puma:[22,1],lynx:[12,.8],wolverine:[12,.7],badger:[8,.6],caiman:[24,1],hcattle:[14,1.2]}
+function killAnimal(h,m,byPlayer){
+ h.members.splice(h.members.indexOf(m),1);m.dead=performance.now();m.spd=0;m.mode='rest';m.wade=false
+ herds.set('carcass'+(++carcassN),{slot:'carcass'+carcassN,i:h.i,j:h.j,sp:h.sp,members:[m],dead:true,fear:0,arrival:1,rng:h.rng})
+ if(!h.members.length){h.none=true;losses.set(h.slot,performance.now()+240000)}
+ else if(byPlayer)startFear(h,PLAYERREF)
+ h.angry=0
+ if(byPlayer){notice('You bring down the '+h.sp.n.toLowerCase());questKill(h.sp.key)}
+}
+function hurtAnimal(h,m,dmg){
+ senses(h)
+ m.hp??=hpFor(h.sp)
+ m.hp-=dmg
+ chips(m.x,m.y+h.sp.size*.6,m.z,6,[.6,.08,.06])
+ if(m.hp<=0)return killAnimal(h,m,true)
+ h.wounded=true
+ let f=FIGHTERS[h.sp.key]
+ // Fight or flight: fighters turn on you more often the more they're hurt and the closer you are.
+ if(f&&(h.sp.tm!=='flee'||Math.random()<.3)&&Math.random()<.8){h.angry=18;h.fear=0;h.quarry=null;h.feed=null;h.route=null;notice('The '+h.sp.n.toLowerCase()+' turns on you!');if(DEV.labels)devLog(`${h.sp.key}#${h.id} charges you`,'#ff4a4a')}
+ else{startFear(h,PLAYERREF);notice('The '+h.sp.n.toLowerCase()+' is hit and bolts ('+Math.max(1,Math.round(m.hp/hpFor(h.sp)*100))+'% left)')}
+}
+// An angry animal runs you down and strikes when it reaches you.
+function chargeStep(h,dt){
+ if(!(h.angry>0))return false
+ let m=h.members[0],f=FIGHTERS[h.sp.key]||[8,1]
+ h.angry-=dt
+ if(flight||hypot(m.x-x,m.z-z)>90||vitals.health<=0){h.angry=0;return false}
+ h.state='Charging you'
+ for(let n of h.members){
+  let d=hypot(x-n.x,z-n.z)
+  n.mode=d>2.4?'run':'alert'
+  // A charging animal follows you out of its usual range.
+  if(d>1.3+h.sp.size*.8){RANGEFREE=true;try{seek(n,h,x,z,h.sp.run*1.15,dt)}finally{RANGEFREE=false}}
+  else{
+   n.spd=0;n.yaw=Math.atan2(x-n.x,-(z-n.z))
+   if(simT>(n.swipe??0)){
+    n.swipe=simT+f[1]*(.8+.4*Math.random());n.strike=performance.now()
+    let dmg=f[0]*(n===m?1:.6)*(crouching()?.8:1)
+    vitals.health=max(0,vitals.health-dmg);hurtFlash()
+    // Knocked back a step.
+    let k=hypot(x-n.x,z-n.z)||1,nx=x+(x-n.x)/k*1.2,nz=z+(z-n.z)/k*1.2;if(!blocked(nx,nz)){x=nx;z=nz}
+    if(vitals.health<=0){h.angry=0;notice('The '+h.sp.n.toLowerCase()+' mauls you. You come round in '+VILLAGE.name);respawnVillage()}
+   }
+  }
+ }
+ return true
+}
+function hurtFlash(){let e=$('hurt');e.style.transition='none';e.style.opacity=1;requestAnimationFrame(()=>{e.style.transition='opacity .9s';e.style.opacity=0})}
+function respawnVillage(){
+ Object.assign(vitals,{health:55,food:max(40,vitals.food),water:max(40,vitals.water)})
+ x=VILLAGE.u+6;z=VILLAGE.v+10;y=floorY(x,z);vy=0;setFlight(false);refreshDetails(true);saveCamp()
+}
+// The knife: a quick stab at an animal right in front of you.
+function stab(){
+ for(let h of herds.values()){
+  if(h.none||h.dead)continue
+  for(let m of h.members){
+   let dx=m.x-x,dz=m.z-z,d=hypot(dx,dz)
+   if(d<1.6+h.sp.size*.6&&(sin(yaw)*dx-cos(yaw)*dz)/(d||1)>.6){hurtAnimal(h,m,1.6);return true}
+  }
+ }
+ return false
+}
+
+// The tinderbox as its icon shows it: a dark tin with the lid hinged open, dry tinder inside, a flint and a
+// steel striker beside it.
+function tinderModel(){
+ const {X,box,cc}=OBM,Tn=cc('#3e3e44'),Tl=cc('#6a6a72'),In=cc('#26262a'),Td=cc('#c8a050'),Tdl=cc('#e8c878'),F=cc('#7a7e86'),St=cc('#4a4a52')
+ X.push();X.r(1,.5)
+ box(-2.6,-1.2,-1.7,2.6,.9,1.7,Tn);box(-2.3,.2,-1.4,2.3,.92,1.4,In)
+ for(let i=0;i<7;i++){let a=-1.8+i*.6;box(a-.18,.5,-.9+(i%3)*.5,a+.18,1.5+(i%2)*.3,-.5+(i%3)*.5,i%2?Td:Tdl)}
+ // The lid, swung up behind.
+ X.push();X.t(0,.9,-1.7);X.r(0,-1.9);box(-2.6,0,-.25,2.6,3.4,.25,Tl);box(-2.3,.3,.25,2.3,3.1,.4,Tn);X.pop()
+ // Flint and a ring of steel.
+ X.push();X.t(3.6,-.6,1.2);X.r(1,.6);box(-.8,-.6,-.6,.8,.6,.6,F);box(-.5,.4,-.4,.6,.9,.3,cc('#9a9ea6'));X.pop()
+ X.push();X.t(-3.4,-.9,1.4);X.r(1,-.4);box(-1.2,-.3,-.7,1.2,.3,-.35,St);box(-1.2,-.3,.35,1.2,.3,.7,St);box(-1.2,-.3,-.7,-.85,.3,.7,St);box(.85,-.3,-.7,1.2,.3,.7,St);X.pop()
+ X.pop()
+}

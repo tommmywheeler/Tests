@@ -36,11 +36,13 @@ const COMMANDS={
   if(!sp)return say('No animal called "'+k+'". Try: '+Object.keys(SPECIES).slice(0,14).join(', ')+'…')
   devSpawn(sp.key,n);say('Spawned '+n+' '+sp.n.toLowerCase())}],
  despawn:['[radius]','Remove the animals around you',a=>{let r=parseFloat(a[0])||120,k=0;for(let [key,h] of herds)if(!h.none&&h.members.some(m=>hypot(m.x-x,m.z-z)<r)){dropHerd(h);herds.set(key,{i:h.i,j:h.j,none:1});k++};say('Removed '+k+' herd'+(k===1?'':'s'))}],
- tp:['<x> <z> | <place>','Teleport to coordinates or a viewpoint',a=>{
+ tp:['<x> <z> | <place>','Teleport to coordinates, a viewpoint or the village',a=>{
   if(!a.length)return say('Usage: /tp 200 -400  or  /tp thunder falls')
   let u=parseFloat(a[0]),v=parseFloat(a[1])
   if(isFinite(u)&&isFinite(v)){x=clamp((u+4800)/9920)*9920-4800;z=clamp((v+3040)/9920)*9920-3040;y=floorY(x,z);vy=0;refreshDetails(true);return say('Teleported to '+Math.round(x)+', '+Math.round(z))}
-  let q=a.join(' ').toLowerCase(),i=spots.findIndex(s=>(s[4]||'').toLowerCase().includes(q)||(s[5]||'').toLowerCase().includes(q))
+  let q=a.join(' ').toLowerCase()
+  if(/village|hollowmere|market|town/.test(q)){x=VILLAGE.u+8;z=VILLAGE.v+12;y=floorY(x,z);vy=0;setFlight(false);refreshDetails(true);return say('Teleported to '+VILLAGE.name)}
+  let i=spots.findIndex(s=>(s[4]||'').toLowerCase().includes(q)||(s[5]||'').toLowerCase().includes(q))
   if(i<0){let id=BIOMES.find(b=>b.name.toLowerCase().includes(q));if(id)i=spots.findIndex(s=>s[5]===id.name)}
   if(i<0)return say('No place called "'+q+'"')
   visit(i);say('Teleported to '+(spots[i][4]||'viewpoint '+(i+1)))}],

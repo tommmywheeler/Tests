@@ -5,7 +5,7 @@ let cb,frameFn,els={},metric={},pass='start'
 const noop=()=>true
 const gl=new Proxy({createBuffer:()=>({}),createProgram:()=>({}),getParameter:()=>4096,drawArrays:(m,a,n)=>{if(n>3){acc(pass,n/3);acc('draw',1)}},bufferData:(t,b)=>acc('bytes',b.byteLength)}, {get:(o,k)=>o[k]||noop})
 function acc(k,n){metric[k]=(metric[k]||0)+n}
-const el=()=>({style:{setProperty:noop},dataset:{},children:[],insertBefore:noop,append:noop,querySelectorAll:()=>[],querySelector:el,addEventListener:noop,classList:{add:noop,remove:noop,toggle:noop},getContext:()=>gl})
+const el=()=>({style:{setProperty:noop},dataset:{},children:[],insertBefore:noop,appendChild:noop,append(...c){this.children.push(...c)},_h:'',get innerHTML(){return this._h},set innerHTML(v){this._h=v;if(v==='')this.children=[]},querySelectorAll:()=>[],querySelector:el,addEventListener:noop,classList:{add:noop,remove:noop,toggle:noop},getContext:()=>gl})
 global.window=global
 Object.assign(global,{addEventListener:noop,document:{body:el(),querySelector:el,getElementById:k=>els[k]??=el(),createElement:el,querySelectorAll:()=>[]},innerWidth:1440,innerHeight:900,devicePixelRatio:1,matchMedia:()=>({matches:false}),setTimeout:f=>cb=f,requestAnimationFrame:f=>frameFn=f})
 // Headless exercise of game systems. No GPU timings.
@@ -42,7 +42,12 @@ return ()=>{
  hammerClick();for(let i=0;i<200&&act;i++)workStep(.1)
  assert.equal(sh.tier,2);assert.equal(expedition.logs[2],40-20)
  x=sh.u;z=sh.v;y=floorY(x,z);assert(shelterAt(x,z))
- setHour(21);sleepHere();
+ setHour(21);expedition.fires.push({u:sh.u+2,v:sh.v+2,g:groundY(sh.u+2,sh.v+2),t:900});fadeScreen=f=>f();sleepHere()
+ {assert(sleeping,'asleep');let px=x,pz=z,day=expedition.day,frames=0
+  let t0=performance.now();while(sleeping&&frames<2000){sleeping.wall=performance.now()/1000-1/60;sleepStep(1/60);frames++}
+  assert(!sleeping)
+  console.log('slept:',(frames/60).toFixed(1),'s of timelapse, woke',climate.hour.toFixed(2),'day',expedition.day,'(was',day+')')
+  assert(!sleeping&&abs(climate.hour-6.5)<.05&&expedition.day===day+1&&abs(x-px)<.01&&abs(z-pz)<.01,'woke at dawn where you lay')}
  console.log('built a',SHELTERS[sh.tier].n,'logs left',expedition.logs.join())
  // Commands.
  runCommand('/time 16');assert.equal(Math.round(climate.hour),16)
@@ -177,7 +182,7 @@ assert(pack.quarry===prey&&prey.fear>0)
  window.onkeydown({code:'KeyR'});assert(zoomed)
  let base=cameraFocal(1280,720)
  magnification=10;assert.equal(cameraFocal(1280,720),base*10)
- window.onkeydown({code:'KeyR'});assert(!zoomed);resetLens()
+ window.onkeyup({code:'KeyR'});assert(!zoomed);resetLens()
  toggleInventory();assert.equal(($('packGrid').innerHTML.match(/data-i=/g)||[]).length,30)
  vitals.food=40;expedition.fires.push({u:x,v:z,t:50})
  let i=expedition.inv.findIndex(q=>q?.id.endsWith('_meat'))
@@ -185,6 +190,48 @@ assert(pack.quarry===prey&&prey.fear>0)
  assert(vitals.food>40);toggleInventory()
  vitals.water=0;vitalStep(1);assert(vitals.health<100)
  z=68;x=stream(z);y=floorY(x,z);assert(canDrink());interact();assert.equal(vitals.water,100)
+ // Finding a way round: a hunter whose prey stands above a drop it can't climb goes round to reach it.
+ {let found=null,rng=random('cliff')
+  for(let t=0;t<4000&&!found;t++){
+   let u=-3000+rng()*6000,v=-2500+rng()*3500,a=rng()*tau,b=[u+cos(a)*30,v+sin(a)*30]
+   if(!dryGround(u,v)||!dryGround(...b))continue
+   let y0=groundY(u,v),blocked=false
+   for(let i=1;i<=24;i++){let p=u+(b[0]-u)*i/24,q=v+(b[1]-v)*i/24,y1=groundY(p,q);if(abs(y1-y0)>1.25*gradeLimit(SPECIES.polar||SPECIES.wolf)){blocked=true;break}y0=y1}
+   if(!blocked)continue
+   let pts=animalPath(SPECIES.wolf,[u,v],b);if(pts&&pts.length>2)found={a:[u,v],b,pts}
+  }
+  assert(found,'a cliff with a way round')
+  x=found.a[0];z=found.a[1];y=groundY(x,z);flight=true;herds.clear();refreshDetails(true)
+  devSpawn('wolf',1);let wh=[...herds.values()].find(h=>String(h.slot).startsWith('dev')),w=wh.members[0];w.x=found.a[0];w.z=found.a[1];w.y=groundY(w.x,w.z)
+  let start=hypot(found.b[0]-w.x,found.b[1]-w.z),tt=0
+  for(let i=0;i<1600&&hypot(found.b[0]-w.x,found.b[1]-w.z)>2;i++){seek(w,wh,found.b[0],found.b[1],5,.05);w.y=groundY(w.x,w.z);simT+=.05;tt+=.05}
+  console.log('way round:',found.pts.length,'turns, reached the far side',hypot(found.b[0]-w.x,found.b[1]-w.z)<2.5,'in',tt.toFixed(1),'s from',start.toFixed(0),'m')
+  assert(hypot(found.b[0]-w.x,found.b[1]-w.z)<2.5)}
+ {// Hollowmere: placed on dry ground near the middle, solid buildings, Aldric's tasks, kills counted, bears fight back.
+  assert(VILLAGE.ready&&VILLAGE.parts.length&&VILLAGE.solid.length>15,'village built')
+  assert(hypot(VILLAGE.u-160,VILLAGE.v-1920)<950&&dryGround(VILLAGE.u,VILLAGE.v),'village placed')
+  assert(PATH_CENTRE[0]===VILLAGE.u,'paths meet at the village')
+  let b=VILLAGE.solid[VILLAGE.solid.length-3];assert(villageBlocked(b.u,b.v)&&!villageBlocked(VILLAGE.u+20,VILLAGE.v+.5),'village collisions')
+  assert(!inRange(SPECIES.deer,VILLAGE.u+10,VILLAGE.v),'animals kept out')
+  x=VILLAGE.folk[0].u+1;z=VILLAGE.folk[0].v+1;y=floorY(x,z);flight=false
+  for(let i=0;i<40;i++)folkStep(.1)
+  talkHuntmaster();assert(/Kill 2 deer/.test($('talkText').innerHTML),'first task');$('talkButtons').children[0].onclick()
+  let q=quest();assert(q.active&&q.i===0)
+  let hx=x,hz=z;x=VILLAGE.u+260;z=VILLAGE.v+40;y=floorY(x,z);herds.clear();refreshDetails(true)
+  devSpawn('deer',3);let dh=[...herds.values()].find(h=>h.sp?.key==='deer'&&!h.dead)
+  for(let k=0;k<2;k++){let m=dh.members[0];hurtAnimal(dh,m,99)}
+  assert(q.have===2,'kills counted '+q.have)
+  x=hx;z=hz;talkHuntmaster();$('talkButtons').children[0].onclick()
+  assert(q.i===1&&invCount('coins')===20,'paid '+invCount('coins'))
+  console.log('village:',VILLAGE.name,'at',VILLAGE.u.toFixed(0),VILLAGE.v.toFixed(0),VILLAGE.solid.length,'solids · task paid',invCount('coins'),'coins · next:',taskText().line)
+  x=VILLAGE.u+260;z=VILLAGE.v+40;y=floorY(x,z);herds.clear();devSpawn('grizzly',1);let gh=[...herds.values()].find(h=>h.sp?.key==='grizzly'),gm=gh.members[0]
+  gm.x=x+12;gm.z=z;gm.y=groundY(gm.x,gm.z);vitals.health=100
+  let hp=hpFor(gh.sp);hurtAnimal(gh,gm,1)
+  let tries=0;while(!(gh.angry>0)&&tries++<40){gm.hp=hp;hurtAnimal(gh,gm,.1)}
+  assert(gh.angry>0,'grizzly turns')
+  for(let i=0;i<400&&vitals.health>=100;i++){for(let n of gh.members)n.y=groundY(n.x,n.z);liveHerd(gh,.05);simT+=.05}
+  console.log('grizzly: hp',hp,'charged and struck, health',vitals.health.toFixed(0))
+  assert(vitals.health<100,'grizzly hits back')}
  console.log('passed')
 }`)(assert)
 cb();let frames=0;while(!els.loading?.hidden&&frames++<4000)frameFn()

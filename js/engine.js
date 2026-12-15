@@ -172,7 +172,7 @@ function refreshDetails(force=false){
  streamTrails(force)
  streamStands(force)
  streamFauna(force)
- streamBeds()
+ streamBeds();streamBerries()
  streamPaths(force)
  let u=floor(x/32),v=floor(z/32),id=u+','+v
  if(!force&&lastTile===id)return
@@ -229,7 +229,7 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
  for(let t of stands.values()){
   if(shadow?inShadow(t):visible(t,planes,mirror,level))for(let part of t.parts)submit(part)
  }
- drawRoosts(shadow);drawBeds();drawCairns(shadow)
+ drawRoosts(shadow);drawBeds();drawBerries();drawVillage(shadow);drawCairns(shadow)
  if(shadow){for(let t of terrainTiles.values())if(t.ready&&inShadow(t))for(let p of t.parts)submit(p);return}
  for(let t of terrainTiles.values()){
   if(mirror&&(t.cx-x)**2+(t.cz-z)**2>440**2||!visible(t,planes,mirror,level))continue
@@ -383,6 +383,9 @@ function* prepare(){
    if(abs(obj.g-g)>.65)obj.g=g
   }
  }
+ $('loading').textContent='Building Hollowmere…'
+ yield
+ placeVillage();buildVillage()
  $('loading').textContent='Laying out the footpaths…'
  yield
  yield* buildPaths()
@@ -441,7 +444,7 @@ function render(t){
  let label=(spectator?'Spectating  ·  ':flight?'Free flight  ·  ':'')+'X '+Math.round(x)+'  Z '+Math.round(z)+'  ·  '+Math.round(y)+' m'
  if($('altitude').textContent!==label)$('altitude').textContent=label
  // The developer overlay must never stop the game.
- drawInventory()
+ drawInventory();worldHud();questHud();if(typeof drawMinimap==='function')drawMinimap()
  try{devDraw()}catch(e){if(!render.devErr){render.devErr=1;console.error(e)}}
  fieldHud()
 }
@@ -462,7 +465,7 @@ function playerFloor(u,v){
 function blocked(nx,nz){
  if(nx< -4840||nx>5160||nz< -3080||nz>6920)return true
  if(flight)return false
- if(shelterBlocked(nx,nz))return true
+ if(shelterBlocked(nx,nz)||villageBlocked(nx,nz))return true
  if(outside(nx,nz)){
   let i=floor(nx/128),j=floor(nz/128)
   for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)
@@ -527,13 +530,15 @@ function frame(ms){
  magnification=target*(magnification/target)**exp(-dt*19)
  if(abs(target-magnification)<.01)magnification=target
  // /speed runs the world faster (or slower) in small steps; you still move at your own pace.
- if(active){
+ if(active&&sleeping){sleepStep(dt);dt=0}
+ else if(active){
   let s=dt*simSpeed
   while(s>1e-5){let t=min(s,.05);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);s-=t}
   if(!spectator){workStep(dt);warmthStep(dt);vitalStep(dt);ambience(dt)}
-  arrowStep(dt);bedStep(dt)
+  arrowStep(dt);bedStep(dt);berryStep(dt);folkStep(dt)
  }
- if(active&&spectator)watchStep(dt)
+ if(sleeping){}
+ else if(active&&spectator)watchStep(dt)
  else if(active)while(dt>.00001){let t=min(dt,.015);step(t);dt-=t}
  if(active||ms-lastDraw>80){render(ms/1000);lastDraw=ms;audioUpdate()}
  requestAnimationFrame(frame)

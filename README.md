@@ -1,4 +1,4 @@
-# Tests: The Fells × Outdoor Boys (v2.7)
+# Tests: The Fells × Outdoor Boys (v2.8)
 
 A browser survival prototype. It combines **The Fells**, a 10 × 10 km low-poly island, with the
 **wildlife of Outdoor Boys**. You can walk or fly anywhere and watch the animals move along game
@@ -7,6 +7,20 @@ fires, felled trees and your logs save in the browser.
 
 Open `index.html` in a desktop browser with WebGL (GitHub Pages works). `The-Fells.html` is the
 same thing as a single file; rebuild it with `python3 tools/bundle.py` after editing.
+
+## v2.8 field notes
+
+**Hollowmere.** A medieval market village stands where the footpaths meet in the middle of the island (`/tp village`). It has timber-framed houses with thatch and shingle roofs, striped market stalls, a well, banners and villagers going about the square. Aldric the Huntmaster, by the notice board, shows a `!` when he has work for you and a `?` when you have a finished task to hand in. Press F to talk to him. There are 24 tasks, starting with two deer and rising through wolves, elk, bears, musk ox and pumas to polar bears and jaguars. Each tells you where the animal lives and pays in coins. The current task is shown under the forecast.
+
+**Fighting.** Animals have health: deer drop to one good arrow, while a grizzly takes two or three, and the knife stabs at close range. Wounded bears, wolves, boar, bison, moose, musk ox, big cats and wolverines often turn and charge instead of running, and they will follow you out of their range. A hungry polar bear may come for you unprovoked. A red edge marks each hit. If you are mauled, you wake in Hollowmere.
+
+**Controls.** E opens the pack. F interacts (talk, pick, butcher, feed or light a fire, sleep, drink). Hold R to zoom. Double-tap Space to fly.
+
+**Minimap.** A round, RuneScape-style minimap sits in the top right. It turns so the way you face is up. It shows the land, rivers, footpaths and game trails, Hollowmere, your shelters and fires, and animals as dots: red for those that can hurt you, yellow for the rest, and white for birds. Scroll over it to zoom, and click the compass to face north.
+
+**Camp.** Every log you add makes a fire bigger and hotter. Each shelter type keeps you a different amount warmer, and less so as it wears. Storms wear shelters faster. Bars over shelters and fires show their condition, and G repairs a shelter. Sleeping is a ten-second timelapse that watches you sleep by the fire while the night runs about a hundred times faster, and you wake at dawn.
+
+**Wildlife.** Berry bushes grow in suitable biomes: you can pick them with F, and bears feed at them. Hungry bears fish for salmon in rocky shallows. Animals plan a route round cliffs and steep ground instead of getting stuck below prey on higher ground. Seals haul out on the shore, swim and dive, and bolt for the sea when threatened. They and other non-denning species don't use beds. A carcass that has been eaten or left to rot leaves blood and a few bones, which fade over a day or so. Each animal drops its own unique item, along with bones, big bones or huge bones depending on its size.
 
 ## v2.7 field notes
 
@@ -35,16 +49,16 @@ Run `node expedition-check.cjs` for gameplay checks. Run `node bench.cjs` for a 
 | | |
 | --- | --- |
 | Look · move | mouse · `W A S D`, double-tap `W` to sprint, `Shift` or `C` crouch, `Space` jump |
-| Pack | `I` or `Tab` (right-click an item to drop it) |
+| Pack | `E`, `I` or `Tab` (right-click an item to drop it) |
 | Hotbar | `1` axe · `2` hammer · `3` knife · `4` bow · `5` tinderbox · `6–8` your logs (`Q` previous) |
 | Use what you hold | click (hold and release to shoot the bow) |
-| Use what you look at | `E`: light or feed a fire, sleep in a shelter |
+| Use what you look at | `F`: talk, pick berries, butcher, light or feed a fire, sleep, drink |
 | Shelter plan | `V` turn it · right-click cancel · `G` repair |
 | **Commands and cheats** | `T`, `/` or `Enter` opens the command box. `/help` lists them all |
-| Free flight · find wildlife | `F` · `N` |
+| Free flight · find wildlife | double-tap `Space` · `N` |
 | Viewpoints | `Shift` + digit, or the Viewpoints menu |
 | Hacker view (AI goals and lines) · developer panel | `` ` `` · `Ctrl/⌘ S` |
-| 10× zoom · sound · controls · release cursor | `R` · `M` · `H` · `Esc` |
+| 10× zoom (hold) · sound · controls · release cursor | `R` · `M` · `H` · `Esc` |
 
 ### Commands
 

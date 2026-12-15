@@ -158,7 +158,7 @@ function* detailCell(i,j){
    }
    continue
   }
-  if(y>305||y<waterAt(x,z)+.12||!space(x,z,.69,false))continue
+  if(y>305||y<waterAt(x,z)+.12||!space(x,z,.69,false)||inVillage(x,z,30))continue
   // Plants grow in drifts: dense patches, thin ground between them.
   let drift=smooth(-.35,.5,noise(x/6.3+17,z/5.1)+.45*noise(x/19,z/23+5))
   if(rng()>.25+.75*drift){if(rng()<.35)pebble(x,z,y,rng,snow(x,y,z));continue}

@@ -56,7 +56,11 @@ for(let k in HABW){
 // during chases. Cool river margins are not tropical swamps.
 const northernWildlife=new Set('seal reindeer muskox polar arcticfox ptarmigan wolverine moose'.split(' '))
 const tropicalWildlife=new Set('caiman anaconda capybara tapir marshdeer peccary jaguar ocelot coati capuchin howler sunbear specbear snake'.split(' '))
+let RANGEFREE=false
 function inRange(sp,u,v){
+ if(RANGEFREE)return true
+ // Wild animals keep away from the village.
+ if(VILLAGE.ready&&abs(u-VILLAGE.u)<70&&abs(v-VILLAGE.v)<70&&hypot(u-VILLAGE.u,v-VILLAGE.v)<70)return false
  if(sp.climb)return v<820&&groundY(u,v)>=205
  if(northernWildlife.has(sp.key))return v<1620
  if(tropicalWildlife.has(sp.key))return v>=3320
@@ -121,10 +125,10 @@ function streamFauna(force){
  }
 }
 // Compare true ground samples, never the raised body of a wading animal.
-function canStand(sp,u,v,y0,step,wade){
+function canStand(sp,u,v,y0,step,wade,relax=1){
  if(u<=-4800||u>=5120||v<=-3040||v>=6880||!inRange(sp,u,v))return false
  let g=groundY(u,v),depth=waterAt(u,v)-g
- return depth<=(wade?wadeLimit(sp):.12)&&abs(g-y0)<=step*gradeLimit(sp)+.00001
+ return depth<=(wade?wadeLimit(sp):.12)&&abs(g-y0)<=step*gradeLimit(sp)*relax+.00001
 }
 function steer(m,tx,tz,speed,dt,sp){
  let dx=tx-m.x,dz=tz-m.z,d=hypot(dx,dz)
@@ -148,7 +152,7 @@ function steer(m,tx,tz,speed,dt,sp){
   return 'blocked'
  }
  m.block=max(0,(m.block||0)-dt)
- if(canStand(sp,u,v,y0,step,m.wade)){m.x=u;m.z=v}
+ if(canStand(sp,u,v,y0,step,m.wade,m.detour?2.2:1)){m.x=u;m.z=v}
  else{m.spd*=.3;m.yaw+=(m.passSide??=1)*dt*2.4;return 'blocked'}
  return d<1.2
 }
@@ -157,7 +161,7 @@ function faunaStep(dt){
  simT+=dt
  for(let h of herds.values()){
   if(h.none)continue
-  if(h.dead){if(performance.now()-h.members[0].dead>120000){dropHerd(h);h.none=true}continue}
+  if(h.dead){if(performance.now()-h.members[0].dead>120000){if(!h.butchered)leaveRemains(h);dropHerd(h);h.none=true}continue}
   if(hypot(h.members[0].x-x,h.members[0].z-z)>520)continue
   h.arrival=min(1,(h.arrival??1)+dt*.8)
   // A ford, water or bedding detour can replace a trail outside the
@@ -184,6 +188,7 @@ function faunaStep(dt){
    let sp=h.sp
    let g=groundY(m.x,m.z),w=m.wade?waterAt(m.x,m.z):-Infinity
    m.y=g
+   if(m.sea){let s=waterAt(m.x,m.z);if(s>g)m.y=max(g,s-.38-(m.dive||0))}
    if(m.wade&&w>g&&m.spd>.3&&hypot(m.x-x,m.z-z)<60&&Math.random()<.25)chips(m.x,w+.05,m.z,1,[.85,.92,1])
    let L=sp.L*m.size*.5,fx=sin(m.yaw)*L,fz=-cos(m.yaw)*L
    m.pitch=mix(m.pitch,sp.m==='snake'?0:Math.atan2(groundY(m.x+fx,m.z+fz)-groundY(m.x-fx,m.z-fz),2*L),min(1,dt*6))
@@ -342,4 +347,79 @@ function findWildlife(){
 function notice(text){
  $('notice').textContent=text;$('notice').hidden=false
  clearTimeout(messageTimer);messageTimer=setTimeout(()=>$('notice').hidden=true,1800)
+}
+// --- finding a way round ---------------------------------------------------------------------------
+// A* over a 2.5 m grid around the animal and its goal, passable where that animal could step (its own
+// slope limit, not into water deeper than it wades), then pulled taut. Used when going straight stops
+// working: a hunter whose prey is up a bank goes round to where it can climb, a herd heads round a
+// cliff instead of pushing at it.
+function animalPath(sp,a,b,maxSpan=360){
+ const G=2.5
+ let x0=min(a[0],b[0])-40,z0=min(a[1],b[1])-40,x1=max(a[0],b[0])+40,z1=max(a[1],b[1])+40
+ if(x1-x0>maxSpan||z1-z0>maxSpan)return null
+ let W=Math.ceil((x1-x0)/G)+1,H=Math.ceil((z1-z0)/G)+1,N=W*H
+ let hgt=new Float32Array(N).fill(NaN),ok=new Int8Array(N)
+ const at=k=>{if(!ok[k]){let i=k%W,j=(k-i)/W,u=x0+i*G,v=z0+j*G,g=groundY(u,v);hgt[k]=g;ok[k]=waterAt(u,v)-g>wadeLimit(sp)||!inRange(sp,u,v)?2:1}return ok[k]===1}
+ const cell=(u,v)=>max(0,min(H-1,Math.round((v-z0)/G)))*W+max(0,min(W-1,Math.round((u-x0)/G)))
+ let s=cell(...a),t=cell(...b),lim=G*gradeLimit(sp)
+ if(!at(t)){
+  // The goal itself can't be stood on (a ledge, the water): settle for the nearest cell that can.
+  let ti=t%W,tj=(t-ti)/W,best=null
+  for(let r=1;r<8&&!best;r++)for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){let i=ti+di,j=tj+dj;if(i<0||j<0||i>=W||j>=H)continue;let k=j*W+i;if(at(k)&&(!best||abs(di)+abs(dj)<best[1]))best=[k,abs(di)+abs(dj)]}
+  if(!best)return null
+  t=best[0]
+ }
+ at(s)
+ let g=new Float32Array(N).fill(Infinity),from=new Int32Array(N).fill(-1),open=PQ(),ti=t%W,tj=(t-ti)/W,n=0
+ g[s]=0;open.push([0,s])
+ const D=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]]
+ while(open.size()&&n++<16000){
+  let [,k]=open.pop()
+  if(k===t)break
+  let i=k%W,j=(k-i)/W
+  for(let [di,dj,l] of D){
+   let ni=i+di,nj=j+dj
+   if(ni<0||nj<0||ni>=W||nj>=H)continue
+   let q=nj*W+ni
+   if(!at(q))continue
+   let rise=abs(hgt[q]-hgt[k])
+   if(rise>lim*l)continue
+   let c=g[k]+l*G*(1+rise*.8)
+   if(c<g[q]){g[q]=c;from[q]=k;open.push([c+hypot(ni-ti,nj-tj)*G,q])}
+  }
+ }
+ if(from[t]<0&&t!==s)return null
+ let raw=[],k=t
+ while(k>=0){let i=k%W,j=(k-i)/W;raw.push([x0+i*G,z0+j*G]);k=from[k]}
+ raw.reverse()
+ // Pull the path taut: skip corners wherever the straight line between is walkable.
+ const clear=(p,q)=>{let d=hypot(q[0]-p[0],q[1]-p[1]),n=Math.ceil(d/1.25),y0=groundY(p[0],p[1]);for(let i=1;i<=n;i++){let u=p[0]+(q[0]-p[0])*i/n,v=p[1]+(q[1]-p[1])*i/n,y1=groundY(u,v);if(abs(y1-y0)>d/n*gradeLimit(sp)||waterAt(u,v)-y1>wadeLimit(sp))return false;y0=y1}return true}
+ let out=[raw[0]],i=0
+ while(i<raw.length-1){let j=raw.length-1;while(j>i+1&&!clear(raw[i],raw[j]))j--;out.push(raw[j]);i=j}
+ return out
+}
+// Head for a point; if that stops making progress, find a way round and follow it.
+function seek(n,h,tx,tz,speed,dt){
+ let sp=h.sp
+ if(n.detour){
+  let pts=n.detour.pts
+  while(pts.length&&hypot(pts[0][0]-n.x,pts[0][1]-n.z)<1.3)pts.shift()
+  if(!pts.length||simT>n.detour.until||hypot(n.detour.goal[0]-tx,n.detour.goal[1]-tz)>12)n.detour=null
+  else{
+   let dd=hypot(pts[0][0]-n.x,pts[0][1]-n.z)
+   if(n.detour.best==null||dd<n.detour.best-.3){n.detour.best=dd;n.detour.stall=0}else n.detour.stall=(n.detour.stall||0)+dt
+   if(n.detour.stall>1.5){n.detour=null;n.pathAt=0;n.unreach=(n.unreach||0)+1}
+   else{steer(n,pts[0][0],pts[0][1],speed,dt,sp);return 'detour'}
+  }
+ }
+ let d=hypot(tx-n.x,tz-n.z),r=steer(n,tx,tz,speed,dt,sp)
+ // Progress check: getting no closer for a second (or blocked outright) means it needs a way round.
+ if(n.bestD==null||d<n.bestD-.4){n.bestD=d;n.noGain=0}else n.noGain=(n.noGain||0)+dt
+ if((r==='blocked'||n.noGain>1.1)&&simT>(n.pathAt||0)&&d>2){
+  n.pathAt=simT+1.5;n.noGain=0;n.bestD=null
+  let pts=animalPath(sp,[n.x,n.z],[tx,tz])
+  if(pts&&pts.length>1){n.detour={pts:pts.slice(1),until:simT+12,goal:[tx,tz]};n.unreach=0}
+  else n.unreach=(n.unreach||0)+1
+ }
+ return r
 }

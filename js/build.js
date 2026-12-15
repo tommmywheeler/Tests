@@ -190,7 +190,8 @@ function workStep(dt){
 }
 // Storms wear shelters down; a fire beside one keeps it dry.
 function shelterWear(dt){
- let c=climate,per=c.lv?(c.lv+1)*.75:c.rain>.1?1.4:1,hours=dt/(DAYMIN*60/24)*c.scale
+ // Storms are hard on shelters: a big one wears a lean-to of normal wood down in well under a day.
+ let c=climate,per=c.lv?2+c.lv*2:c.rain>.1?1.5:1,hours=dt/(DAYMIN*60/24)*c.scale
  for(let i=expedition.shelters.length-1;i>=0;i--){
   let s=expedition.shelters[i]
   if(s.prog<1)continue
@@ -204,6 +205,8 @@ function shelterWear(dt){
 }
 // --- fires ---------------------------------------------------------------------------------------
 const FIRET=[300,480,720]
+// 0 (embers) to 1 (a big blaze): how much wood is on the fire.
+const fireSize=f=>clamp(f.t/1200)
 function burnLog(){for(let k=0;k<3;k++)if(expedition.logs[k]>0){expedition.logs[k]--;return k}return -1}
 function lightFire(u,v){
  if(flight)return notice('Land first')
@@ -215,11 +218,11 @@ function lightFire(u,v){
  swingTool();notice('The fire catches');saveCamp()
 }
 function feedFire(f){
- let cap=FIRET[2]*2.5
+ let cap=1800
  if(f.t>cap-30)return notice('The fire is burning as high as it can')
  let k=burnLog()
  if(k<0)return notice('You need logs to add to the fire')
- f.t=min(cap,f.t+FIRET[k]);swingTool();notice('You add a log to the fire')
+ f.t=min(cap,f.t+FIRET[k]);swingTool();notice('You add a log. The fire burns '+(fireSize(f)>.75?'high and hot':fireSize(f)>.4?'well':'low'))
 }
 function fireStep(dt){
  let wet=climate.rain>.1&&!climate.snow?1+climate.rain*2:1
@@ -231,15 +234,15 @@ function fireStep(dt){
 }
 // A ring of stones, crossed logs charred at the ends, glowing embers and flickering flame tongues.
 function fireModel(f,t){
- const {X,box}=OBM,sd=(floor(f.u)*73+floor(f.v)*37)%100/16,h=min(1,f.t/120)
+ const {X,box}=OBM,sd=(floor(f.u)*73+floor(f.v)*37)%100/16,h=min(1,f.t/120)*(.65+.9*fireSize(f)),n=3+floor(fireSize(f)*5)
  X.reset();X.t(f.u,f.g,f.v)
  for(let i=0;i<8;i++){let a=i/8*tau+sd;X.push();X.t(cos(a)*.5,0,sin(a)*.5);X.r(1,a*1.7);box(-.1,0,-.08,.1,.11+(i%3)*.025,.08,i%2?[.44,.42,.39]:[.35,.34,.31]);X.pop()}
  for(let i=0;i<3;i++){X.push();X.r(1,i*2.1+sd);X.t(0,.08,0);X.r(2,.32);box(-.06,-.06,-.42,.06,.06,.42,[.23,.14,.08]);box(-.065,-.065,-.44,.065,.065,-.3,[.11,.08,.06]);X.pop()}
  let p=.6+.4*sin(t*7+sd)
  box(-.3,0,-.3,.3,.05,.3,[1*p,.35*p,.08*p])
  if(f.t<=0)return
- for(let i=0;i<5;i++){
-  let a=i*1.26+sd,r=i?.14:0,ht=(.35+.25*sin(t*(9+i)+i*2))*h+.12
+ for(let i=0;i<n;i++){
+  let a=i*1.26+sd,r=i?.14+.04*(i>4):0,ht=(.35+.25*sin(t*(9+i)+i*2))*h+.12
   X.push();X.t(cos(a)*r,.06,sin(a)*r);X.r(2,.12*sin(t*5+i));X.r(0,.12*sin(t*6.3+i*1.7))
   box(-.09,0,-.09,.09,ht,.09,[1.6,.62,.12]);box(-.055,ht*.2,-.055,.055,ht*.85,.055,[1.9,1.3,.3]);box(-.025,ht*.75,-.025,.025,ht*1.12,.025,[1.95,1.85,1.1])
   X.pop()
@@ -256,9 +259,10 @@ function pitModel(s){
 // Warm light from fires, at most four, nearest first.
 function fireLights(){
  let list=expedition.fires.map(f=>[hypot(f.u-x,f.v-z),f]).filter(e=>e[0]<90).sort((a,b)=>a[0]-b[0]).slice(0,4),a=new Float32Array(16),t=performance.now()/1000
- list.forEach(([d,f],i)=>{a[i*4]=f.u;a[i*4+1]=f.g+.6;a[i*4+2]=f.v;a[i*4+3]=min(1,f.t/120)*(.85+.15*sin(t*11+i)*sin(t*7.3))})
+ list.forEach(([d,f],i)=>{a[i*4]=f.u;a[i*4+1]=f.g+.6;a[i*4+2]=f.v;a[i*4+3]=min(1,f.t/120)*(.6+.7*fireSize(f))*(.85+.15*sin(t*11+i)*sin(t*7.3))})
  return a
 }
+let sleeping=null
 // --- sleeping -------------------------------------------------------------------------------------
 function sleepHere(){
  let s=shelterAt(x,z)||lookShelter()
@@ -267,13 +271,54 @@ function sleepHere(){
  if(h>=5.5&&h<19)return notice('Too early to sleep. You can sleep from 19:00 until dawn')
  let fire=expedition.fires.some(f=>hypot(f.u-s.u,f.v-s.v)<6)
  if(climate.temp+(fire?12:0)<SHELTERS[s.tier].cold)return notice('Too cold to sleep in a '+SHELTERS[s.tier].n.toLowerCase()+' tonight. Light a fire, or build better')
+ // The night passes in about ten seconds: the camera pulls back to watch you asleep in the shelter by the
+ // fire while the world runs on at a hundred times or so, the stars wheel over, the fire burns down and the
+ // animals go about their night. You wake at first light.
+ let left=(6.5-h+24)%24
  fadeScreen(()=>{
-  if(h>=5.5)expedition.day=(expedition.day||1)+1
-  setHour(6.5);climate.force=null;warmth=100
-  for(let f of expedition.fires)f.t-=3600
-  for(let h of herds.values())if(!h.none){senses(h);h.water*=.67;h.food*=.7}
+  sleeping={s,left,total:left,t:0,save:[x,y,z,yaw,pitch,flight],a:s.a+PI*.8,fire}
+  document.body.classList.add('sleeping');$('sleepcap').hidden=false
+  setFlight(false);keys.clear();sprinting=false;zoomed=false
+ })
+}
+const SLEEPSECS=10
+function sleepStep(dt){
+ // Paced by the clock, not the frame rate, so it's ten seconds on any machine.
+ let S=sleeping,now=performance.now()/1000;S.wall??=now
+ let real=min(.6,max(dt,now-S.wall));S.wall=now
+ let hours=min(S.left,S.total/SLEEPSECS*real);dt=real
+ // Run the world on: the same small steps /speed uses.
+ let sim=hours*DAYMIN*60/24/(climate.scale||1)
+ let step=max(.08,sim/40)
+ while(sim>1e-5){let t=min(sim,step);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);sim-=t}
+ S.left-=hours;S.t+=dt
+ // A slow drift round the shelter, looking in at you.
+ let s=S.s,a=S.a+S.t*.09,d=8.5,fx=s.u,fz=s.v
+ x=fx+sin(a)*d;z=fz-cos(a)*d;y=max(floorY(x,z)+1.6,s.g+3.4)
+ yaw=Math.atan2(fx-x,-(fz-z));pitch=-Math.atan2(y-s.g-.6,d);eyeHeight=bob=walkSpeed=0
+ let hr=climate.hour,label='Sleeping  ·  '+String(floor(hr)).padStart(2,'0')+':'+String(floor(hr%1*60)).padStart(2,'0')
+ if($('sleepcap').textContent!==label)$('sleepcap').textContent=label
+ if(S.left<=1e-4)wake()
+}
+function wake(){
+ let S=sleeping
+ fadeScreen(()=>{
+  [x,y,z,yaw,pitch]=S.save;y=floorY(x,z);setFlight(false)
+  sleeping=null;document.body.classList.remove('sleeping');$('sleepcap').hidden=true
+  climate.force=null;warmth=100
+  vitals.food=max(0,vitals.food-14);vitals.water=max(0,vitals.water-18);vitals.health=min(100,vitals.health+30)
+  setHour(climate.hour);refreshDetails(true)
   saveCamp();notice('Day '+expedition.day+' · You wake at first light')
  })
+}
+// You, asleep in the shelter: lying on your side under a blanket, head toward the back wall.
+function sleeperModel(){
+ if(!sleeping)return
+ const {X,box,cc}=OBM,s=sleeping.s,br=sin(performance.now()/900)*.015
+ X.reset();X.t(s.u,s.g+.12,s.v);X.r(1,-s.a);X.t(.6,0,-.45)
+ box(-.32,0,-.85,.32,.08,1,cc('#5a4a34'))
+ box(-.26,.08,-.45,.26,.4+br,.95,cc('#6a3a2a'));box(-.27,.3+br,-.45,.27,.42+br,.95,cc('#8a4a32'))
+ box(-.15,.08,-.78,.15,.36,-.48,cc('#d6a07c'));box(-.16,.3,-.8,.16,.4,-.5,cc('#4a3a2a'))
 }
 function fadeScreen(fn){
  let d=$('fade');d.style.transition='opacity .7s';d.style.opacity=1

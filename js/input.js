@@ -86,26 +86,29 @@ window.onkeydown=e=>{
  if(!ready||e.repeat)return
  if(spectator&&k==='Escape'){leaveSpectator();return}
  if(spectator&&!['KeyT','Slash','Enter','KeyR','KeyM','Backquote'].includes(k))return
- if(k==='Escape'){if(!$('pack').hidden){toggleInventory();return}pause();closePanels();return}
- if(!$('pack').hidden&&k!=='KeyI'&&k!=='Tab')return
+ if(sleeping)return
+ if(k==='Escape'){if(!$('talk').hidden){closeTalk();return}if(!$('pack').hidden){toggleInventory();return}pause();closePanels();return}
+ if(!$('pack').hidden&&k!=='KeyE'&&k!=='KeyI'&&k!=='Tab')return
  if(k==='KeyT'||k==='Slash'||k==='Enter'){e.preventDefault();openChat(k==='Slash'?'/':'');return}
- if(k==='KeyE'){interact();return}
- if(k==='KeyR'){if(active&&!e.ctrlKey&&!e.metaKey)zoomed=!zoomed;return}
+ // E opens the pack, F uses what you look at, and R is held to zoom.
+ if(k==='KeyE'||k==='KeyI'||k==='Tab'){e.preventDefault();toggleInventory();return}
+ if(k==='KeyF'){interact();return}
+ if(k==='KeyR'){if(active&&!e.ctrlKey&&!e.metaKey)zoomed=true;return}
  if(k==='KeyG'){let s=lookShelter();if(slot===1&&s&&s.prog>=1)repair(s);return}
  if(k==='KeyQ'){selectSlot((slot+9)%10);return}
  if(k==='KeyH'){panel('help');return}
  if(k==='KeyV'){if(BUILD.on)BUILD.rot=(BUILD.rot+1)%4;return}
  if(k==='KeyM'){toggleAudio();return}
  if(k==='KeyN'){findWildlife();return}
- if(k==='KeyF'){setFlight(!flight);enter(!touch&&!active);return}
  if(/^Digit[0-9]$/.test(k)){let i=(+k.slice(-1)+9)%10;if(e.shiftKey)visit(i);else selectSlot(i);return}
- if(k==='KeyI'||k==='Tab'){e.preventDefault();toggleInventory();return}
  if(!['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ControlLeft','KeyC','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))return
  if(k==='KeyW'){let now=performance.now();if(now-lastW<320)sprinting=true;lastW=now}
  e.preventDefault();enter(!touch&&!document.pointerLockElement);keys.add(k)
- if(k==='Space')jump()
+ // Double-tap Space to fly or land, as in Minecraft's creative mode.
+ if(k==='Space'){let now=performance.now();if(now-lastSpace<300){setFlight(!flight);lastSpace=0}else{lastSpace=now;jump()}}
 }
-window.onkeyup=e=>{keys.delete(e.code);if(e.code==='KeyW')sprinting=false}
+let lastSpace=0
+window.onkeyup=e=>{keys.delete(e.code);if(e.code==='KeyW')sprinting=false;if(e.code==='KeyR')zoomed=false}
 for(let [id,key] of [['hop','Space'],['down','KeyC']]){
  const control=$(id)
  control.onpointerdown=e=>{

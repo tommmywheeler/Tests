@@ -11,6 +11,7 @@ function animalObstacle(u,v){
  return false
 }
 // How far each kind of animal runs when scared, and for how long at most (seconds).
+const NO_BEDS=new Set('seal snake anaconda caiman capuchin howler otter beaver'.split(' '))
 const RUNNERS=new Set('deer elk reddeer roedeer pronghorn reindeer guanaco vicuna marshdeer horse'.split(' '))
 const STANDERS=new Set('bison cow hcattle muskox sheep goat'.split(' '))
 function fleeProfile(sp){
@@ -123,7 +124,9 @@ function hunt(h,dt){
  let gap=p?hypot(m.x-p.x,m.z-p.z):1e9
  if(p&&h.think<=.02)h.lost=sees(m,p)?0:(h.lost||0)+.3
  // A chase that isn't going to end in a kill winds down: the hunter tires, pulls up, and stands blowing.
- if(!p||prey.none||prey.dead||!herds.has(prey.slot)||h.chase<=0||gap>st.gap||h.stam<.08||h.lost>8){
+ // Prey it can't find any way to reach (up a cliff, across deep water) is given up too.
+ if(!p||prey.none||prey.dead||!herds.has(prey.slot)||h.chase<=0||gap>st.gap||h.stam<.08||h.lost>8||m.unreach>=3){
+  m.unreach=0;m.detour=null
   h.quarry=null;h.cool=30+h.rng()*40;h.blow=4+h.rng()*6;h.home=[m.x,m.z];return
  }
  let distance=Infinity,charging=gap<st.charge||prey.fear>0
@@ -133,11 +136,11 @@ function hunt(h,dt){
   let dd=hypot(n.x-p.x,n.z-p.z)
   if(charging&&dd<2.7+h.sp.size&&performance.now()-(n.strike??-1e9)>950)n.strike=performance.now()
   n.mode=charging?'run':'walk'
-  if(!charging){steer(n,p.x,p.z,h.sp.walk*1.3,dt,h.sp);distance=min(distance,dd);continue}
+  if(!charging){seek(n,h,p.x,p.z,h.sp.walk*1.3,dt);distance=min(distance,dd);continue}
   // The pack fans out: the lead runs straight at the prey, the others come in from either side, ahead of it.
   let side=k?(k%2?1:-1)*min(9,dd*.35):0,lead=k?min(8,dd*.25):0,fw=[sin(p.yaw),-cos(p.yaw)]
   let tx=p.x+fw[1]*side+fw[0]*lead,tz=p.z-fw[0]*side+fw[1]*lead
-  steer(n,tx,tz,h.sp.run*(h.members.length>1?1.2:1.12)*mix(.55,1,h.stam),dt,h.sp)
+  seek(n,h,k?tx:p.x,k?tz:p.z,h.sp.run*(h.members.length>1?1.2:1.12)*mix(.55,1,h.stam),dt)
   distance=min(distance,dd)
  }
  if(distance<1.4+h.sp.size*.6&&abs(m.y-p.y)<3){
@@ -157,6 +160,10 @@ function hunt(h,dt){
 function liveHerd(h,dt){
  senses(h)
  let m=h.members[0],sp=h.sp
+ if(sp.key==='seal'&&!(h.angry>0)){sealLife(h,dt);return}
+ // A hungry polar bear may simply come for you.
+ if(sp.key==='polar'&&!(h.angry>0)&&h.food<.45&&!flight&&hypot(m.x-x,m.z-z)<32&&h.rng()<dt*.15){h.angry=22;notice('A polar bear is coming for you!')}
+ if(chargeStep(h,dt))return
  h.food=max(0,h.food-dt*(.002+.0006*m.spd))
  h.water=max(0,h.water-dt*(.003+.0007*m.spd))
  h.cool=max(0,h.cool-dt);h.dry-=dt;h.think-=dt
@@ -202,7 +209,7 @@ function liveHerd(h,dt){
  // Hunters that made a kill stay at it and feed.
  if(h.feed){
   let c=h.feed.c,p=c.members[0];h.feed.t-=dt;h.state='Feeding'
-  if(!p||c.none||h.feed.t<=0){h.feed=null;h.route=null;m.timer=2}
+  if(!p||c.none||h.feed.t<=0){if(p&&!c.none){leaveRemains(c);dropHerd(c);c.none=true}h.feed=null;h.route=null;m.timer=2}
   else{for(let [k,n] of h.members.entries()){let a=k*2.4+1,tx=p.x+cos(a)*(1+h.sp.size*.8),tz=p.z+sin(a)*(1+h.sp.size*.8);if(hypot(tx-n.x,tz-n.z)>.5){n.mode='walk';steer(n,tx,tz,h.sp.walk,dt,h.sp)}else{n.spd=0;n.mode='graze';n.yaw=Math.atan2(p.x-n.x,-(p.z-n.z))}};return}
  }
  if(h.stare>0){
@@ -218,7 +225,8 @@ function liveHerd(h,dt){
   let want=h.hunter?midday&&h.food>.6&&h.rng()<dt*.01:night?h.rng()<dt*.18:midday&&h.rng()<dt*.004
   if(want&&!(h.seekAfter>simT)){
    h.rest=h.hunter?60+h.rng()*120:night?150+h.rng()*250:50+h.rng()*90;h.night=night
-   let b=bedFor(h),pts=b&&carve([m.x,m.z],[b.u,b.v],h.rng)
+   // Snakes, caimans, monkeys and otters don't use bedding sites; they rest where they are.
+   let b=NO_BEDS.has(sp.key)?null:bedFor(h),pts=b&&carve([m.x,m.z],[b.u,b.v],h.rng)
    if(pts&&pts.every(p=>dryGround(...p))){
     h.route={pts,bed:b};h.bed=b;h.settling=0;h.stuck=0
    }else{
@@ -285,6 +293,8 @@ function liveHerd(h,dt){
   for(let n of h.members){n.spd=0;n.mode='graze'}
   return
  }
+ // Hungry bears go berrying or fishing.
+ if(bearForage(h,dt))return
  // A turn-around is never sudden: the animal stops and rests a while first, then sets off.
  if(!h.route&&h.pending){
   h.turnWait-=dt;h.state='Pausing'
@@ -338,7 +348,7 @@ function liveHerd(h,dt){
  }
  if(h.route){
   let cross=h.route.cross
-  h.state=cross?'Crossing the river':h.route.bed?'Going to bed':h.route.home?'Heading home':h.route.away?'Moving off':bank?'Seeking water':h.hunter&&h.food<.52?'Tracking':'Roaming';m.mode='walk'
+  h.state=cross?'Crossing the river':h.route.job?(h.job?.k==='fish'?'Going fishing':'Going for berries'):h.route.bed?'Going to bed':h.route.home?'Heading home':h.route.away?'Moving off':bank?'Seeking water':h.hunter&&h.food<.52?'Tracking':'Roaming';m.mode='walk'
   for(let n of h.members)n.wade=!!cross||n.wade
   let pts=h.route.pts
   while(pts.length&&hypot(m.x-pts[0][0],m.z-pts[0][1])<1.32)pts.shift()
@@ -353,9 +363,9 @@ function liveHerd(h,dt){
   if(!pts.length){h.hub=h.route.end??null;if(cross)for(let n of h.members)n.wade=!dryGround(n.x,n.z);h.route=null;m.timer=1+4*h.rng();h.stuck=0}
   else{
    if(m.spd>.4)h.heading=h.heading==null?m.yaw:h.heading+angleGap(m.yaw,h.heading)*min(1,dt*.5)
-   let p=pts[0],wet=waterAt(m.x,m.z)>groundY(m.x,m.z)+.1,result=steer(m,p[0],p[1],(h.route.bed?bedPace(sp):sp.walk*(bank?1.5:1))*(wet?.6:1),dt,sp)
-   h.stuck=result==='blocked'?h.stuck+dt:max(0,h.stuck-dt)
-   if(h.stuck>(cross?4:1.2)){if(h.bed){h.failedBed=h.bed;h.retryBed=simT+60;h.rest=0;h.bed=null}h.route=null;h.hub=null;h.stuck=0;m.yaw+=1.6;for(let n of h.members)n.wade=false}
+   let p=pts[0],wet=waterAt(m.x,m.z)>groundY(m.x,m.z)+.1,result=seek(m,h,p[0],p[1],(h.route.bed?bedPace(sp):sp.walk*(bank?1.5:1))*(wet?.6:1),dt)
+   h.stuck=result==='blocked'&&m.unreach>=2?h.stuck+dt:max(0,h.stuck-dt)
+   if(h.stuck>(cross?4:1.2)){m.unreach=0;m.detour=null;if(h.bed){h.failedBed=h.bed;h.retryBed=simT+60;h.rest=0;h.bed=null}h.route=null;h.hub=null;h.stuck=0;m.yaw+=1.6;for(let n of h.members)n.wade=false}
   }
  }else{
   m.timer-=dt;m.mode=m.look%7<3.5?'graze':'idle';h.state='Pausing';m.spd=0
