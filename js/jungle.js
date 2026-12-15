@@ -135,7 +135,7 @@ function rainforestFan(x,z,h,rng,fern){
  }
 }
 function jungleSlot(u,v,h,rng,solid,k){
- if(trailDist(u,v)<2||abs(groundY(u+3,v)-h)>1.8||abs(groundY(u,v+3)-h)>1.8)return
+ if(trailDist(u,v)<2||summitNear(u,v,6)||abs(groundY(u+3,v)-h)>1.8||abs(groundY(u,v+3)-h)>1.8)return
  let cloud=zone(u,v)===B.cloud,grove=smooth(-.54,.38,noise(u/64,v/57)+.38*noise(v/23,u/21))
  if(rng()>.47+.5*grove){
   if(rng()<.24)boulder(u,v,h,rng,solid,3.6,0x68655b)

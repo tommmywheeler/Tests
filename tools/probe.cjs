@@ -1,4 +1,4 @@
-const fs=require('fs')
+const fs=require('fs');global.__fs=fs
 const files=[...fs.readFileSync('index.html','utf8').matchAll(/<script src="(js\/\w+\.js)"><\/script>/g)].map(m=>m[1])
 let src=files.map(p=>fs.readFileSync(process.env.ORIG?p.replace('js/', 'original/'):p,'utf8')).join('\n')
 let cb,frameFn,els={},metric={},pass='start'

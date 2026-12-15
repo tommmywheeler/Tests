@@ -1,5 +1,6 @@
 // Related facets share ridges, including a tilted shelf carrying a snow mantle.
 function stone(x,z,r,base=groundY(x,z),far=false){
+ {let c=summitClear(x,z,r*1.6+2.4);if(c){[x,z]=c;base=groundY(x,z)-.1*r}}
  const n=far?5:7,angle=R()*tau,ratio=.53+R()*.55,skew=R()-.5,h=r*(.5+R()*.83)
  let tint=blend(rgb(0x645c6a),rgb(0xa18b80),R()),ice=snow(x,base,z)
  let shape=Array.from({length:n},(_,i)=>{

@@ -48,7 +48,8 @@ function* buildPaths(){
   if(pts)PATHS.lines.push(drape(pts))
   yield
  }
- if(lk&&fg){let pts=routeGrid([fg.u,fg.v],[lk.u+140,crestZ(140)],hgt,wet,G,X0,Z0,W,H);if(pts){for(let d=140;d>=0;d-=5)pts.push([lk.u+d,crestZ(d)]);PATHS.lines.push(drape(pts));PATHS.lookout=PATHS.lines[PATHS.lines.length-1]}}
+ // The mountain path (summitpath.js) leaves the network at the junction under the mountain and climbs to the door.
+ if(lk){PATHS.lines.push(drape(SUMMIT_ROUTE.map(p=>[p[0]+crown.u,p[1]+crown.v]).reverse()));PATHS.lookout=PATHS.lines[PATHS.lines.length-1]}
  for(let L of PATHS.lines){let n=L.length,x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(let p of L){x0=min(x0,p[0]);z0=min(z0,p[1]);x1=max(x1,p[0]);z1=max(z1,p[1])}L.box=[x0,z0,x1,z1]}
  PATHS.grid={hgt,wet,G,X0,Z0,W,H}  // kept for routing you home (travel.js)
  PATHS.ready=true
@@ -117,18 +118,19 @@ function buildPathTile(ti,tj){
    acc+=hypot(cx-ax,cz-az)
    if(mx<x0||mx>=x1||mz<z0||mz>=z1)continue
    if(waterAt(mx,mz)>groundY(mx,mz)-.1)continue
-   let d=pathDef(mx,mz),w=L===PATHS.lookout?1.23:mix(.45,1.35,d)*(1+.15*noise(mx/13,mz/17)),bin=d>.75?3:d>.5?2:d>.25?1:0
+   // The mountain path is a worn, well-marked track all the way up, dark against the snow.
+   let lk=L===PATHS.lookout,d=lk?.85:pathDef(mx,mz),w=lk?1.23:mix(.45,1.35,d)*(1+.15*noise(mx/13,mz/17)),bin=d>.75?3:d>.5?2:d>.25?1:0
    let s0=side(k-1),s1=side(k)
    const at=(p,s,o,lift)=>{let u=p[0]+s[0]*o,v=p[1]+s[1]*o;return [u,groundY(u,v)+lift,v]}
    let gravel=blend(rgb(0x8a7a5e),rgb(0xb3a27e),clamp(.5+.6*noise(mx/9,mz/9)))
-   if(snow(mx,groundY(mx,mz),mz)>.5)gravel=blend(gravel,rgb(0xc8c8d4),.6)
+   if(snow(mx,groundY(mx,mz),mz)>.5)gravel=blend(gravel,rgb(0xc8c8d4),lk?.25:.6)
    let edge=blend(gravel,toneAt(mx,mz),.5)
    let pts0=[at(L[k-1],s0,-w,.05),at(L[k-1],s0,-w*.55,.07),at(L[k-1],s0,w*.55,.07),at(L[k-1],s0,w,.05)]
    let pts1=[at(L[k],s1,-w,.05),at(L[k],s1,-w*.55,.07),at(L[k],s1,w*.55,.07),at(L[k],s1,w,.05)]
    let into=bins[bin]
    into.push([pts0,pts1,gravel,edge])
    // Out in the remote country, a cairn now and then marks the way.
-   if(d<.35&&floor(acc/130)!==floor((acc-hypot(cx-ax,cz-az))/130)){
+   if((d<.35||lk)&&floor(acc/(lk?140:130))!==floor((acc-hypot(cx-ax,cz-az))/130)){
     let rng=random('cairn'+floor(cx)+','+floor(cz)),u=cx+s1[0]*(w+.8),v=cz+s1[1]*(w+.8),g=groundY(u,v)
     if(waterAt(u,v)<g-.2)into.push(['cairn',u,g,v,rng])
    }

@@ -1,4 +1,25 @@
-# The Last Expedition (v2.29)
+# The Last Expedition (v2.30)
+
+## v2.30 — The Three Fingers, and the long way up
+
+**A new summit.** Astra's square plateau and planar spire are gone. The Three Fingers is now a horn of steep faces between sharp arêtes, with ribs and gullies down every face. It uses the same ridged rock as the rest of the range, and it eases out into the mountain it stands on.
+- **The top.** It is a perch just big enough for Halvard's cabin and a scrap of ground in front for his fire. The perch stands on a rock step, so the ground falls away the moment you look over any edge.
+- **The cliff.** Behind the cabin, the north face drops away sheer, so the hut sits right on the lip.
+- **The surroundings.** A knife-edge arête runs east to the long ridge, and the two lesser fingers stand to the west and south-east. All of this is in `crownHeight`, `crownPeak` and `horn` in continent.js.
+
+**The mountain path.** This is a new path from the footpath junction under the mountain's south-east shoulder up to Halvard's door.
+- **The journey.** It climbs about 430 m over roughly 2.5 km, which is about ten minutes on foot. It goes up through the forest, across open slopes, along the spurs and over the arête, with real switchbacks where the faces steepen.
+- **How it was planned.** It was laid out once over the mountain's true shape, with a cost for turning so it runs in long legs and proper hairpins. It was then baked into `js/summitpath.js`. The tools are `tools/summit-route.js` and `tools/summit-bake.js`, run through `tools/probe.cjs`, then `tools/summit-write.py`.
+- **How it is cut in.** The terrain cuts it in as a ledge: a flat tread about four metres wide, with a cut bank above and a short shoulder below. The banks slope back roughly as far as they are high, so a deep cut reads as a bank, not a wall.
+- **How it looks.** It is a worn track, dark against the snow, with cairns along the way.
+- **Clear of obstacles.** Trees and boulders keep off it.
+- **Steep sections.** Near the top you scramble, slowly, wherever it is steep.
+- **Travel.** It joins the footpath network at the junction, so **O** can walk you home from the lookout.
+- **Tested.** A headless walk from the junction reaches the door.
+
+**People.** Boots are 10% bigger and hands 20% smaller, in the game and in /test.
+
+**IDEAS.md** collects the story brainstorm for later: farm bounties, trophy antlers, the death in the storm and the paw prints. None of it is built yet.
 
 ## v2.29 — Clear windows, a lit room, a deck you can walk round
 

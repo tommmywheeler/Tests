@@ -594,7 +594,7 @@ function slopeLimit(nx,nz){
  let grade=(groundY(x+dx*probe,z+dz*probe)-groundY(x,z))/probe
  if(grade<=.55)return [nx,nz]
  // On a footpath you can always scramble on, slowly; off it, past about 50° you can't.
- if(grade>1.2&&nearPath(x,z,3))return [x+(nx-x)*.25,z+(nz-z)*.25]
+ if(grade>1.2&&(nearPath(x,z,3)||summitNear(x,z,5.5)))return [x+(nx-x)*.25,z+(nz-z)*.25]
  if(grade>1.2){if(performance.now()-steepWarned>4000){steepWarned=performance.now();notice('Too steep to climb here. Find a way round, or the path')}return [x,z]}
  let k=mix(1,.3,(grade-.55)/.65)
  return [x+(nx-x)*k,z+(nz-z)*k]

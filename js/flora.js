@@ -173,7 +173,7 @@ function pickTree(list,rng){
 // One stand slot (about 12.8 m square) on the outer map.
 function floraSlot(u,v,h,id,rng,solid,k){
  if(id===B.rainforest||id===B.cloud){jungleSlot(u,v,h,rng,solid,k);return}
- if(trailDist(u,v)<2||inVillage(u,v,58)){rng();rng();return}
+ if(trailDist(u,v)<2||inVillage(u,v,58)||summitNear(u,v,6)){rng();rng();return}
  let V=VEG[id]||VEG.default,t=rng(),size=7+11*rng()
  let grove=noise(u/86,v/94)+.53*noise(u/28,v/31)
  let open=V.d<.1,stone=smooth(.11,.61,noise(v/55,u/47))
