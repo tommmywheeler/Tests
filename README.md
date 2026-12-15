@@ -1,4 +1,8 @@
-# The Last Expedition (v2.26)
+# The Last Expedition (v2.26.1)
+
+## v2.26.1 — Market court
+
+Type /test in chat to inspect three character studies, the lookout, four houses and the market. WASD moves, drag or use arrows to look, Space and C change height. Escape returns to the original position. This is a free camera with no collisions or game progression.
 
 ## v2.26
 

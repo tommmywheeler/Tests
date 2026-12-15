@@ -159,7 +159,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 #needs{margin:0 4px 5px!important}#warm{display:none!important}
 /* The quest target on the compass tape: a yellow marker with its distance. */
 #tape #qmark{position:absolute;top:7px;height:auto;width:auto;border:none;background:none;transform:translateX(-50%);font:bold 10px RSSmall,RS,monospace;color:#ffd23a;text-shadow:1px 1px 0 #000;white-space:nowrap;padding-top:8px}#tape #qmark:after{content:'';position:absolute;left:50%;top:0;transform:translateX(-50%);border:5px solid transparent;border-bottom:7px solid #ffd23a;border-top:0;filter:drop-shadow(0 1px 0 #000)}#tape #qmark:before{display:none}
-</style></head><body>
+.paused #title,body.paused #title #start{display:none!important}body #loading{font:18px RS,monospace!important;align-content:center;padding:0;text-align:center}body.yard>*:not(#view):not(#yardHud){visibility:hidden!important}#yardHud{position:fixed;left:50%;bottom:5%;transform:translateX(-50%);background:#241e1bd9;padding:10px 18px;border:1px solid #997951;color:#ffdf9f;font:17px RS;text-align:center;pointer-events:none}</style></head><body>
 <canvas id="view" aria-label="10 km × 10 km island exploration"></canvas>
 <div id="shading"></div>
 <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
@@ -168,7 +168,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.26</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.26.1</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -5585,10 +5585,10 @@ const VC={plaster:rgb(0xe6dcc4),beam:rgb(0x4a3424),stone:rgb(0x8a8478),stone2:rg
  log:rgb(0x6a4a30),logd:rgb(0x4e3622),slate:rgb(0x4e5560),palm:rgb(0x8a8a4a),drystone:rgb(0x9a948a)}
 // A house with its door on the +k side. Styles: timber (white plaster, dark frame), stone (drystone, slate),
 // log (stacked logs) and stilt (raised on posts, palm thatch, steps up). Returns its footprint and its door.
-function house(u,v,yaw,w,d,wallH,roof,seed,style='timber'){
+function house(u,v,yaw,w,d,wallH,roof,seed,style='timber',sampleGround=groundY){
  let rng=random('house'+seed),c=cos(yaw),s=sin(yaw)
  let lo=1e9,hi=-1e9
- for(let i of [-1,1])for(let k of [-1,1]){let p=u+i*w*c-k*d*s,q=v+i*w*s+k*d*c,g=groundY(p,q);lo=min(lo,g);hi=max(hi,g)}
+ for(let i of [-1,1])for(let k of [-1,1]){let p=u+i*w*c-k*d*s,q=v+i*w*s+k*d*c,g=sampleGround(p,q);lo=min(lo,g);hi=max(hi,g)}
  let stilt=style==='stilt',base=hi+(stilt?1.6:.35)
  const P=(i,y_,k)=>[u+i*c-k*s,base+y_,v+i*s+k*c]
  if(stilt){
@@ -5671,8 +5671,8 @@ function house(u,v,yaw,w,d,wallH,roof,seed,style='timber'){
  let door=P(0,0,d+(stilt?2.7:1.3))
  return {solid:{u,v,yaw,w:w+.2,d:d+(stilt?.8:.2)},door:[door[0],door[2],yaw]}
 }
-function stall(u,v,yaw,seed){
- let rng=random('stall'+seed),c=cos(yaw),s=sin(yaw),g=groundY(u,v)
+function stall(u,v,yaw,seed,g=groundY(u,v)){
+ let rng=random('stall'+seed),c=cos(yaw),s=sin(yaw)
  const P=(i,y_,k)=>[u+i*c-k*s,g+y_,v+i*s+k*c]
  let stripes=[[rgb(0xc83a2a),rgb(0xf0e6d0)],[rgb(0x2a5aa8),rgb(0xf0e6d0)],[rgb(0x3a8a4a),rgb(0xf0e0b0)],[rgb(0xd8a030),rgb(0x8a2a2a)]][seed%4]
  for(let i of [-1.5,1.5])for(let k of [-1,1])beam(P(i,0,k),P(i,k>0?2.2:2.6,k),.12,.12,VC.beam)
@@ -5788,8 +5788,35 @@ function layHamlet(p){
  p.wander=10
 }
 // Three Fingers — south porch, storm shutters and a split cedar roof.
-let summitFire
-function layLookout(p){
+let summitFire,doorOpen=false,doorTime=-1e4
+function atKeeperDoor(){
+ let a=x-crown.u,b=z-crown.v-1.82
+ return !flight&&abs(y-crown.g-1.18)<1.4&&hypot(a,b)<1.85&&a*sin(yaw)-b*cos(yaw)<.12
+}
+function swingKeeperDoor(){
+ if(abs(z-crown.v-1.82)<.34)return notice('Step back from the door')
+ doorOpen=!doorOpen;doorTime=performance.now()
+}
+function keeperDoor(){
+ const {X,box,cc}=OBM
+ let k=smooth(0,350,performance.now()-doorTime)
+ X.reset();X.t(crown.u-.55,crown.g+1.18,crown.v+1.82);X.r(1,(doorOpen?k:1-k)*PI*.51)
+ for(let i=0;i<5;i++)box(i*.22,0,-.069,i*.22+.219,2.12,.069,cc(['#925a37','#995f3e','#8e5535','#985f3d','#925833'][i]))
+ for(let s of [-1,1]){
+  for(let j of [.4,1.73])box(0,j-.05,s*.08-.014,.46,j+.05,s*.08+.014,cc('#312b2b'))
+  box(.82,.93,s*.12-.055,.93,1.06,s*.12+.055,cc('#d29c56'))
+ }
+}
+function keeperBlocked(a,b){
+ let i=abs(a)
+ if(i>4||abs(b)>4)return false
+ if(i>3.27&&i<3.89&&abs(b)<3.85||abs(b)>3.27&&abs(b)<3.89&&i<3.85&&(b<0||i>.59))return true
+ if(i>2.08&&i<2.84&&b> -3.1&&b<2.08||i<2.8&&abs(b+2.74)<.35)return true
+ if(i<2.75&&abs(b-1.82)<.35&&(i>.37||!doorOpen||performance.now()-doorTime<260))return true
+ if(doorOpen&&abs(a+.55)<.22&&b>.52&&b<1.9)return true
+ return i<2.5&&b<1.6&&(a>1.06&&b<.37||a< -1.03&&b< -.74||b< -1.84)
+}
+function layLookout(p,trail=PATHS.lookout){
  const {u,v,g}=p,F=g+1.08
  const oak=rgb(0x916044),beamC=rgb(0x603e30),iron=rgb(0x35313a),trim=rgb(0xc68b57),frost=rgb(0xe1e4ef),glow=rgb(0xffbe59)
  const P=(i,j,k)=>[u+i,F+j,v+k]
@@ -5817,11 +5844,36 @@ function layLookout(p){
   }
   B(.8*s,.65,3.58,.1,.62,.1,oak)
   post([.78*s,-1.13,5.3],[.78*s,.08,3.55],.16,beamC)
-  B(s*2.22,1.55,3.13,.126,1.49,.126,oak)
+  post([s*2.22,.06,3.13],[s*2.22+.079,3.04,3.08],.252,oak)
   post([s*2.22,2.26,3.13],[s*1.59,2.93,3.13],.14,trim)
  }
  for(let i=0;i<6;i++)B(0,-.08-.2*i,3.88+.28*i,.79,.092,.157,oak)
- for(let i=0;i<12;i++)B(0,.22+i*.232,-.51,2.46,.115,2.26,mul(beamC,.85+.27*sin(i*13)))
+ for(let i=0;i<12;i++){
+  let h=.22+i*.232,wave=.03*sin(i*4),c=mul(beamC,.88+.16*sin(i*13))
+  B(0,h,-2.69,2.49+wave,.12,.09,c)
+  for(let q of [-1,1]){
+   B(q*(2.39+wave),h,-.51,.098,.12,2.28+.044*cos(i*4+q),c)
+   B(q*1.49,h,1.72,.935+wave,.12,.083,c)
+  }
+  if(i>=9)B(0,h,1.72,.615,.12,.083,c)
+ }
+ // Bunk, folded wool blanket, stove, field desk and charts.
+ B(1.72,.38,-1,.51,.27,1.14,beamC)
+ B(1.72,.71,-1,.49,.078,1.12,rgb(0xbba88b))
+ B(1.72,.811,-.67,.505,.04,.82,rgb(0x843728))
+ B(1.72,.86,-1.8,.36,.074,.22,frost)
+ B(-1.55,.57,-1.59,.38,.47,.41,iron)
+ B(-1.55,2.3,-1.59,.128,1.29,.13,iron)
+ B(-1.55,.62,-1.164,.247,.154,.022,glow)
+ B(0,.91,-2.27,.91,.078,.312,oak)
+ for(let i of [-.76,.76])B(i,.49,-2.27,.07,.42,.23,beamC)
+ B(.08,1,-2.28,.34,.012,.2,rgb(0xdcb779))
+ B(-.62,1.17,-2.26,.094,.18,.094,glow)
+ for(let j of [1,1.37])B(-.62,j,-2.26,.133,.028,.133,iron)
+ B(0,.119,-.49,.84,.012,1.21,rgb(0x863e32))
+ for(let j of [-1.59,.61])B(0,.135,j,.84,.006,.034,trim)
+ for(let q of [-1,1])B(q*2.27,2.64,-.5,.126,.13,2.3,oak)
+ for(let j of [-2.41,-.52,1.46])B(0,2.76,j,2.41,.12,.11,oak)
  for(let s of [-1,1]){
   for(let t of [-1,1])B(s*2.46,1.54,-.51+t*2.26,.114,1.48,.114,oak)
   for(let k of [-1.64,.57]){
@@ -5842,8 +5894,8 @@ function layLookout(p){
   // Individual staggered shakes, with a broken skirt of snow.
   for(let j=0;j<6;j++)for(let i=0;i<10;i++){
    let k=-3.29+.556*i
-   let R=(t,b,dy)=>P(s*t,4.89-.73*t+dy,b)
-   let a=.5*j,b=a+.54+.04*cos(i*41+j),d=-.034*j
+   let R=(t,b,dy)=>P(s*t,4.89-.73*t+dy+.052*sin(b*1.26)+.023*cos(t*5+b),b)
+   let a=.5*j,b=a+.586+.085*cos(i*41+j),d=-.034*j
    let c=mul(rgb(0x714b40),.83+.23*cos(i*9+j*3))
    quad(R(a,k,d),R(a,k+.556,d),R(b,k+.556,d),R(b,k,d),c)
    if(j<3+1.24*sin(i*1.25+s)+.64*cos(i*3))quad(R(a,k,d+.099),R(a,k+.556,d+.099),R(b,k+.556,d+.064),R(b,k,d+.064),frost)
@@ -5853,23 +5905,16 @@ function layLookout(p){
  }
  B(0,4.98,-.5,.142,.11,2.97,frost)
  B(0,2.33,1.89,.78,.11,.12,oak)
- for(let i=-2;i<=2;i++)B(i*.217,1.15,1.82,.105,1.06,.067,mul(oak,.94+i*.046))
- for(let i of [.48,1.83])B(-.33,i,1.91,.216,.045,.028,iron)
- for(let i=0;i<8;i++){
-  let ring=t=>[.31+.092*cos(t*PI/4),1.17+.098*sin(t*PI/4),1.97]
-  post(ring(i),ring(i+1),.026,iron)
- }
- B(.31,1.29,1.93,.045,.05,.064,iron)
  for(let i=-5;i<=5;i++){
   let X=i*.493
-  quad(P(X-.247,3.31,1.73),P(X+.247,3.31,1.73),P(X+.247,2.86,3.52),P(X-.247,2.86,3.52),mul(oak,.72+.18*cos(i*4)))
+  quad(P(X-.247,3.31,1.73),P(X+.247,3.31,1.73),P(X+.247,2.86+.048*sin(i),3.56+.062*cos(5*i)),P(X-.247,2.86+.048*sin(i),3.56+.062*cos(5*i)),mul(oak,.72+.18*cos(i*4)))
  }
  B(0,2.82,3.48,2.78,.1,.11,beamC)
  B(-1.53,4.4,-1.57,.233,1.02,.233,iron)
  B(-1.53,5.43,-1.57,.31,.08,.31,VC.stone)
  B(-1.53,5.58,-1.57,.16,.09,.16,iron)
  // Rope guides along the exposed last traverse, outside the walkable tread.
- let L=PATHS.lookout||[],prev
+ let L=trail||[],prev
  for(let i=L.length-2;i>0&&i>L.length-27;i--){
   let [a,b]=L[i],[c,d]=L[i-1],r=hypot(c-a,d-b)||1
   a+=2*(d-b)/r;b-=2*(c-L[i][0])/r
@@ -5903,6 +5948,7 @@ function buildPlaces(){
 }
 function villageBlocked(u,v){
  for(let p of PLACES){
+  if(p.kind==="lookout"){if(keeperBlocked(u-p.u,v-p.v))return true;continue}
   if(!p.ready||abs(u-p.u)>p.keep+20&&p.kind!=='lookout'||abs(v-p.v)>max(p.keep,20)+20)continue
   for(let b of p.solid){let dx=u-b.u,dz=v-b.v,c=cos(b.yaw),s=sin(b.yaw),lx=dx*c+dz*s,lz=-dx*s+dz*c;if(abs(lx)<b.w+.25&&abs(lz)<b.d+.25)return true}
  }
@@ -5923,6 +5969,7 @@ function drawVillage(shadow){
 function keeperHearth(t){
  let f=summitFire
  if(!f||hypot(f.u-x,f.v-z)>180)return
+ keeperDoor()
  const {X,cyl,blob,cc}=OBM
  X.reset();X.t(f.u,f.g,f.v)
  for(let i=0;i<11;i++){
@@ -9860,6 +9907,7 @@ function endLanding(){
 }
 let previous=0
 function frame(ms){
+ if(typeof yardFrame==="function"&&yardFrame(ms)){previous=ms;requestAnimationFrame(frame);return}
  let dt=min(.10,(ms-previous)*.001);previous=ms
  let target=zoomed?10:1
  magnification=target*(magnification/target)**exp(-dt*19)
@@ -10361,5 +10409,138 @@ function remainsModel(){
   for(let j=0;j<3;j++){X.reset();let a=rng()*tau,d=r.s*(.6+rng()*.6),u=r.u+cos(a)*d,v=r.v+sin(a)*d;X.t(u,groundY(u,v)+.04,v);X.r(1,rng()*3);box(-.025,0,-.2*k,.025,.04,.2*k,b);box(-.05,0,.17*k,.05,.05,.24*k,b)}
  }
 }
+</script>
+<script>
+// ===== yard.js =====
+// A separate, static scale study. Only GPU buffers survive between visits.
+let yard=null,yardMesh
+function yardGeometry(){
+ const save=[data,count,SOLIDS,summitFire],old=batches.splice(0)
+ data=new Float32Array(7*3*24000);count=0;SOLIDS=[]
+ try{
+  const rng=random('market court'),oak=VC.log
+  const block=(x,y,z,w,h,d,c)=>cub(x,y,z,w,h,d,0,rgb(c))
+  block(0,-.26,0,80,.24,80,0x85905a)
+  for(let i=-14;i<15;i++)for(let j=-15;j<14;j++){
+   let c=abs(i)<4||abs(j)<5?0xb29a76:0x989555
+   quad([i,-.01,j],[i+1,-.01,j],[i+1,-.01,j+1],[i,-.01,j+1],mul(rgb(c),.95+rng()*.09))
+  }
+  for(let j=0;j<70;j++){
+   let a=j*.64,r=22+rng()*12,x=cos(a)*r,z=sin(a)*r,h=4+rng()*10
+   block(x,1,z,.21,1,.21,0x563e30)
+   for(let i=0;i<4;i++)for(let n=0;n<8;n++){
+    let p=t=>[x+cos(t*PI/4)*(4-i)*.54,h*(.16+i*.187)+.36*(t%2),z+sin(t*PI/4)*(4-i)*.54]
+    tri(p(n),p(n+1),[x,h*(.55+i*.17),z],rgb(i%2?0x405444:0x344e43))
+   }
+  }
+  layLookout({u:0,v:-10,g:0,solid:[],spots:{}},[])
+  // Closed leaf for the architectural model.
+  for(let i=-2;i<=2;i++)block(i*.22,2.23,-8.16,.107,1.05,.068,0x925437)
+  block(.34,2.2,-8.04,.056,.059,.056,0xd79548)
+  for(let [i,k,angle,w,h,style] of [[-10,-6,-1.22,3.8,4.7,'timber'],[10,-7,1.25,3,3,'stone'],[10,3,1.61,3.7,3.6,'timber'],[-9,6,-1.74,3,3,'log']]){
+   house(i,k,angle,w,2.72,h,i<0?VC.shingle:VC.thatch,'study'+i+k,style,()=>-.34)
+  }
+  for(let i=-1;i<=1;i++){
+   let u=i*5.12
+   stall(u,11,PI,i+1,0)
+   for(let k=-4;k<=4;k++){
+    let x=u+k*.354
+    tri([x-.18,2.25,9.64],[x+.18,2.25,9.64],[x,1.98,9.65],rgb(k%2?0xe4d3ad:0x8e4437))
+    if(i===0)block(x,1.34,10.08,.13,.07,.18,k%2?0xac542e:0xd9ac59)
+   }
+   for(let h of [.23,.64])block(u-2.1,h,10.7,.313,.037,.313,0x453937)
+  }
+  // Tapered octagonal sections, with a common brass collar pin.
+  function person(x,z,yaw,coat,skin,hair,kind){
+   let s=kind===1?.94:kind===2?1.06:1
+   function P(i,j,k){return [x+s*(i*cos(yaw)-k*sin(yaw)),j*s,z+s*(i*sin(yaw)+k*cos(yaw))]}
+   function form(cx,cz,col,rows){
+    let prev
+    for(let [y,w,d,shift=0] of rows){
+     let ring=Array.from({length:8},(_,i)=>P(cx+w*cos((i+.5)*PI/4),y,cz+shift+d*sin((i+.5)*PI/4)))
+     if(prev)for(let i=0;i<8;i++)quad(prev[i],prev[(i+1)%8],ring[(i+1)%8],ring[i],rgb(col))
+     prev=ring
+    }
+    for(let i=1;i<7;i++)tri(prev[0],prev[i],prev[i+1],rgb(col))
+   }
+   for(let side of [-1,1]){
+    let a=side*.108,b=side*.045
+    form(a,b,0x443731,[[0,.086,.154,.045],[.11,.085,.14,.032],[.16,.073,.082],[.43,.091,.099]])
+    form(a,b,0x524949,[[.37,.077,.084],[.67,.099,.12],[.89,.106,.134]])
+    form(side*.247,0,coat,[[.84,.066,.069,.07],[1.09,.081,.097,-.02],[1.36,.1,.13],[1.435,.063,.089]])
+    form(side*.247,.075,skin,[[.715,.045,.052],[.784,.067,.064],[.87,.058,.052]])
+   }
+   form(0,0,coat,[[kind===1?.32:.67,.315,.202],[.95,.217,.139],[1.38,.27,.161],[1.48,.13,.118]])
+   form(0,0,0x473128,[[.925,.231,.154],[1.006,.234,.158]])
+   form(0,0,skin,[[1.43,.077,.082],[1.51,.071,.083],[1.54,.089,.113,.022],[1.648,.119,.128],[1.755,.114,.112],[1.79,.062,.08]])
+   form(0,-.024,hair,[[1.54,.111,.067,-.04],[1.68,.132,.123],[1.746,.13,.148],[1.797,.089,.101]])
+   form(0,.113,skin,[[1.58,.022,.02],[1.6,.023,.039],[1.663,.013,.008]])
+   for(let t of [-1,1])beam(P(.024*t,1.645,.12),P(.079*t,1.651,.099),.013,.012,rgb(0x352724))
+   if(kind===0)form(0,.062,hair,[[1.407,.043,.049],[1.53,.096,.085],[1.582,.104,.07]])
+   if(kind===1)form(0,.159,0xc2a37b,[[.42,.208,.042],[.95,.155,.018]])
+   if(kind===2)form(0,0,0x654135,[[1.695,.218,.227],[1.72,.134,.146],[1.817,.105,.111]])
+   form(0,0,kind===2?0x926035:0x453831,[[1.328,.284,.183],[1.443,.26,.164],[1.504,.144,.128]])
+   form(.093,.161,0xe4ad57,[[1.361,.027,.023],[1.407,.024,.019]])
+  }
+  person(-2,-2,.38,0x485c55,0xc79168,0x766158,0)
+  person(2,-2,-.38,0x853f35,0xb47852,0x483026,1)
+  person(0,7,PI,0x485971,0xd69e73,0x593721,2)
+  finish()
+  return batches.splice(0).map(a=>({buf:buffer(a),n:a.length/7}))
+ }finally{batches.splice(0,batches.length,...old);[data,count,SOLIDS,summitFire]=save}
+}
+function yardFrame(ms){
+ if(!yard)return false
+ let a=yard,t=min(.09,(ms-a.ms)*.001);a.ms=ms
+ let c=cos(a.yaw),s=sin(a.yaw),p=cos(a.pitch),q=sin(a.pitch)
+ let key=k=>Number(a.keys.has(k)),f=key('KeyW')-key('KeyS'),r=key('KeyD')-key('KeyA')
+ let speed=t*(key('ShiftLeft')?8:3.2)
+ a.x=max(-17,min(17,a.x+speed*(s*f+c*r)))
+ a.z=max(-17,min(17,a.z+speed*(s*r-c*f)))
+ a.y=max(.35,min(24,a.y+speed*(key('Space')-key('KeyC'))))
+ a.yaw+=t*1.75*(key('ArrowRight')-key('ArrowLeft'))
+ a.pitch=max(-1.47,min(1.47,a.pitch+t*(key('ArrowUp')-key('ArrowDown'))))
+ let g=a.shader,w=canvas.width,h=canvas.height
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.enable(gl.DEPTH_TEST)
+ gl.clearColor(.65,.73,.85,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ gl.useProgram(g);gl.uniform3f(g.eye,a.x,a.y,a.z);gl.uniform3f(g.ahead,s*p,q,-c*p)
+ gl.uniform3f(g.rightV,c,0,s);gl.uniform3f(g.upV,-s*q,p,c*q);gl.uniform2f(g.focal,1.54*h/w,1.54)
+ for(let part of yardMesh){
+  gl.bindBuffer(gl.ARRAY_BUFFER,part.buf);attribute(g,'pos',3,28,0);attribute(g,'color',3,28,12)
+  gl.drawArrays(gl.TRIANGLES,0,part.n)
+ }
+ return true
+}
+function exitYard(){
+ let a=yard;yard=null;a.events.abort();a.hud.remove()
+ document.body.classList.remove('yard');keys.clear()
+ if(a.resume)enter(false);else pause()
+}
+COMMANDS.test=['','Visit the architecture study. Escape returns.',()=>{
+ if(yard)return exitYard()
+ if(travel||sleeping||spectator||seated)return say('Finish the current activity first.')
+ yardMesh??=yardGeometry()
+ const shader=yardFrame.shader??=program(`
+ attribute vec3 pos,color;
+ uniform vec3 eye,rightV,upV,ahead;
+ uniform vec2 focal;
+ varying vec3 tintV;
+ void main(){
+ vec3 d=pos-eye; float z=dot(d,ahead);
+ gl_Position=vec4(dot(d,rightV)*focal.x,dot(d,upV)*focal.y,1.002*z-.12,z);
+ tintV=mix(color*vec3(1.1,1.03,.99),vec3(.65,.73,.85),smoothstep(12.,40.,length(d)));
+ }`,`precision mediump float;varying vec3 tintV;void main(){gl_FragColor=vec4(tintV,1.);}`)
+ let hud=document.createElement('div');hud.id='yardHud'
+ hud.textContent='Market court   ·   WASD move   ·   Drag or arrows to look   ·   Space / C rise / descend   ·   Esc return'
+ document.body.append(hud);document.body.classList.add('yard')
+ let a=yard={shader,hud,resume:active||$('chatIn').dataset.was==='1',events:new AbortController(),keys:new Set(),ms:performance.now(),x:0,y:1.65,z:2.2,yaw:0,pitch:0}
+ $('chatIn').dataset.was='';active=false;keys.clear()
+ function listen(name,fn){window.addEventListener(name,e=>{e.stopImmediatePropagation();fn(e)},{capture:true,signal:a.events.signal})}
+ listen('keydown',e=>{e.preventDefault();if(e.code==='Escape')exitYard();else a.keys.add(e.code)})
+ listen('keyup',e=>a.keys.delete(e.code))
+ listen('pointerdown',e=>canvas.setPointerCapture(e.pointerId))
+ listen('pointermove',e=>{if(e.buttons){a.yaw+=e.movementX*.004;a.pitch-=e.movementY*.004}})
+ listen('blur',()=>a.keys.clear())
+}]
 </script>
 </body></html>

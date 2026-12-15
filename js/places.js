@@ -109,10 +109,10 @@ const VC={plaster:rgb(0xe6dcc4),beam:rgb(0x4a3424),stone:rgb(0x8a8478),stone2:rg
  log:rgb(0x6a4a30),logd:rgb(0x4e3622),slate:rgb(0x4e5560),palm:rgb(0x8a8a4a),drystone:rgb(0x9a948a)}
 // A house with its door on the +k side. Styles: timber (white plaster, dark frame), stone (drystone, slate),
 // log (stacked logs) and stilt (raised on posts, palm thatch, steps up). Returns its footprint and its door.
-function house(u,v,yaw,w,d,wallH,roof,seed,style='timber'){
+function house(u,v,yaw,w,d,wallH,roof,seed,style='timber',sampleGround=groundY){
  let rng=random('house'+seed),c=cos(yaw),s=sin(yaw)
  let lo=1e9,hi=-1e9
- for(let i of [-1,1])for(let k of [-1,1]){let p=u+i*w*c-k*d*s,q=v+i*w*s+k*d*c,g=groundY(p,q);lo=min(lo,g);hi=max(hi,g)}
+ for(let i of [-1,1])for(let k of [-1,1]){let p=u+i*w*c-k*d*s,q=v+i*w*s+k*d*c,g=sampleGround(p,q);lo=min(lo,g);hi=max(hi,g)}
  let stilt=style==='stilt',base=hi+(stilt?1.6:.35)
  const P=(i,y_,k)=>[u+i*c-k*s,base+y_,v+i*s+k*c]
  if(stilt){
@@ -195,8 +195,8 @@ function house(u,v,yaw,w,d,wallH,roof,seed,style='timber'){
  let door=P(0,0,d+(stilt?2.7:1.3))
  return {solid:{u,v,yaw,w:w+.2,d:d+(stilt?.8:.2)},door:[door[0],door[2],yaw]}
 }
-function stall(u,v,yaw,seed){
- let rng=random('stall'+seed),c=cos(yaw),s=sin(yaw),g=groundY(u,v)
+function stall(u,v,yaw,seed,g=groundY(u,v)){
+ let rng=random('stall'+seed),c=cos(yaw),s=sin(yaw)
  const P=(i,y_,k)=>[u+i*c-k*s,g+y_,v+i*s+k*c]
  let stripes=[[rgb(0xc83a2a),rgb(0xf0e6d0)],[rgb(0x2a5aa8),rgb(0xf0e6d0)],[rgb(0x3a8a4a),rgb(0xf0e0b0)],[rgb(0xd8a030),rgb(0x8a2a2a)]][seed%4]
  for(let i of [-1.5,1.5])for(let k of [-1,1])beam(P(i,0,k),P(i,k>0?2.2:2.6,k),.12,.12,VC.beam)
@@ -312,8 +312,35 @@ function layHamlet(p){
  p.wander=10
 }
 // Three Fingers — south porch, storm shutters and a split cedar roof.
-let summitFire
-function layLookout(p){
+let summitFire,doorOpen=false,doorTime=-1e4
+function atKeeperDoor(){
+ let a=x-crown.u,b=z-crown.v-1.82
+ return !flight&&abs(y-crown.g-1.18)<1.4&&hypot(a,b)<1.85&&a*sin(yaw)-b*cos(yaw)<.12
+}
+function swingKeeperDoor(){
+ if(abs(z-crown.v-1.82)<.34)return notice('Step back from the door')
+ doorOpen=!doorOpen;doorTime=performance.now()
+}
+function keeperDoor(){
+ const {X,box,cc}=OBM
+ let k=smooth(0,350,performance.now()-doorTime)
+ X.reset();X.t(crown.u-.55,crown.g+1.18,crown.v+1.82);X.r(1,(doorOpen?k:1-k)*PI*.51)
+ for(let i=0;i<5;i++)box(i*.22,0,-.069,i*.22+.219,2.12,.069,cc(['#925a37','#995f3e','#8e5535','#985f3d','#925833'][i]))
+ for(let s of [-1,1]){
+  for(let j of [.4,1.73])box(0,j-.05,s*.08-.014,.46,j+.05,s*.08+.014,cc('#312b2b'))
+  box(.82,.93,s*.12-.055,.93,1.06,s*.12+.055,cc('#d29c56'))
+ }
+}
+function keeperBlocked(a,b){
+ let i=abs(a)
+ if(i>4||abs(b)>4)return false
+ if(i>3.27&&i<3.89&&abs(b)<3.85||abs(b)>3.27&&abs(b)<3.89&&i<3.85&&(b<0||i>.59))return true
+ if(i>2.08&&i<2.84&&b> -3.1&&b<2.08||i<2.8&&abs(b+2.74)<.35)return true
+ if(i<2.75&&abs(b-1.82)<.35&&(i>.37||!doorOpen||performance.now()-doorTime<260))return true
+ if(doorOpen&&abs(a+.55)<.22&&b>.52&&b<1.9)return true
+ return i<2.5&&b<1.6&&(a>1.06&&b<.37||a< -1.03&&b< -.74||b< -1.84)
+}
+function layLookout(p,trail=PATHS.lookout){
  const {u,v,g}=p,F=g+1.08
  const oak=rgb(0x916044),beamC=rgb(0x603e30),iron=rgb(0x35313a),trim=rgb(0xc68b57),frost=rgb(0xe1e4ef),glow=rgb(0xffbe59)
  const P=(i,j,k)=>[u+i,F+j,v+k]
@@ -341,11 +368,36 @@ function layLookout(p){
   }
   B(.8*s,.65,3.58,.1,.62,.1,oak)
   post([.78*s,-1.13,5.3],[.78*s,.08,3.55],.16,beamC)
-  B(s*2.22,1.55,3.13,.126,1.49,.126,oak)
+  post([s*2.22,.06,3.13],[s*2.22+.079,3.04,3.08],.252,oak)
   post([s*2.22,2.26,3.13],[s*1.59,2.93,3.13],.14,trim)
  }
  for(let i=0;i<6;i++)B(0,-.08-.2*i,3.88+.28*i,.79,.092,.157,oak)
- for(let i=0;i<12;i++)B(0,.22+i*.232,-.51,2.46,.115,2.26,mul(beamC,.85+.27*sin(i*13)))
+ for(let i=0;i<12;i++){
+  let h=.22+i*.232,wave=.03*sin(i*4),c=mul(beamC,.88+.16*sin(i*13))
+  B(0,h,-2.69,2.49+wave,.12,.09,c)
+  for(let q of [-1,1]){
+   B(q*(2.39+wave),h,-.51,.098,.12,2.28+.044*cos(i*4+q),c)
+   B(q*1.49,h,1.72,.935+wave,.12,.083,c)
+  }
+  if(i>=9)B(0,h,1.72,.615,.12,.083,c)
+ }
+ // Bunk, folded wool blanket, stove, field desk and charts.
+ B(1.72,.38,-1,.51,.27,1.14,beamC)
+ B(1.72,.71,-1,.49,.078,1.12,rgb(0xbba88b))
+ B(1.72,.811,-.67,.505,.04,.82,rgb(0x843728))
+ B(1.72,.86,-1.8,.36,.074,.22,frost)
+ B(-1.55,.57,-1.59,.38,.47,.41,iron)
+ B(-1.55,2.3,-1.59,.128,1.29,.13,iron)
+ B(-1.55,.62,-1.164,.247,.154,.022,glow)
+ B(0,.91,-2.27,.91,.078,.312,oak)
+ for(let i of [-.76,.76])B(i,.49,-2.27,.07,.42,.23,beamC)
+ B(.08,1,-2.28,.34,.012,.2,rgb(0xdcb779))
+ B(-.62,1.17,-2.26,.094,.18,.094,glow)
+ for(let j of [1,1.37])B(-.62,j,-2.26,.133,.028,.133,iron)
+ B(0,.119,-.49,.84,.012,1.21,rgb(0x863e32))
+ for(let j of [-1.59,.61])B(0,.135,j,.84,.006,.034,trim)
+ for(let q of [-1,1])B(q*2.27,2.64,-.5,.126,.13,2.3,oak)
+ for(let j of [-2.41,-.52,1.46])B(0,2.76,j,2.41,.12,.11,oak)
  for(let s of [-1,1]){
   for(let t of [-1,1])B(s*2.46,1.54,-.51+t*2.26,.114,1.48,.114,oak)
   for(let k of [-1.64,.57]){
@@ -366,8 +418,8 @@ function layLookout(p){
   // Individual staggered shakes, with a broken skirt of snow.
   for(let j=0;j<6;j++)for(let i=0;i<10;i++){
    let k=-3.29+.556*i
-   let R=(t,b,dy)=>P(s*t,4.89-.73*t+dy,b)
-   let a=.5*j,b=a+.54+.04*cos(i*41+j),d=-.034*j
+   let R=(t,b,dy)=>P(s*t,4.89-.73*t+dy+.052*sin(b*1.26)+.023*cos(t*5+b),b)
+   let a=.5*j,b=a+.586+.085*cos(i*41+j),d=-.034*j
    let c=mul(rgb(0x714b40),.83+.23*cos(i*9+j*3))
    quad(R(a,k,d),R(a,k+.556,d),R(b,k+.556,d),R(b,k,d),c)
    if(j<3+1.24*sin(i*1.25+s)+.64*cos(i*3))quad(R(a,k,d+.099),R(a,k+.556,d+.099),R(b,k+.556,d+.064),R(b,k,d+.064),frost)
@@ -377,23 +429,16 @@ function layLookout(p){
  }
  B(0,4.98,-.5,.142,.11,2.97,frost)
  B(0,2.33,1.89,.78,.11,.12,oak)
- for(let i=-2;i<=2;i++)B(i*.217,1.15,1.82,.105,1.06,.067,mul(oak,.94+i*.046))
- for(let i of [.48,1.83])B(-.33,i,1.91,.216,.045,.028,iron)
- for(let i=0;i<8;i++){
-  let ring=t=>[.31+.092*cos(t*PI/4),1.17+.098*sin(t*PI/4),1.97]
-  post(ring(i),ring(i+1),.026,iron)
- }
- B(.31,1.29,1.93,.045,.05,.064,iron)
  for(let i=-5;i<=5;i++){
   let X=i*.493
-  quad(P(X-.247,3.31,1.73),P(X+.247,3.31,1.73),P(X+.247,2.86,3.52),P(X-.247,2.86,3.52),mul(oak,.72+.18*cos(i*4)))
+  quad(P(X-.247,3.31,1.73),P(X+.247,3.31,1.73),P(X+.247,2.86+.048*sin(i),3.56+.062*cos(5*i)),P(X-.247,2.86+.048*sin(i),3.56+.062*cos(5*i)),mul(oak,.72+.18*cos(i*4)))
  }
  B(0,2.82,3.48,2.78,.1,.11,beamC)
  B(-1.53,4.4,-1.57,.233,1.02,.233,iron)
  B(-1.53,5.43,-1.57,.31,.08,.31,VC.stone)
  B(-1.53,5.58,-1.57,.16,.09,.16,iron)
  // Rope guides along the exposed last traverse, outside the walkable tread.
- let L=PATHS.lookout||[],prev
+ let L=trail||[],prev
  for(let i=L.length-2;i>0&&i>L.length-27;i--){
   let [a,b]=L[i],[c,d]=L[i-1],r=hypot(c-a,d-b)||1
   a+=2*(d-b)/r;b-=2*(c-L[i][0])/r
@@ -427,6 +472,7 @@ function buildPlaces(){
 }
 function villageBlocked(u,v){
  for(let p of PLACES){
+  if(p.kind==="lookout"){if(keeperBlocked(u-p.u,v-p.v))return true;continue}
   if(!p.ready||abs(u-p.u)>p.keep+20&&p.kind!=='lookout'||abs(v-p.v)>max(p.keep,20)+20)continue
   for(let b of p.solid){let dx=u-b.u,dz=v-b.v,c=cos(b.yaw),s=sin(b.yaw),lx=dx*c+dz*s,lz=-dx*s+dz*c;if(abs(lx)<b.w+.25&&abs(lz)<b.d+.25)return true}
  }
@@ -447,6 +493,7 @@ function drawVillage(shadow){
 function keeperHearth(t){
  let f=summitFire
  if(!f||hypot(f.u-x,f.v-z)>180)return
+ keeperDoor()
  const {X,cyl,blob,cc}=OBM
  X.reset();X.t(f.u,f.g,f.v)
  for(let i=0;i<11;i++){
