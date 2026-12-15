@@ -65,9 +65,73 @@ const landSurface=(()=>{
  }
  return field
 })()
+// Rivers that stop short of the sea. Grading the coast after the drainage was laid out moved some shorelines
+// outward, so a river could reach sea level and simply end in a flat field a hundred metres from the water.
+// Any river that comes within half a kilometre of the sea at near sea level without touching it is carried on
+// down the easiest line to the shore. The atlas itself is left alone; these are derived copies.
+const riverEdge=atlas.waterEdge.slice(),riverLevel=atlas.level.slice()
+;(()=>{
+ const {N,waterEdge,level,shore,h}=atlas,n=N*N
+ const nb=k=>{let i=k%N,out=[];if(i>0)out.push(k-1);if(i<N-1)out.push(k+1);if(k>=N)out.push(k-N);if(k<n-N)out.push(k+N);return out}
+ // The open sea only: little pockets of 'ocean' stranded inland by the grading don't count as a mouth.
+ let open=new Uint8Array(n),seen=new Uint8Array(n)
+ for(let k=0;k<n;k++){
+  if(shore[k]>0||seen[k])continue
+  let stack=[k],cells=[];seen[k]=1
+  while(stack.length){let c=stack.pop();cells.push(c);for(let m of nb(c))if(shore[m]<=0&&!seen[m]){seen[m]=1;stack.push(m)}}
+  if(cells.length>400)for(let c of cells)open[c]=1
+ }
+ const river=k=>waterEdge[k]<0&&level[k]>-50&&!open[k],sea=k=>open[k]===1&&shore[k]<-2.5
+ // Distance to the sea over dry land, in cells, preferring low ground.
+ let dist=new Float32Array(n).fill(1e9),from=new Int32Array(n).fill(-1),q=[]
+ for(let k=0;k<n;k++)if(sea(k)){dist[k]=0;q.push(k)}
+ for(let qi=0;qi<q.length;qi++){let k=q[qi];if(dist[k]>40)continue;for(let m of nb(k)){if(sea(m)||river(m))continue;let d=dist[k]+1;if(d<dist[m]){dist[m]=d;from[m]=k;q.push(m)}}}
+ // River pieces, and whether each already touches the sea.
+ let comp=new Int32Array(n).fill(-1),pieces=[]
+ for(let k=0;k<n;k++){
+  if(!river(k)||comp[k]>=0)continue
+  let id=pieces.length,stack=[k],cells=[],mouth=false;comp[k]=id
+  while(stack.length){let c=stack.pop();cells.push(c);for(let m of nb(c)){if(open[m])mouth=true;else if(river(m)&&comp[m]<0){comp[m]=id;stack.push(m)}}}
+  pieces.push({cells,mouth})
+ }
+ let carved=0
+ for(let p of pieces){
+  if(p.mouth)continue
+  // The lowest river cell beside dry land nearest the sea.
+  let best=null
+  for(let c of p.cells){if(squash(level[c])>6)continue;for(let m of nb(c))if(!river(m)&&dist[m]<40&&(!best||dist[m]<best[1]||dist[m]===best[1]&&level[c]<level[best[2]]))best=[m,dist[m],c]}
+  if(!best)continue
+  let lv0=level[best[2]],steps=best[1]+1,k=best[0],s=0,visited=new Set(),side=0
+  while(k>=0&&!sea(k)){
+   let t=max(0,1-s/steps),l=lv0*t
+   for(let m of [k,...nb(k)]){riverEdge[m]=min(riverEdge[m],m===k?-8:-1);riverLevel[m]=riverLevel[m]>-50?min(riverLevel[m],max(l,0)):max(l,0)}
+   // Down towards the sea, wandering between equally good steps so the new reach meanders.
+   let next=-1,bestScore=1e9
+   for(let m of nb(k)){if(sea(m)){next=m;break}if(dist[m]<=dist[k]&&!visited.has(m)){let i=m%N,j=(m-i)/N,lat=m===k+N||m===k-N?1:0,sc=dist[m]-dist[k]+.75-1.5*lat*(noise(i/9+3.1,j/9-1.7)*(m===k+N?1:-1)>.15?1:0)+(dist[m]===dist[k]&&!lat?2:0);if(sc<bestScore){bestScore=sc;next=m}}}
+   if(side>=3&&next>=0&&dist[next]>=dist[k])next=from[k]
+   if(next<0||s>steps*2)next=from[k]
+   side=next>=0&&dist[next]>=dist[k]?side+1:0
+   visited.add(k);k=next;s++
+  }
+  carved++
+ }
+ riverEdge.carved=carved
+})()
+// Where a river runs down a steep hillside the atlas still gives it its full lowland width, so it showed as a
+// tilted sheet of water across the slope. On steep reaches the channel narrows to a cascade a few metres wide,
+// cut into the hill, and widens again as the ground levels out.
+function steepReach(x,z,bank){
+ if(bank>14)return bank
+ let lv=sample(x,z,riverLevel)
+ if(lv<=-50)return bank
+ const L=(u,v)=>{let l=sample(u,v,atlas.level);return l>-50?squash(l):squash(lv)}
+ let gx=(L(x+12,z)-L(x-12,z))/24,gz=(L(x,z+12)-L(x,z-12))/24,grade=hypot(gx,gz)
+ return bank+smooth(.07,.3,grade)*(max(0,-bank)*.72+2)
+}
 function terrainNode(x,z,step=16){
  let edge=max(abs(x),abs(z))-1088,blendOut=smooth(0,240,edge)
- let coast=sample(x,z,atlas.shore)*10,bank=sample(x,z,atlas.waterEdge)
+ let coast=sample(x,z,atlas.shore)*10,bank=sample(x,z,riverEdge)
+ bank=steepReach(x,z,bank)
  let height=sample(x,z,landSurface)
  let detail=3.5*noise(x/48,z/48)+1.15*noise(x/17,z/17)
  let h=height+detail*smooth(0,120,coast)*smooth(0,30,bank)
@@ -81,7 +145,7 @@ function terrainNode(x,z,step=16){
  }
  h+=rockDetail(x,z,height,step)*smooth(4,25,bank)*smooth(20,80,coast)
  // Rivers and lakes carry their own surface level from the atlas; the sea sits at zero.
- let lv=sample(x,z,atlas.level),water=lv>-50?squash(lv):h-4
+ let lv=sample(x,z,riverLevel),water=lv>-50?squash(lv):h-4
  if(coast<60){
   h=mix(max(-12,coast*.082),h,smooth(0,60,coast))
   water=mix(0,water,smooth(0,38,coast))

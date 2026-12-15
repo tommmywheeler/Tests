@@ -84,12 +84,12 @@ function arrowHit(a){
  for(let h of herds.values()){
   if(h.none||h.dead)continue
   for(let m of h.members){
-   let r=.35+h.sp.size*.45,cy=m.y+h.sp.size*.55
+   let sz=h.sp.size*(m.size||1),r=.35+sz*.45,cy=m.y+sz*.55
    if(abs(m.x-a.x)<r&&abs(m.z-a.z)<r&&abs(cy-a.y)<r+.2){
     // Every animal can take so much: a full draw drops a deer, a bear takes two or three arrows.
     // Bears, boar, bison, moose and wolves that are hit may turn on you instead of running.
     let dmg=1+a.dr*3+(abs(cy+r*.4-a.y)<.25?1.5:0)
-    hurtAnimal(h,m,dmg)
+    hurtAnimal(h,m,dmg,a.dr)
     return m
    }
   }
@@ -120,7 +120,7 @@ function fxModel(t){
  }
  for(let p of sparks){X.reset();X.t(p.x,p.y,p.z);X.r(1,p.t*7);let s=p.s;box(-s,-s,-s,s,s,s,p.c)}
  for(let f of expedition.fires)if(hypot(f.u-x,f.v-z)<140)fireModel(f,t)
- bearFishModel();remainsModel();folkModel();sleeperModel()
+ bearFishModel();remainsModel();folkModel();sleeperModel();legendModel();seatModel()
  for(let s of expedition.shelters)if(s.prog>=1&&hypot(s.u-x,s.v-z)<100)pitModel(s)
 }
 function prepareFx(t){
@@ -141,15 +141,18 @@ function killAnimal(h,m,byPlayer){
  if(!h.members.length){h.none=true;losses.set(h.slot,performance.now()+240000)}
  else if(byPlayer)startFear(h,PLAYERREF)
  h.angry=0
- if(byPlayer){notice('You bring down the '+h.sp.n.toLowerCase());questKill(h.sp.key)}
+ if(h.legend){paleKilled(h);questKill(h.sp.key);return}
+ if(byPlayer){notice('You bring down '+(m.g>1.4?'a giant ':m.g<.7?'a tiny ':'the ')+h.sp.n.toLowerCase());questKill(h.sp.key)}
 }
-function hurtAnimal(h,m,dmg){
+function hurtAnimal(h,m,dmg,draw){
  senses(h)
- m.hp??=hpFor(h.sp)
+ dmg=paleDamage(h,dmg,draw)
+ m.hp??=hpFor(h.sp)*min(6,(m.g||1)**2)
  m.hp-=dmg
  chips(m.x,m.y+h.sp.size*.6,m.z,6,[.6,.08,.06])
  if(m.hp<=0)return killAnimal(h,m,true)
  h.wounded=true
+ if(h.legend)return
  let f=FIGHTERS[h.sp.key]
  // Fight or flight: fighters turn on you more often the more they're hurt and the closer you are.
  if(f&&(h.sp.tm!=='flee'||Math.random()<.3)&&Math.random()<.8){h.angry=18;h.fear=0;h.quarry=null;h.feed=null;h.route=null;notice('The '+h.sp.n.toLowerCase()+' turns on you!');if(DEV.labels)devLog(`${h.sp.key}#${h.id} charges you`,'#ff4a4a')}
@@ -166,16 +169,16 @@ function chargeStep(h,dt){
   let d=hypot(x-n.x,z-n.z)
   n.mode=d>2.4?'run':'alert'
   // A charging animal follows you out of its usual range.
-  if(d>1.3+h.sp.size*.8){RANGEFREE=true;try{seek(n,h,x,z,h.sp.run*1.15,dt)}finally{RANGEFREE=false}}
+  if(d>1.3+h.sp.size*(n.size||1)*.8){RANGEFREE=true;try{seek(n,h,x,z,h.sp.run*1.15,dt)}finally{RANGEFREE=false}}
   else{
    n.spd=0;n.yaw=Math.atan2(x-n.x,-(z-n.z))
    if(simT>(n.swipe??0)){
     n.swipe=simT+f[1]*(.8+.4*Math.random());n.strike=performance.now()
-    let dmg=f[0]*(n===m?1:.6)*(crouching()?.8:1)
+    let dmg=(h.legend?45:f[0]*min(2.2,n.g||1))*(n===m?1:.6)*(crouching()?.8:1)
     vitals.health=max(0,vitals.health-dmg);hurtFlash()
     // Knocked back a step.
     let k=hypot(x-n.x,z-n.z)||1,nx=x+(x-n.x)/k*1.2,nz=z+(z-n.z)/k*1.2;if(!blocked(nx,nz)){x=nx;z=nz}
-    if(vitals.health<=0){h.angry=0;notice('The '+h.sp.n.toLowerCase()+' mauls you. You come round in '+VILLAGE.name);respawnVillage()}
+    if(vitals.health<=0){h.angry=0;notice((h.legend?'The Pale King':'The '+h.sp.n.toLowerCase())+' mauls you. You come round in '+VILLAGE.name);if(h.legend){despawnPale();LEGEND.search=LEGEND.th*.5}respawnVillage();return true}
    }
   }
  }

@@ -24,7 +24,10 @@ function useSlot(){
 // E: whatever you're looking at.
 function interact(){
  if(!active)return
- if(nearHuntmaster())return talkHuntmaster()
+ if(seated)return standUp()
+ {let n=nearNPC();if(n)return talkTo(n)}
+ {let s=nearSeat();if(s)return sitDown(s)}
+ {let c=nearClue();if(c)return examineClue(c)}
  let c=lookCarcass()
  if(c)return harvest(c)
  let bp=lookBerries()
@@ -62,7 +65,10 @@ function prompts(){
    }
   }else out.push(['Click','Plan a shelter'])
  }
- if(nearHuntmaster())out.push(['F','Talk to Aldric the Huntmaster'])
+ if(seated)return []
+ {let n=nearNPC();if(n)out.push(['F','Talk to '+n.name])}
+ if(nearSeat())out.push(['F','Sit on the log'])
+ {let c=nearClue();if(c)out.push(['F',story().clues[c]?'Look again':'Examine'])}
  let carc=lookCarcass(),bp=!carc&&lookBerries()
  if(bp)out.push(['F','Pick '+bp.name.toLowerCase()])
  if(carc)out.push([slot===2?'Click':'F','Butcher the '+carc.sp.n.toLowerCase()])
@@ -86,7 +92,7 @@ function warmthStep(dt){
  let fire=fireHeat>0
  let wet=c.rain>.1&&!inside?(c.snow?3:6)*c.rain:0
  let shelterHeat=inside?SHELTERS[inside.tier].heat*(.6+.4*inside.dur/WOODDUR[inside.wood]):0
- let feel=c.temp-max(0,c.wind-4)*.45*(inside?.2:1)-wet+shelterHeat+fireHeat
+ let feel=c.temp-max(0,c.wind-4)*.45*(inside?.2:1)-wet+shelterHeat+fireHeat+gearWarmth()
  c.feel=Math.round(feel);c.fireHeat=Math.round(fireHeat);c.shelterHeat=Math.round(shelterHeat);c.inside=inside
  if(flight){warmth=min(100,warmth+dt*2);return}
  if(feel<6)warmth=max(0,warmth-dt*(6-feel)*.045)

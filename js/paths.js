@@ -22,6 +22,10 @@ function* buildPaths(){
  const add=(u,v)=>{if(!nodes.some(n=>hypot(n[0]-u,n[1]-v)<350))nodes.push([u,v])}
  add(...PATH_CENTRE);add(spots[0][0],spots[0][1])
  for(let s of spots)add(s[0],s[1])
+ for(let p of placeNodes())if(!nodes.some(n=>hypot(n[0]-p[0],n[1]-p[1])<60))nodes.push(p)
+ // The lookout isn't on the network: one hard path climbs to it from Frostgate, and no other.
+ let lk=typeof placeById==='function'&&placeById('lookout'),fg=lk&&placeById('frostgate')
+ if(lk)nodes=nodes.filter(n=>hypot(n[0]-lk.u,n[1]-lk.v)>60)
  nodes=nodes.map(([u,v])=>{
   // Start from dry ground.
   for(let r=0;r<400;r+=20)for(let a=0;a<8;a++){let p=u+cos(a*.785)*r,q=v+sin(a*.785)*r,i=floor((p-X0)/G),j=floor((q-Z0)/G);if(i>=0&&j>=0&&i<W&&j<H&&!wet[j*W+i])return [p,q]}
@@ -44,6 +48,7 @@ function* buildPaths(){
   if(pts)PATHS.lines.push(drape(pts))
   yield
  }
+ if(lk&&fg){let pts=routeGrid([fg.u,fg.v],[lk.u,lk.v+6],hgt,wet,G,X0,Z0,W,H);if(pts){pts.push([lk.u,lk.v+6]);PATHS.lines.push(drape(pts));PATHS.lookout=PATHS.lines[PATHS.lines.length-1]}}
  for(let L of PATHS.lines){let n=L.length,x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(let p of L){x0=min(x0,p[0]);z0=min(z0,p[1]);x1=max(x1,p[0]);z1=max(z1,p[1])}L.box=[x0,z0,x1,z1]}
  PATHS.ready=true
 }

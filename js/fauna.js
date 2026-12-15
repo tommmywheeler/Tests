@@ -60,7 +60,7 @@ let RANGEFREE=false
 function inRange(sp,u,v){
  if(RANGEFREE)return true
  // Wild animals keep away from the village.
- if(VILLAGE.ready&&abs(u-VILLAGE.u)<70&&abs(v-VILLAGE.v)<70&&hypot(u-VILLAGE.u,v-VILLAGE.v)<70)return false
+ if(nearPeople(u,v))return false
  if(sp.climb)return v<820&&groundY(u,v)>=205
  if(northernWildlife.has(sp.key))return v<1620
  if(tropicalWildlife.has(sp.key))return v>=3320
@@ -100,7 +100,8 @@ function rollHerd(i,j){
  for(let k=0;k<count;k++){
   let a=rng()*tau,d=k?2+rng()*6:0,u=hx+cos(a)*d,v=hz+sin(a)*d
   if(!suitableSpawn(sp,u,v)){u=hx;v=hz}
-  members.push({x:u,z:v,y:groundY(u,v),yaw:rng()*tau,spd:0,phase:rng()*9,size:(k&&rng()<.3?.72:.9+.2*rng()),
+  let g=sizeRoll(rng)
+  members.push({x:u,z:v,y:groundY(u,v),yaw:rng()*tau,spd:0,phase:rng()*9,size:(k&&rng()<.3?.72:.9+.2*rng())*g,g,
    head:0,mode:'graze',timer:rng()*5,offset:[(rng()-.5)*6,2+rng()*5],look:rng()*9,pitch:0})
  }
  return {i,j,sp,members,home:[hx,hz],route:null,hub:null,line:-1,fear:0,rng:random('roam'+i+','+j)}
@@ -125,6 +126,16 @@ function streamFauna(force){
  }
 }
 // Compare true ground samples, never the raised body of a wading animal.
+// How big an animal is against the rest of its kind. Four in five are ordinary (the usual ±10%); the rest
+// are on a long tail either way that gets rarer fast: about 1 animal in 50 is half as big again (1.5×) and
+// 1 in 10,000 is twice the size (2×), and the same for small ones (0.67× and 0.5×). Bigger animals are
+// tougher (health goes with the square of size) and hit harder.
+const SIZE_TAIL=.2,SIZE_K=Math.log(1000),SIZE_P=2.72
+function sizeRoll(rng){
+ if(rng()>SIZE_TAIL)return 1
+ let up=rng()<.5,t=min(1,Math.pow(-Math.log(max(1e-12,rng()))/SIZE_K,1/SIZE_P))
+ return up?2**t:2**-t
+}
 function canStand(sp,u,v,y0,step,wade,relax=1){
  if(u<=-4800||u>=5120||v<=-3040||v>=6880||!inRange(sp,u,v))return false
  let g=groundY(u,v),depth=waterAt(u,v)-g
@@ -138,16 +149,17 @@ function steer(m,tx,tz,speed,dt,sp){
  m.spd=mix(m.spd,speed*smooth(0,1.2,d)*(abs(turn)>1.4?.4:1),min(1,dt*3))
  let step=min(d,m.spd*dt),u=m.x+sin(m.yaw)*step,v=m.z-cos(m.yaw)*step
  let y0=m.wade?groundY(m.x,m.z):m.y
- // Slide round a trunk or stone, keeping the heading. One that stalls against it for more than a
- // moment walks through it for a few seconds (as in Outdoor Boys), so nothing circles a rock for ever.
+ // Slide round a trunk or stone, trying wider and wider angles on the same side first, so the animal walks
+ // round it rather than into it. Only one that's been properly stuck for a few seconds (wedged between
+ // stones) slips through, so nothing circles a rock for ever.
  m.ghost=max(0,(m.ghost||0)-dt)
  if(!(m.ghost>0)&&hypot(m.x-x,m.z-z)<120&&animalObstacle(u,v)){
   m.block=(m.block||0)+dt
-  if(m.block>.6){m.ghost=3.5;m.block=0}
+  if(m.block>3){m.ghost=2.5;m.block=0}
   let a=m.passSide??=(m.phase%2<1?1:-1)
-  for(let sign of [a,-a]){
-   let turn=m.yaw+sign*1.1,px=m.x+sin(turn)*step,pz=m.z-cos(turn)*step
-   if(!animalObstacle(px,pz)&&canStand(sp,px,pz,y0,step,m.wade)){m.passSide=sign;m.x=px;m.z=pz;return false}
+  for(let turn of [.6,1.1,1.6,2.2])for(let sign of [a,-a]){
+   let h=m.yaw+sign*turn,px=m.x+sin(h)*step,pz=m.z-cos(h)*step
+   if(!animalObstacle(px,pz)&&canStand(sp,px,pz,y0,step,m.wade)){m.passSide=sign;m.x=px;m.z=pz;m.yaw+=sign*min(turn,1.1)*dt*2;return false}
   }
   return 'blocked'
  }
@@ -358,8 +370,8 @@ function animalPath(sp,a,b,maxSpan=360){
  let x0=min(a[0],b[0])-40,z0=min(a[1],b[1])-40,x1=max(a[0],b[0])+40,z1=max(a[1],b[1])+40
  if(x1-x0>maxSpan||z1-z0>maxSpan)return null
  let W=Math.ceil((x1-x0)/G)+1,H=Math.ceil((z1-z0)/G)+1,N=W*H
- let hgt=new Float32Array(N).fill(NaN),ok=new Int8Array(N)
- const at=k=>{if(!ok[k]){let i=k%W,j=(k-i)/W,u=x0+i*G,v=z0+j*G,g=groundY(u,v);hgt[k]=g;ok[k]=waterAt(u,v)-g>wadeLimit(sp)||!inRange(sp,u,v)?2:1}return ok[k]===1}
+ let hgt=new Float32Array(N).fill(NaN),ok=new Int8Array(N),near=hypot(a[0]-x,a[1]-z)<140
+ const at=k=>{if(!ok[k]){let i=k%W,j=(k-i)/W,u=x0+i*G,v=z0+j*G,g=groundY(u,v);hgt[k]=g;ok[k]=waterAt(u,v)-g>wadeLimit(sp)||!inRange(sp,u,v)||near&&animalObstacle(u,v)?2:1}return ok[k]===1}
  const cell=(u,v)=>max(0,min(H-1,Math.round((v-z0)/G)))*W+max(0,min(W-1,Math.round((u-x0)/G)))
  let s=cell(...a),t=cell(...b),lim=G*gradeLimit(sp)
  if(!at(t)){

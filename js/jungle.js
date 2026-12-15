@@ -137,7 +137,7 @@ function rainforestFan(x,z,h,rng,fern){
 function jungleSlot(u,v,h,rng,solid,k){
  if(trailDist(u,v)<2||abs(groundY(u+3,v)-h)>1.8||abs(groundY(u,v+3)-h)>1.8)return
  let cloud=zone(u,v)===B.cloud,grove=smooth(-.54,.38,noise(u/64,v/57)+.38*noise(v/23,u/21))
- if(rng()>.55+.45*grove){
+ if(rng()>.47+.5*grove){
   if(rng()<.24)boulder(u,v,h,rng,solid,3.6,0x68655b)
   else if(rng()<.18)fallenLog(u,v,2+3*rng(),.19+.14*rng(),tau*rng())
   return
@@ -146,7 +146,7 @@ function jungleSlot(u,v,h,rng,solid,k){
  if(t<.72)jungleTree(u,v,s,rng,cloud)
  else rainforestFan(u,v,s,rng,cloud||t>=.89)
  solid.push([u,v,.18+s*.036])
- if(rng()<.74){
+ if(rng()<.86){
   let b=tau*rng(),m=u+2.15*cos(b),n=v+2.15*sin(b)
   if(groundY(m,n)>waterAt(m,n)+.14&&trailDist(m,n)>1)bushMesh(m,n,.7+.73*rng(),7)
  }
@@ -163,6 +163,11 @@ function jungleSlot(u,v,h,rng,solid,k){
 function jungleFloor(x,z,k,rng){
  if(trailDist(x,z)<.65)return
  let t=rng(),s=.55+.76*rng(),p=[x,groundY(x,z)-.055,z]
+ // The rainforest floor is wet: rain pools in the hollows, dark and still.
+ if(t>.955&&zone(x,z)===B.rainforest){
+  let g=groundY(x,z),low=g<min(groundY(x+2.5,z),groundY(x-2.5,z),groundY(x,z+2.5),groundY(x,z-2.5))+.12
+  if(low){let r=.9+1.4*rng(),n=7,c=blend(rgb(0x2a3a34),rgb(0x3a5048),rng());for(let i=0;i<n;i++){let a=i/n*tau,b=(i+1)/n*tau,q=.8+.3*noise(x+i,z);tri([x,g+.03,z],[x+cos(a)*r*q,g+.03,z+sin(a)*r*q],[x+cos(b)*r*q,g+.03,z+sin(b)*r*q],c,0,[0,1,0])}return}
+ }
  if(t<.41){
   rosette(p,s,5,blend(JG[1],JG[4],rng()),rng)
   if(t<.052){

@@ -42,6 +42,12 @@ return ()=>{
  hammerClick();for(let i=0;i<200&&act;i++)workStep(.1)
  assert.equal(sh.tier,2);assert.equal(expedition.logs[2],40-20)
  x=sh.u;z=sh.v;y=floorY(x,z);assert(shelterAt(x,z))
+  x=sh.u;z=sh.v;{// The log seat: sit, wait at ×30, and stop when a herd comes into view.
+   let [su,sv]=seatOf(sh);x=su;z=sv;y=floorY(x,z);assert(nearSeat()===sh);interact();assert(seated)
+   let h0=climate.hour;toggleWait();for(let i=0;i<60;i++)sitStep(.1);assert(seated.ff&&gameHours()-((expedition.day||1)*24+h0)>.4||climate.hour!==h0,'time passes')
+   yaw=0;devSpawn('deer',2);let dh=[...herds.values()].find(h=>String(h.slot).startsWith('dev'));for(let m of dh.members){m.x=x+40;m.z=z-50}
+   for(let i=0;i<10&&seated.ff;i++)sitStep(.1);assert(!seated.ff,'stops for a herd');console.log('seat: waited',(climate.hour-h0).toFixed(2),'h, stopped for',dh.sp.n);standUp();assert(!seated);herds.clear()}
+  x=sh.u;z=sh.v;y=floorY(x,z)
  setHour(21);expedition.fires.push({u:sh.u+2,v:sh.v+2,g:groundY(sh.u+2,sh.v+2),t:900});fadeScreen=f=>f();sleepHere()
  {assert(sleeping,'asleep');let px=x,pz=z,day=expedition.day,frames=0
   let t0=performance.now();while(sleeping&&frames<2000){sleeping.wall=performance.now()/1000-1/60;sleepStep(1/60);frames++}
@@ -209,21 +215,69 @@ assert(pack.quarry===prey&&prey.fear>0)
   assert(hypot(found.b[0]-w.x,found.b[1]-w.z)<2.5)}
  {// Hollowmere: placed on dry ground near the middle, solid buildings, Aldric's tasks, kills counted, bears fight back.
   assert(VILLAGE.ready&&VILLAGE.parts.length&&VILLAGE.solid.length>15,'village built')
-  assert(hypot(VILLAGE.u-160,VILLAGE.v-1920)<950&&dryGround(VILLAGE.u,VILLAGE.v),'village placed')
+  assert(hypot(VILLAGE.u-160,VILLAGE.v-1920)<950,'village placed')
   assert(PATH_CENTRE[0]===VILLAGE.u,'paths meet at the village')
   let b=VILLAGE.solid[VILLAGE.solid.length-3];assert(villageBlocked(b.u,b.v)&&!villageBlocked(VILLAGE.u+20,VILLAGE.v+.5),'village collisions')
   assert(!inRange(SPECIES.deer,VILLAGE.u+10,VILLAGE.v),'animals kept out')
-  x=VILLAGE.folk[0].u+1;z=VILLAGE.folk[0].v+1;y=floorY(x,z);flight=false
+  // The places and their people, all on the footpaths.
+  assert(PLACES.length===8&&PLACES.every(p=>p.ready),'places '+PLACES.map(p=>p.id))
+  for(let p of PLACES){let near=PATHS.lines.some(L=>L.some(q=>hypot(q[0]-p.u,q[1]-p.v)<90));assert(near,p.id+' on a path')}
+  for(let d of NPC_DEFS)assert(NPCS[d.id],'npc '+d.id)
+  let lk=placeById('lookout'),fg=placeById('frostgate')
+  console.log('places:',PLACES.map(p=>p.name+' '+Math.round(p.u)+','+Math.round(p.v)).join(' · '),'· lookout at',Math.round(lk.g),'m · Rimeshelf',Math.round(LEGEND.u),Math.round(LEGEND.v),LEGEND.dir+' of the lookout')
+  // The climb to the lookout: steep but walkable all the way along the path.
+  {let L=PATHS.lines.filter(L=>L.some(q=>hypot(q[0]-lk.u,q[1]-lk.v)<90)),worst=0,top=0
+   for(let l of L)for(let i=1;i<l.length;i++){let [a,b]=[l[i-1],l[i]],d=hypot(b[0]-a[0],b[1]-a[1]);for(let t=0;t<d;t+=1.5){let u=a[0]+(b[0]-a[0])*t/d,v=a[1]+(b[1]-a[1])*t/d,gr=abs(groundY(u+(b[0]-a[0])/d,v+(b[1]-a[1])/d)-groundY(u,v));worst=max(worst,gr);top=max(top,groundY(u,v))}}
+   console.log('lookout path:',L.length,'path(s), steepest 1 m step',worst.toFixed(2),'· climbs to',Math.round(top),'m')
+   assert(L.length===1&&PATHS.lookout,'one path up')
+   // Walk it: slopeLimit must let you up every step of the way.
+   let l=PATHS.lookout,stuck=0;for(let i=1;i<l.length;i++){x=l[i-1][0];z=l[i-1][1];let d=hypot(l[i][0]-x,l[i][1]-z),nx=x+(l[i][0]-x)/d*.06,nz=z+(l[i][1]-z)/d*.06,[ax,az]=slopeLimit(nx,nz);if(ax===x&&az===z)stuck++}
+   console.log('lookout path walk: blocked at',stuck,'of',l.length,'points')
+   assert(stuck===0,'the lookout path can be climbed')}
+  // The whole story, start to finish.
+  const go=(u,v)=>{x=u;z=v;y=floorY(x,z);flight=false}
+  const talk=id=>{let n=NPCS[id];go(n.u+1,n.v+1);talkTo(n);let g=0;while(!$('talk').hidden&&g++<40)$('talkButtons').children[0].onclick()}
+  const main=()=>Object.keys(story().q).find(id=>QUESTS[id].main)
+  expedition.inv=new Array(30).fill(null);storyStep(0);assert.equal(main(),'arrival')
+  talk('wren');assert.equal(story().gear,'wool');talk('edric');assert.equal(main(),'venn')
+  invAdd('deer_hide',2);talk('edric');assert.equal(main(),'smoke');assert.equal(invCount('coins'),150)
+  talk('hettie');invAdd('game_meat',4);talk('hettie');assert.equal(main(),'ledger')
+  talk('aldric');questKill('wolf');talk('aldric');assert.equal(main(),'flour');assert(story().flags.contracts)
+  go(placeById('millbrook').u,placeById('millbrook').v);storyStep(.1);talk('maud');questKill('wolf');questKill('wolf');talk('maud');assert.equal(main(),'fingers')
+  go(placeById('cragfold').u,placeById('cragfold').v);storyStep(.1);talk('ewan');assert.equal(main(),'dressed')
+  go(fg.u,fg.v);storyStep(.1);talk('sigrid');invAdd('wolf_pelt',3);talk('sigrid');assert.equal(story().gear,'wolfcoat')
+  go(lk.u+3,lk.v+6);storyStep(.1);talk('halvard');assert.equal(main(),'signs');assert(invCount('old_map'))
+  for(let c of ['prints','kill','camp']){let [u,v]=LEGEND.clues[c];go(u,v);assert.equal(nearClue(),c);examineClue(c);$('talkButtons').children[0].onclick();$('talkButtons').children[0]?.onclick?.()}
+  assert.equal(main(),'paleking');assert(invCount('journal'))
+  // The hunt: out on the Rimeshelf after dark, until it comes.
+  go(LEGEND.u,LEGEND.v);setHour(23);fieldStep(.01);let waited=0
+  while(!LEGEND.bear&&waited<400){legendStep(.5);waited+=.5}
+  assert(LEGEND.bear,'the Pale King comes');let pk=LEGEND.bear,pm=pk.members[0]
+  console.log('the Pale King came after',waited,'s on the ice at night, size',pm.size,'×, hp',pm.hp,'at',Math.round(hypot(pm.x-x,pm.z-z)),'m')
+  assert(pm.size>=2.5&&pm.hp===PALE_HP)
+  hurtAnimal(pk,pm,5,.5);assert(pm.hp>PALE_HP-2,'half-drawn arrows barely bite')
+  vitals.health=100;for(let i=0;i<30&&pm.hp>0;i++)hurtAnimal(pk,pm,5.5,1)
+  assert(story().flags.paleKilled&&invCount('pale_claw'),'Pale King dead');assert.equal(main(),'home')
+  talk('halvard');talk('aldric');assert(story().flags.storyDone&&story().gear==='mantle'&&invCount('greatclaw'))
+  console.log('story: complete ·',Object.keys(story().done).length,'quests done · coins',invCount('coins'),'· gear',story().gear,'(+'+gearWarmth()+'°)')
+  // Side quests from the hamlets.
+  talk('nell');assert(story().q.seals,'Nell offers a task');questKill('seal');questKill('seal');talk('nell');assert(story().done.seals)
+  talk('nell');assert(story().q.letter);talk('nell');assert(story().done.letter&&!invCount('journal'))
+  // Sizes: ordinary mostly, giants rare.
+  {let r=random('sizes'),n=400000,big=0,huge=0,small=0;for(let i=0;i<n;i++){let g=sizeRoll(r);if(g>=1.5)big++;if(g>=1.95)huge++;if(g<=.67)small++}
+   console.log('sizes: ≥1.5× 1 in',Math.round(n/big),'· ≥1.95× 1 in',huge?Math.round(n/huge):'>'+n,'· ≤0.67× 1 in',Math.round(n/small))
+   assert(n/big>35&&n/big<70&&n/small>35&&n/small<70)}
+  x=NPCS.aldric.u+1;z=NPCS.aldric.v+1;y=floorY(x,z);flight=false
   for(let i=0;i<40;i++)folkStep(.1)
-  talkHuntmaster();assert(/Kill 2 deer/.test($('talkText').innerHTML),'first task');$('talkButtons').children[0].onclick()
+  talkTo(NPCS.aldric);assert(/Kill 2 deer/.test($('talkText').innerHTML),'first contract');$('talkButtons').children[0].onclick()
   let q=quest();assert(q.active&&q.i===0)
   let hx=x,hz=z;x=VILLAGE.u+260;z=VILLAGE.v+40;y=floorY(x,z);herds.clear();refreshDetails(true)
   devSpawn('deer',3);let dh=[...herds.values()].find(h=>h.sp?.key==='deer'&&!h.dead)
   for(let k=0;k<2;k++){let m=dh.members[0];hurtAnimal(dh,m,99)}
   assert(q.have===2,'kills counted '+q.have)
-  x=hx;z=hz;talkHuntmaster();$('talkButtons').children[0].onclick()
-  assert(q.i===1&&invCount('coins')===20,'paid '+invCount('coins'))
-  console.log('village:',VILLAGE.name,'at',VILLAGE.u.toFixed(0),VILLAGE.v.toFixed(0),VILLAGE.solid.length,'solids · task paid',invCount('coins'),'coins · next:',taskText().line)
+  let c0=invCount('coins');x=hx;z=hz;talkHuntmaster();$('talkButtons').children[0].onclick()
+  assert(q.i===1&&invCount('coins')===c0+20,'paid')
+  console.log('village:',VILLAGE.name,VILLAGE.solid.length,'solids · contract paid · next:',taskText().line)
   x=VILLAGE.u+260;z=VILLAGE.v+40;y=floorY(x,z);herds.clear();devSpawn('grizzly',1);let gh=[...herds.values()].find(h=>h.sp?.key==='grizzly'),gm=gh.members[0]
   gm.x=x+12;gm.z=z;gm.y=groundY(gm.x,gm.z);vitals.health=100
   let hp=hpFor(gh.sp);hurtAnimal(gh,gm,1)

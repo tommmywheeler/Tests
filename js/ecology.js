@@ -160,6 +160,7 @@ function hunt(h,dt){
 function liveHerd(h,dt){
  senses(h)
  let m=h.members[0],sp=h.sp
+ if(h.legend){paleStep(h,dt);return}
  if(sp.key==='seal'&&!(h.angry>0)){sealLife(h,dt);return}
  // A hungry polar bear may simply come for you.
  if(sp.key==='polar'&&!(h.angry>0)&&h.food<.45&&!flight&&hypot(m.x-x,m.z-z)<32&&h.rng()<dt*.15){h.angry=22;notice('A polar bear is coming for you!')}
@@ -360,7 +361,13 @@ function liveHerd(h,dt){
    let clear=h.members.every(n=>dryGround(n.x,n.z)&&(n.x-b[0])*(b[0]-a[0])+(n.z-b[1])*(b[1]-a[1])>0)
    if(!clear&&cross.wait<36){followTheLeader(h,dt);return}
   }
-  if(!pts.length){h.hub=h.route.end??null;if(cross)for(let n of h.members)n.wade=!dryGround(n.x,n.z);h.route=null;m.timer=1+4*h.rng();h.stuck=0}
+  if(!pts.length){
+   h.hub=h.route.end??null;if(cross)for(let n of h.members)n.wade=!dryGround(n.x,n.z);h.route=null;h.stuck=0
+   // Where several trails cross, herds linger to graze and look about: hubs are where the animals are.
+   let ways=h.hub!=null?(hubLines.get(h.hub)||[]).length:0
+   m.timer=ways>=3?6+10*h.rng()+ways*2:1+4*h.rng()
+   if(ways>=3)h.state='At a hub'
+  }
   else{
    if(m.spd>.4)h.heading=h.heading==null?m.yaw:h.heading+angleGap(m.yaw,h.heading)*min(1,dt*.5)
    let p=pts[0],wet=waterAt(m.x,m.z)>groundY(m.x,m.z)+.1,result=seek(m,h,p[0],p[1],(h.route.bed?bedPace(sp):sp.walk*(bank?1.5:1))*(wet?.6:1),dt)

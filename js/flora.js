@@ -111,9 +111,11 @@ function rockLump(p,r,color,rng,flat=.75){
 }
 function boulder(u,v,h,rng,solid,big=2.4,tint=0x897879){
  let r=.4+rng()**2*big
- // Keep the game trails clear: a stone never sits on one.
+ // Keep the game trails clear. Herds spread a few metres either side of a trail, so a big stone stays well
+ // back from it (its radius plus 5 m); a small one may sit nearer, shrunk to leave 2.5 m.
  let td=trailDist(u,v)
- if(td<r*.75+1.4)r=(td-1.4)/.75
+ if(r>1.2&&td<r+5)r=min(1.2,td-5)
+ if(td<r*.75+2.5)r=(td-2.5)/.75
  if(r<.3)return
  let col=blend(rgb(tint),rgb(0x595668),rng()*.77)
  let mainRock=rockLump([u,h,v],r,col,rng,.47+.58*rng())
@@ -123,7 +125,7 @@ function boulder(u,v,h,rng,solid,big=2.4,tint=0x897879){
    a+=.49+.7*rng()
    let d=(.96+.63*rng())*r,p=u+d*cos(a),q=v+d*sin(a),y=groundY(p,q)
    let s=r*(.19+.28*rng())
-   if(trailDist(p,q)<s+1.2||waterAt(p,q)>=y||abs(y-h)>r)continue
+   if(trailDist(p,q)<s+2.5||waterAt(p,q)>=y||abs(y-h)>r)continue
    let small=rockLump([p,y,q],s,col,rng)
    if(s>.62)solid.push(small)
   }
@@ -184,7 +186,7 @@ function floraSlot(u,v,h,id,rng,solid,k){
   for(let j=-2;j<=2;j++){
    let a=u+cos(axis)*j*3.7,b=v+sin(axis)*j*3.7,g=groundY(a,b)
    let radius=4.4-abs(j)*1.4+ledge()
-   if(g<waterAt(a,b)+.35||trailDist(a,b)<radius*.8+1.6||abs(g-h)>4)continue
+   if(g<waterAt(a,b)+.35||trailDist(a,b)<radius+5||abs(g-h)>4)continue
    let ledgeRock=rockLump([a,g,b],radius,rgb(0x736774),ledge,.6+ledge()*.48)
    solid.push(ledgeRock)
   }

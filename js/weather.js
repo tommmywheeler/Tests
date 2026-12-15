@@ -20,12 +20,20 @@ const WXN=(()=>{const h=(a,b,c)=>{let s=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5
 const HARSH={1:3,2:1.5,3:.6,4:0,5:0,6:.5,7:1.1}
 const gameHours=()=>(expedition.day||1)*24+climate.hour
 function darkness(h){return 1-smooth(4.6,7,h)*(1-smooth(18.6,21,h))}
+// Up on the Three Fingers the weather is its own: far colder, wind that never drops, storms that come from
+// nowhere. 0 below the shoulders of the mountain, rising to 1 at the summit.
+function summit(u,v,g){
+ let p=typeof placeById==='function'&&placeById('lookout');if(!p)return 0
+ let d=hypot(u-p.u,v-p.v);if(d>1400)return 0
+ return smooth(480,p.g-30,g)*(1-smooth(500,1400,d))
+}
 function wxLevel(u,v,g){
  let gt=gameHours(),n=WXN(u/1100,v/1100,gt/5),f=WXN(u/2600+50,v/2600,gt/3),calm=WXN(u/1600+90,v/1600,gt/9)
  let band=bandAt((v+3080)/10),L=1+3.4*Math.pow(n,1.6)+(HARSH[band]||0)
  L+=darkness(climate.hour)*(band<=2?1.8:1)
  L+=max(0,min(3,(g-380)/140))
  L+=max(0,f-.76)*15
+ L+=summit(u,v,g)*4.5
  if(calm<.31)L-=6.5*min(1,(.31-calm)/.07)
  return max(1,min(10,L))
 }
@@ -44,6 +52,7 @@ function airTemp(u,v,g,L){
  let d=darkness(climate.hour),noon=1-abs(climate.hour-14)/10
  base+=noon*4-d*(band===5?9:6)
  base-=max(0,L-3)*1.4
+ base-=summit(u,v,g)*14
  return base
 }
 const NAMES={clear:['Clear','Clear night'],fair:['Fair','Fair night'],cloudy:['Overcast','Overcast'],fog:['Morning mist','Mist'],rain:['Rain','Rain'],snow:['Snow','Snow'],
@@ -67,7 +76,7 @@ function weatherNow(dt){
  c.fog=mix(c.fog,c.cond==='fog'?.75:c.lv?.12+c.lv*.07:c.snow?.25:wet?.12:0,k)
  c.rain=mix(c.rain,wet?(c.lv?.5+c.lv*.12:.4):0,k)
  c.windDir+=(WXN(gameHours()/6,3,1)-.5)*dt*.02
- c.wind=1.5+c.L*1.7+(c.lv?c.lv*2:0)
+ c.wind=1.5+c.L*1.7+(c.lv?c.lv*2:0)+summit(x,z,g)*14
  let i=c.lv?c.lv-1:0
  c.name=c.lv?NAMES[c.cond][min(5,i)]:NAMES[c.cond][c.night>.6?1:0]
 }

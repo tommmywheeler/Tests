@@ -54,7 +54,7 @@ varying vec3 paint,loc,shade,shade2;
 varying float type;
 void main(){
  vec3 p=objOn>.5?objRot*pos+objPos:pos;vec3 pigment=color/112.;
- if(kind>1.5&&kind<2.5)p.x+=.041*(1.+weather.y*3.)*sin(time*(1.2+weather.y*1.5)+p.z*.51+p.y*.53);
+ if(kind>1.5&&kind<2.5)p.x+=.02*(1.+weather.y*1.4)*sin(time*(.9+weather.y*.6)+p.z*.51+p.y*.53);
  if(kind>2.5&&kind<3.5){
   p.x+=.014*sin(time*1.7+p.x*.92+p.z*.7+p.y*2.);
   if(shadowPass<.5)p.y-=.94*smoothstep(67.,99.,length(pos-eye));

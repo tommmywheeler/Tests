@@ -1,4 +1,4 @@
-# Tests: The Fells × Outdoor Boys (v2.8)
+# Tests: The Fells × Outdoor Boys (v2.9)
 
 A browser survival prototype. It combines **The Fells**, a 10 × 10 km low-poly island, with the
 **wildlife of Outdoor Boys**. You can walk or fly anywhere and watch the animals move along game
@@ -7,6 +7,22 @@ fires, felled trees and your logs save in the browser.
 
 Open `index.html` in a desktop browser with WebGL (GitHub Pages works). `The-Fells.html` is the
 same thing as a single file; rebuild it with `python3 tools/bundle.py` after editing.
+
+## v2.9 field notes
+
+**The story.** You arrive in Hollowmere. Wren Ashby at the outfitters sends you to Edric Thorne, who needs deer hides for Lord Venn's coat, and Hettie Marlow at the smokehouse starts you on the story of Halvard Lunde. Halvard was a legendary expeditioner who came back alone from the Rimeshelf twenty-two years ago and went up into the mountains. Aldric the Huntmaster, Maud the miller at Millbrook, Ewan the shepherd at Cragfold and Sigrid the trapper at Frostgate lead you north. At the top of the Three Fingers, Halvard tells you about Nanurluk, the Pale King: a polar bear 2.6 times normal size that killed his friend Jonas Brekke. Find its signs on the Rimeshelf (prints, a kill, and Jonas's camp with his journal). Then stay out on the ice until it decides you're food, ideally at night with a fresh kill nearby. Draw full and aim for the head. It won't come close to a burning fire. There are 11 main quests in 5 chapters.
+
+**Places.** Hollowmere, plus six smaller settlements, all on the footpaths: Millbrook (a mill on the western plains), Cragfold (shepherds in the highlands), Gullhaven (fishers on the east coast), Emberwood (woodcutters in the autumn woods), Tamarind Landing (traders at the rainforest edge) and Frostgate (trappers in the north). Each has people with their own tasks, ten side quests in all, including one for Jonas's sister in Gullhaven. Aldric's hunting contracts open once you've proven yourself. The buildings are deliberately simple placeholders for the art pass.
+
+**Three Fingers Lookout.** A bare-bones lookout on the highest peak in the north (735 m), reached by one long, steep path from Frostgate. Off the path, slopes past about 50° can't be climbed. Steep ground slows you everywhere. The summit has its own weather: about 15° colder, constant wind and frequent blizzards.
+
+**Quests on screen.** The tracker under the minimap shows the current chapter, quest, step and progress, plus side quests and contracts. Gold `!` marks people with work for you, `?` people a quest needs, and orange the main story. Where a step sends you is ringed on the minimap, or shown as an arrow on its rim with the distance. Your position now saves, so you continue where you left off.
+
+**Camp.** Every finished shelter has a log seat beside the fire. Sit on it with F, then press Space to wait at ×30. Waiting stops by itself when animals come within 90 m, and tells you what and where. Set up by a trail and let them come to you. The sleep timelapse now watches from behind the shelter, over the fire and out across the country. Placing a shelter clears the scrub around it.
+
+**Animals.** Sizes vary: most are ordinary, but 1 in about 50 is 1.5× normal size and 1 in about 10,000 is twice normal size (the same odds for small ones). Big animals are tougher and hit harder. Big rocks stay well clear of game trails, and animals now walk around obstacles rather than through them. In the hacker view (`` ` ``), hubs where three or more trails cross are ringed and labelled with the herds there. Herds linger at hubs, so that's where the animals are.
+
+**World and interface.** Steep stretches of river (such as at X 3856 Z 767) narrow into rocky cascades instead of tilted sheets. Rivers that stopped short of the sea (such as at X 4412 Z −774) now run on to the shore. The compass is smaller and higher, with the biome or place name beneath it. Weather and time are now at the bottom left. The minimap now lines up with the world. Bushes sway less in storms. The jungle is a little denser, with rain pools in its hollows.
 
 ## v2.8 field notes
 

@@ -383,12 +383,18 @@ function* prepare(){
    if(abs(obj.g-g)>.65)obj.g=g
   }
  }
- $('loading').textContent='Building Hollowmere…'
+ $('loading').textContent='Finding the island\'s people…'
  yield
- placeVillage();buildVillage()
+ placeWorld();placeLegend()
  $('loading').textContent='Laying out the footpaths…'
  yield
  yield* buildPaths()
+ $('loading').textContent='Building Hollowmere…'
+ yield
+ buildPlaces()
+ // You arrive in Hollowmere on a new expedition; after that you carry on from where you last were.
+ if(expedition.pos&&isFinite(expedition.pos[0])){[x,z,yaw]=expedition.pos;y=floorY(x,z)}
+ else if(!expedition.story?.started){x=VILLAGE.u+9;z=VILLAGE.v+16;y=floorY(x,z);yaw=Math.atan2(VILLAGE.u-x,-(VILLAGE.v-z));pitch=0}
  $('loading').textContent='Casting shadows…'
  yield
  refreshDetails(true);shadows();setupReflection();ready=true;render(0);$('loading').hidden=true;requestAnimationFrame(frame)
@@ -440,6 +446,8 @@ function render(t){
  if(magnification<1.1)drawHand()
  let a=(yaw*180/PI%360+360)%360
  $('tape').style.transform='translateX('+(-a*2)+'px)'
+ // The country you're in, under the compass (or the place, if you're in one).
+ let ms=performance.now();if(!(render.bt>0)||ms-render.bt>400){render.bt=ms;let pl=PLACES.find(p=>hypot(p.u-x,p.v-z)<(p.kind==='lookout'?40:p.clear+10)),name=pl?pl.name:BIOMES[zone(x,z)]?.name||'';if($('biome').textContent!==name)$('biome').textContent=name}
  // Your position, so you can name a place: x runs west to east, z north to south (the same numbers /tp takes).
  let label=(spectator?'Spectating  ·  ':flight?'Free flight  ·  ':'')+'X '+Math.round(x)+'  Z '+Math.round(z)+'  ·  '+Math.round(y)+' m'
  if($('altitude').textContent!==label)$('altitude').textContent=label
@@ -502,6 +510,7 @@ function step(dt){
   f*=cos(pitch)
  }
  let nx=x+dist*(sin(yaw)*f+cos(yaw)*r),nz=z+dist*(-cos(yaw)*f+sin(yaw)*r)
+ if(!flight)[nx,nz]=slopeLimit(nx,nz)
  if(nx!==x&&!blocked(nx,z))x=nx
  if(nz!==z&&!blocked(x,nz))z=nz
  let ground=flight?floorY(x,z):playerFloor(x,z)
@@ -523,6 +532,20 @@ function step(dt){
  if(stride!==floor(phase/PI)&&typeof footstep==='function')footstep()
  bob=mix(bob,walk?.036*sin(phase):0,min(1,dt*12))
 }
+// On foot, steep ground slows you, and past about 50° you can't climb it at all: find another way, or the
+// path. Going down is always allowed.
+let steepWarned=0
+function slopeLimit(nx,nz){
+ let run=hypot(nx-x,nz-z);if(run<1e-5)return [nx,nz]
+ let probe=max(run,.6),dx=(nx-x)/run,dz=(nz-z)/run
+ let grade=(groundY(x+dx*probe,z+dz*probe)-groundY(x,z))/probe
+ if(grade<=.55)return [nx,nz]
+ // On a footpath you can always scramble on, slowly; off it, past about 50° you can't.
+ if(grade>1.2&&nearPath(x,z,3))return [x+(nx-x)*.25,z+(nz-z)*.25]
+ if(grade>1.2){if(performance.now()-steepWarned>4000){steepWarned=performance.now();notice('Too steep to climb here. Find a way round, or the path')}return [x,z]}
+ let k=mix(1,.3,(grade-.55)/.65)
+ return [x+(nx-x)*k,z+(nz-z)*k]
+}
 let previous=0
 function frame(ms){
  let dt=min(.10,(ms-previous)*.001);previous=ms
@@ -535,9 +558,10 @@ function frame(ms){
   let s=dt*simSpeed
   while(s>1e-5){let t=min(s,.05);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);s-=t}
   if(!spectator){workStep(dt);warmthStep(dt);vitalStep(dt);ambience(dt)}
-  arrowStep(dt);bedStep(dt);berryStep(dt);folkStep(dt)
+  arrowStep(dt);bedStep(dt);berryStep(dt);folkStep(dt);storyStep(dt);legendStep(dt)
  }
  if(sleeping){}
+ else if(active&&seated)sitStep(dt)
  else if(active&&spectator)watchStep(dt)
  else if(active)while(dt>.00001){let t=min(dt,.015);step(t);dt-=t}
  if(active||ms-lastDraw>80){render(ms/1000);lastDraw=ms;audioUpdate()}

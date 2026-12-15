@@ -87,6 +87,11 @@ window.onkeydown=e=>{
  if(spectator&&k==='Escape'){leaveSpectator();return}
  if(spectator&&!['KeyT','Slash','Enter','KeyR','KeyM','Backquote'].includes(k))return
  if(sleeping)return
+ // On the log seat: Space fast-forwards (and stops it), F or a step in any direction gets you up.
+ if(seated&&active&&$('talk').hidden){
+  if(k==='Space'){e.preventDefault();toggleWait();return}
+  if(k==='KeyF'||k==='KeyW'||k==='KeyA'||k==='KeyS'||k==='KeyD'){standUp();return}
+ }
  if(k==='Escape'){if(!$('talk').hidden){closeTalk();return}if(!$('pack').hidden){toggleInventory();return}pause();closePanels();return}
  if(!$('pack').hidden&&k!=='KeyE'&&k!=='KeyI'&&k!=='Tab')return
  if(k==='KeyT'||k==='Slash'||k==='Enter'){e.preventDefault();openChat(k==='Slash'?'/':'');return}

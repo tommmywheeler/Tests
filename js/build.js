@@ -147,7 +147,7 @@ function hammerClick(){
  if(!g.ok)return notice("Can't build here: "+g.why)
  BUILD.on=false;BUILD.ghost=null
  let sh={u:g.u,v:g.v,g:g.g,a:g.a,tier:0,wood:g.wood,prog:0,step:0,dur:WOODDUR[g.wood]}
- expedition.shelters.push(sh)
+ expedition.shelters.push(sh);clearScrub(sh.u,sh.v)
  notice('You set out a lean-to frame in '+woodNames[g.wood].toLowerCase()+' logs')
  startWork(sh,'build')
 }
@@ -292,10 +292,13 @@ function sleepStep(dt){
  let step=max(.08,sim/40)
  while(sim>1e-5){let t=min(sim,step);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);sim-=t}
  S.left-=hours;S.t+=dt
- // A slow drift round the shelter, looking in at you.
- let s=S.s,a=S.a+S.t*.09,d=8.5,fx=s.u,fz=s.v
- x=fx+sin(a)*d;z=fz-cos(a)*d;y=max(floorY(x,z)+1.6,s.g+3.4)
- yaw=Math.atan2(fx-x,-(fz-z));pitch=-Math.atan2(y-s.g-.6,d);eyeHeight=bob=walkSpeed=0
+ // From behind the shelter and a little to one side, high enough to look over it: what you'd see sitting in
+ // its mouth, with the fire, your camp and the country beyond, where the animals come and go.
+ let s=S.s,[fdx,fdz]=shelterFront(s),side=sin(S.t*.05)*.8+1.8
+ x=s.u-fdx*6.5+fdz*side;z=s.v-fdz*6.5-fdx*side
+ y=max(floorY(x,z)+2.2,s.g+4.3)
+ let tx=s.u+fdx*28-fdz*side*.5,tz=s.v+fdz*28+fdx*side*.5,ty=groundY(tx,tz)+.2
+ yaw=Math.atan2(tx-x,-(tz-z));pitch=-Math.atan2(y-ty,hypot(tx-x,tz-z));eyeHeight=bob=walkSpeed=0
  let hr=climate.hour,label='Sleeping  ·  '+String(floor(hr)).padStart(2,'0')+':'+String(floor(hr%1*60)).padStart(2,'0')
  if($('sleepcap').textContent!==label)$('sleepcap').textContent=label
  if(S.left<=1e-4)wake()
@@ -323,4 +326,72 @@ function sleeperModel(){
 function fadeScreen(fn){
  let d=$('fade');d.style.transition='opacity .7s';d.style.opacity=1
  setTimeout(()=>{fn();d.style.opacity=0},900)
+}
+
+// A shelter clears the scrub and grass round it, so nothing grows through its floor.
+const nearShelter=(u,v,r)=>expedition.shelters.some(s=>abs(s.u-u)<r&&abs(s.v-v)<r&&hypot(s.u-u,s.v-v)<r)
+function clearScrub(u,v){
+ for(let i=floor((u-5)/32);i<=floor((u+5)/32);i++)for(let j=floor((v-5)/32);j<=floor((v+5)/32);j++){
+  let key=i*512+j,t=detailTiles.get(key);if(!t)continue
+  for(let b of t.parts)gl.deleteBuffer(b.buf)
+  detailTiles.delete(key)
+ }
+ refreshDetails(true)
+}
+
+// --- the log seat ----------------------------------------------------------------------------------
+// Every finished shelter has a cut log to sit on, out front beside where the fire goes. Sit on it (F) and you
+// can wait the time away: Space runs the world thirty times faster while you watch, and stops again when you
+// press it or when animals come into view. Set up camp by a game trail and wait for them to come to you.
+const shelterFront=s=>[-sin(s.a),cos(s.a)]
+function seatOf(s){let [fx,fz]=shelterFront(s),[u,v]=toWorld(s,2.1,PITOFF[s.tier]+.4);return [u,v,Math.atan2(fx,-fz)]}
+function nearSeat(){for(let s of expedition.shelters){if(s.prog<1)continue;let [u,v]=seatOf(s);if(hypot(u-x,v-z)<1.4)return s}return null}
+let seated=null
+const WAITX=30
+function sitDown(s){
+ let [u,v,a]=seatOf(s)
+ seated={s,ff:false,seen:new Set(),u,v}
+ setFlight(false);keys.clear();sprinting=false
+ x=u;z=v;y=floorY(u,v);yaw=a;vy=0
+ notice('You sit on the log. Space to wait, F to get up')
+}
+function standUp(){
+ if(!seated)return
+ seated=null;$('sleepcap').hidden=true;notice('You get up')
+ eyeHeight=1.72
+}
+function toggleWait(){
+ if(!seated)return
+ seated.ff=!seated.ff
+ if(seated.ff){seated.seen=new Set([...herds.values()].filter(h=>!h.none&&!h.dead&&h.members[0]&&hypot(h.members[0].x-x,h.members[0].z-z)<110))}
+ notice(seated.ff?'Waiting… (×'+WAITX+', Space to stop)':'You stop and watch')
+}
+function sitStep(dt){
+ let S=seated
+ x=S.u;z=S.v;y=floorY(x,z);vy=0;eyeHeight=mix(eyeHeight,1.1,min(1,dt*6));bob=walkSpeed=0
+ if(S.ff){
+  let sim=dt*WAITX,step=max(.05,sim/20)
+  while(sim>1e-5){let t=min(sim,step);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);vitalStep(t*.3);sim-=t}
+  // Stop when something new comes into view.
+  for(let h of herds.values()){
+   if(h.none||h.dead||S.seen.has(h)||!h.members[0])continue
+   let m=h.members[0],d=hypot(m.x-x,m.z-z)
+   if(d<90){S.seen.add(h);S.ff=false;let a=Math.atan2(m.x-x,-(m.z-z)),dir=COMPASS8[(Math.round(a/(PI/4))+8)%8];notice((h.members.length>1?h.members.length+' ':'A ')+(h.members.length>1?plural(h.sp.n):h.sp.n.toLowerCase())+', '+Math.round(d)+' m to the '+dir);break}
+  }
+ }
+ let hr=climate.hour,label=(S.ff?'Waiting  ▶▶ ×'+WAITX:'Sitting')+'  ·  '+String(floor(hr)).padStart(2,'0')+':'+String(floor(hr%1*60)).padStart(2,'0')+'  ·  Space '+(S.ff?'stop':'wait')+'  ·  F stand'
+ if($('sleepcap').textContent!==label)$('sleepcap').textContent=label
+ $('sleepcap').hidden=false
+}
+// The seats themselves: a cut log on its side, drawn in the effects pass.
+function seatModel(){
+ const {X,box,cc}=OBM
+ for(let s of expedition.shelters){
+  if(s.prog<1||hypot(s.u-x,s.v-z)>90)continue
+  let [u,v,a]=seatOf(s),g=groundY(u,v)
+  X.reset();X.t(u,g,v);X.r(1,-a+PI/2)
+  box(-.75,0,-.22,.75,.42,.22,cc('#6a4a2e'));box(-.75,.05,-.26,.75,.38,.26,cc('#5a3e26'))
+  box(-.77,.04,-.2,-.74,.4,.2,cc('#c8a272'));box(.74,.04,-.2,.77,.4,.2,cc('#c8a272'))
+  box(-.6,.42,-.14,.6,.45,.14,cc('#7a5a3a'))
+ }
 }

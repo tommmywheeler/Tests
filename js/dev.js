@@ -111,7 +111,14 @@ function devDraw(){
   for(let f of SKY)devTag(c,[f.x,f.y+3,f.z],(f.k==='geese'?'GEESE':'STARLINGS')+' ×'+f.b.length+' hdg '+Math.round((f.dir*180/PI+450)%360)+'°',HK.mag,11)
   for(let b of BEDS.near)if(hypot(b.u-x,b.v-z)<300)devMark(c,[b.u,b.v],'#c89a60','bed'+(b.cover!=='open'?' · '+b.cover:''))
   for(let {b} of watering.values())if(hypot(b[0]-x,b[1]-z)<300)devMark(c,b,HK.blue,'drink')
-  for(let [key,hb] of hubs){if(!hb||hypot(hb[0]-x,hb[1]-z)>300)continue;devMark(c,hb,HK.dim,'hub·'+(hubLines.get(key)||[]).length)}
+  // Hubs: where game trails meet. The more trails cross, the busier it is.
+  for(let [key,hb] of hubs){
+   if(!hb||hypot(hb[0]-x,hb[1]-z)>450)continue
+   let ways=(hubLines.get(key)||[]).length;if(!ways)continue
+   let busy=0;for(let h of herds.values())if(!h.none&&!h.dead&&h.members[0]&&hypot(h.members[0].x-hb[0],h.members[0].z-hb[1])<60)busy++
+   if(ways>=3){let s=devProject([hb[0],groundY(hb[0],hb[1])+.3,hb[1]]);if(s){c.strokeStyle=HK.yellow;c.lineWidth=2;c.beginPath();c.ellipse(s[0],s[1],26,10,0,0,tau);c.stroke()}}
+   devMark(c,hb,ways>=3?HK.yellow:HK.dim,ways>=3?'HUB · '+ways+' trails cross'+(busy?' · '+busy+' herd'+(busy>1?'s':'')+' here':''):'trail end')
+  }
   if(act){let s=act.s;devTag(c,[s.u,s.g+3,s.v],`BUILD ${act.k} ${act.step}/${act.steps}`,HK.yellow,11,true)}
  }
  if(DEV.info){
@@ -152,7 +159,7 @@ function devPanel(){
  let views=spots.map((s,i)=>`<option value="${i}">${s[4]||'Valley viewpoint '+(i+1)}${s[5]?' · '+s[5]:''}</option>`).join('')
  let p=DEV.panel=document.createElement('section')
  p.id='devpanel'
- p.innerHTML=`<button id="devClose" aria-label="Close">×</button><div class="eyebrow">DEVELOPER · v2.8</div><h2>Developer panel</h2>
+ p.innerHTML=`<button id="devClose" aria-label="Close">×</button><div class="eyebrow">DEVELOPER · v2.9</div><h2>Developer panel</h2>
  <div class="dv"><button data-d="labels">Hacker view: AI goals and lines</button><button data-d="info">System readout</button><button data-d="trails">Trails at full strength</button><button data-d="fauna">Wildlife</button></div>
  <h3>Spawn in front of you</h3><div class="dv"><select id="dvSp">${opts}</select><input id="dvN" type="number" min="1" max="8" value="3"><button data-d="spawn">Spawn</button></div>
  <h3>Weather and time</h3><div class="dv"><select id="dvLevel">${['Clear','Fair','Cloudy','Rain or snow','Storm 1','Storm 2','Storm 3','Storm 4','Storm 5','Storm 6'].map((n,i)=>'<option value="'+(i+1)+'" '+(climate.level===i+1?'selected':'')+'>'+(i+1)+' · '+n+'</option>').join('')}</select><input aria-label="Hour" type="number" min="0" max="23" id="dvHour" value="${floor(climate.hour)}"><button data-d="weather">Apply</button></div>
