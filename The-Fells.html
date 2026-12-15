@@ -168,7 +168,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.25</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.26</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -8476,19 +8476,21 @@ function travelStep(dt){
  while(sim>1e-5){let t=min(sim,step);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);vitalStep(t);sim-=t}
  // A long walk leaves you hungry and thirsty, but it never kills you on the way.
  vitals.health=max(vitals.health,25);vitals.food=max(vitals.food,8);vitals.water=max(vitals.water,8)
- let [u,v]=travelAt(d1),[au,av]=travelAt(d1+14)
- let want=Math.atan2(au-u,-(av-v))
- if(T.heading==null)T.heading=want
- let dh=((want-T.heading+PI*3)%(PI*2))-PI
- T.heading+=dh*min(1,real*2.2)
+ let [u,v]=travelAt(d1),[pu,pv]=travelAt(d1-3),[au,av]=travelAt(d1+5)
+ const wrap=a=>a-PI*2*Math.round(a/(PI*2))
+ // You face the way the path goes right where you are (smoothed only enough to take out the jitter)...
+ let want=Math.atan2(au-pu,-(av-pv))
+ if(T.face==null)T.face=T.heading=want
+ T.face=wrap(T.face+wrap(want-T.face)*min(1,real*14))
+ // ...and the camera swings round behind you more gently, always keeping you in the middle of the picture.
+ T.heading=wrap(T.heading+wrap(T.face-T.heading)*min(1,real*3.5))
  T.u=u;T.v=v;T.focus=travelAt(d1+160);T.legs+=real*1.7
- // Behind and above you, looking past you down the path.
  let h=T.heading,bx=sin(h),bz=-cos(h)
  x=u-bx*11;z=v-bz*11
  let gy=groundY(u,v)
  y=max(floorY(x,z)+2.5,gy+6.5)
- let tx=u+bx*10,tz=v+bz*10,ty=groundY(tx,tz)+.8
- yaw=Math.atan2(tx-x,-(tz-z));pitch=-Math.atan2(y-ty,hypot(tx-x,tz-z));eyeHeight=bob=walkSpeed=0
+ let ty=gy+1.1
+ yaw=Math.atan2(u-x,-(v-z));pitch=-Math.atan2(y-ty,hypot(u-x,v-z));eyeHeight=bob=walkSpeed=0
  let hr=climate.hour,left=max(0,T.total-d1)
  let label='Travelling to '+VILLAGE.name+'  ·  '+(left>=1000?(left/1000).toFixed(1)+' km':Math.round(left)+' m')+'  ·  '+String(floor(hr)).padStart(2,'0')+':'+String(floor(hr%1*60)).padStart(2,'0')
  if($('sleepcap').textContent!==label)$('sleepcap').textContent=label
@@ -8497,7 +8499,7 @@ function travelStep(dt){
 function stopTravel(arrived){
  let T=travel
  if(!T)return
- let u=T.u??T.save[0],v=T.v??T.save[1],face=T.heading??yaw
+ let u=T.u??T.save[0],v=T.v??T.save[1],face=T.face??yaw
  fadeScreen(()=>{
   travel=null;dropLite();document.body.classList.remove('travelling');$('sleepcap').hidden=true
   if(arrived){[x,z]=travelEnd();yaw=Math.atan2(VILLAGE.u-x,-(VILLAGE.v-z))}
@@ -8511,7 +8513,7 @@ function stopTravel(arrived){
 function travellerModel(){
  let T=travel
  if(!T||T.u==null)return
- drawFolk({id:'you',u:T.u,v:T.v,yaw:T.heading,moving:1,t:T.legs,col:['#3e5a3a','#3a3026','#d8a882'],hat:'#4a3a28'})
+ drawFolk({id:'you',u:T.u,v:T.v,yaw:T.face,moving:1,t:T.legs,col:['#3e5a3a','#3a3026','#d8a882'],hat:'#4a3a28'})
 }
 
 // ---- the world on the way, in low detail ------------------------------------------------------------------

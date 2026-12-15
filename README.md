@@ -1,4 +1,8 @@
-# The Last Expedition (v2.25)
+# The Last Expedition (v2.26)
+
+## v2.26
+
+**Walking home looks right.** You now face the way the path goes at each step, so you turn with its bends instead of lagging behind them. The camera swings round behind you more gently, always looking at you, so you stay in the middle of the picture through every turn.
 
 ## v2.25
 
