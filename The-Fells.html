@@ -168,7 +168,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.21</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.22</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -2899,11 +2899,11 @@ function linkCell(i,j){
  if(cellDone.has(key))return
  cellDone.add(key)
  let a=hubAt(i,j)
- if(!a)return
  let rng=random('trail'+i+','+j)
+ placedWater(i,j,rng)
+ if(!a)return
  let out=[[i+1,j],[i,j+1]]
  bankSpur(a,rng)
- placedWater(a,i,j,rng)
  if(rng()<.13)out.push([i+1,j+1])
  for(let [u,v] of out){
   let b=hubAt(u,v)
@@ -3047,8 +3047,9 @@ function nextTrail(hub,from,rng){
 const watering=new Map()
 // Drinking spots placed by hand: each is taken to the nearest bank of real water and joined by a short trail
 // from the crossroads of the trail cell it lies in, so herds find it the same way as any other.
-const WATER_SPOTS=[[7,147],[-53,197],[16,-8]]
-function placedWater(a,i,j,rng){
+// Drinking spots on the shore of Birchwater, the lake of the title screen (round the shore, leaving the river's inflow and outflow alone).
+const WATER_SPOTS=[[57,70],[40,126],[-30,135],[-48,70],[-50,37],[43,10]]
+function placedWater(i,j,rng){
  WATER_SPOTS.forEach(([u,v],n)=>{
   if(tCell(u)!==i||tCellZ(v)!==j)return
   let best=null
@@ -3068,10 +3069,18 @@ function placedWater(a,i,j,rng){
    }
   }
   if(!best)return
-  let key=20000+n,path=carve(a,best.b,rng)
-  if(!path)return
-  addLine(path,.72,a[2],key)
-  watering.set(key,best)
+  // Join it to the nearest trail crossroads that a path can reach: this cell's, or a neighbour's.
+  let hubs=[]
+  for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){let h=hubAt(i+di,j+dj);if(h)hubs.push(h)}
+  hubs.sort((p,q)=>hypot(p[0]-best.b[0],p[1]-best.b[1])-hypot(q[0]-best.b[0],q[1]-best.b[1]))
+  for(let a of hubs){
+   if(hypot(a[0]-best.b[0],a[1]-best.b[1])>320)break
+   let key=20000+n,path=carve(a,best.b,rng)
+   if(!path)continue
+   addLine(path,.72,a[2],key)
+   watering.set(key,best)
+   return
+  }
  })
 }
 function bankSpur(a,rng){

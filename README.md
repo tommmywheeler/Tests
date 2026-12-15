@@ -1,4 +1,8 @@
-# The Last Expedition (v2.21)
+# The Last Expedition (v2.22)
+
+## v2.22
+
+**Drinking spots round Birchwater.** The hand-placed drinking spots now ring Birchwater, the lake on the title screen. There are six spots on its shore: east, north-east, north-west (in view of the title screen), west, south-west and south-east. The river's inflow and outflow are left alone. The three spots from v2.21 are gone, because those coordinates were meant for this lake. Each spot is joined by a trail to the nearest crossroads that a path can reach. If its own trail cell has no crossroads, a neighbouring cell's is used, so a spot is never left unconnected.
 
 ## v2.21
 

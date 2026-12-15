@@ -89,11 +89,11 @@ function linkCell(i,j){
  if(cellDone.has(key))return
  cellDone.add(key)
  let a=hubAt(i,j)
- if(!a)return
  let rng=random('trail'+i+','+j)
+ placedWater(i,j,rng)
+ if(!a)return
  let out=[[i+1,j],[i,j+1]]
  bankSpur(a,rng)
- placedWater(a,i,j,rng)
  if(rng()<.13)out.push([i+1,j+1])
  for(let [u,v] of out){
   let b=hubAt(u,v)
@@ -237,8 +237,9 @@ function nextTrail(hub,from,rng){
 const watering=new Map()
 // Drinking spots placed by hand: each is taken to the nearest bank of real water and joined by a short trail
 // from the crossroads of the trail cell it lies in, so herds find it the same way as any other.
-const WATER_SPOTS=[[7,147],[-53,197],[16,-8]]
-function placedWater(a,i,j,rng){
+// Drinking spots on the shore of Birchwater, the lake of the title screen (round the shore, leaving the river's inflow and outflow alone).
+const WATER_SPOTS=[[57,70],[40,126],[-30,135],[-48,70],[-50,37],[43,10]]
+function placedWater(i,j,rng){
  WATER_SPOTS.forEach(([u,v],n)=>{
   if(tCell(u)!==i||tCellZ(v)!==j)return
   let best=null
@@ -258,10 +259,18 @@ function placedWater(a,i,j,rng){
    }
   }
   if(!best)return
-  let key=20000+n,path=carve(a,best.b,rng)
-  if(!path)return
-  addLine(path,.72,a[2],key)
-  watering.set(key,best)
+  // Join it to the nearest trail crossroads that a path can reach: this cell's, or a neighbour's.
+  let hubs=[]
+  for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){let h=hubAt(i+di,j+dj);if(h)hubs.push(h)}
+  hubs.sort((p,q)=>hypot(p[0]-best.b[0],p[1]-best.b[1])-hypot(q[0]-best.b[0],q[1]-best.b[1]))
+  for(let a of hubs){
+   if(hypot(a[0]-best.b[0],a[1]-best.b[1])>320)break
+   let key=20000+n,path=carve(a,best.b,rng)
+   if(!path)continue
+   addLine(path,.72,a[2],key)
+   watering.set(key,best)
+   return
+  }
  })
 }
 function bankSpur(a,rng){
