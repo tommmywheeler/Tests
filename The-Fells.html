@@ -168,7 +168,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.26.5</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.26.7</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -10692,6 +10692,92 @@ function yardGeometry(){
    tri(P(-.026,1.541,.1595),P(.026,1.541,.1595),tip,rgb(0x90543f))
   }
   finish()
+  // Companion portraits. Both share a scale and the same square-eyed face.
+  for(let elder of [true,false]){
+   const ox=elder?-5.5:-4.5,angle=elder?.21:.32
+   const coat=elder?0x633d37:0x60393f,shade=elder?0x51302e:0x482930,skin=0xd79e78,hair=elder?0xdacac0:0x422921
+   const P=([x,y,z])=>[ox+x*cos(angle)+z*sin(angle),y,z*cos(angle)-x*sin(angle)]
+   function face(col,...points){
+    let a=points.map(P),n=unit(cross(sub(a[1],a[0]),sub(a[2],a[0])))
+    let c=mul(rgb(col),.72+.28*max(0,.43*n[0]+.68*n[1]+.65*n[2]))
+    for(let i=2;i<a.length;i++)for(let v of [a[0],a[i-1],a[i]])vertex(v,c,0)
+   }
+   function link(c,a,b){
+    a.forEach((v,i)=>{let j=(i+1)%a.length;face(c,v,a[j],b[j],b[i])})
+   }
+   const rect=[[-1,1],[1,1],[1,-1],[-1,-1]],hex=[[-.64,1],[.64,1],[1,.16],[.78,-1],[-.78,-1],[-1,.16]]
+   function form(c,rows,profile=hex){
+    let prev
+    for(let [y,w,d,x=0,z=0,lean=0] of rows){
+     let r=profile.map(([u,v])=>[x+u*w,y+u*lean,z+v*d])
+     if(prev)link(c,prev,r);else face(c,...r.slice().reverse())
+     prev=r
+    }
+    face(c,...prev)
+   }
+   const box=(c,x,y,z,w,h,d)=>form(c,[[y-h,w,d,x,z],[y+h,w,d,x,z]],rect)
+   for(let s of [-1,1]){
+    let x=s*.15,z=s*.018
+    form(0x392524,[[0,.093,.176,x,z+.074],[.077,.091,.17,x,z+.07],[.14,.084,.089,x,z],[.267,.091,.097,x,z]],rect)
+    form(0x42302d,[[.234,.093,.092,x,z],[.667,.084,.081,s*.099]],rect)
+    let r=elder?.098:.078,k=s*(elder?.351:.368),el=s*(elder?.302:.32)
+    form(coat,[[.815,r,.097,k,.067,s*.013],[1.039,r*.9,.092,el,-.009],[1.267,.073,.101,s*.227,0,-.04*s]])
+    form(skin,[[.668,.046,.047,k,.112],[.695,.063,.066,k,.1],[.84,.06,.061,k,.062]])
+    if(!elder)form(0x693f43,[[1.176,.112,.143,.237*s,0,.023*s],[1.31,.077,.118,.203*s,0,-.034*s]])
+   }
+   let hem=elder?.327:.57
+   form(coat,[[hem,elder?.341:.264,elder?.214:.177],[.95,elder?.199:.162,.142],[1.165,.226,.165],[1.303,.219,.134],[1.356,.147,.107]])
+   if(!elder)face(0x331e22,[-.019,hem,.18],[.037,hem,.18],[.004,.9,.15])
+   form(0x79503a,[[.91,elder?.214:.177,.164],[.972,elder?.214:.177,.164]])
+   box(0xad7852,0,.94,.18,.052,elder?.051:.036,.014)
+   if(elder)box(0x634030,0,.94,.197,.031,.03,.005)
+   form(0xb67955,[[1.31,.067,.064],[1.54,.065,.071]])
+   if(!elder){
+    let r=(y,d)=>[[0,y-.076,d],[.126,y,.078],[.126,y,-.1],[-.126,y,-.1],[-.126,y,.078]]
+    link(shade,r(1.323,.161),r(1.415,.153))
+    link(0x392125,r(1.415,.153),r(1.393,.129));face(0x382125,...r(1.33,.162))
+   }
+   form(skin,[[1.428,.017,.119,0,.032],[1.453,.141,.129,0,.024],[1.668,.141,.129,0,.024]])
+   for(let s of [-1,1]){
+    box(0x3d2521,s*.052,1.577,.154,.018,.019,.002)
+    if(!elder)form(skin,[[1.48,.019,.025,s*.14],[1.51,.028,.041,s*.14],[1.56,.022,.032,s*.14]])
+   }
+   const fringe=hex.map(([x,z])=>[.165*x,z===1?1.661+x*.012:1.505,.016+.158*z])
+   const top=hex.map(([x,z])=>[.156*x,1.741+.018*x,.022+.148*z])
+   link(hair,fringe,top);face(hair,...top)
+   if(elder){
+    // Grey locks tucked behind the hood, with separate moustache planes.
+    for(let s of [-1,1]){
+     form(0xcbbab0,[[1.455,.035,.041,s*.131,.07],[1.527,.059,.069,s*.15,.093],[1.615,.035,.056,s*.132,.091],[1.682,.046,.065,s*.105,.083]])
+     face(0xf2dfd5,[0,1.663,.186],[s*.118,1.639,.156],[s*.065,1.716,.162])
+    }
+    form(0xf4dfd1,[[1.643,.01,.011,0,.176],[1.694,.074,.044,0,.147],[1.725,.061,.042,.014,.133]])
+    form(0xe5d1c5,[[1.309,.05,.042,0,.147],[1.354,.121,.092,0,.11],[1.473,.125,.074,0,.094]])
+    for(let s of [-1,1]){
+     let a=[0,1.502,.185],b=[s*.082,1.481,.182],c=[s*.116,1.428,.199],d=[0,1.462,.23]
+     face(0xf1ded3,a,b,d);face(0xe3cfc2,b,c,d)
+    }
+    const bridge=[-.023,1.562,.154],tip=[-.018,1.514,.208],end=[.024,1.514,.208]
+    face(0xe5a679,bridge,[.016,1.562,.154],end,tip)
+    face(0xaa704f,bridge,tip,[-.028,1.492,.161])
+    face(0x975f45,tip,end,[.023,1.492,.163],[-.028,1.492,.161])
+    face(0xc08964,end,[.016,1.562,.154],[.023,1.492,.163])
+    const rim=[[0,1.217],[.209,1.371],[.278,1.509],[.213,1.723],[.079,1.839],[-.084,1.813],[-.22,1.67],[-.272,1.46],[-.2,1.354]]
+    let ring=(scale,z)=>rim.map(([x,y])=>[x*scale,1.55+(y-1.55)*scale,z])
+    let inner=ring(.865,.224),lip=ring(1,.224),rear=ring(.82,-.202)
+    link(0x412724,inner,lip);link(0x2d1b1c,inner,ring(.86,-.05))
+    link(0x5a3433,lip,ring(1.025,-.018));link(shade,ring(1.025,-.018),rear);face(0x301d1b,...rear)
+   }else{
+    form(hair,[[1.635,.042,.043,-.074,.15],[1.676,.121,.092,-.023,.112,.029],[1.759,.081,.083,.025,.073]],hex)
+    form(0x49302a,[[1.557,.035,.048,-.134,.045],[1.646,.056,.102,-.129,.026],[1.724,.041,.074,-.103,.006]])
+    form(0x382321,[[1.536,.014,.021,-.133,.082],[1.676,.044,.058,-.114,.083]])
+   }
+   for(let i=0;i<24;i++){
+    let foot=t=>[.436*cos(t*PI/12),.001,.245*sin(t*PI/12)]
+    face(0x857570,[0,.001,0],foot(i+1),foot(i))
+   }
+   finish()
+  }
   let glass=batches.length
   panes.forEach(fn=>fn());finish()
   return batches.splice(0).map((a,i)=>({studyPart:i-traveler,door:i===leaf,glass:i===glass,buf:buffer(a),n:a.length/7}))
@@ -10703,7 +10789,7 @@ function yardFrame(ms){
  if(a.studio){
   a.pitch=max(-1,min(.6,a.pitch))
   a.distance=max(1.3,min(8,a.distance+t*3*(a.keys.has('KeyS')-a.keys.has('KeyW'))))
-  a.x=-5-a.distance*sin(a.yaw)*cos(a.pitch)
+  a.x=-5+(a.variant===1?-.5:a.variant===2?.5:0)-a.distance*sin(a.yaw)*cos(a.pitch)
   a.z=a.distance*cos(a.yaw)*cos(a.pitch)
   a.y=.91+.68*clamp((4.52-a.distance)/2.8)-a.distance*sin(a.pitch)
  }
@@ -10736,8 +10822,8 @@ function yardFrame(ms){
  gl.disable(gl.BLEND)
  for(let part of yardMesh){
   let k=part.studyPart,v=a.studio?a.variant:0
-  if(k>=0&&k<=3){
-   if(k===1&&v!==0||k===2&&v===0||k===3&&v!==2)continue
+  if(k>=0&&k<=5){
+   if(v<3 ? k<4||v===1&&k!==4||v===2&&k!==5 : k>3||k===1&&v!==3||k===2&&v===3||k===3&&v!==5)continue
   }else if(a.studio)continue
   gl.uniform1f(g.angle,part.door?a.angle*1.55:0)
   gl.uniform1f(g.opacity,part.glass?.24:1)
@@ -10773,16 +10859,17 @@ COMMANDS.test=['','Visit the architecture study. Escape returns.',()=>{
  shader.angle=gl.getUniformLocation(shader,"angle")
  shader.opacity=gl.getUniformLocation(shader,"opacity")
  let hud=document.createElement('div');hud.id='yardHud'
- const guide=hud.textContent='0 Traveller · 1 Hut · E Door · 2–5 Folk · 6–8 Faces · 9 Compare · WASD + drag · Esc'
+ const guide=hud.textContent='0 Portraits · 1 Hut · E Door · 2–5 Folk · 6–8 Faces · 9 Compare · WASD + drag · Esc'
  document.body.append(hud);document.body.classList.add('yard')
  let a=yard={angle:0,open:false,shader,hud,resume:active||$('chatIn').dataset.was==='1',events:new AbortController(),keys:new Set(),ms:performance.now(),x:0,y:1.65,z:2.2,yaw:0,pitch:0}
  $('chatIn').dataset.was='';active=false;keys.clear()
  function listen(name,fn){window.addEventListener(name,e=>{e.stopImmediatePropagation();fn(e)},{capture:true,signal:a.events.signal})}
  listen('keydown',e=>{e.preventDefault();if(e.code==='Escape')exitYard();else if(e.code==='KeyE'&&!e.repeat&&!(a.z< -8.02&&a.z> -9.54&&abs(a.x)<.76))a.open=!a.open
  else if(e.code==='Digit0'&&!e.repeat){
-  if(a.studio)a.variant=(a.variant+1)%3
-  else Object.assign(a,{studio:true,variant:1,distance:4.52,yaw:.47,pitch:-.102})
-  hud.textContent=['Hood','Hair','Hair + nose'][a.variant]+' · 0 Next · Drag to rotate · W/S zoom · 1–9 Court · Esc'
+  let variant=a.studio?(a.variant+1)%6:0
+  Object.assign(a,{studio:true,variant,distance:variant?4.62:max(4.55,4.6*canvas.height/canvas.width),yaw:variant>2?.47:0,pitch:-.064})
+  hud.textContent=['Halvard & traveller','Halvard','Traveller','Original hood','Original hair','Original nose'][variant]+' · 0 Next · Drag to rotate · W/S zoom · 1–9 Court · Esc'
+
  }
  else if(/^Digit[1-9]$/.test(e.code)){
   let i=Number(e.key)||Number(e.code.slice(-1))
