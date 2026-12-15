@@ -34,7 +34,7 @@ const NPC_DEFS=[
   idle:['Everything grows here. Everything bites, too.','Spices, rope, river pearls. And jaguar pelts, if anyone is brave enough.']},
  {id:'sigrid',name:'Sigrid Holm',title:'Trapper, Frostgate',place:'frostgate',spot:'home',col:['#7a6a5a','#3a3a3a','#e8c8a8'],hat:'#d8d0c0',
   idle:['If you can feel your fingers, you\'re not far enough north yet.','Never climb in a storm. The mountain will still be there tomorrow. You might not be.']},
- {id:'halvard',name:'Halvard Lunde',title:'Expeditioner',place:'lookout',spot:'home',col:['#8a8a8a','#4a4a4a','#d8b098'],hat:'#c8c8c8',old:1,
+ {id:'halvard',name:'Halvard Lunde',title:'Expeditioner',place:'lookout',spot:'home',model:'elder',col:['#8a8a8a','#4a4a4a','#d8b098'],hat:'#c8c8c8',old:1,
   idle:['The ice remembers everything.','Sit by the fire. The wind up here will have your ears off.']},
 ]
 const NPCS={}
@@ -45,8 +45,15 @@ function setupPeople(){
   let p=placeById(d.place);if(!p)continue
   let s=p.spots[d.spot]||p.spots.home||[p.u+3,p.v+3,0],u=s[0],v=s[1]
   if(d.off){let c=cos(s[2]),sn=sin(s[2]);u+=d.off[0]*c-d.off[1]*sn;v+=d.off[0]*sn+d.off[1]*c}
-  let n={...d,u,v,yaw:s[2]+PI,home:[u,v],t:Math.random()*9,named:true}
+  let n={...d,u,v,y:s[3],yaw:s[2]+PI,home:[u,v],t:Math.random()*9,named:true}
   NPCS[d.id]=n;PEOPLE.push(n)
+ }
+ // A traveller on the Birchwater shore where you start, a few steps from you: the new human style to look at.
+ {
+  let [cx,cz,a]=spots[0],u=cx+sin(a)*3.4+cos(a)*1.3,v=cz-cos(a)*3.4+sin(a)*1.3
+  let n={id:'traveller',name:'A traveller',title:'Passing through',model:'traveller',u,v,yaw:a+PI,home:[u,v],t:0,named:true,
+   idle:['Fine water, this. Coldest I\'ve tasted south of the fells.','Hollowmere\'s a couple of kilometres north, if you\'re after a bed.','I\'ll sit a while yet. The light\'s too good to walk through.']}
+  NPCS.traveller=n;PEOPLE.push(n)
  }
  // Passers-by: people going about the market, and one or two in each hamlet.
  let names=['Miller','Baker','Weaver','Smith','Carter','Shepherd','Child','Child']
@@ -89,6 +96,7 @@ function folkModel(){
  
 }
 function drawFolk(f){
+ if(f.model)return humanDraw(f)
  let {X,box,cc,cyl,blob}=OBM,[shirt,legs,skin]=f.col.map(cc)
  let [hair,trim,gear]=wardrobe[f.id]||['#513525','#a88454','']
  hair=cc(hair);trim=cc(trim)

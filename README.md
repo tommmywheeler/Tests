@@ -1,4 +1,15 @@
-# The Last Expedition (v2.26.1)
+# The Last Expedition (v2.27)
+
+## v2.27 — The new cabin and the new people
+
+**The lookout cabin is Astra's glazed cabin.** The Three Fingers lookout now uses the cabin from /test:
+- hewn log walls with real glass windows
+- the board door Hollowmere uses, with a brass knob
+- a hand-built rake to the roof
+
+The cabin is one piece of code (`glazedWalls`, `hutDoor` and `layLookout` in places.js) shared by the game and the /test study. In /test, the glass stays see-through and the door is hinged.
+
+**The human style.** People are now built from Astra's Halvard and traveller studies, with Halvard in his fur ushanka rather than the hood. The model lives in one place, `humanMesh` in humans.js. The /test portraits and walking pose draw it with their own light; the game draws it standing in the world's light and turns it to face you as you come near. Halvard uses it, and he now stands out on his balcony beside the door, looking down the mountain. A traveller in the same style waits a few steps from where you start on the Birchwater shore, so you can see it up close and have a word.
 
 ## v2.26.1 — Market court
 

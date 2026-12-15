@@ -1,0 +1,133 @@
+// ===== humans.js =====
+// The human style of The Last Expedition, from Astra's Halvard and traveller studies (v2.26.12, /test).
+// Everyone is built this way from now on: low-poly hexagonal lofts for limbs and body, a square-eyed
+// flat face with a sloped nose bridge and square tip, and hard-edged hair. Halvard wears his fur-lined
+// ushanka with the ear guards down (the hat, not the hood). The model is made once, in its own space (feet
+// at the origin, facing +z), as a list of polygons with a colour and a joint: 1/-1 the legs, 2/-2 the arms,
+// 0 the body, 9 the ground shadow. The /test study draws it with its own light and walking pose; the game
+// (humanDraw) draws it standing, with the world's light.
+const HUMAN={}
+function humanMesh(elder){
+ const polys=[]
+ // The head is pulled in at the temples.
+ const squeeze=([x,y,z])=>{if(head&&abs(x)>.091)x=Math.sign(x)*(.091+(abs(x)-.091)*.57);return [x,y,z]}
+ function face(col,...points){polys.push({pts:points.map(squeeze),col,joint})}
+ const coat=elder?0x633d37:0x60393f,shade=elder?0x51302e:0x482930,skin=0xd79e78,hair=elder?0xdacac0:0x422921
+ let joint=0,head=false
+ function link(c,a,b){
+  a.forEach((v,i)=>{let j=(i+1)%a.length;face(c,v,a[j],b[j],b[i])})
+ }
+ const rect=[[-1,1],[1,1],[1,-1],[-1,-1]],hex=[[-.64,1],[.64,1],[1,.16],[.78,-1],[-.78,-1],[-1,.16]]
+ function form(c,rows,profile=hex){
+  let prev
+  for(let [y,w,d,x=0,z=0,lean=0] of rows){
+   let r=profile.map(([u,v])=>[x+u*w,y+u*lean,z+v*d])
+   if(prev)link(c,prev,r);else face(c,...r.slice().reverse())
+   prev=r
+  }
+  face(c,...prev)
+ }
+ const fleece=0xd9b797
+ const box=(c,x,y,z,w,h,d)=>form(c,[[y-h,w,d,x,z],[y+h,w,d,x,z]],rect)
+ for(let s of [-1,1]){
+  joint=s
+  let x=s*.15,z=s*.018
+  form(0x392524,[[0,.093,.176,x,z+.074],[.077,.091,.17,x,z+.07],[.14,.084,.089,x,z],[.267,.091,.097,x,z]],rect)
+  form(0x42302d,[[.234,.093,.092,x,z],[.44,.081,.084,s*.13,z],[.755,.079,.081,s*.099,z]],rect)
+  joint=2*s
+  let r=elder?.098:.078,k=s*(elder?.351:.368),el=s*(elder?.302:.32)
+  form(coat,[[.815,r,.097,k,.067,s*.013],[1.039,r*.9,.092,el,-.009],[1.267,.073,.101,s*.227,0,-.04*s]])
+  if(elder)form(fleece,[[.802,.106,.104,k,.072,.015*s],[.813,.12,.117,k,.067,.015*s],[.905,.115,.11,k-.02*s,.041,.015*s],[.918,.099,.098,k-.023*s,.038,.015*s]])
+  box(skin,k,.76,.083,.068,.068,.068)
+  joint=0
+  if(!elder)form(0x693f43,[[1.176,.112,.143,.237*s,0,.023*s],[1.31,.077,.118,.203*s,0,-.034*s]])
+ }
+ let hem=elder?.327:.57
+ form(coat,[[hem,elder?.341:.264,elder?.26:.204],[.95,elder?.199:.162,.142],[1.165,.226,.165],[1.303,.219,.134],[1.356,.147,.107]])
+ if(elder)form(fleece,[[.297,.343,.263],[.313,.363,.277],[.403,.343,.263],[.417,.325,.248]])
+ if(!elder)face(0x331e22,[-.019,hem,.207],[.037,hem,.207],[.004,.9,.154])
+ form(0x79503a,[[.91,elder?.26:.204,.164],[.972,elder?.26:.204,.164]])
+ box(0xad7852,0,.94,.18,.052,elder?.051:.036,.014)
+ if(elder)box(0x634030,0,.94,.197,.031,.03,.005)
+ form(0xb67955,[[1.31,.067,.064],[1.54,.065,.071]])
+ if(!elder){
+  let r=(y,d)=>[[0,y-.076,d],[.126,y,.078],[.126,y,-.1],[-.126,y,-.1],[-.126,y,.078]]
+  link(shade,r(1.323,.161),r(1.415,.153))
+  link(0x392125,r(1.415,.153),r(1.393,.129));face(0x382125,...r(1.33,.162))
+ }
+ head=true
+ form(skin,[[1.428,.017,.119,0,.032],[1.453,.141,.129,0,.024],[1.668,.141,.129,0,.024]])
+ for(let s of [-1,1]){
+  box(0x3d2521,s*.052,1.577,.154,.018,.019,.002)
+ }
+ // Both faces use Halvard's sloped bridge and square tip.
+  const bridge=[-.023,1.562,.154],tip=[-.018,1.514,.208],end=[.024,1.514,.208]
+  face(0xe5a679,bridge,[.016,1.562,.154],end,tip)
+  face(0xaa704f,bridge,tip,[-.028,1.492,.161])
+  face(0x975f45,tip,end,[.023,1.492,.163],[-.028,1.492,.161])
+  face(0xc08964,end,[.016,1.562,.154],[.023,1.492,.163])
+  face(0xa16c50,[-.028,1.492,.161],[.023,1.492,.163],[.023,1.492,.152],[-.028,1.492,.152])
+ // Shared corners keep the fringe continuous with the crown when rotated.
+ if(!elder){
+  const edge=[[-.137,1.547,.086],[-.105,1.64,.159],[-.054,1.625,.181],[.023,1.658,.177],[.005,1.644,.18],[.081,1.675,.156],[.137,1.587,.079],[.145,1.503,-.055],[.085,1.459,-.129],[-.094,1.457,-.128],[-.145,1.51,-.059]]
+  const ridge=[[-.177,1.637,.063],[-.143,1.69,.138],[-.075,1.678,.201],[.023,1.711,.192],[.048,1.699,.181],[.113,1.706,.154],[.166,1.65,.073],[.163,1.607,-.085],[.096,1.588,-.158],[-.108,1.591,-.157],[-.168,1.621,-.062]]
+  const crown=[[-.127,1.726,.034],[-.107,1.733,.083],[-.05,1.766,.124],[.041,1.769,.116],[.071,1.741,.105],[.1,1.745,.083],[.115,1.717,.045],[.12,1.709,-.062],[.066,1.723,-.119],[-.082,1.717,-.111],[-.136,1.707,-.044]]
+  link(0x382320,edge,ridge);link(0x50312a,ridge,crown)
+  for(let i=0;i<crown.length;i++)face(hair,crown[i],crown[(i+1)%crown.length],[.016,1.787,-.004])
+  link(0x32201e,edge,edge.map(([x,y,z])=>[x*.74,y+.018,z*.7]))
+ }
+ if(elder){
+  const point=[.006,1.638,.206],left=[-.056,1.697,.198],right=[.071,1.723,.194]
+  face(0xf5e3d9,point,right,left)
+  for(let s of [-1,1]){
+   const crest=s<0?left:right,part=[s*.067,1.654,.178],temple=[s*.111,1.634,.159]
+   face(0xd3bfb5,point,crest,part)
+   face(0xe0cec2,crest,[s*.142,1.669,.138],temple,part)
+   const spike=[s*.213,1.519,.123],fold=[s*.142,1.536,.17],base=[s*.126,1.449,.09],root=[s*.157,1.614,.099]
+   face(0xc8b6ac,temple,[s*.142,1.669,.138],root,[s*.162,1.58,.072])
+   face(0xc8b6ac,temple,[s*.162,1.58,.072],fold)
+   face(0xe8d7cb,temple,root,spike,fold)
+   face(0xc7b5a9,temple,fold,[s*.097,1.463,.138])
+   face(0xbfaea5,fold,spike,base,[s*.097,1.463,.138])
+   face(0xab9a92,root,[s*.147,1.477,-.032],base,spike)
+  }
+  form(0xc7b5ab,[[1.464,.148,.091,0,-.014],[1.637,.165,.127],[1.685,.151,.162],[1.744,.079,.11]])
+  form(0xe5d1c5,[[1.309,.05,.042,0,.147],[1.354,.121,.092,0,.11],[1.473,.125,.074,0,.094]])
+  for(let s of [-1,1]){
+   let a=[0,1.502,.185],b=[s*.082,1.481,.182],c=[s*.116,1.428,.199],d=[0,1.462,.23]
+   face(0xf1ded3,a,b,d);face(0xe3cfc2,b,c,d)
+  }
+  head=false
+  // Shearling ushanka with lowered ear guards and a turned-up brow.
+  const cap=[[-.72,1],[.72,1],[1,.57],[1,-.62],[.72,-1],[-.72,-1],[-1,-.62],[-1,.57]]
+  form(0x52392e,[[1.641,.18,.165,0,-.02],[1.803,.192,.179,0,-.011],[1.855,.161,.149,-.005,-.015],[1.861,.113,.112,-.008,-.012]],cap)
+  for(let s of [-1,1]){
+   form(0x493126,[[1.415,.039,.068,s*.209,-.009],[1.443,.053,.107,s*.208,-.006],[1.625,.048,.134,s*.175,-.014],[1.761,.042,.128,s*.158,-.008]],cap)
+   form(0x926d51,[[1.412,.034,.049,s*.194,.047],[1.451,.046,.071,s*.188,.058],[1.61,.04,.066,s*.166,.077],[1.717,.043,.063,s*.155,.075]],cap)
+  }
+  form(0xa17b5c,[[1.659,.154,.04,0,.159],[1.682,.187,.054,0,.164],[1.779,.185,.058,0,.158],[1.819,.154,.048,0,.15],[1.828,.112,.041,0,.147]],cap)
+ }
+ head=false;joint=9
+ for(let i=0;i<24;i++){
+  let foot=t=>[.436*cos(t*PI/12),.001,.245*sin(t*PI/12)]
+  face(0x857570,[0,.001,0],foot(i+1),foot(i))
+ }
+ return polys
+}
+
+// In the game: the model's triangles (no ground shadow: the world casts its own), coloured for OBM's
+// immediate-mode drawing, made once per kind, then drawn each frame where the person stands and faces.
+function humanTris(elder){
+ let out=[]
+ for(let {pts,col,joint} of humanMesh(elder)){
+  if(joint===9)continue
+  let c=[(col>>16&255)/255,(col>>8&255)/255,(col&255)/255]
+  for(let i=2;i<pts.length;i++)out.push([pts[0],pts[i-1],pts[i],c])
+ }
+ return out
+}
+function humanDraw(f){
+ let {X,tri}=OBM,M=HUMAN[f.model]??=humanTris(f.model==='elder')
+ X.reset();X.t(f.u,f.y??groundY(f.u,f.v),f.v);X.r(1,PI-f.yaw)
+ for(let t of M)tri(t[0],t[1],t[2],t[3])
+}

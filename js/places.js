@@ -343,8 +343,44 @@ function villageLeaf(B,rng,glass){
  for(let j of [.4,1.57])B(-.29,j,.073,.25,.045,.026,VC.window)
  B(.38,.96,.087,.06,.065,.06,glass)
 }
-function layLookout(p,trail=PATHS.lookout,studyWalls){
- const {u,v,g}=p,F=g+1.08
+// Astra's glazed cabin walls (/test, v2.26.3): hewn logs laid course on course, with real glass in the
+// windows (two in front, either side of the door; two down each side; one wide one at the back). With panes,
+// the glass is handed back to be drawn last and see-through (the /test study); without, it's drawn here.
+function glazedWalls(B,panes){
+ for(let side=0;side<4;side++){
+  let front=side===0,lateral=side>1,axis=[1.72,-2.69,-2.39,2.39][side]
+  let put=(x,y,t,w,h,d,c)=>lateral?B(axis+t,y,x,d,h,w,c):B(x,y,axis+t,w,h,d,c)
+  let centers=front?[-1.49,1.49]:lateral?[-1.56,.56]:[0]
+  let radius=side===1?.79:.52
+  for(let i=0;i<12;i++){
+   let a=lateral?-2.7:-2.45,end=lateral?1.72:2.45
+   let cuts=i>=4&&i<9?centers.map(x=>[x-radius,x+radius]):[]
+   if(front&&i<9)cuts.push([-.555,.555])
+   for(let [b,next] of [...cuts.sort((a,b)=>a[0]-b[0]),[end,end]]){
+    put((a+b)/2,.22+i*.232,0,(b-a)/2,.117,.092+.006*sin(i*3.8+side),mul(rgb(0x754735),.93+.09*sin(i*5+side)))
+    a=next
+   }
+  }
+  for(let x of centers){
+   for(let t of [-1,1]){
+    put(x+t*radius,1.612,0,.05,.6,.135,VC.logd)
+    put(x,1.612+t*.58,0,radius+.105,.062,t<0?.19:.135,VC.log)
+   }
+   put(x,1.61,0,.023,.56,.04,VC.log)
+   put(x,1.69,0,radius,.023,.04,VC.log)
+   let pane=()=>put(x,1.612,0,radius,.559,.003,panes?rgb(0x98c9d2):rgb(0x7fa3ad))
+   if(panes)panes.push(pane);else pane()
+  }
+ }
+}
+// The cabin door: a dark doorway, the board door Hollowmere uses, and a brass knob.
+function hutDoor(u,v,g){
+ cub(u,g+2.21,v+1.71,.55,1.028,.046,0,rgb(0x432e25))
+ villageLeaf((x,y,z,w,h,d,c)=>cub(u+x,g+1.19+y*1.023,v+1.76+z,w,h*1.023,d,0,c),()=>.5,rgb(0xcc9846))
+ cub(u+.38,g+2.17,v+1.61,.055,.065,.057,0,rgb(0xcc9846))
+}
+function layLookout(p,trail=PATHS.lookout,walls=B=>glazedWalls(B),door=true){
+ const {u,v,g}=p,F=g+1.08,from=count
  const oak=rgb(0x916044),beamC=rgb(0x603e30),iron=rgb(0x35313a),trim=rgb(0xc68b57),frost=rgb(0xe1e4ef),glow=rgb(0xffbe59)
  const P=(i,j,k)=>[u+i,F+j,v+k]
  const B=(i,j,k,w,h,d,c)=>cub(...P(i,j,k),w,h,d,0,c)
@@ -375,16 +411,7 @@ function layLookout(p,trail=PATHS.lookout,studyWalls){
   post([s*2.22,2.26,3.13],[s*1.59,2.93,3.13],.14,trim)
  }
  for(let i=0;i<6;i++)B(0,-.08-.2*i,3.88+.28*i,.79,.092,.157,oak)
- if(studyWalls)studyWalls(B)
- else for(let i=0;i<12;i++){
-  let h=.22+i*.232,wave=.03*sin(i*4),c=mul(beamC,.88+.16*sin(i*13))
-  B(0,h,-2.69,2.49+wave,.12,.09,c)
-  for(let q of [-1,1]){
-   B(q*(2.39+wave),h,-.51,.098,.12,2.28+.044*cos(i*4+q),c)
-   B(q*1.49,h,1.72,.935+wave,.12,.083,c)
-  }
-  if(i>=9)B(0,h,1.72,.615,.12,.083,c)
- }
+ walls(B)
  // Bunk, folded wool blanket, stove, field desk and charts.
  B(1.72,.38,-1,.51,.27,1.14,beamC)
  B(1.72,.71,-1,.49,.078,1.12,rgb(0xbba88b))
@@ -404,20 +431,6 @@ function layLookout(p,trail=PATHS.lookout,studyWalls){
  for(let j of [-2.41,-.52,1.46])B(0,2.76,j,2.41,.12,.11,oak)
  for(let s of [-1,1]){
   for(let t of [-1,1])B(s*2.46,1.54,-.51+t*2.26,.114,1.48,.114,oak)
-  if(!studyWalls){
-  for(let k of [-1.64,.57]){
-   B(2.49*s,1.61,k,.063,.62,.675,glow)
-   for(let t of [-1,0,1]){
-    B(2.58*s,1.61+t*.615,k,.06,t?.069:.034,.77,oak)
-    B(2.58*s,1.61,k+t*.67,.06,.62,t?.066:.036,oak)
-   }
-  }
-  B(s*1.49,1.54,1.8,.51,.61,.061,glow)
-  for(let t of [-1,0,1]){
-   B(s*1.49,1.54+t*.6,1.91,.626,t?.078:.034,.09,oak)
-   B(s*1.49+t*.51,1.54,1.89,t?.059:.031,.6,.05,oak)
-  }
-  }
   B(s*.64,1.2,1.88,.085,1.14,.105,trim)
   tri(P(-2.49,2.85,-.51+s*2.26),P(2.49,2.85,-.51+s*2.26),P(0,4.73,-.51+s*2.26),beamC)
   B(0,3.69,-.51+s*2.31,.096,.94,.069,oak)
@@ -433,6 +446,14 @@ function layLookout(p,trail=PATHS.lookout,studyWalls){
   for(let q of [-3.3,2.29])post([0,4.91,q],[s*3.07,2.49,q],.21,oak)
   B(s*3,2.47,-.51,.12,.119,2.91,beamC)
  }
+ // A restrained rake above the lintel, so the roof sits like it was built by hand; jambs and floor stay true.
+ if(count>=from)for(let j=from;j<count;j+=7){
+  let x=data[j]-u,y=data[j+1]-g,z=data[j+2]-v,h=clamp((y-3.25)/2)
+  data[j]+=h*(.021*x+.049*sin(z*1.18)+.033)
+  data[j+1]+=h*(.051*cos(z*1.09+.42)+.018*x-.054*cos(x*.8))
+  data[j+2]+=h*.036*sin(x*1.4+y*.55)
+ }
+ if(door)hutDoor(u,v,g)
  B(0,4.98,-.5,.142,.11,2.97,frost)
  B(0,2.33,1.89,.78,.11,.12,oak)
  for(let i=-5;i<=5;i++){
@@ -456,7 +477,8 @@ function layLookout(p,trail=PATHS.lookout,studyWalls){
  p.solid.push({u,v,yaw:0,w:3.3,d:3.3})
  let fu=u-3.2,fv=v+5.3,fg=groundY(fu,fv)
  summitFire={u:fu,v:fv,g:fg,t:1060}
- p.spots.home=[u-1.46,v+5.72,PI*.9];p.spots.fire=[fu,fv]
+ // Halvard stands out on his balcony, beside the door, looking down the mountain (height: the deck).
+ p.spots.home=[u+1.75,v+2.7,0,F+.1];p.spots.fire=[fu,fv]
  p.wander=0
 }
 function buildPlace(p){
