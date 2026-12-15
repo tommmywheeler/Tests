@@ -24,13 +24,14 @@ function devTag(c,p,text,col,size=12,force){
  let lines=text.split('\n'),w=max(...lines.map(l=>c.measureText(l).width))+10,h=lines.length*(size+2)+5,bx=[s[0]-w/2,s[1]-h-6,w,h]
  if(!force&&devBoxes.some(b=>bx[0]<b[0]+b[2]+3&&b[0]<bx[0]+bx[2]+3&&bx[1]<b[1]+b[3]+2&&b[1]<bx[1]+bx[3]+2))return
  devBoxes.push(bx)
- c.fillStyle='#000c';c.fillRect(...bx);c.strokeStyle=col+'88';c.lineWidth=1;c.strokeRect(bx[0]+.5,bx[1]+.5,bx[2]-1,bx[3]-1)
- c.fillStyle=col;lines.forEach((l,i)=>c.fillText(l,bx[0]+5,bx[1]+size+1+i*(size+2)))
+ // Everything in the hacker view is white; only the diamonds carry colour.
+ c.fillStyle='#000c';c.fillRect(...bx);c.strokeStyle='#ffffff66';c.lineWidth=1;c.strokeRect(bx[0]+.5,bx[1]+.5,bx[2]-1,bx[3]-1)
+ c.fillStyle='#fff';lines.forEach((l,i)=>c.fillText(l,bx[0]+5,bx[1]+size+1+i*(size+2)))
  c.fillRect(s[0]-1,s[1]-6,2,6)
 }
 // A line through world points, lifted off the ground, broken where it goes behind you.
 function devPath(c,pts,col,dash=[],lift=.4,width=1.5){
- c.strokeStyle=col;c.lineWidth=width;c.setLineDash(dash);c.beginPath()
+ c.strokeStyle=col.length>7?'#ffffff'+col.slice(7):'#ffffffb0';c.lineWidth=width;c.setLineDash(dash);c.beginPath()
  let pen=false
  for(let p of pts){
   let y_=p[2]??(max(groundY(p[0],p[1]),waterAt(p[0],p[1]))+lift),s=devProject([p[0],y_,p[1]])
@@ -42,8 +43,8 @@ function devPath(c,pts,col,dash=[],lift=.4,width=1.5){
 function devMark(c,p,col,txt){
  let y_=p[2]??(max(groundY(p[0],p[1]),waterAt(p[0],p[1]))+.4),s=devProject([p[0],y_,p[1]])
  if(!s)return
- c.strokeStyle=col;c.lineWidth=1.5;c.beginPath();c.moveTo(s[0],s[1]-6);c.lineTo(s[0]+6,s[1]);c.lineTo(s[0],s[1]+6);c.lineTo(s[0]-6,s[1]);c.closePath();c.stroke()
- if(txt){c.font='11px RSSmall,monospace';c.fillStyle=col;c.fillText(txt,s[0]+9,s[1]+4)}
+ c.strokeStyle=col;c.lineWidth=2;c.beginPath();c.moveTo(s[0],s[1]-6);c.lineTo(s[0]+6,s[1]);c.lineTo(s[0],s[1]+6);c.lineTo(s[0]-6,s[1]);c.closePath();c.stroke()
+ if(txt){c.font='11px RSSmall,monospace';c.fillStyle='#000';c.fillText(txt,s[0]+10,s[1]+5);c.fillStyle='#fff';c.fillText(txt,s[0]+9,s[1]+4)}
 }
 const atlasToWorld=(u,v)=>[u*10-4840,v*10-3080]
 let devFrames=0,devFps=0,devT=performance.now()
@@ -66,7 +67,6 @@ function devDraw(){
  if(DEV.labels){
   devBoxes=[]
   // A faint green wash and scanlines.
-  c.fillStyle='#00ff4008';c.fillRect(0,0,innerWidth,innerHeight)
   c.fillStyle='#00000018';for(let yy=0;yy<innerHeight;yy+=3)c.fillRect(0,yy,innerWidth,1)
   let eye=[x,y+eyeHeight,z]
   // Herds: lines first, so the tags sit on top.
@@ -89,8 +89,9 @@ function devDraw(){
   }
   for(let h of near){
    let m=h.members[0],d=hypot(m.x-x,m.z-z)
-   if(h.dead){devTag(c,[m.x,m.y+1,m.z],`${h.sp.key} · CARCASS`,HK.dim,11);continue}
+   if(h.dead){devMark(c,[m.x,m.z,m.y+.3],'#8a2020');devTag(c,[m.x,m.y+1,m.z],`${h.sp.key} · CARCASS`,HK.dim,11);continue}
    let col=stateCol(h)
+   for(let n of h.members)devMark(c,[n.x,n.z,n.y+h.sp.size*(n.size||1)*.6],col)
    const quarry=h.quarry&&!h.quarry.none&&h.quarry.members[0]
    const target=quarry?' → '+h.quarry.sp.n+' #'+(h.quarry.id??h.quarry.slot)+' · '+Math.round(hypot(quarry.x-m.x,quarry.z-m.z))+' m':''
    devTag(c,[m.x,m.y+h.sp.size*1.3+.6,m.z],
@@ -116,7 +117,6 @@ function devDraw(){
    if(!hb||hypot(hb[0]-x,hb[1]-z)>450)continue
    let ways=(hubLines.get(key)||[]).length;if(!ways)continue
    let busy=0;for(let h of herds.values())if(!h.none&&!h.dead&&h.members[0]&&hypot(h.members[0].x-hb[0],h.members[0].z-hb[1])<60)busy++
-   if(ways>=3){let s=devProject([hb[0],groundY(hb[0],hb[1])+.3,hb[1]]);if(s){c.strokeStyle=HK.yellow;c.lineWidth=2;c.beginPath();c.ellipse(s[0],s[1],26,10,0,0,tau);c.stroke()}}
    devMark(c,hb,ways>=3?HK.yellow:HK.dim,ways>=3?'HUB · '+ways+' trails cross'+(busy?' · '+busy+' herd'+(busy>1?'s':'')+' here':''):'trail end')
   }
   if(act){let s=act.s;devTag(c,[s.u,s.g+3,s.v],`BUILD ${act.k} ${act.step}/${act.steps}`,HK.yellow,11,true)}
@@ -138,8 +138,8 @@ function devDraw(){
   let w=max(...lines.map(l=>c.measureText(l).width))+20
   let top=74
   c.fillStyle='#000c';c.fillRect(12,top,w,lines.length*15+12)
-  c.strokeStyle=HK.dim;c.strokeRect(12.5,top+.5,w-1,lines.length*15+11)
-  c.fillStyle=HK.green;lines.forEach((t,i)=>c.fillText(t,20,top+17+i*15))
+  c.strokeStyle='#ffffff66';c.strokeRect(12.5,top+.5,w-1,lines.length*15+11)
+  c.fillStyle='#fff';lines.forEach((t,i)=>c.fillText(t,20,top+17+i*15))
  }
 }
 function devSpawn(key,count,off=0){
@@ -159,7 +159,7 @@ function devPanel(){
  let views=spots.map((s,i)=>`<option value="${i}">${s[4]||'Valley viewpoint '+(i+1)}${s[5]?' · '+s[5]:''}</option>`).join('')
  let p=DEV.panel=document.createElement('section')
  p.id='devpanel'
- p.innerHTML=`<button id="devClose" aria-label="Close">×</button><div class="eyebrow">DEVELOPER · v2.9</div><h2>Developer panel</h2>
+ p.innerHTML=`<button id="devClose" aria-label="Close">×</button><div class="eyebrow">DEVELOPER · v2.10</div><h2>Developer panel</h2>
  <div class="dv"><button data-d="labels">Hacker view: AI goals and lines</button><button data-d="info">System readout</button><button data-d="trails">Trails at full strength</button><button data-d="fauna">Wildlife</button></div>
  <h3>Spawn in front of you</h3><div class="dv"><select id="dvSp">${opts}</select><input id="dvN" type="number" min="1" max="8" value="3"><button data-d="spawn">Spawn</button></div>
  <h3>Weather and time</h3><div class="dv"><select id="dvLevel">${['Clear','Fair','Cloudy','Rain or snow','Storm 1','Storm 2','Storm 3','Storm 4','Storm 5','Storm 6'].map((n,i)=>'<option value="'+(i+1)+'" '+(climate.level===i+1?'selected':'')+'>'+(i+1)+' · '+n+'</option>').join('')}</select><input aria-label="Hour" type="number" min="0" max="23" id="dvHour" value="${floor(climate.hour)}"><button data-d="weather">Apply</button></div>
@@ -192,3 +192,6 @@ addEventListener('keydown',e=>{
  if(e.code==='Backquote'&&ready&&!(e.target&&e.target.tagName==='INPUT')){DEV.labels=DEV.info=!DEV.labels;try{localStorage.setItem('fells_dev',JSON.stringify({labels:DEV.labels,info:DEV.info}))}catch(_){};e.preventDefault();return}
  if((e.metaKey||e.ctrlKey)&&(e.key==='s'||e.key==='S')){e.preventDefault();e.stopImmediatePropagation();if(ready)devPanel()}
 },true)
+// The AI event log was retired in v2.7; calls to it (bear fishing, charges, seals, the Pale King) are kept as
+// no-ops so turning on the hacker view can never stop the game.
+function devLog(){}

@@ -319,7 +319,7 @@ function setupReflection(){
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.activeTexture(gl.TEXTURE0)
 }
 function* prepare(){
- if(!gl)throw Error('Enable WebGL in your browser to explore The Fells.')
+ if(!gl)throw Error('Enable WebGL in your browser to play The Last Expedition.')
  geo=program(vs,fs);sky=program(skyVS,skyFS);screen=buffer(new Float32Array([-1,-1,3,-1,-1,3]))
  yield* buildScene()
  $('loading').textContent="Preparing the landscape…"

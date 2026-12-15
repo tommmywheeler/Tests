@@ -12,7 +12,7 @@ const MORE={
  reddeer:{n:'Red deer',base:'deer',sc:1.1,g:[3,6],tm:'flee',pal:{'#9a5a30':'#8a4a2a','#7a4222':'#6a3418'}},
  roedeer:{n:'Roe deer',base:'deer',sc:.72,g:[1,3],tm:'flee',pal:{'#9a5a30':'#a8603a','#7a4222':'#8a4a28'}},
  pronghorn:{n:'Pronghorn',base:'deer',sc:.85,g:[3,7],tm:'flee',pal:{'#9a5a30':'#c08a50','#7a4222':'#a06a38'}},
- bison:{n:'Bison',base:'cow',sc:1.35,g:[4,9],tm:'defend',pal:{'#f0ece4':'#4a3020','#262626':'#2a1c12','#e8e4dc':'#5a3a24','#f0b8b8':'#3a2a1e','#e8a0a0':'#2a1e16','#3a3a3a':'#1e1612'}},
+ bison:{n:'Bison',mdl:'bison',sc:1.35,g:[4,9],tm:'defend'},
  coyote:{n:'Coyote',base:'wolf',sc:.8,g:[1,3],tm:'flee',pal:{'#7a7a80':'#9a8466','#8a8a90':'#b09878','#d8d8dc':'#e8dcc8'}},
  badger:{n:'Badger',base:'boar',sc:.45,g:[1,1],tm:'defend',pal:{'#4a3628':'#5e5e5e','#3a2a1e':'#2a2a2a','#2a1a10':'#e8e8e8'}},
  otter:{n:'River otter',base:'wolf',sc:.42,g:[1,3],tm:'flee',pal:{'#7a7a80':'#4a3424','#8a8a90':'#5a3e2a','#d8d8dc':'#a08060'}},

@@ -280,10 +280,13 @@ assert(pack.quarry===prey&&prey.fear>0)
   console.log('village:',VILLAGE.name,VILLAGE.solid.length,'solids · contract paid · next:',taskText().line)
   x=VILLAGE.u+260;z=VILLAGE.v+40;y=floorY(x,z);herds.clear();devSpawn('grizzly',1);let gh=[...herds.values()].find(h=>h.sp?.key==='grizzly'),gm=gh.members[0]
   gm.x=x+12;gm.z=z;gm.y=groundY(gm.x,gm.z);vitals.health=100
+  DEV.labels=true // the crash in v2.9: a charge with the hacker view on
   let hp=hpFor(gh.sp);hurtAnimal(gh,gm,1)
   let tries=0;while(!(gh.angry>0)&&tries++<40){gm.hp=hp;hurtAnimal(gh,gm,.1)}
   assert(gh.angry>0,'grizzly turns')
   for(let i=0;i<400&&vitals.health>=100;i++){for(let n of gh.members)n.y=groundY(n.x,n.z);liveHerd(gh,.05);simT+=.05}
+  DEV.labels=false
+  {herds.clear();devSpawn('bison',2);let bh=[...herds.values()].find(h=>h.sp?.key==='bison');let a={x:bh.members[0].x,y:bh.members[0].y+1,z:bh.members[0].z,vx:5,vy:0,vz:0,dr:1,stuck:0,age:0};arrows.push(a);DEV.labels=true;arrowStep(.05);let m=a.hit;assert(m&&a.stuck,'arrow hits the bison');m.x+=3;arrowStep(.05);assert(abs(a.x-(m.x+a.off[0]))<.5,'arrow moves with it');DEV.labels=false;arrows.length=0;console.log('bison: arrow stuck and carried, no crash with the hacker view')}
   console.log('grizzly: hp',hp,'charged and struck, health',vitals.health.toFixed(0))
   assert(vitals.health<100,'grizzly hits back')}
  console.log('passed')

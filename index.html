@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>The Fells • Wildlands</title><link rel="icon" href="data:,"><style>*{box-sizing:border-box}body{margin:0;background:#364454;color:ivory;overflow:hidden;font:15px system-ui,sans-serif;user-select:none;touch-action:none}canvas,#shading,#loading{position:fixed;inset:0;width:100%;height:100%}canvas{cursor:grab}#shading{pointer-events:none;background:linear-gradient(#0e162852,transparent 22%,transparent 73%,#10152266),radial-gradient(ellipse at center,transparent 58%,#1d15212b)}header,footer{position:fixed;left:3%;right:3%;display:flex;justify-content:space-between;align-items:center;pointer-events:none;text-shadow:0 2px 9px #10152596}header{top:4%;align-items:flex-start}footer{bottom:5%;height:56px}svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round}button,.height,.eyebrow,nav{display:flex;align-items:center;gap:10px}button{cursor:pointer;pointer-events:auto;color:inherit;font:inherit;border:none;background:none;justify-content:center}nav button,#jumpTo,#hop{border:1px solid #fff5;background:#1a243650;backdrop-filter:blur(10px);border-radius:35px;width:43px;height:43px}button:hover,nav button:hover,#jumpTo:hover{background:#1c2439a6}#jumpTo{width:auto;padding:0 18px;font-size:14px}#jumpTo span{margin-top:6px}#jumpTo svg{width:18px}.eyebrow{letter-spacing:4px;font-size:12px;font-weight:650;color:#fff0c9}.eyebrow svg{width:31px;height:24px}h1{font:normal clamp(38px,4.4vw,70px)/1 Georgia,serif;letter-spacing:-2px;margin:7px 0}.height{font-weight:500;letter-spacing:1px}.height svg{width:27px}#start{position:absolute;left:50%;transform:translateX(-50%);background:#fff4dc;color:#302e2a;border:1px solid #fffbec;box-shadow:0 5px 25px #1a142841;border-radius:50px;font-size:16px;font-weight:600;padding:0 29px;height:54px;white-space:nowrap}#start:hover{background:white;transform:translateX(-50%) scale(1.035)}
+<title>The Last Expedition</title><link rel="icon" href="data:,"><style>*{box-sizing:border-box}body{margin:0;background:#364454;color:ivory;overflow:hidden;font:15px system-ui,sans-serif;user-select:none;touch-action:none}canvas,#shading,#loading{position:fixed;inset:0;width:100%;height:100%}canvas{cursor:grab}#shading{pointer-events:none;background:linear-gradient(#0e162852,transparent 22%,transparent 73%,#10152266),radial-gradient(ellipse at center,transparent 58%,#1d15212b)}header,footer{position:fixed;left:3%;right:3%;display:flex;justify-content:space-between;align-items:center;pointer-events:none;text-shadow:0 2px 9px #10152596}header{top:4%;align-items:flex-start}footer{bottom:5%;height:56px}svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round}button,.height,.eyebrow,nav{display:flex;align-items:center;gap:10px}button{cursor:pointer;pointer-events:auto;color:inherit;font:inherit;border:none;background:none;justify-content:center}nav button,#jumpTo,#hop{border:1px solid #fff5;background:#1a243650;backdrop-filter:blur(10px);border-radius:35px;width:43px;height:43px}button:hover,nav button:hover,#jumpTo:hover{background:#1c2439a6}#jumpTo{width:auto;padding:0 18px;font-size:14px}#jumpTo span{margin-top:6px}#jumpTo svg{width:18px}.eyebrow{letter-spacing:4px;font-size:12px;font-weight:650;color:#fff0c9}.eyebrow svg{width:31px;height:24px}h1{font:normal clamp(38px,4.4vw,70px)/1 Georgia,serif;letter-spacing:-2px;margin:7px 0}.height{font-weight:500;letter-spacing:1px}.height svg{width:27px}#start{position:absolute;left:50%;transform:translateX(-50%);background:#fff4dc;color:#302e2a;border:1px solid #fffbec;box-shadow:0 5px 25px #1a142841;border-radius:50px;font-size:16px;font-weight:600;padding:0 29px;height:54px;white-space:nowrap}#start:hover{background:white;transform:translateX(-50%) scale(1.035)}
 #compass{position:absolute;left:50%;top:0;width:min(26vw,300px);transform:translateX(-50%);height:42px;mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);overflow:hidden}
 #compass:after{content:'';position:absolute;left:calc(50% - 4px);top:28px;border:5px solid transparent;border-bottom:8px solid #ffe8b3}
 #tape{position:absolute;left:50%;top:19px}#tape span{position:absolute;transform:translateX(-50%);height:5px;font-size:11px;font-weight:600;text-align:center}#tape span:before{content:'';display:block;width:1px;height:4px;background:#fff9;margin:auto}#tape .major:before{height:8px;background:white}#tape .major:not(:empty){top:-17px}#tape .major:not(:empty):before{position:absolute;top:17px;left:50%}
@@ -114,7 +114,8 @@ body:not(.active) #notice{display:block}
 body.sleeping>*:not(#view):not(#fade):not(#sleepcap):not(#hudcv){visibility:hidden}
 #sleepcap{position:fixed;left:50%;bottom:8%;transform:translateX(-50%);font:26px RSQuill,RS,serif;color:#f4e8c8;text-shadow:2px 2px 0 #000;letter-spacing:.04em;z-index:6}
 @media(min-width:751px){.active #compass{position:fixed;top:2px}}
-#biome{position:fixed;left:50%;top:44px;transform:translateX(-50%);font:20px RSQuill,RS,serif;color:#f4e8c8;text-shadow:1px 1px 0 #000,0 0 8px #0008;letter-spacing:.04em;pointer-events:none;display:none;white-space:nowrap}.active #biome{display:block}
+#biome{position:fixed;left:50%;top:44px;transform:translateX(-50%);font:30px RSQuill,RS,serif;color:#f4e8c8;text-shadow:1px 1px 0 #000,0 0 8px #0008;letter-spacing:.04em;pointer-events:none;display:none;white-space:nowrap}.active #biome{display:block}
+@media(min-width:851px){.active #position{position:fixed;left:14px;top:12px;bottom:auto;font-size:12px;padding:4px 10px;opacity:.85;z-index:4}.active #position svg{width:14px;height:14px}}
 #task{position:fixed;right:18px;top:200px;width:min(300px,30vw);display:none;flex-direction:column;gap:6px;z-index:4;pointer-events:none}.active #task:not([hidden]){display:flex}#task div{background:#0b111bcc;border:1px solid #fff2;border-radius:8px;padding:6px 10px;font-size:14px;line-height:1.3;text-shadow:1px 1px 0 #000}#task b{display:block;color:#ffe9a8;font-weight:normal;font-size:15px}#task .qmain{border-color:#ffb43a66}#task .qmain b{color:#ffb43a;font-family:RSQuill,RS,serif;font-size:18px}#task small{display:block;opacity:.7;font-size:11px;letter-spacing:.08em;text-transform:uppercase}#task i{display:block;font-style:normal;opacity:.7;font-size:12px;margin-top:2px}
 #talk{left:50%;top:58%;transform:translate(-50%,-50%);width:min(520px,92vw);z-index:7;padding:18px 22px}#talk h2{margin:0 0 8px;color:#ffd23a}#talk h2 small{color:#d8c8a0;font-size:15px}#talk p{font-size:17px;line-height:1.45}#talk b{color:#ffe9a8;font-weight:normal}
 #talkButtons{display:flex;gap:10px;flex-wrap:wrap}#talkButtons button{padding:8px 14px;border-radius:7px;border:1px solid #ffd79688;background:#ebbd6222;color:#fff;font-size:16px}#talkButtons button:hover{background:#ebbd6255}
@@ -128,7 +129,7 @@ body.sleeping>*:not(#view):not(#fade):not(#sleepcap):not(#hudcv){visibility:hidd
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v2.9</span></div><h1>The Fells</h1></div>
+<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v2.10</span></div><h1>The Last Expedition</h1></div>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -139,33 +140,33 @@ body.sleeping>*:not(#view):not(#fade):not(#sleepcap):not(#hudcv){visibility:hidd
 <div id="forecast"></div><footer>
 <button class="height" id="position" title="Copy coordinates"><svg><use href="#mount"/></svg><span id="altitude"></span></button>
 <div id="modes"><button id="fly"><svg viewBox="0 0 24 24"><path d="M2 10 22 2 14 22l-3-9zM11 13 22 2"/></svg><span id="flyLabel">Fly</span></button>
-<button id="start"><svg><use href="#mouse"/></svg>Walk</button></div>
+<button id="start"><svg><use href="#mouse"/></svg>Walk</button><button id="home" title="Return to Hollowmere"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/></svg>Hollowmere</button></div>
 <div id="flytips">WASD move　 Space up　 C down　 Shift or double-tap W boost　 F land</div>
 <button id="jumpTo"><svg><use href="#pin"/></svg>Viewpoints <span>⌃</span></button>
 </footer>
 <div id="field"><div id="intent"></div><div id="commands"><button id="action">Use</button><button id="plans">Interact</button><button id="sleep">Sleep</button></div><section id="pack" hidden><button id="packClose" aria-label="Close">×</button><h2>Pack</h2><div id="packGrid"></div><div id="packTip"></div><div id="packInfo"></div></section><div id="belt"></div><div id="needs"><span id="health">Health</span><span id="food">Hunger</span><span id="water">Water</span></div><div id="warm" title="Warmth"></div></div>
 
-<section id="places" hidden><h2>Viewpoints</h2><button data-spot="0">Birchwater <kbd>⇧ 1</kbd></button>
-<button data-spot="1">Twin Falls <kbd>⇧ 2</kbd></button>
-<button data-spot="2">Mirror Tarn <kbd>⇧ 3</kbd></button>
-<button data-spot="3">East Ridge <kbd>⇧ 4</kbd></button>
-<button data-spot="4">Western Fells <kbd>⇧ 5</kbd></button>
-<button data-spot="5">Riverbend <kbd>⇧ 6</kbd></button>
-<button data-spot="6">South Meadow <kbd>⇧ 7</kbd></button>
-<button data-spot="7">Pine Hollow <kbd>⇧ 8</kbd></button>
-<button data-spot="8">Windfall Grove <kbd>⇧ 9</kbd></button><button data-spot="9">Snowpine Hollow <kbd>⇧ 0</kbd></button>
+<section id="places" hidden><h2>Viewpoints</h2><button data-spot="0">Birchwater</button>
+<button data-spot="1">Twin Falls</button>
+<button data-spot="2">Mirror Tarn</button>
+<button data-spot="3">East Ridge</button>
+<button data-spot="4">Western Fells</button>
+<button data-spot="5">Riverbend</button>
+<button data-spot="6">South Meadow</button>
+<button data-spot="7">Pine Hollow</button>
+<button data-spot="8">Windfall Grove</button><button data-spot="9">Snowpine Hollow</button>
 </section>
 <section id="help" hidden><button id="close" aria-label="Close">×</button><div class="eyebrow">WILDLANDS · 10 × 10 KM</div><h2>Field controls</h2>
 <div>Move <kbd>W A S D</kbd></div><div>Look <kbd>Mouse</kbd></div><div>Jump <kbd>Space</kbd></div><div>Free flight <kbd>Double-tap Space</kbd></div>
 <div>Hotbar: axe, hammer, knife, bow, tinderbox <kbd>1 – 5</kbd></div><div>Use what you hold <kbd>Click</kbd></div><div>Use what you look at (fire, sleep, talk, pick) <kbd>F</kbd></div>
 <div>Sprint · crouch <kbd>Double-tap W · Shift</kbd></div><div>Butcher a kill <kbd>Knife + click, or F</kbd></div><div>Pack <kbd>E, I or Tab</kbd></div><div>Turn a shelter plan · repair <kbd>V · G</kbd></div><div>Cancel a plan <kbd>Right-click</kbd></div><div>Commands and cheats <kbd>T or /</kbd></div><div>Hacker view <kbd>`</kbd></div>
-<div>Viewpoints <kbd>Shift + digit</kbd></div><div>Find wildlife <kbd>N</kbd></div><div>10× zoom (hold) · sound <kbd>R · M</kbd></div><div>Minimap zoom · face north <kbd>Scroll · click compass</kbd></div><div>Developer panel <kbd>Ctrl/⌘ S</kbd></div><div>Release cursor <kbd>Esc</kbd></div>
+<div>Viewpoints <kbd>Viewpoints menu</kbd></div><div>Find wildlife <kbd>N</kbd></div><div>10× zoom (hold) · sound <kbd>R · M</kbd></div><div>Minimap zoom · face north <kbd>Scroll · click compass</kbd></div><div>Developer panel <kbd>Ctrl/⌘ S</kbd></div><div>Release cursor <kbd>Esc</kbd></div>
 <p>Chop trees with the axe (1): pines give normal logs, tall conifers matured logs, birches and broadleaf trees hardwood. Hold the hammer (2) and click to plan a shelter in front of you: it starts as a lean-to, and you build it a log at a time. Click it again with the hammer to upgrade it to a bivouac and then a log cabin, from the same wood. Light a fire in front with E or the tinderbox (5), and sleep there after 19:00.</p>
 <p>You arrive in Hollowmere, the market village where the footpaths meet. Talk to people (F): your current quest is under the minimap, and where it sends you is ringed on the minimap. Hamlets out in the wild have their own folk and troubles. Sit on the log by your shelter's fire (F) and press Space to wait at ×30 for animals to come by. Wounded bears, wolves, boar, bison, moose and big cats may turn on you. Press F at fresh water to drink. Click meat in your pack near a fire to cook and eat. Keep warm: the cold, wind and rain drain the bar under your hotbar; a fire or a roof brings it back. Birds work along roosts across the map, raptors stoop on hares, geese pass over in V's, fish shoal in the water.</p>
 <p>Type <kbd>/help</kbd> in the command box for cheats: <kbd>/speed 10</kbd>, <kbd>/time 16</kbd>, <kbd>/weather storm</kbd>, <kbd>/spawn deer 3</kbd>, <kbd>/spawn birds</kbd>, <kbd>/give all 30</kbd>, <kbd>/tp thunder falls</kbd>…</p>
 </section>
 <div id="pad"><i></i></div><button id="hop" aria-label="Jump or ascend">↑</button><button id="down" aria-label="Descend">↓</button>
-<div id="loading">Shaping The Fells…</div>
+<div id="loading">Shaping the island…</div>
 <script src="js/world.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/shaders.js"></script>

@@ -324,6 +324,26 @@ NEWMDL.hcow=function(m,now,F,A,k,ls,mv){const G=F('#b8622a'),G2=F('#9a4e1e'),G3=
  box(-3.2,-2.4,-4,3.2,4,1,G);/* neck */box(-3,-2.6,-9.4,3,3,-3.4,G);box(-2.4,-2.4,-10.4,2.4,.8,-9.2,F('#c88a6a'));box(-1.8,-1.6,-10.6,1.8,-.4,-10.3,Bk);/* muzzle */
  box(-3.4,1.4,-9.8,3.4,4.4,-6.4,G3);/* fringe over the eyes */
  for(const sd of[-1,1]){X.push();X.t(sd*2.8,2.6,-6.4);box(sd>0?0:-4.2,-.6,-.7,sd>0?4.2:0,.6,.7,Hn);X.t(sd*4,0,0);X.r(2,-sd*.9);box(sd>0?0:-2.4,-.45,-.5,sd>0?2.4:0,.45,.5,Hn);X.t(sd*2.2,0,0);box(sd>0?0:-.9,-.3,-.35,sd>0?.9:0,.3,.35,Hk);X.pop();box(sd*3.2-.6,.2,-5.4,sd*3.2+.6,1.6,-4.4,G2)}X.pop()};
+/* bison and musk ox: short legs, lean hindquarters, deep shaggy forequarters with a hump over the shoulders,
+   a low heavy head with a beard. Bison: short black hooked horns, a short-haired back. Musk ox: a long skirt
+   of hair nearly to the ground and pale horns that meet in a boss and sweep down and out. */
+NEWMDL.bison=function(m,now,F,A,k,ls,mv){const musk=!!A.musk;
+ const B=F(musk?'#3a2a1e':'#4a3220'),B2=F(musk?'#2a1e16':'#3a2616'),Mn=F(musk?'#4e3a2a':'#5e3e24'),Mn2=F(musk?'#5e4834':'#74502e'),Lg=F(musk?'#2a1e16':'#2e2016'),Hf=F('#141010'),Hn=F(musk?'#d8ccb0':'#1a1612'),Mz=F('#1e1610'),Ey=F('#0a0808');
+ for(const[sx,sz,d]of[[-1,-1,1],[1,-1,-1],[-1,1,-1],[1,1,1]]){X.push();X.t(sx*3.3,10,sz*6.6);legR(m,sx,sz,d,1,10);box(-1.5,-9,-1.5,1.5,0,1.5,Lg);if(sz<0||musk)box(-1.95,-6.5,-1.95,1.95,0,1.95,Mn);box(-1.3,-10,-1.3,1.3,-9,1.3,Hf);X.pop()}
+ box(-4,10,0,4,18.2,10.5,B);box(-3.6,18,1,3.6,18.8,9.5,B2);/* lean hindquarters */
+ box(-5.2,8.4,-10,5.2,20.6,1.6,Mn);box(-4.6,20.4,-8.8,4.6,23.8,-.4,Mn2);box(-3.6,23.6,-7.4,3.6,25.6,-2.6,Mn2);/* deep forequarters and the hump */
+ box(-5.3,10,1.2,5.3,19.4,2.4,Mn2);/* the line where the shaggy coat ends */
+ if(musk){box(-5.7,3.6,-10.4,5.7,10.2,10.8,Mn);box(-5.2,18,-1,5.2,22,9,Mn2)}/* skirt to the ground, a hairy saddle */
+ X.push();X.t(0,17.6,10.6);X.r(2,m.swish||0);X.r(0,-.35);box(-.6,-6,-.6,.6,0,.6,B2);box(-.9,-8.5,-.9,.9,-6,.9,Hf);X.pop();/* tail with a tuft */
+ const gz=GZ(m,(!(m.spd>.4)&&now-(m.drink||0)<400||!(m.spd>.4)&&Math.sin(now/1100+(m.sd??(m.sd=Math.random()*997)))>.5)?1:0);X.push();X.t(0,14.5,-10);X.r(1,m.scan||0);X.r(0,-.62*(m.fold||0)-gz*.6);
+ box(-3.6,-4,-5.6,3.6,5,1.2,Mn);/* neck */box(-3,-6.6,-10.8,3,1.4,-4.6,B);/* head */box(-3.7,-1,-10,3.7,3.4,-5,Mn2);/* topknot */
+ box(-2.3,-7,-11.6,2.3,-3.2,-10.5,Mz);box(-1.6,-6.4,-11.8,-.6,-5.4,-11.5,Hf);box(.6,-6.4,-11.8,1.6,-5.4,-11.5,Hf);/* muzzle, nostrils */
+ box(-1.9,-10.4,-9.8,1.9,-6.4,-6.2,Mn2);/* beard */
+ for(const sd of[-1,1])box(sd*3.02-.5,-2.6,-9.4,sd*3.02+.5,-1.6,-8.4,Ey);
+ if(musk){box(-3.7,1.4,-8.8,3.7,3,-6.4,Hn);for(const sd of[-1,1]){X.push();X.t(sd*3.6,2,-7.6);box(sd>0?0:-1.2,-4.6,-.8,sd>0?1.2:0,1,.8,Hn);X.t(sd*.6,-4.4,0);X.r(2,sd*.9);box(sd>0?0:-2.6,-.55,-.55,sd>0?2.6:0,.55,.55,Hn);X.pop()}}
+ else for(const sd of[-1,1]){X.push();X.t(sd*3.2,1.6,-7.4);box(sd>0?0:-1.8,-.55,-.55,sd>0?1.8:0,.55,.55,Hn);X.t(sd*1.7,0,0);box(sd>0?-.5:-.1,0,-.42,sd>0?.1:.5,2,.42,Hn);X.t(0,1.8,0);box(sd>0?-.9:-.1,0,-.35,sd>0?.1:.9,.8,.35,Hn);X.pop()}
+ X.pop()};
+ANIM.muskox.mdl='bison';ANIM.muskox.musk=1;delete ANIM.muskox.base;delete ANIM.muskox.pal;if(typeof MDLSZ!=='undefined')MDLSZ.bison=[.95,1.4];
 NEWMDL.horse=function(m,now,F,A,k,ls,mv){const v=Math.floor(Math.abs((m.sd??(m.sd=Math.random()*997))*7))%3;const C=F(['#6a4228','#3a2a20','#8a6a48'][v]),C2=F(['#4e301c','#241a14','#6a5034'][v]),Mn=F(['#1e1410','#141010','#3a2a1e'][v]),Hf=F('#2a2420');
  for(const[sx,sz,d]of[[-1,-1,1],[1,-1,-1],[-1,1,-1],[1,1,1]]){X.push();X.t(sx*2.4,14,sz*7.4);legR(m,sx,sz,d,1.1,14);box(-1.2,-7,-1.3,1.2,0,1.3,C);box(-.85,-13,-.85,.85,-7,.85,C2);box(-1.05,-14.2,-1.05,1.05,-13,1.05,Hf);X.pop()}
  box(-3.2,13,-9.5,3.2,20,9.5,C);box(-2.8,12.4,-8,2.8,13.2,8,C2);box(-3,19.4,-8.5,3,20.6,-2,C);/* withers */

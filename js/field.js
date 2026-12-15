@@ -29,7 +29,8 @@ function interact(){
  {let s=nearSeat();if(s)return sitDown(s)}
  {let c=nearClue();if(c)return examineClue(c)}
  let c=lookCarcass()
- if(c)return harvest(c)
+ // Butchering: the knife comes out by itself.
+ if(c){if(slot!==2){selectSlot(2);swingAt=performance.now()}return harvest(c)}
  let bp=lookBerries()
  if(bp)return pickBerries(bp)
  let f=lookFire()

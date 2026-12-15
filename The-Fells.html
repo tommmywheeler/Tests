@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>The Fells • Wildlands</title><link rel="icon" href="data:,"><style>*{box-sizing:border-box}body{margin:0;background:#364454;color:ivory;overflow:hidden;font:15px system-ui,sans-serif;user-select:none;touch-action:none}canvas,#shading,#loading{position:fixed;inset:0;width:100%;height:100%}canvas{cursor:grab}#shading{pointer-events:none;background:linear-gradient(#0e162852,transparent 22%,transparent 73%,#10152266),radial-gradient(ellipse at center,transparent 58%,#1d15212b)}header,footer{position:fixed;left:3%;right:3%;display:flex;justify-content:space-between;align-items:center;pointer-events:none;text-shadow:0 2px 9px #10152596}header{top:4%;align-items:flex-start}footer{bottom:5%;height:56px}svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round}button,.height,.eyebrow,nav{display:flex;align-items:center;gap:10px}button{cursor:pointer;pointer-events:auto;color:inherit;font:inherit;border:none;background:none;justify-content:center}nav button,#jumpTo,#hop{border:1px solid #fff5;background:#1a243650;backdrop-filter:blur(10px);border-radius:35px;width:43px;height:43px}button:hover,nav button:hover,#jumpTo:hover{background:#1c2439a6}#jumpTo{width:auto;padding:0 18px;font-size:14px}#jumpTo span{margin-top:6px}#jumpTo svg{width:18px}.eyebrow{letter-spacing:4px;font-size:12px;font-weight:650;color:#fff0c9}.eyebrow svg{width:31px;height:24px}h1{font:normal clamp(38px,4.4vw,70px)/1 Georgia,serif;letter-spacing:-2px;margin:7px 0}.height{font-weight:500;letter-spacing:1px}.height svg{width:27px}#start{position:absolute;left:50%;transform:translateX(-50%);background:#fff4dc;color:#302e2a;border:1px solid #fffbec;box-shadow:0 5px 25px #1a142841;border-radius:50px;font-size:16px;font-weight:600;padding:0 29px;height:54px;white-space:nowrap}#start:hover{background:white;transform:translateX(-50%) scale(1.035)}
+<title>The Last Expedition</title><link rel="icon" href="data:,"><style>*{box-sizing:border-box}body{margin:0;background:#364454;color:ivory;overflow:hidden;font:15px system-ui,sans-serif;user-select:none;touch-action:none}canvas,#shading,#loading{position:fixed;inset:0;width:100%;height:100%}canvas{cursor:grab}#shading{pointer-events:none;background:linear-gradient(#0e162852,transparent 22%,transparent 73%,#10152266),radial-gradient(ellipse at center,transparent 58%,#1d15212b)}header,footer{position:fixed;left:3%;right:3%;display:flex;justify-content:space-between;align-items:center;pointer-events:none;text-shadow:0 2px 9px #10152596}header{top:4%;align-items:flex-start}footer{bottom:5%;height:56px}svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round}button,.height,.eyebrow,nav{display:flex;align-items:center;gap:10px}button{cursor:pointer;pointer-events:auto;color:inherit;font:inherit;border:none;background:none;justify-content:center}nav button,#jumpTo,#hop{border:1px solid #fff5;background:#1a243650;backdrop-filter:blur(10px);border-radius:35px;width:43px;height:43px}button:hover,nav button:hover,#jumpTo:hover{background:#1c2439a6}#jumpTo{width:auto;padding:0 18px;font-size:14px}#jumpTo span{margin-top:6px}#jumpTo svg{width:18px}.eyebrow{letter-spacing:4px;font-size:12px;font-weight:650;color:#fff0c9}.eyebrow svg{width:31px;height:24px}h1{font:normal clamp(38px,4.4vw,70px)/1 Georgia,serif;letter-spacing:-2px;margin:7px 0}.height{font-weight:500;letter-spacing:1px}.height svg{width:27px}#start{position:absolute;left:50%;transform:translateX(-50%);background:#fff4dc;color:#302e2a;border:1px solid #fffbec;box-shadow:0 5px 25px #1a142841;border-radius:50px;font-size:16px;font-weight:600;padding:0 29px;height:54px;white-space:nowrap}#start:hover{background:white;transform:translateX(-50%) scale(1.035)}
 #compass{position:absolute;left:50%;top:0;width:min(26vw,300px);transform:translateX(-50%);height:42px;mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);overflow:hidden}
 #compass:after{content:'';position:absolute;left:calc(50% - 4px);top:28px;border:5px solid transparent;border-bottom:8px solid #ffe8b3}
 #tape{position:absolute;left:50%;top:19px}#tape span{position:absolute;transform:translateX(-50%);height:5px;font-size:11px;font-weight:600;text-align:center}#tape span:before{content:'';display:block;width:1px;height:4px;background:#fff9;margin:auto}#tape .major:before{height:8px;background:white}#tape .major:not(:empty){top:-17px}#tape .major:not(:empty):before{position:absolute;top:17px;left:50%}
@@ -114,7 +114,8 @@ body:not(.active) #notice{display:block}
 body.sleeping>*:not(#view):not(#fade):not(#sleepcap):not(#hudcv){visibility:hidden}
 #sleepcap{position:fixed;left:50%;bottom:8%;transform:translateX(-50%);font:26px RSQuill,RS,serif;color:#f4e8c8;text-shadow:2px 2px 0 #000;letter-spacing:.04em;z-index:6}
 @media(min-width:751px){.active #compass{position:fixed;top:2px}}
-#biome{position:fixed;left:50%;top:44px;transform:translateX(-50%);font:20px RSQuill,RS,serif;color:#f4e8c8;text-shadow:1px 1px 0 #000,0 0 8px #0008;letter-spacing:.04em;pointer-events:none;display:none;white-space:nowrap}.active #biome{display:block}
+#biome{position:fixed;left:50%;top:44px;transform:translateX(-50%);font:30px RSQuill,RS,serif;color:#f4e8c8;text-shadow:1px 1px 0 #000,0 0 8px #0008;letter-spacing:.04em;pointer-events:none;display:none;white-space:nowrap}.active #biome{display:block}
+@media(min-width:851px){.active #position{position:fixed;left:14px;top:12px;bottom:auto;font-size:12px;padding:4px 10px;opacity:.85;z-index:4}.active #position svg{width:14px;height:14px}}
 #task{position:fixed;right:18px;top:200px;width:min(300px,30vw);display:none;flex-direction:column;gap:6px;z-index:4;pointer-events:none}.active #task:not([hidden]){display:flex}#task div{background:#0b111bcc;border:1px solid #fff2;border-radius:8px;padding:6px 10px;font-size:14px;line-height:1.3;text-shadow:1px 1px 0 #000}#task b{display:block;color:#ffe9a8;font-weight:normal;font-size:15px}#task .qmain{border-color:#ffb43a66}#task .qmain b{color:#ffb43a;font-family:RSQuill,RS,serif;font-size:18px}#task small{display:block;opacity:.7;font-size:11px;letter-spacing:.08em;text-transform:uppercase}#task i{display:block;font-style:normal;opacity:.7;font-size:12px;margin-top:2px}
 #talk{left:50%;top:58%;transform:translate(-50%,-50%);width:min(520px,92vw);z-index:7;padding:18px 22px}#talk h2{margin:0 0 8px;color:#ffd23a}#talk h2 small{color:#d8c8a0;font-size:15px}#talk p{font-size:17px;line-height:1.45}#talk b{color:#ffe9a8;font-weight:normal}
 #talkButtons{display:flex;gap:10px;flex-wrap:wrap}#talkButtons button{padding:8px 14px;border-radius:7px;border:1px solid #ffd79688;background:#ebbd6222;color:#fff;font-size:16px}#talkButtons button:hover{background:#ebbd6255}
@@ -128,7 +129,7 @@ body.sleeping>*:not(#view):not(#fade):not(#sleepcap):not(#hudcv){visibility:hidd
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v2.9</span></div><h1>The Fells</h1></div>
+<div id="title"><div class="eyebrow"><svg><use href="#mount"/></svg>WILDLANDS · 10 × 10 KM <span class="ver">· v2.10</span></div><h1>The Last Expedition</h1></div>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -139,33 +140,33 @@ body.sleeping>*:not(#view):not(#fade):not(#sleepcap):not(#hudcv){visibility:hidd
 <div id="forecast"></div><footer>
 <button class="height" id="position" title="Copy coordinates"><svg><use href="#mount"/></svg><span id="altitude"></span></button>
 <div id="modes"><button id="fly"><svg viewBox="0 0 24 24"><path d="M2 10 22 2 14 22l-3-9zM11 13 22 2"/></svg><span id="flyLabel">Fly</span></button>
-<button id="start"><svg><use href="#mouse"/></svg>Walk</button></div>
+<button id="start"><svg><use href="#mouse"/></svg>Walk</button><button id="home" title="Return to Hollowmere"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/></svg>Hollowmere</button></div>
 <div id="flytips">WASD move　 Space up　 C down　 Shift or double-tap W boost　 F land</div>
 <button id="jumpTo"><svg><use href="#pin"/></svg>Viewpoints <span>⌃</span></button>
 </footer>
 <div id="field"><div id="intent"></div><div id="commands"><button id="action">Use</button><button id="plans">Interact</button><button id="sleep">Sleep</button></div><section id="pack" hidden><button id="packClose" aria-label="Close">×</button><h2>Pack</h2><div id="packGrid"></div><div id="packTip"></div><div id="packInfo"></div></section><div id="belt"></div><div id="needs"><span id="health">Health</span><span id="food">Hunger</span><span id="water">Water</span></div><div id="warm" title="Warmth"></div></div>
 
-<section id="places" hidden><h2>Viewpoints</h2><button data-spot="0">Birchwater <kbd>⇧ 1</kbd></button>
-<button data-spot="1">Twin Falls <kbd>⇧ 2</kbd></button>
-<button data-spot="2">Mirror Tarn <kbd>⇧ 3</kbd></button>
-<button data-spot="3">East Ridge <kbd>⇧ 4</kbd></button>
-<button data-spot="4">Western Fells <kbd>⇧ 5</kbd></button>
-<button data-spot="5">Riverbend <kbd>⇧ 6</kbd></button>
-<button data-spot="6">South Meadow <kbd>⇧ 7</kbd></button>
-<button data-spot="7">Pine Hollow <kbd>⇧ 8</kbd></button>
-<button data-spot="8">Windfall Grove <kbd>⇧ 9</kbd></button><button data-spot="9">Snowpine Hollow <kbd>⇧ 0</kbd></button>
+<section id="places" hidden><h2>Viewpoints</h2><button data-spot="0">Birchwater</button>
+<button data-spot="1">Twin Falls</button>
+<button data-spot="2">Mirror Tarn</button>
+<button data-spot="3">East Ridge</button>
+<button data-spot="4">Western Fells</button>
+<button data-spot="5">Riverbend</button>
+<button data-spot="6">South Meadow</button>
+<button data-spot="7">Pine Hollow</button>
+<button data-spot="8">Windfall Grove</button><button data-spot="9">Snowpine Hollow</button>
 </section>
 <section id="help" hidden><button id="close" aria-label="Close">×</button><div class="eyebrow">WILDLANDS · 10 × 10 KM</div><h2>Field controls</h2>
 <div>Move <kbd>W A S D</kbd></div><div>Look <kbd>Mouse</kbd></div><div>Jump <kbd>Space</kbd></div><div>Free flight <kbd>Double-tap Space</kbd></div>
 <div>Hotbar: axe, hammer, knife, bow, tinderbox <kbd>1 – 5</kbd></div><div>Use what you hold <kbd>Click</kbd></div><div>Use what you look at (fire, sleep, talk, pick) <kbd>F</kbd></div>
 <div>Sprint · crouch <kbd>Double-tap W · Shift</kbd></div><div>Butcher a kill <kbd>Knife + click, or F</kbd></div><div>Pack <kbd>E, I or Tab</kbd></div><div>Turn a shelter plan · repair <kbd>V · G</kbd></div><div>Cancel a plan <kbd>Right-click</kbd></div><div>Commands and cheats <kbd>T or /</kbd></div><div>Hacker view <kbd>`</kbd></div>
-<div>Viewpoints <kbd>Shift + digit</kbd></div><div>Find wildlife <kbd>N</kbd></div><div>10× zoom (hold) · sound <kbd>R · M</kbd></div><div>Minimap zoom · face north <kbd>Scroll · click compass</kbd></div><div>Developer panel <kbd>Ctrl/⌘ S</kbd></div><div>Release cursor <kbd>Esc</kbd></div>
+<div>Viewpoints <kbd>Viewpoints menu</kbd></div><div>Find wildlife <kbd>N</kbd></div><div>10× zoom (hold) · sound <kbd>R · M</kbd></div><div>Minimap zoom · face north <kbd>Scroll · click compass</kbd></div><div>Developer panel <kbd>Ctrl/⌘ S</kbd></div><div>Release cursor <kbd>Esc</kbd></div>
 <p>Chop trees with the axe (1): pines give normal logs, tall conifers matured logs, birches and broadleaf trees hardwood. Hold the hammer (2) and click to plan a shelter in front of you: it starts as a lean-to, and you build it a log at a time. Click it again with the hammer to upgrade it to a bivouac and then a log cabin, from the same wood. Light a fire in front with E or the tinderbox (5), and sleep there after 19:00.</p>
 <p>You arrive in Hollowmere, the market village where the footpaths meet. Talk to people (F): your current quest is under the minimap, and where it sends you is ringed on the minimap. Hamlets out in the wild have their own folk and troubles. Sit on the log by your shelter's fire (F) and press Space to wait at ×30 for animals to come by. Wounded bears, wolves, boar, bison, moose and big cats may turn on you. Press F at fresh water to drink. Click meat in your pack near a fire to cook and eat. Keep warm: the cold, wind and rain drain the bar under your hotbar; a fire or a roof brings it back. Birds work along roosts across the map, raptors stoop on hares, geese pass over in V's, fish shoal in the water.</p>
 <p>Type <kbd>/help</kbd> in the command box for cheats: <kbd>/speed 10</kbd>, <kbd>/time 16</kbd>, <kbd>/weather storm</kbd>, <kbd>/spawn deer 3</kbd>, <kbd>/spawn birds</kbd>, <kbd>/give all 30</kbd>, <kbd>/tp thunder falls</kbd>…</p>
 </section>
 <div id="pad"><i></i></div><button id="hop" aria-label="Jump or ascend">↑</button><button id="down" aria-label="Descend">↓</button>
-<div id="loading">Shaping The Fells…</div>
+<div id="loading">Shaping the island…</div>
 <script>
 // ===== world.js =====
 // Layout guides use a 1000-unit square, with one unit equal to ten metres.
@@ -3244,6 +3245,26 @@ NEWMDL.hcow=function(m,now,F,A,k,ls,mv){const G=F('#b8622a'),G2=F('#9a4e1e'),G3=
  box(-3.2,-2.4,-4,3.2,4,1,G);/* neck */box(-3,-2.6,-9.4,3,3,-3.4,G);box(-2.4,-2.4,-10.4,2.4,.8,-9.2,F('#c88a6a'));box(-1.8,-1.6,-10.6,1.8,-.4,-10.3,Bk);/* muzzle */
  box(-3.4,1.4,-9.8,3.4,4.4,-6.4,G3);/* fringe over the eyes */
  for(const sd of[-1,1]){X.push();X.t(sd*2.8,2.6,-6.4);box(sd>0?0:-4.2,-.6,-.7,sd>0?4.2:0,.6,.7,Hn);X.t(sd*4,0,0);X.r(2,-sd*.9);box(sd>0?0:-2.4,-.45,-.5,sd>0?2.4:0,.45,.5,Hn);X.t(sd*2.2,0,0);box(sd>0?0:-.9,-.3,-.35,sd>0?.9:0,.3,.35,Hk);X.pop();box(sd*3.2-.6,.2,-5.4,sd*3.2+.6,1.6,-4.4,G2)}X.pop()};
+/* bison and musk ox: short legs, lean hindquarters, deep shaggy forequarters with a hump over the shoulders,
+   a low heavy head with a beard. Bison: short black hooked horns, a short-haired back. Musk ox: a long skirt
+   of hair nearly to the ground and pale horns that meet in a boss and sweep down and out. */
+NEWMDL.bison=function(m,now,F,A,k,ls,mv){const musk=!!A.musk;
+ const B=F(musk?'#3a2a1e':'#4a3220'),B2=F(musk?'#2a1e16':'#3a2616'),Mn=F(musk?'#4e3a2a':'#5e3e24'),Mn2=F(musk?'#5e4834':'#74502e'),Lg=F(musk?'#2a1e16':'#2e2016'),Hf=F('#141010'),Hn=F(musk?'#d8ccb0':'#1a1612'),Mz=F('#1e1610'),Ey=F('#0a0808');
+ for(const[sx,sz,d]of[[-1,-1,1],[1,-1,-1],[-1,1,-1],[1,1,1]]){X.push();X.t(sx*3.3,10,sz*6.6);legR(m,sx,sz,d,1,10);box(-1.5,-9,-1.5,1.5,0,1.5,Lg);if(sz<0||musk)box(-1.95,-6.5,-1.95,1.95,0,1.95,Mn);box(-1.3,-10,-1.3,1.3,-9,1.3,Hf);X.pop()}
+ box(-4,10,0,4,18.2,10.5,B);box(-3.6,18,1,3.6,18.8,9.5,B2);/* lean hindquarters */
+ box(-5.2,8.4,-10,5.2,20.6,1.6,Mn);box(-4.6,20.4,-8.8,4.6,23.8,-.4,Mn2);box(-3.6,23.6,-7.4,3.6,25.6,-2.6,Mn2);/* deep forequarters and the hump */
+ box(-5.3,10,1.2,5.3,19.4,2.4,Mn2);/* the line where the shaggy coat ends */
+ if(musk){box(-5.7,3.6,-10.4,5.7,10.2,10.8,Mn);box(-5.2,18,-1,5.2,22,9,Mn2)}/* skirt to the ground, a hairy saddle */
+ X.push();X.t(0,17.6,10.6);X.r(2,m.swish||0);X.r(0,-.35);box(-.6,-6,-.6,.6,0,.6,B2);box(-.9,-8.5,-.9,.9,-6,.9,Hf);X.pop();/* tail with a tuft */
+ const gz=GZ(m,(!(m.spd>.4)&&now-(m.drink||0)<400||!(m.spd>.4)&&Math.sin(now/1100+(m.sd??(m.sd=Math.random()*997)))>.5)?1:0);X.push();X.t(0,14.5,-10);X.r(1,m.scan||0);X.r(0,-.62*(m.fold||0)-gz*.6);
+ box(-3.6,-4,-5.6,3.6,5,1.2,Mn);/* neck */box(-3,-6.6,-10.8,3,1.4,-4.6,B);/* head */box(-3.7,-1,-10,3.7,3.4,-5,Mn2);/* topknot */
+ box(-2.3,-7,-11.6,2.3,-3.2,-10.5,Mz);box(-1.6,-6.4,-11.8,-.6,-5.4,-11.5,Hf);box(.6,-6.4,-11.8,1.6,-5.4,-11.5,Hf);/* muzzle, nostrils */
+ box(-1.9,-10.4,-9.8,1.9,-6.4,-6.2,Mn2);/* beard */
+ for(const sd of[-1,1])box(sd*3.02-.5,-2.6,-9.4,sd*3.02+.5,-1.6,-8.4,Ey);
+ if(musk){box(-3.7,1.4,-8.8,3.7,3,-6.4,Hn);for(const sd of[-1,1]){X.push();X.t(sd*3.6,2,-7.6);box(sd>0?0:-1.2,-4.6,-.8,sd>0?1.2:0,1,.8,Hn);X.t(sd*.6,-4.4,0);X.r(2,sd*.9);box(sd>0?0:-2.6,-.55,-.55,sd>0?2.6:0,.55,.55,Hn);X.pop()}}
+ else for(const sd of[-1,1]){X.push();X.t(sd*3.2,1.6,-7.4);box(sd>0?0:-1.8,-.55,-.55,sd>0?1.8:0,.55,.55,Hn);X.t(sd*1.7,0,0);box(sd>0?-.5:-.1,0,-.42,sd>0?.1:.5,2,.42,Hn);X.t(0,1.8,0);box(sd>0?-.9:-.1,0,-.35,sd>0?.1:.9,.8,.35,Hn);X.pop()}
+ X.pop()};
+ANIM.muskox.mdl='bison';ANIM.muskox.musk=1;delete ANIM.muskox.base;delete ANIM.muskox.pal;if(typeof MDLSZ!=='undefined')MDLSZ.bison=[.95,1.4];
 NEWMDL.horse=function(m,now,F,A,k,ls,mv){const v=Math.floor(Math.abs((m.sd??(m.sd=Math.random()*997))*7))%3;const C=F(['#6a4228','#3a2a20','#8a6a48'][v]),C2=F(['#4e301c','#241a14','#6a5034'][v]),Mn=F(['#1e1410','#141010','#3a2a1e'][v]),Hf=F('#2a2420');
  for(const[sx,sz,d]of[[-1,-1,1],[1,-1,-1],[-1,1,-1],[1,1,1]]){X.push();X.t(sx*2.4,14,sz*7.4);legR(m,sx,sz,d,1.1,14);box(-1.2,-7,-1.3,1.2,0,1.3,C);box(-.85,-13,-.85,.85,-7,.85,C2);box(-1.05,-14.2,-1.05,1.05,-13,1.05,Hf);X.pop()}
  box(-3.2,13,-9.5,3.2,20,9.5,C);box(-2.8,12.4,-8,2.8,13.2,8,C2);box(-3,19.4,-8.5,3,20.6,-2,C);/* withers */
@@ -3983,7 +4004,7 @@ const MORE={
  reddeer:{n:'Red deer',base:'deer',sc:1.1,g:[3,6],tm:'flee',pal:{'#9a5a30':'#8a4a2a','#7a4222':'#6a3418'}},
  roedeer:{n:'Roe deer',base:'deer',sc:.72,g:[1,3],tm:'flee',pal:{'#9a5a30':'#a8603a','#7a4222':'#8a4a28'}},
  pronghorn:{n:'Pronghorn',base:'deer',sc:.85,g:[3,7],tm:'flee',pal:{'#9a5a30':'#c08a50','#7a4222':'#a06a38'}},
- bison:{n:'Bison',base:'cow',sc:1.35,g:[4,9],tm:'defend',pal:{'#f0ece4':'#4a3020','#262626':'#2a1c12','#e8e4dc':'#5a3a24','#f0b8b8':'#3a2a1e','#e8a0a0':'#2a1e16','#3a3a3a':'#1e1612'}},
+ bison:{n:'Bison',mdl:'bison',sc:1.35,g:[4,9],tm:'defend'},
  coyote:{n:'Coyote',base:'wolf',sc:.8,g:[1,3],tm:'flee',pal:{'#7a7a80':'#9a8466','#8a8a90':'#b09878','#d8d8dc':'#e8dcc8'}},
  badger:{n:'Badger',base:'boar',sc:.45,g:[1,1],tm:'defend',pal:{'#4a3628':'#5e5e5e','#3a2a1e':'#2a2a2a','#2a1a10':'#e8e8e8'}},
  otter:{n:'River otter',base:'wolf',sc:.42,g:[1,3],tm:'flee',pal:{'#7a7a80':'#4a3424','#8a8a90':'#5a3e2a','#d8d8dc':'#a08060'}},
@@ -6953,13 +6974,14 @@ function devTag(c,p,text,col,size=12,force){
  let lines=text.split('\n'),w=max(...lines.map(l=>c.measureText(l).width))+10,h=lines.length*(size+2)+5,bx=[s[0]-w/2,s[1]-h-6,w,h]
  if(!force&&devBoxes.some(b=>bx[0]<b[0]+b[2]+3&&b[0]<bx[0]+bx[2]+3&&bx[1]<b[1]+b[3]+2&&b[1]<bx[1]+bx[3]+2))return
  devBoxes.push(bx)
- c.fillStyle='#000c';c.fillRect(...bx);c.strokeStyle=col+'88';c.lineWidth=1;c.strokeRect(bx[0]+.5,bx[1]+.5,bx[2]-1,bx[3]-1)
- c.fillStyle=col;lines.forEach((l,i)=>c.fillText(l,bx[0]+5,bx[1]+size+1+i*(size+2)))
+ // Everything in the hacker view is white; only the diamonds carry colour.
+ c.fillStyle='#000c';c.fillRect(...bx);c.strokeStyle='#ffffff66';c.lineWidth=1;c.strokeRect(bx[0]+.5,bx[1]+.5,bx[2]-1,bx[3]-1)
+ c.fillStyle='#fff';lines.forEach((l,i)=>c.fillText(l,bx[0]+5,bx[1]+size+1+i*(size+2)))
  c.fillRect(s[0]-1,s[1]-6,2,6)
 }
 // A line through world points, lifted off the ground, broken where it goes behind you.
 function devPath(c,pts,col,dash=[],lift=.4,width=1.5){
- c.strokeStyle=col;c.lineWidth=width;c.setLineDash(dash);c.beginPath()
+ c.strokeStyle=col.length>7?'#ffffff'+col.slice(7):'#ffffffb0';c.lineWidth=width;c.setLineDash(dash);c.beginPath()
  let pen=false
  for(let p of pts){
   let y_=p[2]??(max(groundY(p[0],p[1]),waterAt(p[0],p[1]))+lift),s=devProject([p[0],y_,p[1]])
@@ -6971,8 +6993,8 @@ function devPath(c,pts,col,dash=[],lift=.4,width=1.5){
 function devMark(c,p,col,txt){
  let y_=p[2]??(max(groundY(p[0],p[1]),waterAt(p[0],p[1]))+.4),s=devProject([p[0],y_,p[1]])
  if(!s)return
- c.strokeStyle=col;c.lineWidth=1.5;c.beginPath();c.moveTo(s[0],s[1]-6);c.lineTo(s[0]+6,s[1]);c.lineTo(s[0],s[1]+6);c.lineTo(s[0]-6,s[1]);c.closePath();c.stroke()
- if(txt){c.font='11px RSSmall,monospace';c.fillStyle=col;c.fillText(txt,s[0]+9,s[1]+4)}
+ c.strokeStyle=col;c.lineWidth=2;c.beginPath();c.moveTo(s[0],s[1]-6);c.lineTo(s[0]+6,s[1]);c.lineTo(s[0],s[1]+6);c.lineTo(s[0]-6,s[1]);c.closePath();c.stroke()
+ if(txt){c.font='11px RSSmall,monospace';c.fillStyle='#000';c.fillText(txt,s[0]+10,s[1]+5);c.fillStyle='#fff';c.fillText(txt,s[0]+9,s[1]+4)}
 }
 const atlasToWorld=(u,v)=>[u*10-4840,v*10-3080]
 let devFrames=0,devFps=0,devT=performance.now()
@@ -6995,7 +7017,6 @@ function devDraw(){
  if(DEV.labels){
   devBoxes=[]
   // A faint green wash and scanlines.
-  c.fillStyle='#00ff4008';c.fillRect(0,0,innerWidth,innerHeight)
   c.fillStyle='#00000018';for(let yy=0;yy<innerHeight;yy+=3)c.fillRect(0,yy,innerWidth,1)
   let eye=[x,y+eyeHeight,z]
   // Herds: lines first, so the tags sit on top.
@@ -7018,8 +7039,9 @@ function devDraw(){
   }
   for(let h of near){
    let m=h.members[0],d=hypot(m.x-x,m.z-z)
-   if(h.dead){devTag(c,[m.x,m.y+1,m.z],`${h.sp.key} · CARCASS`,HK.dim,11);continue}
+   if(h.dead){devMark(c,[m.x,m.z,m.y+.3],'#8a2020');devTag(c,[m.x,m.y+1,m.z],`${h.sp.key} · CARCASS`,HK.dim,11);continue}
    let col=stateCol(h)
+   for(let n of h.members)devMark(c,[n.x,n.z,n.y+h.sp.size*(n.size||1)*.6],col)
    const quarry=h.quarry&&!h.quarry.none&&h.quarry.members[0]
    const target=quarry?' → '+h.quarry.sp.n+' #'+(h.quarry.id??h.quarry.slot)+' · '+Math.round(hypot(quarry.x-m.x,quarry.z-m.z))+' m':''
    devTag(c,[m.x,m.y+h.sp.size*1.3+.6,m.z],
@@ -7045,7 +7067,6 @@ function devDraw(){
    if(!hb||hypot(hb[0]-x,hb[1]-z)>450)continue
    let ways=(hubLines.get(key)||[]).length;if(!ways)continue
    let busy=0;for(let h of herds.values())if(!h.none&&!h.dead&&h.members[0]&&hypot(h.members[0].x-hb[0],h.members[0].z-hb[1])<60)busy++
-   if(ways>=3){let s=devProject([hb[0],groundY(hb[0],hb[1])+.3,hb[1]]);if(s){c.strokeStyle=HK.yellow;c.lineWidth=2;c.beginPath();c.ellipse(s[0],s[1],26,10,0,0,tau);c.stroke()}}
    devMark(c,hb,ways>=3?HK.yellow:HK.dim,ways>=3?'HUB · '+ways+' trails cross'+(busy?' · '+busy+' herd'+(busy>1?'s':'')+' here':''):'trail end')
   }
   if(act){let s=act.s;devTag(c,[s.u,s.g+3,s.v],`BUILD ${act.k} ${act.step}/${act.steps}`,HK.yellow,11,true)}
@@ -7067,8 +7088,8 @@ function devDraw(){
   let w=max(...lines.map(l=>c.measureText(l).width))+20
   let top=74
   c.fillStyle='#000c';c.fillRect(12,top,w,lines.length*15+12)
-  c.strokeStyle=HK.dim;c.strokeRect(12.5,top+.5,w-1,lines.length*15+11)
-  c.fillStyle=HK.green;lines.forEach((t,i)=>c.fillText(t,20,top+17+i*15))
+  c.strokeStyle='#ffffff66';c.strokeRect(12.5,top+.5,w-1,lines.length*15+11)
+  c.fillStyle='#fff';lines.forEach((t,i)=>c.fillText(t,20,top+17+i*15))
  }
 }
 function devSpawn(key,count,off=0){
@@ -7088,7 +7109,7 @@ function devPanel(){
  let views=spots.map((s,i)=>`<option value="${i}">${s[4]||'Valley viewpoint '+(i+1)}${s[5]?' · '+s[5]:''}</option>`).join('')
  let p=DEV.panel=document.createElement('section')
  p.id='devpanel'
- p.innerHTML=`<button id="devClose" aria-label="Close">×</button><div class="eyebrow">DEVELOPER · v2.9</div><h2>Developer panel</h2>
+ p.innerHTML=`<button id="devClose" aria-label="Close">×</button><div class="eyebrow">DEVELOPER · v2.10</div><h2>Developer panel</h2>
  <div class="dv"><button data-d="labels">Hacker view: AI goals and lines</button><button data-d="info">System readout</button><button data-d="trails">Trails at full strength</button><button data-d="fauna">Wildlife</button></div>
  <h3>Spawn in front of you</h3><div class="dv"><select id="dvSp">${opts}</select><input id="dvN" type="number" min="1" max="8" value="3"><button data-d="spawn">Spawn</button></div>
  <h3>Weather and time</h3><div class="dv"><select id="dvLevel">${['Clear','Fair','Cloudy','Rain or snow','Storm 1','Storm 2','Storm 3','Storm 4','Storm 5','Storm 6'].map((n,i)=>'<option value="'+(i+1)+'" '+(climate.level===i+1?'selected':'')+'>'+(i+1)+' · '+n+'</option>').join('')}</select><input aria-label="Hour" type="number" min="0" max="23" id="dvHour" value="${floor(climate.hour)}"><button data-d="weather">Apply</button></div>
@@ -7121,6 +7142,9 @@ addEventListener('keydown',e=>{
  if(e.code==='Backquote'&&ready&&!(e.target&&e.target.tagName==='INPUT')){DEV.labels=DEV.info=!DEV.labels;try{localStorage.setItem('fells_dev',JSON.stringify({labels:DEV.labels,info:DEV.info}))}catch(_){};e.preventDefault();return}
  if((e.metaKey||e.ctrlKey)&&(e.key==='s'||e.key==='S')){e.preventDefault();e.stopImmediatePropagation();if(ready)devPanel()}
 },true)
+// The AI event log was retired in v2.7; calls to it (bear fishing, charges, seals, the Pale King) are kept as
+// no-ops so turning on the hacker view can never stop the game.
+function devLog(){}
 </script>
 <script>
 // ===== camp.js =====
@@ -7896,8 +7920,20 @@ function bowUp(){
  if(typeof twang==='function')twang()
 }
 function arrowStep(dt){
+ // An arrow in an animal stays in it, moving and turning with it; when the animal is gone (butchered,
+ // or out of range) the arrow goes too.
+ let live=null
  for(let a of arrows){
   a.age+=dt
+  if(a.stuck&&a.hit&&a.off){
+   live??=new Set([...herds.values()].flatMap(h=>h.none?[]:h.members))
+   let m=a.hit
+   if(!live.has(m)){a.age=1e9;continue}
+   let t=(m.yaw||0)-a.off[3],c=cos(t),s=sin(t),[ox,oy,oz]=a.off
+   a.x=m.x+ox*c-oz*s;a.y=m.y+oy;a.z=m.z+ox*s+oz*c
+   let [vx,vz]=a.v0;a.vx=vx*c-vz*s;a.vz=vx*s+vz*c
+   continue
+  }
   if(a.stuck)continue
   for(let k=0;k<4;k++){
    let h=dt/4
@@ -7906,6 +7942,7 @@ function arrowStep(dt){
    if(a.y<=g+.05||a.y<waterAt(a.x,a.z)-.2){a.y=max(a.y,g+.05);a.stuck=1;break}
    if(solidNear(a.x,a.z,.05)&&a.y<g+6){a.stuck=1;break}
    let hit=arrowHit(a)
+   if(hit&&hit.x!=null){a.stuck=1;a.hit=hit;a.x-=a.vx*h*1.5;a.z-=a.vz*h*1.5;a.y-=a.vy*h*1.5;a.off=[a.x-hit.x,a.y-hit.y,a.z-hit.z,hit.yaw||0];a.v0=[a.vx,a.vz];break}
    if(hit){a.stuck=1;a.hit=hit;break}
   }
  }
@@ -8082,7 +8119,8 @@ function interact(){
  {let s=nearSeat();if(s)return sitDown(s)}
  {let c=nearClue();if(c)return examineClue(c)}
  let c=lookCarcass()
- if(c)return harvest(c)
+ // Butchering: the knife comes out by itself.
+ if(c){if(slot!==2){selectSlot(2);swingAt=performance.now()}return harvest(c)}
  let bp=lookBerries()
  if(bp)return pickBerries(bp)
  let f=lookFire()
@@ -8669,7 +8707,7 @@ function setupReflection(){
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.activeTexture(gl.TEXTURE0)
 }
 function* prepare(){
- if(!gl)throw Error('Enable WebGL in your browser to explore The Fells.')
+ if(!gl)throw Error('Enable WebGL in your browser to play The Last Expedition.')
  geo=program(vs,fs);sky=program(skyVS,skyFS);screen=buffer(new Float32Array([-1,-1,3,-1,-1,3]))
  yield* buildScene()
  $('loading').textContent="Preparing the landscape…"
@@ -8987,6 +9025,9 @@ canvas.onlostpointercapture=()=>dragging=false
 canvas.onpointerup=e=>{if(e.button===0)bowUp()}
 addEventListener('mouseup',e=>{if(e.button===0)bowUp()})
 $('start').onclick=()=>{leaveSpectator();setFlight(false);enter(!touch)}
+// Back to Hollowmere, where you arrived.
+$('home').onclick=()=>{goHome();enter(!touch)}
+function goHome(){if(spectator)leaveSpectator();if(typeof seated!=='undefined'&&seated)standUp();x=VILLAGE.u+9;z=VILLAGE.v+16;y=floorY(x,z);vy=0;yaw=Math.atan2(VILLAGE.u-x,-(VILLAGE.v-z));setFlight(false);refreshDetails(true);notice('Back in Hollowmere')}
 $('fly').onclick=()=>{leaveSpectator();setFlight(true);enter(!touch)}
 $('pause').onclick=pause
 $('sound').onclick=toggleAudio
@@ -9028,7 +9069,9 @@ window.onkeydown=e=>{
  if(k==='KeyV'){if(BUILD.on)BUILD.rot=(BUILD.rot+1)%4;return}
  if(k==='KeyM'){toggleAudio();return}
  if(k==='KeyN'){findWildlife();return}
- if(/^Digit[0-9]$/.test(k)){let i=(+k.slice(-1)+9)%10;if(e.shiftKey)visit(i);else selectSlot(i);return}
+ // Digits pick from the hotbar, crouching or not. (Shift+digit used to jump to a viewpoint, which sent
+ // anyone who crouched while changing tool back to the start.)
+ if(/^Digit[0-9]$/.test(k)){selectSlot((+k.slice(-1)+9)%10);return}
  if(!['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ControlLeft','KeyC','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))return
  if(k==='KeyW'){let now=performance.now();if(now-lastW<320)sprinting=true;lastW=now}
  e.preventDefault();enter(!touch&&!document.pointerLockElement);keys.add(k)
@@ -9146,7 +9189,8 @@ const COMMANDS={
   let u=parseFloat(a[0]),v=parseFloat(a[1])
   if(isFinite(u)&&isFinite(v)){x=clamp((u+4800)/9920)*9920-4800;z=clamp((v+3040)/9920)*9920-3040;y=floorY(x,z);vy=0;refreshDetails(true);return say('Teleported to '+Math.round(x)+', '+Math.round(z))}
   let q=a.join(' ').toLowerCase()
-  if(/village|hollowmere|market|town/.test(q)){x=VILLAGE.u+8;z=VILLAGE.v+12;y=floorY(x,z);vy=0;setFlight(false);refreshDetails(true);return say('Teleported to '+VILLAGE.name)}
+  if(/village|hollowmere|market|town|home|spawn/.test(q)){goHome();return say('Teleported to '+VILLAGE.name)}
+  {let p=PLACES.find(p=>p.name.toLowerCase().includes(q)||p.id===q);if(p){let s=p.kind==='lookout'?[p.u+2,p.v+8]:[p.u+6,p.v+8];x=s[0];z=s[1];y=floorY(x,z);vy=0;setFlight(false);refreshDetails(true);return say('Teleported to '+p.name)}}
   let i=spots.findIndex(s=>(s[4]||'').toLowerCase().includes(q)||(s[5]||'').toLowerCase().includes(q))
   if(i<0){let id=BIOMES.find(b=>b.name.toLowerCase().includes(q));if(id)i=spots.findIndex(s=>s[5]===id.name)}
   if(i<0)return say('No place called "'+q+'"')

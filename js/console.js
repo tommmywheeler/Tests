@@ -41,7 +41,8 @@ const COMMANDS={
   let u=parseFloat(a[0]),v=parseFloat(a[1])
   if(isFinite(u)&&isFinite(v)){x=clamp((u+4800)/9920)*9920-4800;z=clamp((v+3040)/9920)*9920-3040;y=floorY(x,z);vy=0;refreshDetails(true);return say('Teleported to '+Math.round(x)+', '+Math.round(z))}
   let q=a.join(' ').toLowerCase()
-  if(/village|hollowmere|market|town/.test(q)){x=VILLAGE.u+8;z=VILLAGE.v+12;y=floorY(x,z);vy=0;setFlight(false);refreshDetails(true);return say('Teleported to '+VILLAGE.name)}
+  if(/village|hollowmere|market|town|home|spawn/.test(q)){goHome();return say('Teleported to '+VILLAGE.name)}
+  {let p=PLACES.find(p=>p.name.toLowerCase().includes(q)||p.id===q);if(p){let s=p.kind==='lookout'?[p.u+2,p.v+8]:[p.u+6,p.v+8];x=s[0];z=s[1];y=floorY(x,z);vy=0;setFlight(false);refreshDetails(true);return say('Teleported to '+p.name)}}
   let i=spots.findIndex(s=>(s[4]||'').toLowerCase().includes(q)||(s[5]||'').toLowerCase().includes(q))
   if(i<0){let id=BIOMES.find(b=>b.name.toLowerCase().includes(q));if(id)i=spots.findIndex(s=>s[5]===id.name)}
   if(i<0)return say('No place called "'+q+'"')

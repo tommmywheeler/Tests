@@ -1,4 +1,4 @@
-# Tests: The Fells × Outdoor Boys (v2.9)
+# The Last Expedition (v2.10)
 
 A browser survival prototype. It combines **The Fells**, a 10 × 10 km low-poly island, with the
 **wildlife of Outdoor Boys**. You can walk or fly anywhere and watch the animals move along game
@@ -7,6 +7,10 @@ fires, felled trees and your logs save in the browser.
 
 Open `index.html` in a desktop browser with WebGL (GitHub Pages works). `The-Fells.html` is the
 same thing as a single file; rebuild it with `python3 tools/bundle.py` after editing.
+
+## v2.10 field notes
+
+The game is now called **The Last Expedition**. It no longer crashes when a wounded animal charges with the hacker view on: the charge, bear-fishing and seal events called a log removed in v2.7. Arrows stay stuck in the animal they hit and move with it. Butchering switches to the knife automatically. Shift and a number no longer jump to a viewpoint, which had been sending anyone who crouched while changing tools back to the start. The **Hollowmere** button on the pause screen (or `/tp home`) takes you back to where you arrived, and `/tp` also accepts any settlement name. Coordinates now sit small at the top left, and the biome name is bigger. The hacker view is all white except its diamonds, which keep their colours, and every animal now has a diamond. The yellow hub rings are gone. Bison and musk ox have their own models: a hump, a shaggy mane, a beard and a low head, plus a long skirt and swept horns for the musk ox.
 
 ## v2.9 field notes
 
@@ -72,7 +76,7 @@ Run `node expedition-check.cjs` for gameplay checks. Run `node bench.cjs` for a 
 | Shelter plan | `V` turn it · right-click cancel · `G` repair |
 | **Commands and cheats** | `T`, `/` or `Enter` opens the command box. `/help` lists them all |
 | Free flight · find wildlife | double-tap `Space` · `N` |
-| Viewpoints | `Shift` + digit, or the Viewpoints menu |
+| Viewpoints · back to Hollowmere | the Viewpoints menu · the Hollowmere button (or `/tp home`) |
 | Hacker view (AI goals and lines) · developer panel | `` ` `` · `Ctrl/⌘ S` |
 | 10× zoom (hold) · sound · controls · release cursor | `R` · `M` · `H` · `Esc` |
 

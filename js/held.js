@@ -63,8 +63,20 @@ function bowUp(){
  if(typeof twang==='function')twang()
 }
 function arrowStep(dt){
+ // An arrow in an animal stays in it, moving and turning with it; when the animal is gone (butchered,
+ // or out of range) the arrow goes too.
+ let live=null
  for(let a of arrows){
   a.age+=dt
+  if(a.stuck&&a.hit&&a.off){
+   live??=new Set([...herds.values()].flatMap(h=>h.none?[]:h.members))
+   let m=a.hit
+   if(!live.has(m)){a.age=1e9;continue}
+   let t=(m.yaw||0)-a.off[3],c=cos(t),s=sin(t),[ox,oy,oz]=a.off
+   a.x=m.x+ox*c-oz*s;a.y=m.y+oy;a.z=m.z+ox*s+oz*c
+   let [vx,vz]=a.v0;a.vx=vx*c-vz*s;a.vz=vx*s+vz*c
+   continue
+  }
   if(a.stuck)continue
   for(let k=0;k<4;k++){
    let h=dt/4
@@ -73,6 +85,7 @@ function arrowStep(dt){
    if(a.y<=g+.05||a.y<waterAt(a.x,a.z)-.2){a.y=max(a.y,g+.05);a.stuck=1;break}
    if(solidNear(a.x,a.z,.05)&&a.y<g+6){a.stuck=1;break}
    let hit=arrowHit(a)
+   if(hit&&hit.x!=null){a.stuck=1;a.hit=hit;a.x-=a.vx*h*1.5;a.z-=a.vz*h*1.5;a.y-=a.vy*h*1.5;a.off=[a.x-hit.x,a.y-hit.y,a.z-hit.z,hit.yaw||0];a.v0=[a.vx,a.vz];break}
    if(hit){a.stuck=1;a.hit=hit;break}
   }
  }

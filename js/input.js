@@ -64,6 +64,9 @@ canvas.onlostpointercapture=()=>dragging=false
 canvas.onpointerup=e=>{if(e.button===0)bowUp()}
 addEventListener('mouseup',e=>{if(e.button===0)bowUp()})
 $('start').onclick=()=>{leaveSpectator();setFlight(false);enter(!touch)}
+// Back to Hollowmere, where you arrived.
+$('home').onclick=()=>{goHome();enter(!touch)}
+function goHome(){if(spectator)leaveSpectator();if(typeof seated!=='undefined'&&seated)standUp();x=VILLAGE.u+9;z=VILLAGE.v+16;y=floorY(x,z);vy=0;yaw=Math.atan2(VILLAGE.u-x,-(VILLAGE.v-z));setFlight(false);refreshDetails(true);notice('Back in Hollowmere')}
 $('fly').onclick=()=>{leaveSpectator();setFlight(true);enter(!touch)}
 $('pause').onclick=pause
 $('sound').onclick=toggleAudio
@@ -105,7 +108,9 @@ window.onkeydown=e=>{
  if(k==='KeyV'){if(BUILD.on)BUILD.rot=(BUILD.rot+1)%4;return}
  if(k==='KeyM'){toggleAudio();return}
  if(k==='KeyN'){findWildlife();return}
- if(/^Digit[0-9]$/.test(k)){let i=(+k.slice(-1)+9)%10;if(e.shiftKey)visit(i);else selectSlot(i);return}
+ // Digits pick from the hotbar, crouching or not. (Shift+digit used to jump to a viewpoint, which sent
+ // anyone who crouched while changing tool back to the start.)
+ if(/^Digit[0-9]$/.test(k)){selectSlot((+k.slice(-1)+9)%10);return}
  if(!['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ControlLeft','KeyC','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))return
  if(k==='KeyW'){let now=performance.now();if(now-lastW<320)sprinting=true;lastW=now}
  e.preventDefault();enter(!touch&&!document.pointerLockElement);keys.add(k)
