@@ -60,8 +60,8 @@ function arrowStep(dt){
    let h=dt/4
    a.vy-=9.8*h*(a.bolt?.3:1);a.x+=a.vx*h;a.y+=a.vy*h;a.z+=a.vz*h
    let g=groundY(a.x,a.z)
-   if(a.y<=g+.05||a.y<waterAt(a.x,a.z)-.2){a.y=max(a.y,g+.05);a.stuck=1;break}
-   if(solidNear(a.x,a.z,.05)&&a.y<g+6){a.stuck=1;break}
+   if(a.y<=g+.05||a.y<waterAt(a.x,a.z)-.2){a.y=max(a.y,g+.05);a.stuck=1;arrowLanded(a);break}
+   if(solidNear(a.x,a.z,.05)&&a.y<g+6){a.stuck=1;arrowLanded(a);break}
    let hit=arrowHit(a)
    if(hit&&hit.x!=null){a.stuck=1;a.hit=hit;a.x-=a.vx*h*1.5;a.z-=a.vz*h*1.5;a.y-=a.vy*h*1.5;a.off=[a.x-hit.x,a.y-hit.y,a.z-hit.z,hit.yaw||0];a.v0=[a.vx,a.vz];break}
    if(hit){a.stuck=1;a.hit=hit;break}

@@ -93,11 +93,8 @@ function perceive(h){
   if(!h.cool&&(h.food<.52||b.atBank&&h.food<.8&&d<45)&&edible(h,b)&&d<range&&sees(m,n)){victim=b;range=d}
  }
  // Grazers stop and stare at you first; come closer (or run at them) and they bolt. Crouching gets you nearer.
- if(!flight&&!dying&&h.sp.tm==='flee'){
-  let d=hypot(m.x-x,m.z-z),k=crouching()?.55:running()&&walkSpeed>8?1.35:1,bolt=min(fear,h.sp.L>1?25:13)*k
-  if(d<bolt||h.stare>0&&d<bolt*1.25&&walkSpeed>5){if(!(h.fear>0))startFear(h,PLAYERREF)}
-  else if(d<bolt*2.1&&!h.fear&&!(h.stare>0)&&!(h.stareCool>0)&&sees(m,{x,z,y})){h.stare=2+h.rng()*2.5;h.stareCool=12}
- }
+ // Every kind takes to you in its own way (wary.js).
+ wary(h)
  // Panic spreads: a herd that bolts sets the prey around it running too.
  if(h.fear>0)for(let b of herds.values()){
   if(b===h||b.none||b.dead||b.fear>0||b.sp.tm!=='flee')continue

@@ -1,4 +1,37 @@
-# The Last Expedition (v2.47)
+# The Last Expedition (v2.48)
+
+## v2.48 — Wary animals, and one look
+
+**Animals react to you, each kind in its own way** (js/wary.js). Every species has four numbers: how far off it notices you, how close you can get before it bolts, how far it runs, and for how long. A few examples:
+
+| Animal | Notices you | Bolts at | Runs |
+|---|---|---|---|
+| Deer | 75 m | 32 m | 190 m |
+| Pronghorn | 110 m | 48 m | 300 m |
+| Elk | 85 m | 36 m | 220 m |
+| Moose | 55 m | 16 m | 90 m |
+| Bison | 55 m | 16 m | 70 m |
+| Musk ox | 50 m | 14 m | 60 m |
+| Hare | 30 m | 10 m | 70 m |
+| Lone wolf | 80 m | 40 m | 230 m |
+
+- **Prey:** when it notices you, it stops, lifts its head and watches. Take another 5 m towards a deer (8 m for slower kinds) and it's off. Linger without coming closer and it moves away at a walk, keeping an eye on you.
+- **How you move matters:**
+  - Crouching lets you get about half as close again before anything notices you.
+  - Running gets you noticed from 45% further away.
+  - Standing still helps a little.
+  - At night everything notices you later.
+- **Wolves:** a lone wolf, or a pair, is as shy as a fox and slips away early. A **pack of three or more** is bold:
+  - It holds its ground and watches you, backing off only a short way if you push right up to it.
+  - If the pack is hungry and it's dark, it may close in on you.
+  - **Shoot one of a pack and the whole pack comes for you.** Shoot a lone wolf and it runs.
+- **Bears** amble off when you come close. A mother with cubs may bluff-charge you briefly if you get too near.
+- **Missed shots:** everything near where the arrow lands bolts, and so does anything near you. A bold pack bristles and turns to face you instead.
+
+**One look: Ink everything II at 15%.** The other filters are off the menu. The Visuals panel in the pause menu has just Original or Ink everything II, its strength, and the line width.
+
+**Sharper animals in the ink look.** The colour-edge samples now land on whole pixels; before, linear filtering smeared a soft halo round small things like animals. The lines are now crisp rather than soft ramps.
+
 
 ## v2.47 — The story grows, three bows, and fixes
 

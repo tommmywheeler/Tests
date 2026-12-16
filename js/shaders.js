@@ -824,16 +824,20 @@ void main(){
   // still gets its line), lines inked in a deep shade of what they outline rather than black, heavier
   // close by and finer and fainter with distance, the sky only lightly touched; flat colour with soft steps.
   float z=Z(D(uv)),skyK=smoothstep(.9995,1.,D(uv));
-  float r=mix(1.7,.9,smoothstep(8.,140.,z))*lineW;
-  vec2 px=r/res;
-  vec3 tl=texture2D(colTex,uv+vec2(-px.x,px.y)).rgb,tr=texture2D(colTex,uv+px).rgb,bl=texture2D(colTex,uv-px).rgb,br=texture2D(colTex,uv+vec2(px.x,-px.y)).rgb;
-  vec3 cl=texture2D(colTex,uv-vec2(px.x,0.)).rgb,cr=texture2D(colTex,uv+vec2(px.x,0.)).rgb,cu=texture2D(colTex,uv+vec2(0.,px.y)).rgb,cd=texture2D(colTex,uv-vec2(0.,px.y)).rgb;
+  // Whole-pixel offsets from the pixel's own centre (v2.48): fractional ones read the colour through linear
+  // filtering, which smeared a soft grey halo round anything small, so animals looked blurred.
+  float r=max(1.,floor(mix(1.7,1.,smoothstep(8.,140.,z))*lineW+.5));
+  vec2 px=r/res,pc=(floor(uv*res)+.5)/res;
+  vec3 tl=texture2D(colTex,pc+vec2(-px.x,px.y)).rgb,tr=texture2D(colTex,pc+px).rgb,bl=texture2D(colTex,pc-px).rgb,br=texture2D(colTex,pc+vec2(px.x,-px.y)).rgb;
+  vec3 cl=texture2D(colTex,pc-vec2(px.x,0.)).rgb,cr=texture2D(colTex,pc+vec2(px.x,0.)).rgb,cu=texture2D(colTex,pc+vec2(0.,px.y)).rgb,cd=texture2D(colTex,pc-vec2(0.,px.y)).rgb;
   vec3 gx=(tr+2.*cr+br)-(tl+2.*cl+bl),gy=(tl+2.*cu+tr)-(bl+2.*cd+br);
   float g=sqrt(dot(gx,gx)+dot(gy,gy))/(.35+lum(o));
   float ce=smoothstep(.19,.52,g);
   vec2 e=edgesAt(uv,mix(2.,1.,smoothstep(8.,140.,z))*lineW/sc);
   // Thinner than a pixel's worth: the depth lines fade rather than shrink.
   float line=max(ce*.9,e.x*min(1.,lineW*1.4));
+  // A crisp line, not a soft ramp.
+  line=smoothstep(.3,.6,line);
   line*=mix(1.,.3,skyK)*(1.-.65*smoothstep(90.,700.,z));
   float n=5.,gg=l*n,lq=(floor(gg)+smoothstep(.3,.7,fract(gg)))/n;
   vec3 flatc=mix(clamp(o*lq/max(l,.03),0.,1.),o,skyK*.8);

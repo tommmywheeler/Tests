@@ -169,7 +169,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.47</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.48</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -1952,16 +1952,20 @@ void main(){
   // still gets its line), lines inked in a deep shade of what they outline rather than black, heavier
   // close by and finer and fainter with distance, the sky only lightly touched; flat colour with soft steps.
   float z=Z(D(uv)),skyK=smoothstep(.9995,1.,D(uv));
-  float r=mix(1.7,.9,smoothstep(8.,140.,z))*lineW;
-  vec2 px=r/res;
-  vec3 tl=texture2D(colTex,uv+vec2(-px.x,px.y)).rgb,tr=texture2D(colTex,uv+px).rgb,bl=texture2D(colTex,uv-px).rgb,br=texture2D(colTex,uv+vec2(px.x,-px.y)).rgb;
-  vec3 cl=texture2D(colTex,uv-vec2(px.x,0.)).rgb,cr=texture2D(colTex,uv+vec2(px.x,0.)).rgb,cu=texture2D(colTex,uv+vec2(0.,px.y)).rgb,cd=texture2D(colTex,uv-vec2(0.,px.y)).rgb;
+  // Whole-pixel offsets from the pixel's own centre (v2.48): fractional ones read the colour through linear
+  // filtering, which smeared a soft grey halo round anything small, so animals looked blurred.
+  float r=max(1.,floor(mix(1.7,1.,smoothstep(8.,140.,z))*lineW+.5));
+  vec2 px=r/res,pc=(floor(uv*res)+.5)/res;
+  vec3 tl=texture2D(colTex,pc+vec2(-px.x,px.y)).rgb,tr=texture2D(colTex,pc+px).rgb,bl=texture2D(colTex,pc-px).rgb,br=texture2D(colTex,pc+vec2(px.x,-px.y)).rgb;
+  vec3 cl=texture2D(colTex,pc-vec2(px.x,0.)).rgb,cr=texture2D(colTex,pc+vec2(px.x,0.)).rgb,cu=texture2D(colTex,pc+vec2(0.,px.y)).rgb,cd=texture2D(colTex,pc-vec2(0.,px.y)).rgb;
   vec3 gx=(tr+2.*cr+br)-(tl+2.*cl+bl),gy=(tl+2.*cu+tr)-(bl+2.*cd+br);
   float g=sqrt(dot(gx,gx)+dot(gy,gy))/(.35+lum(o));
   float ce=smoothstep(.19,.52,g);
   vec2 e=edgesAt(uv,mix(2.,1.,smoothstep(8.,140.,z))*lineW/sc);
   // Thinner than a pixel's worth: the depth lines fade rather than shrink.
   float line=max(ce*.9,e.x*min(1.,lineW*1.4));
+  // A crisp line, not a soft ramp.
+  line=smoothstep(.3,.6,line);
   line*=mix(1.,.3,skyK)*(1.-.65*smoothstep(90.,700.,z));
   float n=5.,gg=l*n,lq=(floor(gg)+smoothstep(.3,.7,fract(gg)))/n;
   vec3 flatc=mix(clamp(o*lq/max(l,.03),0.,1.),o,skyK*.8);
@@ -4621,11 +4625,8 @@ function perceive(h){
   if(!h.cool&&(h.food<.52||b.atBank&&h.food<.8&&d<45)&&edible(h,b)&&d<range&&sees(m,n)){victim=b;range=d}
  }
  // Grazers stop and stare at you first; come closer (or run at them) and they bolt. Crouching gets you nearer.
- if(!flight&&!dying&&h.sp.tm==='flee'){
-  let d=hypot(m.x-x,m.z-z),k=crouching()?.55:running()&&walkSpeed>8?1.35:1,bolt=min(fear,h.sp.L>1?25:13)*k
-  if(d<bolt||h.stare>0&&d<bolt*1.25&&walkSpeed>5){if(!(h.fear>0))startFear(h,PLAYERREF)}
-  else if(d<bolt*2.1&&!h.fear&&!(h.stare>0)&&!(h.stareCool>0)&&sees(m,{x,z,y})){h.stare=2+h.rng()*2.5;h.stareCool=12}
- }
+ // Every kind takes to you in its own way (wary.js).
+ wary(h)
  // Panic spreads: a herd that bolts sets the prey around it running too.
  if(h.fear>0)for(let b of herds.values()){
   if(b===h||b.none||b.dead||b.fear>0||b.sp.tm!=='flee')continue
@@ -10545,8 +10546,8 @@ function arrowStep(dt){
    let h=dt/4
    a.vy-=9.8*h*(a.bolt?.3:1);a.x+=a.vx*h;a.y+=a.vy*h;a.z+=a.vz*h
    let g=groundY(a.x,a.z)
-   if(a.y<=g+.05||a.y<waterAt(a.x,a.z)-.2){a.y=max(a.y,g+.05);a.stuck=1;break}
-   if(solidNear(a.x,a.z,.05)&&a.y<g+6){a.stuck=1;break}
+   if(a.y<=g+.05||a.y<waterAt(a.x,a.z)-.2){a.y=max(a.y,g+.05);a.stuck=1;arrowLanded(a);break}
+   if(solidNear(a.x,a.z,.05)&&a.y<g+6){a.stuck=1;arrowLanded(a);break}
    let hit=arrowHit(a)
    if(hit&&hit.x!=null){a.stuck=1;a.hit=hit;a.x-=a.vx*h*1.5;a.z-=a.vz*h*1.5;a.y-=a.vy*h*1.5;a.off=[a.x-hit.x,a.y-hit.y,a.z-hit.z,hit.yaw||0];a.v0=[a.vx,a.vz];break}
    if(hit){a.stuck=1;a.hit=hit;break}
@@ -13230,6 +13231,119 @@ function xbowModel(){
 }
 </script>
 <script>
+// ===== wary.js =====
+// ===== wary.js =====
+// How animals take to you (v2.48). Every kind has its own distances: how far off it notices you, how close
+// it lets you come before it goes, and how far it runs. Deer see you from far off, stop, lift their heads and
+// watch; take another step towards them and they're gone, a long way. Hares sit tight and then burst away
+// a short distance. Bison and musk ox stare you down and only shuffle off when you're close. A lone wolf
+// slinks off well before you're near; a pack holds its ground, watches you, and comes for you if you shoot
+// one of them. Bears move off from you unless you corner them; a sow with young may bluff-charge.
+//
+// How you move matters: crouched you get about half as close again, running announces you from twice as
+// far, standing still makes you easier to lose track of, and at night everything notices you later. A shot
+// that misses makes everything near where the arrow lands run (a pack only bristles and turns to you).
+//
+//   see   notices you from (m)       flee  bolts when you're closer than (m)
+//   run   how far it runs before it stops to look back (m)              time  how long it can keep running (s)
+const WARY_DEF={
+ deer:[75,32,190,40],reddeer:[80,34,200,40],roedeer:[65,26,160,32],marshdeer:[65,28,160,34],elk:[85,36,220,45],
+ pronghorn:[110,48,300,50],guanaco:[95,42,240,45],vicuna:[100,45,260,45],horse:[80,30,200,40],reindeer:[60,26,150,36],
+ moose:[55,16,90,24],bison:[55,16,70,20],muskox:[50,14,60,18],cow:[35,9,40,14],hcattle:[45,12,50,16],
+ sheep:[55,22,110,26],goat:[60,24,130,30],
+ hare:[30,10,70,16],viscacha:[30,10,60,14],beaver:[35,14,50,14],otter:[40,16,70,18],capybara:[45,18,80,20],tapir:[40,15,90,22],
+ fox:[55,26,150,30],arcticfox:[50,22,130,28],andeanfox:[50,22,130,28],coyote:[70,34,190,36],manedwolf:[70,30,170,34],
+ wolf:[80,40,230,40],
+ boar:[50,18,110,26],peccary:[45,16,90,22],badger:[30,10,40,14],wolverine:[45,16,90,22],anteater:[30,10,50,16],coati:[35,12,60,16],
+ capuchin:[40,16,60,16],howler:[40,14,50,14],
+ lynx:[55,26,160,30],puma:[60,28,180,30],ocelot:[45,20,120,24],jaguar:[50,20,140,26],
+ blackbear:[60,26,140,30],brownbear:[60,22,120,28],grizzly:[55,18,110,26],specbear:[55,22,120,28],sunbear:[50,20,110,26],
+ seal:[45,16,40,20]}
+const warySpec=sp=>{let d=WARY_DEF[sp.key];if(d)return {see:d[0],flee:d[1],run:d[2],time:d[3]};let s=sp.size;return {see:40+s*25,flee:14+s*8,run:90,time:24}}
+const BOLD_PACK=new Set(['wolf'])
+const URSINE=new Set(['blackbear','brownbear','grizzly','specbear','sunbear'])
+// A wolf pack of three or more is bold. Alone or in a pair, a wolf is as shy as a fox.
+const boldPack=h=>BOLD_PACK.has(h.sp.key)&&h.members.length>=3
+// How far it runs, and for how long, now come from the table (replacing the old four classes).
+fleeProfile=sp=>{let w=warySpec(sp);return {dist:w.run,max:w.time}}
+// How noticeable you are right now.
+function stealth(){
+ let k=1
+ if(crouching())k*=.55
+ else if(running()&&walkSpeed>8)k*=1.45
+ else if(walkSpeed<.4)k*=.75
+ if(climate.night>.6)k*=.7
+ return k
+}
+// Called from perceive() (a few times a second per herd).
+function wary(h){
+ if(flight||dying||h.legend||h.dead||h.none)return
+ if(h.fear>0||h.angry>0||h.quarry||h.raid)return
+ let m=h.members[0];if(!m)return
+ let w=warySpec(h.sp),k=stealth(),d=hypot(m.x-x,m.z-z)
+ if(d>w.see*1.5){h.watching=0;return}
+ let seen=sees(m,{x,z,y}),heard=d<w.flee*1.6*k&&walkSpeed>1.5&&!crouching()
+ if(!seen&&!heard){if(h.watching&&d>w.see)h.watching=0;return}
+ let see=w.see*k,flee=w.flee*k
+ // --- bold packs: hold, watch, back off if you push them, and come for you if they're hungry and it's dark.
+ if(boldPack(h)){
+  if(d<see*.6&&!(h.stare>0)&&!(h.stareCool>0)){h.stare=4+h.rng()*4;h.stareCool=14;h.state='Watching you'}
+  if(d<9*k+3){
+   if(h.food<.35&&climate.night>.6&&h.rng()<.35){packAttack(h,'The pack closes in on you!');return}
+   startFear(h,PLAYERREF,.3) // a short way off, then they stop and look back
+  }
+  return
+ }
+ // --- bears: amble off from you; too close, and a sow with young turns on you, briefly.
+ if(URSINE.has(h.sp.key)){
+  if(d<flee){
+   if(h.members.length>1&&d<flee*.55&&!(h.bluffT>simT)){h.bluffT=simT+120;h.angry=3.5;h.fear=0;notice('The '+h.sp.n.toLowerCase()+' charges to protect her cubs!');return}
+   startFear(h,PLAYERREF,.6)
+  }else if(d<see&&!(h.stare>0)&&!(h.stareCool>0)){h.stare=2+h.rng()*2;h.stareCool=20}
+  return
+ }
+ // --- everything else: notice, stop and watch, and go when you come on.
+ if(d<flee||h.stare>0&&walkSpeed>7&&d<see*.8){startFear(h,PLAYERREF);h.watching=0;return}
+ if(d<see){
+  if(!h.watching){h.watching=d;if(!(h.stareCool>0)){h.stare=2.5+h.rng()*4;h.stareCool=10+h.rng()*8}}
+  // Watching: closing in by a few metres more is enough to send it off.
+  else if(d<h.watching-(RUNNERS.has(h.sp.key)?5:8)*(crouching()?1.8:1)){startFear(h,PLAYERREF);h.watching=0;return}
+  // Still there and you're not going away: it moves off at a walk, keeping an eye on you.
+  if(!(h.stare>0)&&d<see*.75&&!h.route&&h.rng()<.06){h.avoid={x,z,until:simT+200};h.route=awayRoute?.(h)||null}
+ }else h.watching=0
+}
+function packAttack(h,msg){
+ h.angry=20;h.fear=0;h.quarry=null;h.feed=null;h.route=null;h.stare=0
+ if(msg)notice(msg)
+}
+// A shot that misses: whatever's near where the arrow lands runs; a bold pack turns towards you.
+function arrowLanded(a){
+ for(let h of herds.values()){
+  if(h.none||h.dead||h.legend||h.angry>0)continue
+  let m=h.members[0];if(!m)continue
+  let d=hypot(m.x-a.x,m.z-a.z),dp=hypot(m.x-x,m.z-z)
+  if(d>(a.bolt?22:28)&&dp>25)continue
+  if(boldPack(h)){h.stare=5;h.stareCool=12;h.state='Watching you';continue}
+  if(h.fear>0)continue
+  startFear(h,PLAYERREF,d<8?1:.8)
+  if(d<30&&hypot(m.x-x,m.z-z)<90&&!a.told){a.told=1;notice('Missed. The '+h.sp.n.toLowerCase()+(h.members.length>1?'s bolt':' bolts'))}
+ }
+}
+// Hit: a wolf on its own or with one other runs; one of a pack of three or more, and the whole pack comes.
+{
+ const hurt0=hurtAnimal
+ hurtAnimal=function(h,m,dmg,draw){
+  let pack=boldPack(h)
+  hurt0(h,m,dmg,draw)
+  if(h.dead||h.none||h.legend)return
+  if(BOLD_PACK.has(h.sp.key)){
+   if(pack&&h.members.length>=2)packAttack(h,'The pack turns on you!')
+   else if(h.angry>0){h.angry=0;startFear(h,PLAYERREF)}
+  }
+ }
+}
+</script>
+<script>
 // ===== yard.js =====
 // A separate, static scale study. Only GPU buffers survive between visits.
 let yard=null,yardMesh
@@ -13727,9 +13841,12 @@ COMMANDS.test=['','Visit the architecture study. Escape returns.',()=>{
   inkall:{label:'Ink everything',post:6},
   inkall2:{label:'Ink everything II',post:7},
  }
- const names=Object.keys(finishes)
+ // v2.48: one look now, Ink everything II (at 15% by default), or none. The rest are kept in the code but
+ // off the menu.
+ const names=['off','inkall2']
  let saved={};try{saved=JSON.parse(localStorage.getItem('tle.finish')||'{}')}catch{}
- let current=names.includes(saved.name)?saved.name:'off',amount=Number.isFinite(saved.amount)?saved.amount:100
+ if(saved.v!==48)saved={name:'inkall2',amount:15,line:saved.line}
+ let current=names.includes(saved.name)?saved.name:'inkall2',amount=Number.isFinite(saved.amount)?saved.amount:15
  LOOK.line=Number.isFinite(saved.line)?saved.line:.6
  function apply(){
   const f=finishes[current],k=amount/100
@@ -13742,7 +13859,7 @@ COMMANDS.test=['','Visit the architecture study. Escape returns.',()=>{
   }else{layer.style.display='none';if(canvas.dataset)delete canvas.dataset.print}
   LOOK.id=f.look||0;LOOK.post=f.post||0;LOOK.k=f.look||f.post?k:0
   if(canvas.style)canvas.style.imageRendering=LOOK.on&&LOOK.id===14&&k?'pixelated':''
-  try{localStorage.setItem('tle.finish',JSON.stringify({name:current,amount,line:LOOK.line}))}catch{}
+  try{localStorage.setItem('tle.finish',JSON.stringify({name:current,amount,line:LOOK.line,v:48}))}catch{}
   sync()
  }
  function set(name,level=amount,notify=true){

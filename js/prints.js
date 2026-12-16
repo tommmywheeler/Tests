@@ -79,9 +79,12 @@
   inkall:{label:'Ink everything',post:6},
   inkall2:{label:'Ink everything II',post:7},
  }
- const names=Object.keys(finishes)
+ // v2.48: one look now, Ink everything II (at 15% by default), or none. The rest are kept in the code but
+ // off the menu.
+ const names=['off','inkall2']
  let saved={};try{saved=JSON.parse(localStorage.getItem('tle.finish')||'{}')}catch{}
- let current=names.includes(saved.name)?saved.name:'off',amount=Number.isFinite(saved.amount)?saved.amount:100
+ if(saved.v!==48)saved={name:'inkall2',amount:15,line:saved.line}
+ let current=names.includes(saved.name)?saved.name:'inkall2',amount=Number.isFinite(saved.amount)?saved.amount:15
  LOOK.line=Number.isFinite(saved.line)?saved.line:.6
  function apply(){
   const f=finishes[current],k=amount/100
@@ -94,7 +97,7 @@
   }else{layer.style.display='none';if(canvas.dataset)delete canvas.dataset.print}
   LOOK.id=f.look||0;LOOK.post=f.post||0;LOOK.k=f.look||f.post?k:0
   if(canvas.style)canvas.style.imageRendering=LOOK.on&&LOOK.id===14&&k?'pixelated':''
-  try{localStorage.setItem('tle.finish',JSON.stringify({name:current,amount,line:LOOK.line}))}catch{}
+  try{localStorage.setItem('tle.finish',JSON.stringify({name:current,amount,line:LOOK.line,v:48}))}catch{}
   sync()
  }
  function set(name,level=amount,notify=true){
