@@ -40,18 +40,25 @@ function fieldKit(now){
  }
  const moving=grounded&&walkSpeed>.5,b=moving?phase:0
  let wave=sin(PI*clamp((now-swingAt)/380)),pull=drawStart?clamp((now-drawStart)/850):0
+ // The chop (v2.49): a short lift back, then the head comes down and forward onto what's under the
+ // crosshair, and back up. It turns over the top, in pitch, the way an axe is swung, not out to the side.
+ const st=typeof SWING_FIX==='number'?SWING_FIX:clamp((now-swingAt)/420),E=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+ const lift=E(st/.28)*(1-E((st-.28)/.2)),hit=E((st-.28)/.2)*(1-E((st-.55)/.45)),chop=id==='axe'||id==='hammer',stab=id==='knife'
+ if(chop||stab)wave=0
  X.reset();X.s(2.4,2.4,2.4)
  let small=id==='tinderbox'||id==='log'
- X.t((id==='bow'?.285:.38)+sin(b)*.011-.13*wave-.17*pull,(small?-.284:-.307)-.012*abs(sin(b))+.002*sin(now*.002)+.075*pull+.052*wave,-.70-.08*wave)
+ const BW=typeof BOWFIX==='object'&&BOWFIX||[.15,-.02,.16,-1.4]
+ X.t((id==='bow'?BW[0]:.38)+sin(b)*.011-.13*wave-.12*pull-(chop?.1*hit:stab?.08*hit:0),(small?-.284:-.307)+(id==='bow'?BW[1]:0)-.012*abs(sin(b))+.002*sin(now*.002)+.04*pull+.052*wave+(chop?.06*lift-.05*hit:stab?.02*hit:0),-.70-.08*wave-(chop?.14*hit:stab?.3*hit:0))
  X.s(.025,.025,.025)
  // The traveller's arm (v2.32): his maroon coat sleeve, the turned-back cuff and a bare hand.
  const coat=cc('#60393f'),cuff=cc('#693f43'),skin=cc('#d79e78'),skinD=cc('#b67955')
  X.push();X.r(2,.47);X.r(0,-.94)
  shaft([[-14,0,0,4,3.7,coat],[-5.6,0,0,3.4,3.2,coat],[-5.5,0,0,3.9,3.6,cuff],[-3.6,0,0,3.8,3.5,cuff],[-3.5,0,0,2.2,2.1,skinD],[-2,0,0,2,2,skin]])
  X.pop()
- plate(.65,-.75,-.48,1.85,2.05,1.4,skin,.64,skinD)
- X.r(2,(id==='bow'?-.48:small?.06:.22)+wave*.55)
- X.r(0,-.1-wave*.86+(act?.11*sin(now*.008):0));X.r(1,-.28)
+ // The hand: one square block closed round the grip.
+ plate(.3,-.6,-.2,2.3,2.7,2.1,skin,.12,skinD);plate(.3,-.6,2.05,2.1,2.5,.25,skinD,.1)
+ X.r(2,(id==='bow'?BW[2]:small?.06:.22)+wave*.55+(chop?.1*hit:0))
+ X.r(0,-.1-wave*.86+(chop?.42*lift-.95*hit:stab?-.35*hit:0)+(act?.11*sin(now*.008):0));X.r(1,-.28)
  if(id==='axe'||id==='hammer'){
   shaft([[-5,0,0,1.12,1,hide],[-4.4,0,0,1.21,1.02,seam],[-3,0,0,1,1,hide],[4,0,0,.94,.87,grain],[8,-.31,0,.78,.75,timber],[13,-.1,0,.96,.89,timber],[16,0,0,.87,.73,grain]])
   for(let i=0;i<4;i++)shaft([[2.15+i*.52,0,0,1.05,1,hide],[2.57+i*.52,0,0,1.08,1,i%2?grain:hide]])
@@ -75,7 +82,7 @@ function fieldKit(now){
  }else if(id==='bow'&&weapon().cross){
   xbowModel()
  }else if(id==='bow'){
-  X.push();X.r(1,-.52)
+  X.push();X.r(1,BW[3]+.28)
   for(let s of [-1,1]){
    let pts=[[0,0],[-.2,4],[.65,9],[2.3+pull,14],[4.6+pull*2,18-pull],[4.7+pull*2,20-pull*2],[4.1+pull*2,21-pull*2]]
    for(let i=1;i<pts.length;i++){

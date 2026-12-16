@@ -1,4 +1,12 @@
-# The Last Expedition (v2.49)
+# The Last Expedition (v2.50)
+
+## v2.50 — Hands and swings
+
+- **Square hand:** the traveller's hand is now a single square block closed round the grip, with no fingers.
+- **Axe and hammer:** the swing is a proper chop. A short lift back, then the head comes over the top, down and forward onto the crosshair, and back up. It used to swing out to the side.
+- **Knife:** now a quick forward stab.
+- **Bow:** held nearly upright, a little left of centre, leaning slightly to the left, with the arrow along the line of sight.
+
 
 ## v2.49 — A long list of fixes, new animal models, rivers that matter
 
