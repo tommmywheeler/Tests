@@ -46,22 +46,41 @@ function setupPeople(){
   let s=p.spots[d.spot]||p.spots.home||[p.u+3,p.v+3,0],u=s[0],v=s[1]
   if(d.off){let c=cos(s[2]),sn=sin(s[2]);u+=d.off[0]*c-d.off[1]*sn;v+=d.off[0]*sn+d.off[1]*c}
   let n={...d,u,v,y:s[3],yaw:s[2]+PI,home:[u,v],t:Math.random()*9,named:true}
+  if(!d.model)n.look=folkLook(d.col,(wardrobe[d.id]||[])[0],d.id)
   NPCS[d.id]=n;PEOPLE.push(n)
  }
  // Passers-by: people going about the market, and one or two in each hamlet.
  let names=['Miller','Baker','Weaver','Smith','Carter','Shepherd','Child','Child']
  for(let p of PLACES){
-  let rng=random('folk'+p.id),n=p.kind==='village'?8:p.kind==='lookout'?0:2
+  let rng=random('folk'+p.id),n=p.kind==='village'?10:p.kind==='lookout'?0:p.kind==='farm'?1:2
   for(let i=0;i<n;i++){
    let a=rng()*tau,r=4+rng()*(p.wander||8)*.6
-   PEOPLE.push({name:names[i%names.length],u:p.u+cos(a)*r,v:p.v+sin(a)*r,yaw:rng()*tau,place:p,col:[['#8a3a2a','#a85a3a','#6a5a7a','#4a4a5a','#5a7a8a','#8a7a4a','#a8486a','#4a7a4a'][i%8],'#3a2e24',['#c89a6a','#e0c090','#a87850'][i%3]],kid:names[i%names.length]==='Child',t:rng()*10,goal:null,wait:rng()*5})
+   let col=[['#8a3a2a','#a85a3a','#6a5a7a','#4a4a5a','#5a7a8a','#8a7a4a','#a8486a','#4a7a4a'][i%8],['#3a2e24','#4a4038','#2e3440','#5a4a30'][floor(rng()*4)],['#c89a6a','#e0c090','#a87850','#8a5a3a'][floor(rng()*4)]]
+   PEOPLE.push({name:names[i%names.length],u:p.u+cos(a)*r,v:p.v+sin(a)*r,yaw:rng()*tau,place:p,col,look:folkLook(col,HAIRS[floor(rng()*HAIRS.length)],p.id+i),kid:names[i%names.length]==='Child',t:rng()*10,goal:null,wait:rng()*5})
+  }
+  // Farmers in the fields: two to a farm, hoes in hand.
+  if(p.kind==='farm')for(let i=0;i<2;i++){
+   let col=[['#7a6a3a','#5a6a3a','#8a5a3a','#6a5a4a'][floor(rng()*4)],['#4a3a28','#3a3a30'][i],['#d0a070','#b07a50','#e0b890'][floor(rng()*3)]]
+   PEOPLE.push({name:'Farmer',u:p.u+i*3,v:p.v,yaw:0,place:p,routine:'farm',col,look:{...folkLook(col,HAIRS[floor(rng()*HAIRS.length)],p.id+'f'+i),tool:'hoe'},t:rng()*10})
   }
  }
+ // The lumberjack: one man and his axe, going from wood to wood.
+ let e=placeById('emberwood')||VILLAGE.place
+ if(e)PEOPLE.push({name:'Gil the lumberjack',u:e.u+20,v:e.v+20,yaw:0,routine:'lumber',col:['#8a2a2a','#3a3a30','#c89070'],look:{coat:'#7a2422',legs:'#33302a',boots:'#2a2018',hair:'#5a3a1a',skin:'#c89070',tool:'axe'},t:0,state:'look'})
 }
+// A villager's colours: coat, trousers and skin from their own, hair their own or one of the usual.
+const HAIRS=['#2a1a12','#4a2e1a','#6a4220','#8a5a2a','#b08850','#9a9488','#3a2a20','#7a3a1a']
+function folkLook(col,hair,seed){
+ let r=random('look'+seed),boots=['#2e2220','#3a2a1e','#242020'][floor(r()*3)]
+ return {coat:col[0],legs:col[1],boots,hair:hair||HAIRS[floor(r()*HAIRS.length)],skin:col[2]}
+}
+
 function folkStep(dt){
  for(let f of PEOPLE){
+  if(f.routine==='lumber'){lumberStep(f,dt);continue}
   if(abs(f.u-x)>300||abs(f.v-z)>300)continue
   if(f.routine==='balcony'){balconyStep(f,dt);continue}
+  if(f.routine==='farm'){farmStep(f,dt);continue}
   f.t+=dt
   if(f.named){
    // Named folk stay by their door and turn to face you when you come close.
@@ -86,11 +105,11 @@ const wardrobe={
  halvard:['#ddd9ca','#bc4c30','beard fur staff pack'],traveller:['#433020','#c48e46','fur pack']
 }
 function folkModel(){
- for(let f of PEOPLE)if(abs(f.u-x)<160&&abs(f.v-z)<160)drawFolk(f)
+ for(let f of PEOPLE)if(!f.hidden&&abs(f.u-x)<160&&abs(f.v-z)<160)drawFolk(f)
  
 }
 function drawFolk(f){
- if(f.model)return humanDraw(f)
+ if(f.model||f.look)return humanDraw(f)
  let {X,box,cc,cyl,blob}=OBM,[shirt,legs,skin]=f.col.map(cc)
  let [hair,trim,gear]=wardrobe[f.id]||['#513525','#a88454','']
  hair=cc(hair);trim=cc(trim)

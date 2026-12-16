@@ -220,7 +220,7 @@ assert(pack.quarry===prey&&prey.fear>0)
   let b=VILLAGE.solid[VILLAGE.solid.length-3];assert(villageBlocked(b.u,b.v)&&!villageBlocked(VILLAGE.u+20,VILLAGE.v+.5),'village collisions')
   assert(!inRange(SPECIES.deer,VILLAGE.u+10,VILLAGE.v),'animals kept out')
   // The places and their people, all on the footpaths.
-  assert(PLACES.length===8&&PLACES.every(p=>p.ready),'places '+PLACES.map(p=>p.id))
+  assert(PLACES.length===PLACE_DEFS.length&&PLACES.every(p=>p.ready),'places '+PLACES.map(p=>p.id))
   for(let p of PLACES){let near=PATHS.lines.some(L=>L.some(q=>hypot(q[0]-p.u,q[1]-p.v)<90));assert(near,p.id+' on a path')}
   for(let d of NPC_DEFS)assert(NPCS[d.id],'npc '+d.id)
   let lk=placeById('lookout'),fg=placeById('frostgate')

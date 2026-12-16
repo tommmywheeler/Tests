@@ -10,12 +10,17 @@
 // what's solid, where people stand and how the paths join it all up.
 const PLACES=[]
 const PLACE_DEFS=[
- {id:'hollowmere',name:'Hollowmere',kind:'village',near:[160,1920],search:900,clear:62,keep:72,style:'timber'},
- {id:'millbrook',name:'Millbrook',kind:'hamlet',near:[-2300,2050],search:1100,clear:30,keep:40,style:'timber',river:true},
- {id:'cragfold',name:'Cragfold',kind:'hamlet',near:[-1949,983],search:900,clear:28,keep:38,style:'stone'},
- {id:'gullhaven',name:'Gullhaven',kind:'hamlet',near:[3950,3150],search:1000,clear:28,keep:38,style:'timber',coast:true},
- {id:'emberwood',name:'Emberwood',kind:'hamlet',near:[1605,3795],search:900,clear:28,keep:38,style:'log'},
- {id:'tamarind',name:'Tamarind Landing',kind:'hamlet',near:[-2340,5300],search:1100,clear:26,keep:36,style:'stilt'},
+ {id:'hollowmere',name:'Hollowmere',kind:'village',near:[160,1920],search:900,clear:100,keep:108,style:'timber'},
+ {id:'millbrook',name:'Millbrook',kind:'hamlet',near:[-2300,2050],search:1100,clear:46,keep:54,style:'timber',river:true},
+ {id:'cragfold',name:'Cragfold',kind:'hamlet',near:[-1949,983],search:900,clear:46,keep:54,style:'stone'},
+ {id:'gullhaven',name:'Gullhaven',kind:'hamlet',near:[3950,3150],search:1000,clear:46,keep:54,style:'timber',coast:true},
+ {id:'emberwood',name:'Emberwood',kind:'hamlet',near:[1605,3795],search:900,clear:46,keep:54,style:'log'},
+ {id:'tamarind',name:'Tamarind Landing',kind:'hamlet',near:[-2340,5300],search:1100,clear:46,keep:54,style:'stilt'},
+ {id:'ashford',name:'Ashford',kind:'hamlet',near:[1900,1500],search:900,clear:46,keep:54,style:'timber',river:true,sep:900},
+ {id:'reedmere',name:'Reedmere',kind:'hamlet',near:[-700,3300],search:900,clear:46,keep:54,style:'timber',lake:true,sep:900},
+ {id:'oakfield',name:'Oakfield Farm',kind:'farm',near:[900,2500],search:900,clear:62,keep:45,sep:600,fields:true},
+ {id:'brackenhill',name:'Brackenhill Farm',kind:'farm',near:[-1000,1800],search:1000,clear:62,keep:45,sep:600,fields:true},
+ {id:'longacre',name:'Longacre Farm',kind:'farm',near:[600,3600],search:1000,clear:62,keep:45,sep:600,fields:true},
  {id:'frostgate',name:'Frostgate',kind:'outpost',clear:26,keep:36,style:'log'},
  {id:'lookout',name:'Three Fingers Lookout',kind:'lookout',clear:14,keep:0,style:'lookout'},
 ]
@@ -52,6 +57,7 @@ function findPeak(){
  for(let z=bz-40;z<=bz+40;z+=2)for(let x=bx-40;x<=bx+40;x+=2){let h=groundY(x,z);if(h>best[0])best=[h,x,z]}
  return best
 }
+const FARMLAND=new Set(['meadow','plains','steppe','broadleaf'])
 function placeWorld(){
  PLACES.length=0
  for(let def of PLACE_DEFS){
@@ -61,10 +67,12 @@ function placeWorld(){
    let n=r?max(8,floor(r/45)):1
    for(let a=0;a<n;a++){
     let t=a/n*tau+r*.01,u=cu+cos(t)*r,v=cv+sin(t)*r
-    if(PLACES.some(p=>hypot(p.u-u,p.v-v)<1300))continue
-    let f=flatness(u,v,def.kind==='village'?32:20)
+    if(PLACES.some(p=>hypot(p.u-u,p.v-v)<min(def.sep??1300,p.sep??1300)))continue
+    if(def.fields&&!FARMLAND.has(BIOMES[zone(u,v)]?.key))continue
+    let f=flatness(u,v,def.kind==='village'?32:def.fields?34:20)
     if(!isFinite(f))continue
     let score=f+r*.004
+    if(def.lake)score+=waterNear(u,v,60)||waterNear(u,v,95)?0:12
     if(def.river)score+=waterNear(u,v,70)||waterNear(u,v,110)?0:12
     if(def.coast){let c=sample(u,v,atlas.shore)*10;score+=c<20||c>160?15:abs(c-70)*.04}
     if(!best||score<best[2])best=[u,v,score]
@@ -235,48 +243,8 @@ function addHouse(p,u,v,yaw,w,d,h,roof,seed,style,name){
  if(name)p.spots[name]=r.door
  return r
 }
-// A ring of building plots round a centre, skipping any that would sit on a footpath.
-function plots(p,n,r0,r1,rng,gapR=5){
- let out=[]
- for(let i=0;i<n*3&&out.length<n;i++){
-  let a=i/(n*3)*tau*3+rng()*.2,r=r0+rng()*(r1-r0),u=p.u+cos(a)*r,v=p.v+sin(a)*r
-  if(nearPath(u,v,gapR)||out.some(o=>hypot(o[0]-u,o[1]-v)<12)||!isFinite(flatness(u,v,6)))continue
-  out.push([u,v,Math.atan2(-(p.u-u),p.v-v)])
- }
- return out
-}
-function layHollowmere(p){
- let {u:U,v:V}=p,rng=random('village')
- // The trampled square.
- let n=28,ring=[]
- for(let i=0;i<n;i++){let a=i/n*tau,r=(26+3*noise(cos(a)*2,sin(a)*2))*(1+.08*(rng()-.5)),q=[U+cos(a)*r,0,V+sin(a)*r];q[1]=groundY(q[0],q[2])+.06;ring.push(q)}
- let ctr=[U,groundY(U,V)+.07,V]
- for(let i=0;i<n;i++){let j=(i+1)%n,m1=[(ring[i][0]+U)/2,0,(ring[i][2]+V)/2],m2=[(ring[j][0]+U)/2,0,(ring[j][2]+V)/2];m1[1]=groundY(m1[0],m1[2])+.065;m2[1]=groundY(m2[0],m2[2])+.065;tri(ctr,m1,m2,VC.earth,9);quad(m1,ring[i],ring[j],m2,blend(VC.earth,toneAt(U,V),.35),9)}
- well(U,V)
- // Market stalls round the square, facing in; Edric's furs are on the first.
- for(let i=0;i<6;i++){let a=i/6*tau+.26,su=U+cos(a)*13,sv=V+sin(a)*13,yaw=Math.atan2(-(U-su),V-sv);stall(su,sv,yaw,i);if(i===0)p.spots.edric=[su+(U-su)*.18,sv+(V-sv)*.18,yaw+PI]}
- board(U+4.5,V+5.5,.4);p.spots.board=[U+4.5,V+5.5,.4];p.spots.aldric=[U+5.6,V+4.2,PI*.8]
- for(let [a,col] of [[.8,rgb(0xa82a2a)],[2.4,rgb(0x2a4a8a)],[4,rgb(0xc8a030)],[5.5,rgb(0x2a6a3a)]])banner(U+cos(a)*24,V+sin(a)*24,col)
- // The named buildings first, then ordinary houses, on plots clear of the roads.
- let lots=plots(p,14,34,46,rng,6)
- const named=[['tavern',5.5,3.4,3.6,'The Antler & Ash'],['smokehouse',3.2,2.6,2.8,'Smokehouse'],['outfitter',3.4,2.6,3,'Outfitters'],['lodge',4,3,3.2,"Huntmaster's lodge"]]
- lots.forEach(([u,v,yaw],i)=>{
-  let nm=named[i],w=nm?nm[1]:2.6+rng()*1.4,d=nm?nm[2]:2.2+rng()*.8,h=nm?nm[3]:2.9+rng()*.5
-  addHouse(p,u,v,yaw,w,d,h,rng()<.6?VC.thatch:VC.shingle,'hm'+i,'timber',nm?nm[0]:null)
- })
- p.wander=24
-}
-function layHamlet(p){
- let rng=random('hamlet'+p.id),style=p.style
- // A small green with a fire pit (or a well), three to five buildings round it.
- let g=groundY(p.u,p.v)
- for(let i=0;i<8;i++){let a=i/8*tau;cub(p.u+cos(a)*.9,g+.12,p.v+sin(a)*.9,.22,.14,.18,-a,VC.stone2)}
- for(let i=0;i<3;i++){let a=i*2.1;beam([p.u+cos(a)*.5,g+.15,p.v+sin(a)*.5],[p.u-cos(a)*.5,g+.3,p.v-sin(a)*.5],.14,.14,VC.logd)}
- p.solid.push({u:p.u,v:p.v,yaw:0,w:1.1,d:1.1})
- let lots=plots(p,3+floor(rng()*3),11,19,rng,4)
- lots.forEach(([u,v,yaw],i)=>addHouse(p,u,v,yaw,2.4+rng()*1.2,2+rng()*.8,2.7+rng()*.4,rng()<.5?VC.thatch:VC.shingle,p.id+i,style,i===0?'home':null))
- if(!p.spots.home){let a=rng()*tau;p.spots.home=[p.u+cos(a)*4,p.v+sin(a)*4,a]}
- // Something for each place's trade.
+// The layouts are in village.js. Each hamlet's trade, out in its yard:
+function hamletTrade(p,rng){
  let a=rng()*tau,tu=p.u+cos(a)*8,tv=p.v+sin(a)*8,tg=groundY(tu,tv)
  if(p.id==='millbrook'){ // a mill wheel standing in the yard (the leat comes later)
   for(let k=0;k<8;k++){let b=k/8*tau;beam([tu,tg+2+cos(b)*.2,tv+sin(b)*.2],[tu,tg+2+cos(b)*1.9,tv+sin(b)*1.9],.16,.3,VC.log)}
@@ -307,7 +275,6 @@ function layHamlet(p){
   }
   for(let k=0;k<6;k++)cub(tu+k*1.1*cos(a),tg+.3,tv+k*1.1*sin(a),.55,.08,1,a+PI/2,VC.log)
  }
- p.wander=10
 }
 // Three Fingers — south porch, storm shutters and a split cedar roof.
 let summitFire,hutLamp=null,doorOpen=false,doorTime=-1e4
@@ -548,6 +515,7 @@ function buildPlace(p){
   let panes=[];layLookout(p,PATHS.lookout,B=>glazedWalls(B,panes));finish()
   var glassFrom=batches.length;panes.forEach(f=>f());finish()
  }
+ else if(p.kind==='farm')layFarm(p)
  else layHamlet(p)
  finish();obstacles.length=ob
  p.parts=batches.splice(0).map(uploadDetail)

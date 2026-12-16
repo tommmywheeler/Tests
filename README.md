@@ -1,4 +1,32 @@
-# The Last Expedition (v2.43)
+# The Last Expedition (v2.44)
+
+## v2.44 — Villages, farms and the lumberjack
+
+**Hollowmere rebuilt** (js/village.js). The ring of houses is gone; the village now grows along its roads.
+- **Market:** an irregular square of trampled earth with cobbled patches. It has a stone market cross, the well off to one side, two loose rows of stalls with barrels and crates, carts, and banners.
+- **On the edges of the square:** the hall (stone, with a slate-roofed tower) and the tavern.
+- **Houses:** they line every road in, about 100 m out, with their doors to the road and front gardens before them. Some are two storeys.
+- **Behind the houses:** fenced vegetable gardens, sheds and wood stacks. The shops (outfitter, smokehouse, lodge) sit nearest the square, and there is a smithy with a forge and anvil. Haystacks are scattered at the outskirts.
+- All buildings are still rough massing, left for Astra to build out.
+
+**Hamlets** grow along their road the same way. Each has three to six houses, wood stacks and small gardens round its green, and keeps its own trade (mill wheel, nets, sheepfold, jetty).
+
+**Two new settlements**, joined to the footpath network:
+- **Ashford:** by a river ford, north-east of Hollowmere.
+- **Reedmere:** on a lake to the south-west.
+
+**Three farms**, placed on open meadow and plains: **Oakfield**, **Brackenhill** and **Longacre**.
+- **Buildings:** a farmhouse and a barn round a yard, with a haystack, wood and a cart.
+- **Fields:** four to six fenced ones of wheat, vegetables, kale and ploughed earth, plus a scarecrow.
+- **Farmers:** two to a farm, with hoes. They walk to a row, work along it hoeing (chips of earth fly), rest now and then, and go indoors at dusk.
+
+**Gil the lumberjack** roams the island with his axe.
+- **Near you:** he picks a standing tree away from paths and villages, walks up and swings at it, and it falls for real (with its stump left behind). He takes a short rest, fells another, and after three he heads off along the paths to another wood.
+- **Far away:** he just travels.
+- Felling is now one shared function (fellTree) for you and him.
+
+**Villagers look like the player character.** Everyone uses the traveller's model with their own coat, trousers, boots, hair and skin colours, keeping its shading. Each named person keeps their colours, and passers-by get their own. A work pose (arms swinging a tool, leaning from the hips) drives the hoeing and chopping. Halvard is unchanged.
+
 
 ## v2.43 — Tracking, trapping and trading
 

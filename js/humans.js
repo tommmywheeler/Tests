@@ -127,11 +127,50 @@ function humanTris(elder){
  }
  return out
 }
+// Villagers (v2.44): the traveller with his colours swapped (coat, trousers, boots, hair, skin), so everyone
+// shares the style and still looks like themselves. look: {coat, legs, boots, hair, skin, tool}. Each part
+// keeps the traveller's own shading by scaling the new colour as the old was scaled.
+const LOOK_FROM={coat:[0x60393f,[0x60393f,0x482930,0x693f43,0x331e22,0x392125,0x382125]],legs:[0x42302d,[0x42302d]],boots:[0x392524,[0x392524]],
+ hair:[0x422921,[0x422921,0x382320,0x50312a,0x32201e]],skin:[0xd79e78,[0xd79e78,0xe5a679,0xaa704f,0x975f45,0xc08964,0xa16c50,0xb67955]]}
+const hex3=c=>[(c>>16&255)/255,(c>>8&255)/255,(c&255)/255]
+function humanVariant(look){
+ let base=humanMesh(false),map=new Map()
+ for(let [part,[ref,list]] of Object.entries(LOOK_FROM)){
+  if(look[part]==null)continue
+  let want=hex3(typeof look[part]==='string'?parseInt(look[part].slice(1),16):look[part]),r=hex3(ref)
+  for(let c of list){let o=hex3(c);map.set(c,want.map((v,i)=>min(1,v*o[i]/max(.02,r[i]))))}
+ }
+ let out=[]
+ for(let {pts,col,joint} of base){
+  if(joint===9)continue
+  let c=map.get(col)||hex3(col)
+  for(let i=2;i<pts.length;i++)out.push([pts[0],pts[i-1],pts[i],c,joint])
+ }
+ // A tool in the right hand, moving with the arm: an axe or a hoe.
+ if(look.tool){
+  const wood=[.48,.33,.2],iron=[.55,.56,.6],T=(a,b,c,col)=>out.push([a,b,c,col,-2])
+  const bar=(p,q,w,col)=>{let [ax,ay,az]=p,[bx,by,bz]=q;for(let [dx,dz] of [[w,0],[0,w],[-w,0],[0,-w]]){let [ex,ez]=[dz,-dx];T([ax+dx,ay,az+dz],[bx+dx,by,bz+dz],[bx+ex,by,bz+ez],col);T([ax+dx,ay,az+dz],[bx+ex,by,bz+ez],[ax+ex,ay,az+ez],col)}}
+  let hx=-.368,hy=.774,hz=.083
+  bar([hx,hy-.25,hz+.05],[hx,hy+.55,hz+.05],.02,wood)
+  if(look.tool==='axe'){T([hx,hy+.5,hz+.03],[hx,hy+.36,hz+.03],[hx,hy+.43,hz+.22],iron);T([hx,hy+.36,hz+.07],[hx,hy+.5,hz+.07],[hx,hy+.43,hz+.22],iron)}
+  else{T([hx-.02,hy+.55,hz],[hx+.02,hy+.55,hz],[hx,hy+.5,hz+.2],iron);T([hx+.02,hy+.55,hz],[hx-.02,hy+.55,hz],[hx,hy+.5,hz+.2],iron)}
+ }
+ return out
+}
+const lookKey=l=>Object.values(l).join(',')
 // Walking and sitting, bending the model at hip, knee and shoulder. walk 0–1 blends the stride in, ph is
 // its phase; sit 0–1 folds the legs to a chair (thighs level, shins straight down) and lowers the body.
-function humanPose(p,joint,ph,walk,sit){
+function humanPose(p,joint,ph,walk,sit,work=0){
  let [x,y,z]=p,side=Math.sign(joint),j=abs(joint)
  const rot=(py,pz,a)=>{let dy=y-py,dz=z-pz,c=cos(a),s=sin(a);y=py+dy*c-dz*s;z=pz+dy*s+dz*c}
+ // Working (v2.44): hoeing or chopping. Both arms come up and forward together and swing down, the body
+ // leans into it from the hips.
+ if(work>0){
+  let swing=.5+.5*sin(ph*.55)
+  if(j===2)rot(1.26,0,-(1.35+1.05*swing)*work)
+  if(j!==1&&y>.74)rot(.74,0,-.32*work*(.4+.6*swing))
+  return [x,y,z]
+ }
  if(j===1){
   let A=-PI/2*sit+.42*sin(ph)*side*walk,B=PI/2*sit+.5*walk*max(0,sin(ph+PI/2)*side)
   if(y<.44)rot(.44,0,B)
@@ -142,11 +181,12 @@ function humanPose(p,joint,ph,walk,sit){
  return [x,y-.24*sit+.025*walk*abs(cos(ph)),z]
 }
 function humanDraw(f){
- let {X,tri}=OBM,M=HUMAN[f.model]??=humanTris(f.model==='elder')
- let walk=f.walkK??(f.moving?1:0),sit=f.sitK||0,ph=f.t*5.2
+ let {X,tri}=OBM,M=f.look?HUMAN['v:'+(f.lookKey??=lookKey(f.look))]??=humanVariant(f.look):HUMAN[f.model]??=humanTris(f.model==='elder')
+ let walk=f.walkK??(f.moving?1:0),sit=f.sitK||0,work=f.workK||0,ph=f.t*5.2
  X.reset();X.t(f.u,f.y??groundY(f.u,f.v),f.v);X.r(1,PI-f.yaw)
- if(walk<.01&&sit<.01){for(let t of M)tri(t[0],t[1],t[2],t[3]);return}
- for(let t of M){let k=t[4];tri(humanPose(t[0],k,ph,walk,sit),humanPose(t[1],k,ph,walk,sit),humanPose(t[2],k,ph,walk,sit),t[3])}
+ if(f.kid)X.s(.72,.72,.72)
+ if(walk<.01&&sit<.01&&work<.01){for(let t of M)tri(t[0],t[1],t[2],t[3]);return}
+ for(let t of M){let k=t[4];tri(humanPose(t[0],k,ph,walk,sit,work),humanPose(t[1],k,ph,walk,sit,work),humanPose(t[2],k,ph,walk,sit,work),t[3])}
 }
 // Halvard's day on his balcony: he walks slowly round the hut, stops at the corners to look out at the
 // mountains, and now and then sits a while in his chair. Come up to him and he stops and turns to you

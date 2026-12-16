@@ -88,14 +88,22 @@ function chop(){
  chips(t.u-sin(yaw)*.3,groundY(t.u,t.v)+(t.log?.3:1),t.v+cos(yaw)*.3,6)
  let hits=(t.log?2:3)+t.grade
  if(++t.hits<hits)return
+ fellTree(t,yaw,true)
+}
+// A tree comes down: yours (logs to your pile) or the lumberjack's (the logs are his).
+function fellTree(t,dir,byPlayer){
+ if(expedition.cut[t.key])return
  for(let r of t.ranges){
   gl.bindBuffer(gl.ARRAY_BUFFER,r.buf);gl.bufferSubData(gl.ARRAY_BUFFER,r.offset,new Uint8Array(r.size))
  }
  expedition.cut[t.key]=[t.u,t.v,t.log,t.grade]
- let n=t.log?2:t.h>=14||t.grade?4:3
- expedition.logs[t.grade]+=n
- notice('+'+n+' '+woodNames[t.grade].toLowerCase()+' logs')
- if(!t.log){let gb=treeMesh(t);if(gb)FALLING.push({u:t.u,v:t.v,g:groundY(t.u,t.v),h:min(16,t.h||8),dir:yaw,t0:now,gb});sfx('treefall',.5)}
+ if(byPlayer){
+  let n=t.log?2:t.h>=14||t.grade?4:3
+  expedition.logs[t.grade]+=n
+  notice('+'+n+' '+woodNames[t.grade].toLowerCase()+' logs')
+ }
+ let near=hypot(t.u-x,t.v-z)<400
+ if(!t.log&&near){let gb=treeMesh(t);if(gb)FALLING.push({u:t.u,v:t.v,g:groundY(t.u,t.v),h:min(16,t.h||8),dir,t0:performance.now(),gb});sfx('treefall',.5*(byPlayer?1:max(0,1-hypot(t.u-x,t.v-z)/250)))}
  let k=floor(t.u/32)*512+floor(t.v/32),cellTile=detailTiles.get(k)
  if(cellTile){for(let p of cellTile.parts)gl.deleteBuffer(p.buf);detailTiles.delete(k);lastTile=''}
  campDirty=true;shadowWant=true;previousView=null;saveCamp()

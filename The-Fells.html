@@ -169,7 +169,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.43</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.44</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -6393,12 +6393,17 @@ function sealLife(h,dt){
 // what's solid, where people stand and how the paths join it all up.
 const PLACES=[]
 const PLACE_DEFS=[
- {id:'hollowmere',name:'Hollowmere',kind:'village',near:[160,1920],search:900,clear:62,keep:72,style:'timber'},
- {id:'millbrook',name:'Millbrook',kind:'hamlet',near:[-2300,2050],search:1100,clear:30,keep:40,style:'timber',river:true},
- {id:'cragfold',name:'Cragfold',kind:'hamlet',near:[-1949,983],search:900,clear:28,keep:38,style:'stone'},
- {id:'gullhaven',name:'Gullhaven',kind:'hamlet',near:[3950,3150],search:1000,clear:28,keep:38,style:'timber',coast:true},
- {id:'emberwood',name:'Emberwood',kind:'hamlet',near:[1605,3795],search:900,clear:28,keep:38,style:'log'},
- {id:'tamarind',name:'Tamarind Landing',kind:'hamlet',near:[-2340,5300],search:1100,clear:26,keep:36,style:'stilt'},
+ {id:'hollowmere',name:'Hollowmere',kind:'village',near:[160,1920],search:900,clear:100,keep:108,style:'timber'},
+ {id:'millbrook',name:'Millbrook',kind:'hamlet',near:[-2300,2050],search:1100,clear:46,keep:54,style:'timber',river:true},
+ {id:'cragfold',name:'Cragfold',kind:'hamlet',near:[-1949,983],search:900,clear:46,keep:54,style:'stone'},
+ {id:'gullhaven',name:'Gullhaven',kind:'hamlet',near:[3950,3150],search:1000,clear:46,keep:54,style:'timber',coast:true},
+ {id:'emberwood',name:'Emberwood',kind:'hamlet',near:[1605,3795],search:900,clear:46,keep:54,style:'log'},
+ {id:'tamarind',name:'Tamarind Landing',kind:'hamlet',near:[-2340,5300],search:1100,clear:46,keep:54,style:'stilt'},
+ {id:'ashford',name:'Ashford',kind:'hamlet',near:[1900,1500],search:900,clear:46,keep:54,style:'timber',river:true,sep:900},
+ {id:'reedmere',name:'Reedmere',kind:'hamlet',near:[-700,3300],search:900,clear:46,keep:54,style:'timber',lake:true,sep:900},
+ {id:'oakfield',name:'Oakfield Farm',kind:'farm',near:[900,2500],search:900,clear:62,keep:45,sep:600,fields:true},
+ {id:'brackenhill',name:'Brackenhill Farm',kind:'farm',near:[-1000,1800],search:1000,clear:62,keep:45,sep:600,fields:true},
+ {id:'longacre',name:'Longacre Farm',kind:'farm',near:[600,3600],search:1000,clear:62,keep:45,sep:600,fields:true},
  {id:'frostgate',name:'Frostgate',kind:'outpost',clear:26,keep:36,style:'log'},
  {id:'lookout',name:'Three Fingers Lookout',kind:'lookout',clear:14,keep:0,style:'lookout'},
 ]
@@ -6435,6 +6440,7 @@ function findPeak(){
  for(let z=bz-40;z<=bz+40;z+=2)for(let x=bx-40;x<=bx+40;x+=2){let h=groundY(x,z);if(h>best[0])best=[h,x,z]}
  return best
 }
+const FARMLAND=new Set(['meadow','plains','steppe','broadleaf'])
 function placeWorld(){
  PLACES.length=0
  for(let def of PLACE_DEFS){
@@ -6444,10 +6450,12 @@ function placeWorld(){
    let n=r?max(8,floor(r/45)):1
    for(let a=0;a<n;a++){
     let t=a/n*tau+r*.01,u=cu+cos(t)*r,v=cv+sin(t)*r
-    if(PLACES.some(p=>hypot(p.u-u,p.v-v)<1300))continue
-    let f=flatness(u,v,def.kind==='village'?32:20)
+    if(PLACES.some(p=>hypot(p.u-u,p.v-v)<min(def.sep??1300,p.sep??1300)))continue
+    if(def.fields&&!FARMLAND.has(BIOMES[zone(u,v)]?.key))continue
+    let f=flatness(u,v,def.kind==='village'?32:def.fields?34:20)
     if(!isFinite(f))continue
     let score=f+r*.004
+    if(def.lake)score+=waterNear(u,v,60)||waterNear(u,v,95)?0:12
     if(def.river)score+=waterNear(u,v,70)||waterNear(u,v,110)?0:12
     if(def.coast){let c=sample(u,v,atlas.shore)*10;score+=c<20||c>160?15:abs(c-70)*.04}
     if(!best||score<best[2])best=[u,v,score]
@@ -6618,48 +6626,8 @@ function addHouse(p,u,v,yaw,w,d,h,roof,seed,style,name){
  if(name)p.spots[name]=r.door
  return r
 }
-// A ring of building plots round a centre, skipping any that would sit on a footpath.
-function plots(p,n,r0,r1,rng,gapR=5){
- let out=[]
- for(let i=0;i<n*3&&out.length<n;i++){
-  let a=i/(n*3)*tau*3+rng()*.2,r=r0+rng()*(r1-r0),u=p.u+cos(a)*r,v=p.v+sin(a)*r
-  if(nearPath(u,v,gapR)||out.some(o=>hypot(o[0]-u,o[1]-v)<12)||!isFinite(flatness(u,v,6)))continue
-  out.push([u,v,Math.atan2(-(p.u-u),p.v-v)])
- }
- return out
-}
-function layHollowmere(p){
- let {u:U,v:V}=p,rng=random('village')
- // The trampled square.
- let n=28,ring=[]
- for(let i=0;i<n;i++){let a=i/n*tau,r=(26+3*noise(cos(a)*2,sin(a)*2))*(1+.08*(rng()-.5)),q=[U+cos(a)*r,0,V+sin(a)*r];q[1]=groundY(q[0],q[2])+.06;ring.push(q)}
- let ctr=[U,groundY(U,V)+.07,V]
- for(let i=0;i<n;i++){let j=(i+1)%n,m1=[(ring[i][0]+U)/2,0,(ring[i][2]+V)/2],m2=[(ring[j][0]+U)/2,0,(ring[j][2]+V)/2];m1[1]=groundY(m1[0],m1[2])+.065;m2[1]=groundY(m2[0],m2[2])+.065;tri(ctr,m1,m2,VC.earth,9);quad(m1,ring[i],ring[j],m2,blend(VC.earth,toneAt(U,V),.35),9)}
- well(U,V)
- // Market stalls round the square, facing in; Edric's furs are on the first.
- for(let i=0;i<6;i++){let a=i/6*tau+.26,su=U+cos(a)*13,sv=V+sin(a)*13,yaw=Math.atan2(-(U-su),V-sv);stall(su,sv,yaw,i);if(i===0)p.spots.edric=[su+(U-su)*.18,sv+(V-sv)*.18,yaw+PI]}
- board(U+4.5,V+5.5,.4);p.spots.board=[U+4.5,V+5.5,.4];p.spots.aldric=[U+5.6,V+4.2,PI*.8]
- for(let [a,col] of [[.8,rgb(0xa82a2a)],[2.4,rgb(0x2a4a8a)],[4,rgb(0xc8a030)],[5.5,rgb(0x2a6a3a)]])banner(U+cos(a)*24,V+sin(a)*24,col)
- // The named buildings first, then ordinary houses, on plots clear of the roads.
- let lots=plots(p,14,34,46,rng,6)
- const named=[['tavern',5.5,3.4,3.6,'The Antler & Ash'],['smokehouse',3.2,2.6,2.8,'Smokehouse'],['outfitter',3.4,2.6,3,'Outfitters'],['lodge',4,3,3.2,"Huntmaster's lodge"]]
- lots.forEach(([u,v,yaw],i)=>{
-  let nm=named[i],w=nm?nm[1]:2.6+rng()*1.4,d=nm?nm[2]:2.2+rng()*.8,h=nm?nm[3]:2.9+rng()*.5
-  addHouse(p,u,v,yaw,w,d,h,rng()<.6?VC.thatch:VC.shingle,'hm'+i,'timber',nm?nm[0]:null)
- })
- p.wander=24
-}
-function layHamlet(p){
- let rng=random('hamlet'+p.id),style=p.style
- // A small green with a fire pit (or a well), three to five buildings round it.
- let g=groundY(p.u,p.v)
- for(let i=0;i<8;i++){let a=i/8*tau;cub(p.u+cos(a)*.9,g+.12,p.v+sin(a)*.9,.22,.14,.18,-a,VC.stone2)}
- for(let i=0;i<3;i++){let a=i*2.1;beam([p.u+cos(a)*.5,g+.15,p.v+sin(a)*.5],[p.u-cos(a)*.5,g+.3,p.v-sin(a)*.5],.14,.14,VC.logd)}
- p.solid.push({u:p.u,v:p.v,yaw:0,w:1.1,d:1.1})
- let lots=plots(p,3+floor(rng()*3),11,19,rng,4)
- lots.forEach(([u,v,yaw],i)=>addHouse(p,u,v,yaw,2.4+rng()*1.2,2+rng()*.8,2.7+rng()*.4,rng()<.5?VC.thatch:VC.shingle,p.id+i,style,i===0?'home':null))
- if(!p.spots.home){let a=rng()*tau;p.spots.home=[p.u+cos(a)*4,p.v+sin(a)*4,a]}
- // Something for each place's trade.
+// The layouts are in village.js. Each hamlet's trade, out in its yard:
+function hamletTrade(p,rng){
  let a=rng()*tau,tu=p.u+cos(a)*8,tv=p.v+sin(a)*8,tg=groundY(tu,tv)
  if(p.id==='millbrook'){ // a mill wheel standing in the yard (the leat comes later)
   for(let k=0;k<8;k++){let b=k/8*tau;beam([tu,tg+2+cos(b)*.2,tv+sin(b)*.2],[tu,tg+2+cos(b)*1.9,tv+sin(b)*1.9],.16,.3,VC.log)}
@@ -6690,7 +6658,6 @@ function layHamlet(p){
   }
   for(let k=0;k<6;k++)cub(tu+k*1.1*cos(a),tg+.3,tv+k*1.1*sin(a),.55,.08,1,a+PI/2,VC.log)
  }
- p.wander=10
 }
 // Three Fingers — south porch, storm shutters and a split cedar roof.
 let summitFire,hutLamp=null,doorOpen=false,doorTime=-1e4
@@ -6931,6 +6898,7 @@ function buildPlace(p){
   let panes=[];layLookout(p,PATHS.lookout,B=>glazedWalls(B,panes));finish()
   var glassFrom=batches.length;panes.forEach(f=>f());finish()
  }
+ else if(p.kind==='farm')layFarm(p)
  else layHamlet(p)
  finish();obstacles.length=ob
  p.parts=batches.splice(0).map(uploadDetail)
@@ -7003,6 +6971,341 @@ function keeperHearth(t){
  for(let i=0;i<7;i++){
   let k=(t*.2+i/7)%1,r=.12+.23*sin(k*PI)
   blob(k*k*1.86,k*3.1,.13*sin(k*8),r*(1-k),r*(1-k),r*(1-k),cc('#a09a9e'),i+5)
+ }
+}
+</script>
+<script>
+// ===== village.js =====
+// ===== village.js =====
+// The lived-in island (v2.44). Hollowmere rebuilt as a medieval market village grown along its roads; the
+// hamlets laid out the same way, each its own; farms in the open country, with farmers working the fields;
+// and a lumberjack who goes about the woods felling trees.
+//
+// Buildings stay rough massing for Astra to build out. What this file decides is where things are: houses
+// face the road with their doors, set back by front gardens; behind them are yards, sheds, wood stacks and
+// fenced plots; the market is an irregular square with rows of stalls, a cross and a well, the hall and the
+// tavern on its edges and the smithy close by.
+
+// --- streets --------------------------------------------------------------------------------------------
+// Every footpath that passes close to a place, as lines running out from its middle, every 2 m.
+function streetsOf(p,R){
+ let out=[]
+ for(let L of PATHS.lines){
+  if(L===PATHS.lookout||!L.length)continue
+  let bi=-1,bd=1e9
+  for(let i=0;i<L.length;i++){let d=hypot(L[i][0]-p.u,L[i][1]-p.v);if(d<bd){bd=d;bi=i}}
+  if(bd>R*.45)continue
+  for(let dir of [-1,1]){
+   let pts=[]
+   for(let i=bi;i>=0&&i<L.length;i+=dir){let q=L[i];if(hypot(q[0]-p.u,q[1]-p.v)>R+8)break;pts.push([q[0],q[1]])}
+   if(pts.length<2)continue
+   let fine=[pts[0]]
+   for(let i=1;i<pts.length;i++){let [a,b]=pts[i-1],[c,d]=pts[i],l=hypot(c-a,d-b);for(let s=2;s<=l;s+=2)fine.push([mix(a,c,s/l),mix(b,d,s/l)])}
+   out.push(fine)
+  }
+ }
+ return out
+}
+// Plots along the streets: houses with their doors to the road, set back by a front garden, not in a ring.
+function streetPlots(p,R,rng,{r0=20,step=[9,15],setback=[6.5,9.5],size=[2.4,3.6],gap=.22}={}){
+ let out=[],taken=[...(p.taken||[])]
+ for(let S of streetsOf(p,R)){
+  let s=r0/2
+  while(s<S.length-1){
+   let i=Math.round(s),[u0,v0]=S[i],[u1,v1]=S[min(S.length-1,i+1)],[ub,vb]=S[max(0,i-1)]
+   if(hypot(u0-p.u,v0-p.v)<r0){s+=1;continue}
+   let tx=u1-ub,tz=v1-vb,tl=hypot(tx,tz)||1;tx/=tl;tz/=tl
+   for(let side of [-1,1]){
+    if(rng()<gap)continue
+    let w=size[0]+rng()*(size[1]-size[0]),d=2+rng()*.9,sb=setback[0]+rng()*(setback[1]-setback[0])
+    let nx=-tz*side,nz=tx*side,u=u0+nx*(sb+d),v=v0+nz*(sb+d)
+    let rr=hypot(w,d)+2.2
+    if(hypot(u-p.u,v-p.v)>R||nearPath(u,v,d+3.2)||taken.some(o=>hypot(o[0]-u,o[1]-v)<o[2]+rr)||!isFinite(flatness(u,v,max(w,d)+1)))continue
+    let yaw=Math.atan2(nx,-nz)+(rng()-.5)*.16
+    taken.push([u,v,rr]);out.push({u,v,yaw,w,d,nx,nz,road:[u0,v0]})
+   }
+   s+=(step[0]+rng()*(step[1]-step[0]))/2
+  }
+ }
+ p.taken=taken
+ return out
+}
+function freeSpot(p,r,rr,rng,tries=40,pathGap=4){
+ for(let k=0;k<tries;k++){
+  let a=rng()*tau,d=r*(.85+.3*rng()),u=p.u+cos(a)*d,v=p.v+sin(a)*d
+  if(nearPath(u,v,rr+pathGap)||(p.taken||[]).some(o=>hypot(o[0]-u,o[1]-v)<o[2]+rr)||!isFinite(flatness(u,v,rr)))continue
+  ;(p.taken??=[]).push([u,v,rr+1]);return [u,v]
+ }
+ return null
+}
+// --- small things ---------------------------------------------------------------------------------------
+function fence(pts,closed){
+ let n=pts.length
+ for(let i=0;i<(closed?n:n-1);i++){
+  let [a,b]=pts[i],[c,d]=pts[(i+1)%n],l=hypot(c-a,d-b),k=max(1,Math.round(l/2.6))
+  for(let j=0;j<=k;j++){let u=mix(a,c,j/k),v=mix(b,d,j/k),g=groundY(u,v);beam([u,g-.2,v],[u,g+1,v],.09,.09,VC.logd)}
+  for(let h of [.45,.85])for(let j=0;j<k;j++){let u=mix(a,c,j/k),v=mix(b,d,j/k),u2=mix(a,c,(j+1)/k),v2=mix(b,d,(j+1)/k);beam([u,groundY(u,v)+h,v],[u2,groundY(u2,v2)+h,v2],.05,.07,VC.log)}
+ }
+}
+function woodpile(u,v,yaw){let g=groundY(u,v);for(let j=0;j<3;j++)for(let i=0;i<5-j;i++)cub(u+cos(yaw)*(i-2+j*.5)*.34,g+.17+j*.3,v+sin(yaw)*(i-2+j*.5)*.34,.16,.15,.5,yaw+PI/2,mul(VC.log,.85+.25*((i+j)%2)),VC.earth)}
+function barrel(u,v){let g=groundY(u,v);cub(u,g+.45,v,.3,.45,.3,u,rgb(0x6a4a2a),rgb(0x5a3a22))}
+function crate(u,v,yaw){let g=groundY(u,v);cub(u,g+.3,v,.32,.3,.32,yaw,rgb(0x9a7a4a))}
+function haystack(u,v){let g=groundY(u,v);cub(u,g+.7,v,1.3,.7,1.1,u*.1,VC.thatch,mul(VC.thatch,1.1));cub(u,g+1.6,v,.9,.3,.8,u*.1,mul(VC.thatch,1.05))}
+function cart(u,v,yaw){
+ let g=groundY(u,v),c=cos(yaw),s=sin(yaw)
+ cub(u,g+.85,v,1.2,.12,.7,yaw,VC.log);cub(u-s*.65,g+1.05,v+c*.65,1.2,.25,.05,yaw,VC.logd);cub(u+s*.65,g+1.05,v-c*.65,1.2,.25,.05,yaw,VC.logd)
+ for(let t of [-1,1])for(let q=0;q<8;q++){let a=q/8*tau,b=(q+1)/8*tau,o=[u+c*.2-s*t*.78,g+.55,v+s*.2+c*t*.78];beam([o[0]+c*cos(a)*.5,o[1]+sin(a)*.5,o[2]+s*cos(a)*.5],[o[0]+c*cos(b)*.5,o[1]+sin(b)*.5,o[2]+s*cos(b)*.5],.07,.07,VC.logd)}
+ beam([u+c*1.2,g+.85,v+s*1.2],[u+c*2.6,g+.4,v+s*2.6],.07,.07,VC.logd)
+ SOLIDS.push({u,v,yaw,w:1.3,d:.8})
+}
+function plotRows(u,v,yaw,w,l,kind,rng){
+ // Garden or field rows: tilled earth ridges, with the crop on them.
+ let c=cos(yaw),s=sin(yaw),soil=rgb(0x6e5438),soil2=rgb(0x5a432c)
+ let crop=kind==='wheat'?rgb(0xd8b850):kind==='veg'?rgb(0x5e9a3c):kind==='kale'?rgb(0x4a7a52):null
+ for(let r=-w;r<=w;r+=1.1){
+  for(let t=-l;t<l;t+=2){
+   let a=[u+c*r-s*t,0,v+s*r+c*t],b=[u+c*r-s*(t+2),0,v+s*r+c*(t+2)]
+   a[1]=groundY(a[0],a[2])+.06;b[1]=groundY(b[0],b[2])+.06
+   let a2=[a[0]+c*.45,a[1]-.04,a[2]+s*.45],b2=[b[0]+c*.45,b[1]-.04,b[2]+s*.45]
+   quad(a,b,b2,a2,rng()<.5?soil:soil2,9)
+   if(crop){
+    if(kind==='wheat')cub((a[0]+b[0])/2+c*.2,(a[1]+b[1])/2+.35,(a[2]+b[2])/2+s*.2,.22,.36,.95,yaw,mul(crop,.9+.2*rng()),mul(crop,1.1))
+    else for(let q=0;q<2;q++){let k=q*.5+.25,cu=mix(a[0],b[0],k)+c*.2,cv=mix(a[2],b[2],k)+s*.2;cub(cu,groundY(cu,cv)+.2,cv,.24,.18,.24,rng()*3,mul(crop,.85+.3*rng()))}
+   }
+  }
+ }
+}
+function smithy(u,v,yaw){
+ let g=groundY(u,v),c=cos(yaw),s=sin(yaw),P=(i,j,k)=>[u+i*c-k*s,g+j,v+i*s+k*c]
+ for(let i of [-2.4,2.4])for(let k of [-1.8,1.8])beam(P(i,-.2,k),P(i,2.6,k),.16,.16,VC.beam)
+ quad(P(-2.8,2.9,-2.2),P(2.8,2.9,-2.2),P(2.8,2.4,2.2),P(-2.8,2.4,2.2),VC.shingle)
+ cub(...P(-1.2,.55,-1.1),1,.55,.6,yaw,VC.stone,VC.stone2);cub(...P(-1.2,1.15,-1.1),.4,.06,.3,yaw,rgb(0xff7a2a));cub(...P(-1.2,2.2,-1.4),.35,1.2,.35,yaw,VC.stone2)
+ cub(...P(.8,.35,.2),.18,.35,.18,yaw,VC.logd);cub(...P(.8,.78,.2),.32,.09,.14,yaw,rgb(0x3a3a40))
+ cub(...P(1.8,.4,-1.2),.4,.4,.4,yaw,rgb(0x6a4a2a))
+ SOLIDS.push({u,v,yaw,w:2.5,d:1.9})
+}
+function marketCross(u,v){let g=groundY(u,v);cub(u,g+.25,v,.9,.25,.9,0,VC.stone,VC.stone2);cub(u,g+.65,v,.6,.15,.6,.3,VC.stone2);cub(u,g+2.1,v,.14,1.4,.14,0,VC.stone);cub(u,g+3,v,.5,.1,.1,0,VC.stone);SOLIDS.push({u,v,yaw:0,w:.95,d:.95})}
+function hall(p,u,v,yaw){
+ let r=addHouse(p,u,v,yaw,5.6,4,4.8,VC.slate,'hall','stone','hall')
+ let c=cos(yaw),s=sin(yaw),g=groundY(u,v),tu=u+s*3.2,tv=v-c*3.2
+ cub(tu,g+4,tv,1.4,4,1.4,yaw,VC.drystone,VC.stone2);quad([tu-1.6,g+8,tv-1.6],[tu+1.6,g+8,tv-1.6],[tu,g+10.5,tv],[tu,g+10.5,tv],VC.slate)
+ for(let [a,b,cc,d] of [[-1,-1,1,-1],[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1]])quad([tu+a*1.6,g+8,tv+b*1.6],[tu+cc*1.6,g+8,tv+d*1.6],[tu,g+10.5,tv],[tu,g+10.5,tv],VC.slate)
+ p.solid.push({u:tu,v:tv,yaw,w:1.5,d:1.5})
+ return r
+}
+// Earth trampled into an irregular square.
+function square(p,R,rng){
+ let {u:U,v:V}=p,n=24,ring=[]
+ for(let i=0;i<n;i++){let a=i/n*tau,r=R*(1+.22*noise(cos(a)*1.7+p.u*.01,sin(a)*1.7)+.08*(rng()-.5)),q=[U+cos(a)*r,0,V+sin(a)*r*.82];q[1]=groundY(q[0],q[2])+.06;ring.push(q)}
+ let ctr=[U,groundY(U,V)+.07,V]
+ for(let i=0;i<n;i++){let j=(i+1)%n,m1=[(ring[i][0]+U)/2,0,(ring[i][2]+V)/2],m2=[(ring[j][0]+U)/2,0,(ring[j][2]+V)/2];m1[1]=groundY(m1[0],m1[2])+.065;m2[1]=groundY(m2[0],m2[2])+.065;tri(ctr,m1,m2,VC.earth,9);quad(m1,ring[i],ring[j],m2,blend(VC.earth,toneAt(U,V),.3),9)}
+ // Cobbled patches.
+ for(let k=0;k<26;k++){let a=rng()*tau,d=rng()*R*.75,u=U+cos(a)*d,v=V+sin(a)*d*.8,w=.5+rng()*.9;cub(u,groundY(u,v)+.02,v,w,.03,w*.7,rng()*3,mul(VC.stone,.85+.2*rng()))}
+}
+// --- Hollowmere ------------------------------------------------------------------------------------------
+function layHollowmere(p){
+ let {u:U,v:V}=p,rng=random('village2')
+ p.taken=[[U,V,19]]
+ square(p,17,rng)
+ // The market: a cross, the well off to one side, and stalls in two loose rows along the road through it.
+ marketCross(U,V)
+ let S=streetsOf(p,30),axis=0
+ if(S.length){let s=S[0],e=s[min(s.length-1,8)];axis=Math.atan2(e[1]-s[0][1],e[0]-s[0][0])}
+ let ca=cos(axis),sa=sin(axis)
+ well(U-sa*9+ca*6,V+ca*9+sa*6)
+ let stalls=0
+ for(let row of [-1,1])for(let i=-2;i<=2;i++){
+  let o=i*4.6+(rng()-.5)*.8,su=U+ca*o-sa*row*7.5,sv=V+sa*o+ca*row*7.5
+  if(nearPath(su,sv,2.2)||hypot(su-(U-sa*9+ca*6),sv-(V+ca*9+sa*6))<3.5)continue
+  let yaw=Math.atan2(-(U-su),V-sv)+(rng()-.5)*.3
+  stall(su,sv,yaw,stalls)
+  if(stalls===0)p.spots.edric=[su+(U-su)*.18,sv+(V-sv)*.18,yaw+PI]
+  if(rng()<.5)barrel(su+cos(yaw)*2.2,sv+sin(yaw)*2.2);if(rng()<.5)crate(su-cos(yaw)*2.3,sv-sin(yaw)*2.3,rng())
+  stalls++
+ }
+ if(!p.spots.edric){p.spots.edric=[U+3,V+3,0]}
+ for(let k=0;k<2;k++){let q=freeSpot(p,14,1.6,rng,40,2);if(q)cart(q[0],q[1],rng()*tau)}
+ // The board and the huntmaster stand by the cross.
+ board(U+4.5,V+5.5,.4);p.spots.board=[U+4.5,V+5.5,.4];p.spots.aldric=[U+5.6,V+4.2,PI*.8]
+ for(let [a,col] of [[.8,rgb(0xa82a2a)],[2.4,rgb(0x2a4a8a)],[4,rgb(0xc8a030)],[5.5,rgb(0x2a6a3a)]]){let bu=U+cos(a)*16,bv=V+sin(a)*14;if(!nearPath(bu,bv,1.5))banner(bu,bv,col)}
+ // The hall and the tavern face the square from its edges.
+ for(let [what,w] of [['hall',6.2],['tavern',6]]){
+  let best=null
+  for(let k=0;k<36;k++){let a=k/36*tau,u=U+cos(a)*24,v=V+sin(a)*22;if(nearPath(u,v,w+3)||p.taken.some(o=>hypot(o[0]-u,o[1]-v)<o[2]+w+2)||!isFinite(flatness(u,v,w)))continue;let sc=flatness(u,v,w)+rng();if(!best||sc<best[2])best=[u,v,sc]}
+  if(!best)continue
+  let [u,v]=best,yaw=Math.atan2(-(U-u),V-v)
+  p.taken.push([u,v,w+3])
+  if(what==='hall')hall(p,u,v,yaw)
+  else addHouse(p,u,v,yaw,5.5,3.4,3.8,VC.thatch,'hm0','timber','tavern')
+ }
+ // Houses along every road in, doors to the road; the named shops nearest the square.
+ let lots=streetPlots(p,96,rng,{r0:22})
+ lots.sort((a,b)=>hypot(a.u-U,a.v-V)-hypot(b.u-U,b.v-V))
+ const named=[['outfitter',3.4,2.6,3],['smokehouse',3.2,2.6,2.8],['lodge',4,3,3.2]]
+ if(!p.spots.tavern&&lots.length)named.unshift(['tavern',5,3.2,3.6])
+ let smithyDone=false
+ lots.forEach((L,i)=>{
+  let nm=named[i]
+  if(!nm&&!smithyDone&&hypot(L.u-U,L.v-V)<55){smithyDone=true;smithy(L.u,L.v,L.yaw);return}
+  let two=!nm&&rng()<.28,w=nm?nm[1]:L.w,d=nm?nm[2]:L.d,h=nm?nm[3]:two?4.6:2.8+rng()*.6
+  addHouse(p,L.u,L.v,L.yaw,w,d,h,rng()<.55?VC.thatch:VC.shingle,'hm'+(i+1),'timber',nm?nm[0]:null)
+  // Behind it: a yard with a shed, wood and a fenced garden, now and then.
+  let bx=-L.nx,bz=-L.nz,bu=L.u+bx*(d+5),bv=L.v+bz*(d+5)
+  if(rng()<.55&&isFinite(flatness(bu,bv,4))&&!nearPath(bu,bv,6)&&!p.taken.some(o=>hypot(o[0]-bu,o[1]-bv)<o[2]+3)){
+   let gw=4+rng()*2,gl=3+rng()*1.5,c=cos(L.yaw),s=sin(L.yaw)
+   const at=(i,k)=>[bu+i*c-k*s,bv+i*s+k*c]
+   fence([at(-gw,-gl),at(gw,-gl),at(gw,gl),at(-gw,gl)],true)
+   plotRows(bu,bv,L.yaw,gw-1,gl-.8,rng()<.5?'veg':'kale',rng)
+   p.taken.push([bu,bv,max(gw,gl)+1])
+  }else if(rng()<.5){let su=L.u+bx*(d+3.5)+L.nz*2,sv=L.v+bz*(d+3.5)-L.nx*2;if(!nearPath(su,sv,3))addHouse(p,su,sv,L.yaw,1.6,1.3,2,VC.shingle,'shed'+i,'log')}
+  if(rng()<.6){let c=cos(L.yaw),s=sin(L.yaw),side=rng()<.5?-1:1;woodpile(L.u+c*side*(w+.9),L.v+s*side*(w+.9),L.yaw+PI/2)}
+ })
+ // Anything named that found no plot goes in a free spot.
+ for(let [nm,w,d,h] of [['outfitter',3.4,2.6,3],['smokehouse',3.2,2.6,2.8],['lodge',4,3,3.2],['tavern',5,3.2,3.6]]){
+  if(p.spots[nm])continue
+  let q=freeSpot(p,34,w+2,rng);if(!q)q=[U+30,V+30]
+  addHouse(p,q[0],q[1],Math.atan2(-(U-q[0]),V-q[1]),w,d,h,VC.thatch,'hm'+nm,'timber',nm)
+ }
+ for(let k=0;k<3;k++){let q=freeSpot(p,40,2,rng);if(q)haystack(q[0],q[1])}
+ p.wander=30
+}
+// --- hamlets --------------------------------------------------------------------------------------------
+// Each grows along its own road: a few houses, their yards and wood, and the thing the place lives by.
+function layHamlet(p){
+ let rng=random('hamlet2'+p.id),style=p.style,g=groundY(p.u,p.v)
+ p.taken=[[p.u,p.v,5]]
+ // A small green: a fire pit (or a well) where the road comes through.
+ for(let i=0;i<8;i++){let a=i/8*tau;cub(p.u+cos(a)*.9,g+.12,p.v+sin(a)*.9,.22,.14,.18,-a,VC.stone2)}
+ for(let i=0;i<3;i++){let a=i*2.1;beam([p.u+cos(a)*.5,g+.15,p.v+sin(a)*.5],[p.u-cos(a)*.5,g+.3,p.v-sin(a)*.5],.14,.14,VC.logd)}
+ p.solid.push({u:p.u,v:p.v,yaw:0,w:1.1,d:1.1})
+ let lots=streetPlots(p,46,rng,{r0:9,step:[10,17],setback:[4,7],size:[2.2,3.3],gap:.35})
+ let want=3+floor(rng()*4)
+ if(lots.length<want){
+  // Off the road a little, where the road alone didn't give enough room.
+  for(let k=0;k<want-lots.length;k++){let q=freeSpot(p,12+rng()*14,4,rng,40,3);if(q)lots.push({u:q[0],v:q[1],yaw:Math.atan2(-(p.u-q[0]),p.v-q[1])+(rng()-.5)*.6,w:2.3+rng(),d:2+rng()*.6,nx:0,nz:0})}
+ }
+ lots.slice(0,want).forEach((L,i)=>{
+  addHouse(p,L.u,L.v,L.yaw,L.w,L.d,2.7+rng()*.4,rng()<.5?VC.thatch:VC.shingle,p.id+i,style,i===0?'home':null)
+  if(rng()<.6){let c=cos(L.yaw),s=sin(L.yaw),side=rng()<.5?-1:1;woodpile(L.u+c*side*(L.w+.9),L.v+s*side*(L.w+.9),L.yaw+PI/2)}
+  if(i>0&&rng()<.4&&style!=='stilt'){let bu=L.u-sin(L.yaw)*-(L.d+4),bv=L.v-cos(L.yaw)*(L.d+4);if(isFinite(flatness(bu,bv,3))&&!nearPath(bu,bv,4))plotRows(bu,bv,L.yaw,2.5,2,'veg',rng)}
+ })
+ if(!p.spots.home){let a=rng()*tau;p.spots.home=[p.u+cos(a)*4,p.v+sin(a)*4,a]}
+ hamletTrade(p,rng)
+ p.wander=12
+}
+// --- farms ----------------------------------------------------------------------------------------------
+// A farmhouse and a barn round a yard, and fenced fields beside them: wheat, vegetables, a ploughed one.
+function layFarm(p){
+ let rng=random('farm'+p.id),S=streetsOf(p,60),axis=rng()*tau
+ if(S.length){let s=S[0],e=s[min(s.length-1,6)];axis=Math.atan2(e[1]-s[0][1],e[0]-s[0][0])}
+ let ca=cos(axis),sa=sin(axis)
+ p.taken=[]
+ // The yard sits off the road; the fields run back from it.
+ let side=rng()<.5?1:-1,yu=p.u-sa*side*16,yv=p.v+ca*side*16
+ if(nearPath(yu,yv,8)){yu=p.u-sa*side*22;yv=p.v+ca*side*22}
+ let face=Math.atan2(sa*side,-ca*side)
+ addHouse(p,yu+ca*6,yv+sa*6,face,3.2,2.5,3,VC.thatch,p.id+'h','timber','home')
+ addHouse(p,yu-ca*7,yv-sa*7,face,4.6,3.6,4,VC.shingle,p.id+'b','log','barn')
+ p.taken.push([yu+ca*6,yv+sa*6,6],[yu-ca*7,yv-sa*7,7])
+ haystack(yu-ca*7+sa*side*6,yv-sa*7-ca*side*6);woodpile(yu+ca*10,yv+sa*10,axis)
+ cart(yu+sa*side*-3,yv-ca*side*-3,axis+.4)
+ // Fields: four to six round the yard, each fenced, the nearest first, lined up with the road.
+ p.rows=[]
+ let kinds=['wheat','veg','plough','wheat','kale','wheat'],nf=0
+ for(let k=0;k<70&&nf<6;k++){
+  let a=rng()*tau,dist=20+rng()*45,fw=7+rng()*5,fl=6+rng()*4,fyaw=axis+(rng()<.5?0:PI/2)+(rng()-.5)*.12
+  let fu=yu+cos(a)*dist,fv=yv+sin(a)*dist,rr=hypot(fw,fl)
+  if(nearPath(fu,fv,rr+1)||p.taken.some(o=>hypot(o[0]-fu,o[1]-fv)<o[2]+rr*.85)||!(flatness(fu,fv,rr*.8)<4))continue
+  let kind=kinds[nf%kinds.length]
+  plotRows(fu,fv,fyaw,fw-1,fl-1,kind==='plough'?null:kind,rng)
+  const at=(i,k)=>[fu+i*cos(fyaw)-k*sin(fyaw),fv+i*sin(fyaw)+k*cos(fyaw)]
+  fence([at(-fw,-fl),at(fw,-fl),at(fw,fl),at(-fw,fl)],true)
+  for(let r=-fw+1.5;r<fw-1;r+=2.2)p.rows.push([at(r,-fl+1),at(r,fl-1)])
+  p.taken.push([fu,fv,rr*.85])
+  if(nf===0){let sc=at(0,0),g=groundY(sc[0],sc[1]);beam([sc[0],g-.3,sc[1]],[sc[0],g+2,sc[1]],.08,.08,VC.logd);beam([sc[0]-.7,g+1.6,sc[1]],[sc[0]+.7,g+1.6,sc[1]],.06,.06,VC.logd);cub(sc[0],g+1.5,sc[1],.25,.35,.18,axis,rgb(0x8a6a3a));cub(sc[0],g+2.05,sc[1],.17,.17,.17,0,rgb(0xd8c890));cub(sc[0],g+2.25,sc[1],.3,.05,.3,0,VC.thatch)}
+  nf++
+ }
+ if(!p.spots.home)p.spots.home=[yu,yv,face]
+ p.wander=10
+}
+// --- farmers and the lumberjack ----------------------------------------------------------------------------
+// A farmer works the rows: walks to a row, works along it, hoe going, stops now and then, and goes home at
+// dusk (and stays in at night).
+function farmStep(f,dt){
+ let p=f.place
+ if(!p||!p.rows||!p.rows.length){f.moving=0;return}
+ let night=climate.hour<6.5||climate.hour>19.5,go=null,speed=1.05
+ f.work=max(0,(f.work||0)-dt)
+ if(night){go=p.spots.home;f.row=null}
+ else{
+  if(!f.row){let r=p.rows[floor(Math.random()*p.rows.length)];f.row={a:r[0],b:r[1],t:0,dir:Math.random()<.5?1:-1};f.going=true}
+  let R=f.row,[a,b]=R.dir>0?[R.a,R.b]:[R.b,R.a]
+  if(f.going){go=a;if(hypot(a[0]-f.u,a[1]-f.v)<.6)f.going=false}
+  else{
+   if(f.work>0){go=null}
+   else{
+    R.t=min(1,R.t+dt*.03)
+    go=[mix(a[0],b[0],R.t),mix(a[1],b[1],R.t)];speed=.4
+    if(Math.random()<dt*.35)f.work=2.5+Math.random()*4
+    if(R.t>=1){f.row=null;f.rest=Math.random()<.3?8+Math.random()*10:0}
+   }
+  }
+  if(f.rest>0){f.rest-=dt;go=null}
+ }
+ let moving=false
+ if(go){let dx=go[0]-f.u,dz=go[1]-f.v,d=hypot(dx,dz);if(d>.15){let s=min(d,speed*dt);f.u+=dx/d*s;f.v+=dz/d*s;f.yaw+=angleGap(Math.atan2(dx,-dz),f.yaw)*min(1,dt*5);moving=true}}
+ f.walkK=max(0,min(1,(f.walkK||0)+(moving?dt:-dt)*4))
+ f.workK=max(0,min(1,(f.workK||0)+(f.work>0?dt:-dt)*3))
+ f.moving=moving?1:0;f.t+=dt
+ f.hidden=night&&!moving&&hypot(p.spots.home[0]-f.u,p.spots.home[1]-f.v)<.3
+ if(f.work>0&&abs(f.u-x)<60&&abs(f.v-z)<60&&Math.random()<dt*1.1)chips(f.u+sin(f.yaw)*.8,groundY(f.u,f.v)+.1,f.v-cos(f.yaw)*.8,3,[.45,.36,.24])
+}
+// The lumberjack goes from wood to wood along the paths. Near you he fells real trees: walks up, swings
+// the axe a dozen times, and down it comes. Far away he just travels.
+const FORESTS=new Set(['conifer','mixed','broadleaf','autumn','taiga'])
+function lumberStep(f,dt){
+ f.t+=dt;f.timer=(f.timer||0)-dt
+ let near=abs(f.u-x)<380&&abs(f.v-z)<380
+ if(f.state==='chop'){
+  let t=f.tree
+  if(!t||expedition.cut[t.key]){f.state='rest';f.timer=4;f.workK=0;return}
+  f.yaw+=angleGap(Math.atan2(t.u-f.u,-(t.v-f.v)),f.yaw)*min(1,dt*4)
+  f.workK=min(1,(f.workK||0)+dt*3);f.moving=0;f.walkK=max(0,(f.walkK||0)-dt*4)
+  f.swing=(f.swing||0)+dt
+  if(f.swing>2.2){f.swing=0;f.hits=(f.hits||0)+1
+   if(near){let d=hypot(f.u-x,f.v-z);if(d<120)sfx('chop',.45*(1-d/120),.85+Math.random()*.2);chips(t.u,groundY(t.u,t.v)+1,t.v,5)}
+   if(f.hits>=6){f.hits=0;fellTree(t,Math.atan2(t.u-f.u,-(t.v-f.v)),false);f.state='rest';f.timer=6+Math.random()*6;f.felled=(f.felled||0)+1}
+  }
+  return
+ }
+ f.workK=max(0,(f.workK||0)-dt*3)
+ if(f.state==='rest'){f.moving=0;f.walkK=max(0,(f.walkK||0)-dt*4);if(f.timer<=0)f.state=(f.felled||0)>=3?'travel':'look';if(f.state==='travel'){f.felled=0;f.dest=null};return}
+ if(f.state==='look'||!f.state){
+  // A tree close by, standing, and not by a path.
+  let best=null,bd=75
+  if(near)for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++)for(let t of woodBins.get(cell(f.u,f.v)+512*i+j)||[]){
+   if(t.log||expedition.cut[t.key]||!t.ranges.length||t.h<5)continue
+   let d=hypot(t.u-f.u,t.v-f.v);if(d<bd&&!nearPath(t.u,t.v,4)&&!inVillage(t.u,t.v)){bd=d;best=t}
+  }
+  if(best){f.tree=best;f.state='walk';let a=Math.atan2(f.u-best.u,-(f.v-best.v));f.goal=[best.u+sin(a)*1.2,best.v-cos(a)*1.2]}
+  else{f.state='travel';f.dest=null}
+ }
+ if(f.state==='travel'&&!f.dest){
+  // Off along a path to another stretch of woodland.
+  for(let k=0;k<120&&!f.dest;k++){
+   let L=PATHS.lines[floor(Math.random()*PATHS.lines.length)];if(!L||L===PATHS.lookout)continue
+   let q=L[floor(Math.random()*L.length)],d=hypot(q[0]-f.u,q[1]-f.v)
+   if(d>150&&d<1400&&(k>80||FORESTS.has(BIOMES[zone(q[0],q[1])]?.key))&&!inVillage(q[0],q[1]))f.dest=[q[0],q[1]]
+  }
+  if(!f.dest){f.state='rest';f.timer=10;return}
+  f.goal=f.dest
+ }
+ if(f.goal){
+  let dx=f.goal[0]-f.u,dz=f.goal[1]-f.v,d=hypot(dx,dz),speed=near?1.35:6
+  if(d<.4){f.goal=null;if(f.state==='walk')f.state='chop';else{f.state='look';f.dest=null}return}
+  let s=min(d,speed*dt);f.u+=dx/d*s;f.v+=dz/d*s
+  f.yaw+=angleGap(Math.atan2(dx,-dz),f.yaw)*min(1,dt*4)
+  f.moving=1;f.walkK=min(1,(f.walkK||0)+dt*4)
  }
 }
 </script>
@@ -7137,11 +7440,50 @@ function humanTris(elder){
  }
  return out
 }
+// Villagers (v2.44): the traveller with his colours swapped (coat, trousers, boots, hair, skin), so everyone
+// shares the style and still looks like themselves. look: {coat, legs, boots, hair, skin, tool}. Each part
+// keeps the traveller's own shading by scaling the new colour as the old was scaled.
+const LOOK_FROM={coat:[0x60393f,[0x60393f,0x482930,0x693f43,0x331e22,0x392125,0x382125]],legs:[0x42302d,[0x42302d]],boots:[0x392524,[0x392524]],
+ hair:[0x422921,[0x422921,0x382320,0x50312a,0x32201e]],skin:[0xd79e78,[0xd79e78,0xe5a679,0xaa704f,0x975f45,0xc08964,0xa16c50,0xb67955]]}
+const hex3=c=>[(c>>16&255)/255,(c>>8&255)/255,(c&255)/255]
+function humanVariant(look){
+ let base=humanMesh(false),map=new Map()
+ for(let [part,[ref,list]] of Object.entries(LOOK_FROM)){
+  if(look[part]==null)continue
+  let want=hex3(typeof look[part]==='string'?parseInt(look[part].slice(1),16):look[part]),r=hex3(ref)
+  for(let c of list){let o=hex3(c);map.set(c,want.map((v,i)=>min(1,v*o[i]/max(.02,r[i]))))}
+ }
+ let out=[]
+ for(let {pts,col,joint} of base){
+  if(joint===9)continue
+  let c=map.get(col)||hex3(col)
+  for(let i=2;i<pts.length;i++)out.push([pts[0],pts[i-1],pts[i],c,joint])
+ }
+ // A tool in the right hand, moving with the arm: an axe or a hoe.
+ if(look.tool){
+  const wood=[.48,.33,.2],iron=[.55,.56,.6],T=(a,b,c,col)=>out.push([a,b,c,col,-2])
+  const bar=(p,q,w,col)=>{let [ax,ay,az]=p,[bx,by,bz]=q;for(let [dx,dz] of [[w,0],[0,w],[-w,0],[0,-w]]){let [ex,ez]=[dz,-dx];T([ax+dx,ay,az+dz],[bx+dx,by,bz+dz],[bx+ex,by,bz+ez],col);T([ax+dx,ay,az+dz],[bx+ex,by,bz+ez],[ax+ex,ay,az+ez],col)}}
+  let hx=-.368,hy=.774,hz=.083
+  bar([hx,hy-.25,hz+.05],[hx,hy+.55,hz+.05],.02,wood)
+  if(look.tool==='axe'){T([hx,hy+.5,hz+.03],[hx,hy+.36,hz+.03],[hx,hy+.43,hz+.22],iron);T([hx,hy+.36,hz+.07],[hx,hy+.5,hz+.07],[hx,hy+.43,hz+.22],iron)}
+  else{T([hx-.02,hy+.55,hz],[hx+.02,hy+.55,hz],[hx,hy+.5,hz+.2],iron);T([hx+.02,hy+.55,hz],[hx-.02,hy+.55,hz],[hx,hy+.5,hz+.2],iron)}
+ }
+ return out
+}
+const lookKey=l=>Object.values(l).join(',')
 // Walking and sitting, bending the model at hip, knee and shoulder. walk 0–1 blends the stride in, ph is
 // its phase; sit 0–1 folds the legs to a chair (thighs level, shins straight down) and lowers the body.
-function humanPose(p,joint,ph,walk,sit){
+function humanPose(p,joint,ph,walk,sit,work=0){
  let [x,y,z]=p,side=Math.sign(joint),j=abs(joint)
  const rot=(py,pz,a)=>{let dy=y-py,dz=z-pz,c=cos(a),s=sin(a);y=py+dy*c-dz*s;z=pz+dy*s+dz*c}
+ // Working (v2.44): hoeing or chopping. Both arms come up and forward together and swing down, the body
+ // leans into it from the hips.
+ if(work>0){
+  let swing=.5+.5*sin(ph*.55)
+  if(j===2)rot(1.26,0,-(1.35+1.05*swing)*work)
+  if(j!==1&&y>.74)rot(.74,0,-.32*work*(.4+.6*swing))
+  return [x,y,z]
+ }
  if(j===1){
   let A=-PI/2*sit+.42*sin(ph)*side*walk,B=PI/2*sit+.5*walk*max(0,sin(ph+PI/2)*side)
   if(y<.44)rot(.44,0,B)
@@ -7152,11 +7494,12 @@ function humanPose(p,joint,ph,walk,sit){
  return [x,y-.24*sit+.025*walk*abs(cos(ph)),z]
 }
 function humanDraw(f){
- let {X,tri}=OBM,M=HUMAN[f.model]??=humanTris(f.model==='elder')
- let walk=f.walkK??(f.moving?1:0),sit=f.sitK||0,ph=f.t*5.2
+ let {X,tri}=OBM,M=f.look?HUMAN['v:'+(f.lookKey??=lookKey(f.look))]??=humanVariant(f.look):HUMAN[f.model]??=humanTris(f.model==='elder')
+ let walk=f.walkK??(f.moving?1:0),sit=f.sitK||0,work=f.workK||0,ph=f.t*5.2
  X.reset();X.t(f.u,f.y??groundY(f.u,f.v),f.v);X.r(1,PI-f.yaw)
- if(walk<.01&&sit<.01){for(let t of M)tri(t[0],t[1],t[2],t[3]);return}
- for(let t of M){let k=t[4];tri(humanPose(t[0],k,ph,walk,sit),humanPose(t[1],k,ph,walk,sit),humanPose(t[2],k,ph,walk,sit),t[3])}
+ if(f.kid)X.s(.72,.72,.72)
+ if(walk<.01&&sit<.01&&work<.01){for(let t of M)tri(t[0],t[1],t[2],t[3]);return}
+ for(let t of M){let k=t[4];tri(humanPose(t[0],k,ph,walk,sit,work),humanPose(t[1],k,ph,walk,sit,work),humanPose(t[2],k,ph,walk,sit,work),t[3])}
 }
 // Halvard's day on his balcony: he walks slowly round the hut, stops at the corners to look out at the
 // mountains, and now and then sits a while in his chair. Come up to him and he stops and turns to you
@@ -7250,22 +7593,41 @@ function setupPeople(){
   let s=p.spots[d.spot]||p.spots.home||[p.u+3,p.v+3,0],u=s[0],v=s[1]
   if(d.off){let c=cos(s[2]),sn=sin(s[2]);u+=d.off[0]*c-d.off[1]*sn;v+=d.off[0]*sn+d.off[1]*c}
   let n={...d,u,v,y:s[3],yaw:s[2]+PI,home:[u,v],t:Math.random()*9,named:true}
+  if(!d.model)n.look=folkLook(d.col,(wardrobe[d.id]||[])[0],d.id)
   NPCS[d.id]=n;PEOPLE.push(n)
  }
  // Passers-by: people going about the market, and one or two in each hamlet.
  let names=['Miller','Baker','Weaver','Smith','Carter','Shepherd','Child','Child']
  for(let p of PLACES){
-  let rng=random('folk'+p.id),n=p.kind==='village'?8:p.kind==='lookout'?0:2
+  let rng=random('folk'+p.id),n=p.kind==='village'?10:p.kind==='lookout'?0:p.kind==='farm'?1:2
   for(let i=0;i<n;i++){
    let a=rng()*tau,r=4+rng()*(p.wander||8)*.6
-   PEOPLE.push({name:names[i%names.length],u:p.u+cos(a)*r,v:p.v+sin(a)*r,yaw:rng()*tau,place:p,col:[['#8a3a2a','#a85a3a','#6a5a7a','#4a4a5a','#5a7a8a','#8a7a4a','#a8486a','#4a7a4a'][i%8],'#3a2e24',['#c89a6a','#e0c090','#a87850'][i%3]],kid:names[i%names.length]==='Child',t:rng()*10,goal:null,wait:rng()*5})
+   let col=[['#8a3a2a','#a85a3a','#6a5a7a','#4a4a5a','#5a7a8a','#8a7a4a','#a8486a','#4a7a4a'][i%8],['#3a2e24','#4a4038','#2e3440','#5a4a30'][floor(rng()*4)],['#c89a6a','#e0c090','#a87850','#8a5a3a'][floor(rng()*4)]]
+   PEOPLE.push({name:names[i%names.length],u:p.u+cos(a)*r,v:p.v+sin(a)*r,yaw:rng()*tau,place:p,col,look:folkLook(col,HAIRS[floor(rng()*HAIRS.length)],p.id+i),kid:names[i%names.length]==='Child',t:rng()*10,goal:null,wait:rng()*5})
+  }
+  // Farmers in the fields: two to a farm, hoes in hand.
+  if(p.kind==='farm')for(let i=0;i<2;i++){
+   let col=[['#7a6a3a','#5a6a3a','#8a5a3a','#6a5a4a'][floor(rng()*4)],['#4a3a28','#3a3a30'][i],['#d0a070','#b07a50','#e0b890'][floor(rng()*3)]]
+   PEOPLE.push({name:'Farmer',u:p.u+i*3,v:p.v,yaw:0,place:p,routine:'farm',col,look:{...folkLook(col,HAIRS[floor(rng()*HAIRS.length)],p.id+'f'+i),tool:'hoe'},t:rng()*10})
   }
  }
+ // The lumberjack: one man and his axe, going from wood to wood.
+ let e=placeById('emberwood')||VILLAGE.place
+ if(e)PEOPLE.push({name:'Gil the lumberjack',u:e.u+20,v:e.v+20,yaw:0,routine:'lumber',col:['#8a2a2a','#3a3a30','#c89070'],look:{coat:'#7a2422',legs:'#33302a',boots:'#2a2018',hair:'#5a3a1a',skin:'#c89070',tool:'axe'},t:0,state:'look'})
 }
+// A villager's colours: coat, trousers and skin from their own, hair their own or one of the usual.
+const HAIRS=['#2a1a12','#4a2e1a','#6a4220','#8a5a2a','#b08850','#9a9488','#3a2a20','#7a3a1a']
+function folkLook(col,hair,seed){
+ let r=random('look'+seed),boots=['#2e2220','#3a2a1e','#242020'][floor(r()*3)]
+ return {coat:col[0],legs:col[1],boots,hair:hair||HAIRS[floor(r()*HAIRS.length)],skin:col[2]}
+}
+
 function folkStep(dt){
  for(let f of PEOPLE){
+  if(f.routine==='lumber'){lumberStep(f,dt);continue}
   if(abs(f.u-x)>300||abs(f.v-z)>300)continue
   if(f.routine==='balcony'){balconyStep(f,dt);continue}
+  if(f.routine==='farm'){farmStep(f,dt);continue}
   f.t+=dt
   if(f.named){
    // Named folk stay by their door and turn to face you when you come close.
@@ -7290,11 +7652,11 @@ const wardrobe={
  halvard:['#ddd9ca','#bc4c30','beard fur staff pack'],traveller:['#433020','#c48e46','fur pack']
 }
 function folkModel(){
- for(let f of PEOPLE)if(abs(f.u-x)<160&&abs(f.v-z)<160)drawFolk(f)
+ for(let f of PEOPLE)if(!f.hidden&&abs(f.u-x)<160&&abs(f.v-z)<160)drawFolk(f)
  
 }
 function drawFolk(f){
- if(f.model)return humanDraw(f)
+ if(f.model||f.look)return humanDraw(f)
  let {X,box,cc,cyl,blob}=OBM,[shirt,legs,skin]=f.col.map(cc)
  let [hair,trim,gear]=wardrobe[f.id]||['#513525','#a88454','']
  hair=cc(hair);trim=cc(trim)
@@ -9045,14 +9407,22 @@ function chop(){
  chips(t.u-sin(yaw)*.3,groundY(t.u,t.v)+(t.log?.3:1),t.v+cos(yaw)*.3,6)
  let hits=(t.log?2:3)+t.grade
  if(++t.hits<hits)return
+ fellTree(t,yaw,true)
+}
+// A tree comes down: yours (logs to your pile) or the lumberjack's (the logs are his).
+function fellTree(t,dir,byPlayer){
+ if(expedition.cut[t.key])return
  for(let r of t.ranges){
   gl.bindBuffer(gl.ARRAY_BUFFER,r.buf);gl.bufferSubData(gl.ARRAY_BUFFER,r.offset,new Uint8Array(r.size))
  }
  expedition.cut[t.key]=[t.u,t.v,t.log,t.grade]
- let n=t.log?2:t.h>=14||t.grade?4:3
- expedition.logs[t.grade]+=n
- notice('+'+n+' '+woodNames[t.grade].toLowerCase()+' logs')
- if(!t.log){let gb=treeMesh(t);if(gb)FALLING.push({u:t.u,v:t.v,g:groundY(t.u,t.v),h:min(16,t.h||8),dir:yaw,t0:now,gb});sfx('treefall',.5)}
+ if(byPlayer){
+  let n=t.log?2:t.h>=14||t.grade?4:3
+  expedition.logs[t.grade]+=n
+  notice('+'+n+' '+woodNames[t.grade].toLowerCase()+' logs')
+ }
+ let near=hypot(t.u-x,t.v-z)<400
+ if(!t.log&&near){let gb=treeMesh(t);if(gb)FALLING.push({u:t.u,v:t.v,g:groundY(t.u,t.v),h:min(16,t.h||8),dir,t0:performance.now(),gb});sfx('treefall',.5*(byPlayer?1:max(0,1-hypot(t.u-x,t.v-z)/250)))}
  let k=floor(t.u/32)*512+floor(t.v/32),cellTile=detailTiles.get(k)
  if(cellTile){for(let p of cellTile.parts)gl.deleteBuffer(p.buf);detailTiles.delete(k);lastTile=''}
  campDirty=true;shadowWant=true;previousView=null;saveCamp()
