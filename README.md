@@ -1,4 +1,10 @@
-# The Last Expedition (v2.50)
+# The Last Expedition (v2.51)
+
+## v2.51 — The hand, simply
+
+- **The hand is now one plain skin-coloured cube coming out of the cuff.** The wrist rings and the rounded fist are gone, and the axe and hammer handles start at the hand instead of poking out below it.
+- **Axe, hammer and knife:** held leaning about 30° to the right, as in your marked screenshot, instead of tipped slightly left. The chop starts from there, lifts back, and comes over and down towards the crosshair.
+
 
 ## v2.50 — Hands and swings
 

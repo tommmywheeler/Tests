@@ -53,14 +53,14 @@ function fieldKit(now){
  // The traveller's arm (v2.32): his maroon coat sleeve, the turned-back cuff and a bare hand.
  const coat=cc('#60393f'),cuff=cc('#693f43'),skin=cc('#d79e78'),skinD=cc('#b67955')
  X.push();X.r(2,.47);X.r(0,-.94)
- shaft([[-14,0,0,4,3.7,coat],[-5.6,0,0,3.4,3.2,coat],[-5.5,0,0,3.9,3.6,cuff],[-3.6,0,0,3.8,3.5,cuff],[-3.5,0,0,2.2,2.1,skinD],[-2,0,0,2,2,skin]])
+ shaft([[-14,0,0,4,3.7,coat],[-5.6,0,0,3.4,3.2,coat],[-5.5,0,0,3.9,3.6,cuff],[-3.6,0,0,3.8,3.5,cuff]])
+ // The hand (v2.51): one plain skin-coloured cube, coming out of the cuff. Nothing else.
+ plate(0,-1.3,0,2.5,2.7,2.3,skin,.02,skin)
  X.pop()
- // The hand: one square block closed round the grip.
- plate(.3,-.6,-.2,2.3,2.7,2.1,skin,.12,skinD);plate(.3,-.6,2.05,2.1,2.5,.25,skinD,.1)
- X.r(2,(id==='bow'?BW[2]:small?.06:.22)+wave*.55+(chop?.1*hit:0))
+ X.r(2,(id==='bow'?BW[2]:small?.06:chop||stab?-.52:.22)+wave*.55+(chop?.1*hit:0))
  X.r(0,-.1-wave*.86+(chop?.42*lift-.95*hit:stab?-.35*hit:0)+(act?.11*sin(now*.008):0));X.r(1,-.28)
  if(id==='axe'||id==='hammer'){
-  shaft([[-5,0,0,1.12,1,hide],[-4.4,0,0,1.21,1.02,seam],[-3,0,0,1,1,hide],[4,0,0,.94,.87,grain],[8,-.31,0,.78,.75,timber],[13,-.1,0,.96,.89,timber],[16,0,0,.87,.73,grain]])
+  shaft([[-1,0,0,1,1,hide],[4,0,0,.94,.87,grain],[8,-.31,0,.78,.75,timber],[13,-.1,0,.96,.89,timber],[16,0,0,.87,.73,grain]])
   for(let i=0;i<4;i++)shaft([[2.15+i*.52,0,0,1.05,1,hide],[2.57+i*.52,0,0,1.08,1,i%2?grain:hide]])
   if(id==='axe'){
    relief([[-6.5,9.7],[-4.4,11.1],[-1,11.88],[1.66,12],[1.8,15.5],[-5.7,16.5],[-6.8,13.4]],0,.98,cc('#665f64'),cc('#a59c92'))
