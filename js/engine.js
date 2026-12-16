@@ -734,7 +734,7 @@ function frame(ms){
   let s=dt*simSpeed
   while(s>1e-5){let t=min(s,.05);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);s-=t}
   if(!spectator){workStep(dt);warmthStep(dt);vitalStep(dt);ambience(dt)}
-  arrowStep(dt);bedStep(dt);berryStep(dt);folkStep(dt);storyStep(dt);legendStep(dt)
+  arrowStep(dt);bedStep(dt);berryStep(dt);folkStep(dt);fishingStep(dt);storyStep(dt);legendStep(dt)
  }
  if(sleeping||travel||dying){}
  else if(active&&seated)sitStep(dt)

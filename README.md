@@ -1,4 +1,24 @@
-# The Last Expedition (v2.44)
+# The Last Expedition (v2.45)
+
+## v2.45 — Fishing
+
+**Rod fishing** (js/fishing.js).
+- **The rod:** Wren sells one for 60 coins. Once you have it, it sits on the **9** key of the hotbar, with a hand-held rod (cork grip, reel).
+- **Where fish are:** rings spread on the water, and now and then a fish breaks the surface.
+  - **Small fish** (trout, grayling, perch, mackerel) rise close in, 1.5–5 m from the bank.
+  - **Big fish** (salmon, pike, lake trout, carp, cod) lie out where it's deep, 8 m or more from the bank.
+  - The kind of fish depends on whether it's a river, a lake or the sea.
+  - Each spot holds one to three fish, then fades, and new ones rise elsewhere.
+- **Casting:** hold the mouse to swing back (the longer you hold, the further it goes, 4–25 m) and let go to cast. The prompt shows the distance and tells you when fish are rising in front of you, and how far out.
+- **The bite:** land the float on the rings.
+  - A fish noses at it first: the float twitches. Strike now and you spook it.
+  - Then it takes the float under. Click then. You have 0.75 s for a small fish and 0.55 s for a big one.
+  - A big fish runs after the first strike and dives two or three times, and each dive needs its own strike.
+  - Strike too late and it's gone.
+- **Off the spots:** a cast that misses the rings will rarely get a bite. Walking more than 34 m away reels the line in.
+- **What you catch:** small fish (eat 18, sell 4) and large fish (eat 40, sell 12). Cook and eat them at a fire, sell them to Hettie, or set them as bait away from a fire, like meat.
+- New icons for the small and large fish.
+
 
 ## v2.44 — Villages, farms and the lumberjack
 

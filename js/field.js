@@ -18,6 +18,7 @@ function useSlot(){
  if(slot===1)return hammerClick()
  if(slot===2){if(harvest(lookCarcass()))return;swingTool();stab();return}
  if(slot===3)return bowDown()
+ if(slot===8&&ownsRod())return rodDown()
  if(slot===4){let u=x+sin(yaw)*1.8,v=z-cos(yaw)*1.8;let f=lookFire();return f?feedFire(f):lightFire(u,v)}
  swingTool()
 }
@@ -81,6 +82,7 @@ function prompts(){
  if(carc)out.push([slot===2?'Click':'F','Butcher the '+carc.sp.n.toLowerCase()])
  else{let tp=lookTrap(),sg=!tp&&lookSign();if(tp)out.push(['F',trapPrompt(tp)]);else if(sg)out.push(['F',signLabel(sg)])}
  if(slot===3)out.push(['Hold','Draw · release to shoot'])
+ if(slot===8&&ownsRod())out.push(...rodPrompt())
  if(slot===4&&!f)out.push(['Click','Light a fire · 1 log'])
  if(f)out.push(['F','Add a log ('+(f.t>=60?Math.round(f.t/60)+' min':Math.round(f.t)+' s')+' left)'])
  else if(s&&s.prog>=1&&hypot(s.u-x,s.v-z)<3.6){
@@ -158,7 +160,7 @@ function fieldHud(){
  let sky='<span>'+icon('weather/'+weatherIcon(c))+c.name+'</span><span>'+
   icon('status/'+(c.temp<3?'cold':c.temp>24?'hot':'mild')+'-temperature')+c.temp+'°C'+(c.feel!=null&&abs(c.feel-c.temp)>2?' <small>feels '+c.feel+'°'+(c.fireHeat?' · fire +'+c.fireHeat:'')+(c.shelterHeat?' · '+SHELTERS[c.inside.tier].n.toLowerCase()+' +'+c.shelterHeat:'')+'</small>':'')+'</span>'+(simSpeed!==1?'<span class="fast">▶▶ ×'+simSpeed+'</span>':'')
  if(lastSky!==sky)$('forecast').innerHTML=lastSky=sky
- let w=Math.round(warmth),bar=slot+'/'+expedition.logs.join()
+ let w=Math.round(warmth),bar=slot+'/'+expedition.logs.join()+'/'+SLOTS[8][0]
  if(lastBar!==bar){
   lastBar=bar
   $('belt').innerHTML=SLOTS.map(([n,p],i)=>'<button title="'+n+'" data-slot="'+i+'" aria-pressed="'+(i===slot)+'"><small>'+((i+1)%10)+'</small>'+icon(p)+

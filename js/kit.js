@@ -95,6 +95,11 @@ function fieldKit(now){
   plate(0,1.57,0,3.15,.1,2.12,coal)
   for(let i=0;i<12;i++)stripe(sin(i*13)*1.6,1.73+.21*sin(i),cos(i*3)*1.21,1.29,.18,sin(i*4)*.39,i%2?seam:cc('#ebc78a'))
   plate(.16,.45,2.55,.61,.54,.16,brass)
+ }else if(id==='rod'){
+  // A plain ash rod with a cork grip and a small reel, held out over the water.
+  X.r(2,-.5);X.r(0,.5+(FISH.charge!=null?-.6*min(1,(performance.now()-FISH.charge)/1100):0))
+  shaft([[-6,0,0,1.15,1.15,cc('#b88a5a')],[2,0,0,1.05,1.05,cc('#a87a4a')],[2.2,0,0,.75,.75,timber],[28,0,0,.32,.32,timber],[45,0,0,.16,.16,grain]],6)
+  plate(0,3.6,1.6,1.3,1.3,.5,coal,.4,iron);plate(0,3.6,.8,.25,.25,.9,iron)
  }else if(id==='log'){
   X.r(0,-1.28);X.r(1,.12)
   let bark=[grain,cc('#5c4541'),cc('#873f2c')][slot-5]

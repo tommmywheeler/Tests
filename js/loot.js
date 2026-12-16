@@ -121,7 +121,7 @@ $('packGrid').onclick=e=>{
  // Away from a fire, meat is bait.
  if(!expedition.fires.some(f=>f.t>0&&hypot(f.u-x,f.v-z)<4.5)){toggleInventory();if(placeTrap('bait',s.id)===true){if(--s.n===0)expedition.inv[i]=null;invDirty=true;saveCamp()}return}
  if(vitals.food>=99){hint.textContent='Already full';return}
- vitals.food=min(100,vitals.food+({small_meat:22,game_meat:38,large_meat:56}[s.id]||20))
+ vitals.food=min(100,vitals.food+({small_meat:22,game_meat:38,large_meat:56,small_fish_meat:18,large_fish_meat:40}[s.id]||20))
  if(--s.n===0)expedition.inv[i]=null
  invDirty=true;drawInventory();saveCamp();hint.textContent='Cooked and ate '+ITEMS[s.id].n.toLowerCase()
 }

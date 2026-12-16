@@ -169,7 +169,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.44</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.45</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -198,7 +198,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <div>Run · crouch <kbd>Hold Shift (or double-tap W) · C</kbd></div><div>Butcher a kill <kbd>Knife + click, or F</kbd></div><div>Pack <kbd>E, I or Tab</kbd></div><div>Turn a shelter plan · repair <kbd>V · G</kbd></div><div>Cancel a plan <kbd>Right-click</kbd></div><div>Commands and cheats <kbd>T or /</kbd></div><div>Hacker view <kbd>`</kbd></div>
 <div>Viewpoints <kbd>Viewpoints menu</kbd></div><div>Find wildlife <kbd>N</kbd></div><div>10× zoom (hold) · sound <kbd>R · M</kbd></div><div>Minimap zoom · face north <kbd>Scroll · click compass</kbd></div><div>Developer panel <kbd>Ctrl/⌘ S</kbd></div><div>Release cursor <kbd>Esc</kbd></div>
 <p>Chop trees with the axe (1): pines give normal logs, tall conifers matured logs, birches and broadleaf trees hardwood. Hold the hammer (2) and click to plan a shelter in front of you: it starts as a lean-to, and you build it a log at a time. Click it again with the hammer to upgrade it to a bivouac and then a log cabin, from the same wood. Light a fire in front with E or the tinderbox (5), and sleep there after 19:00.</p>
-<p>You arrive in Hollowmere, the market village where the footpaths meet. Talk to people (F): your current quest is under the minimap, and where it sends you is ringed on the minimap. Hamlets out in the wild have their own folk and troubles. Sit on the log by your shelter's fire (F) and press Space to wait at ×30 for animals to come by. Wounded bears, wolves, boar, bison, moose and big cats may turn on you. Press F at fresh water to drink. Click meat in your pack near a fire to cook and eat. Keep warm: the cold, wind and rain drain the bar under your hotbar; a fire or a roof brings it back. Birds work along roosts across the map, raptors stoop on hares, geese pass over in V's, fish shoal in the water.</p>
+<p>You arrive in Hollowmere, the market village where the footpaths meet. Talk to people (F): your current quest is under the minimap, and where it sends you is ringed on the minimap. Hamlets out in the wild have their own folk and troubles. Sit on the log by your shelter's fire (F) and press Space to wait at ×30 for animals to come by. Wounded bears, wolves, boar, bison, moose and big cats may turn on you. Press F at fresh water to drink. Click meat in your pack near a fire to cook and eat. Keep warm: the cold, wind and rain drain the bar under your hotbar; a fire or a roof brings it back. Birds work along roosts across the map, raptors stoop on hares, geese pass over in V's, fish shoal in the water. Buy a fishing rod from Wren (it goes on 9): hold to swing back, let go to cast onto the rings where fish are rising, and click when the float goes under.</p>
 <p>Type <kbd>/help</kbd> in the command box for cheats: <kbd>/speed 10</kbd>, <kbd>/time 16</kbd>, <kbd>/weather storm</kbd>, <kbd>/spawn deer 3</kbd>, <kbd>/spawn birds</kbd>, <kbd>/give all 30</kbd>, <kbd>/tp thunder falls</kbd>…</p>
 </section>
 <div id="pad"><i></i></div><button id="hop" aria-label="Jump or ascend">↑</button><button id="down" aria-label="Descend">↓</button>
@@ -10372,6 +10372,11 @@ function fieldKit(now){
   plate(0,1.57,0,3.15,.1,2.12,coal)
   for(let i=0;i<12;i++)stripe(sin(i*13)*1.6,1.73+.21*sin(i),cos(i*3)*1.21,1.29,.18,sin(i*4)*.39,i%2?seam:cc('#ebc78a'))
   plate(.16,.45,2.55,.61,.54,.16,brass)
+ }else if(id==='rod'){
+  // A plain ash rod with a cork grip and a small reel, held out over the water.
+  X.r(2,-.5);X.r(0,.5+(FISH.charge!=null?-.6*min(1,(performance.now()-FISH.charge)/1100):0))
+  shaft([[-6,0,0,1.15,1.15,cc('#b88a5a')],[2,0,0,1.05,1.05,cc('#a87a4a')],[2.2,0,0,.75,.75,timber],[28,0,0,.32,.32,timber],[45,0,0,.16,.16,grain]],6)
+  plate(0,3.6,1.6,1.3,1.3,.5,coal,.4,iron);plate(0,3.6,.8,.25,.25,.9,iron)
  }else if(id==='log'){
   X.r(0,-1.28);X.r(1,.12)
   let bark=[grain,cc('#5c4541'),cc('#873f2c')][slot-5]
@@ -10396,7 +10401,7 @@ const TOOLS=['axe','hammer','knife','bow','tinderbox']
 let carcassN=0,swingAt=-1e9,drawStart=null,arrows=[],sparks=[],handGB=null,fxGB=null
 function swingTool(){swingAt=performance.now()}
 function chips(u,v_,w,n,col=[.54,.42,.25]){for(let i=0;i<n;i++)sparks.push({x:u,y:v_,z:w,vx:(Math.random()-.5)*3,vy:1+Math.random()*2.5,vz:(Math.random()-.5)*3,t:0,life:.7+Math.random()*.5,c:col,s:.014+Math.random()*.018})}
-function heldItem(){return slot<5?TOOLS[slot]:slot<8?'log':null}
+function heldItem(){return slot<5?TOOLS[slot]:slot<8?'log':slot===8&&ownsRod()?'rod':null}
 function handModel(now){fieldKit(now)}
 const viewBasis=()=>{
  let sn=sin(yaw),cs=cos(yaw),sp=sin(pitch),cp=cos(pitch)
@@ -10420,6 +10425,7 @@ function drawHand(){
 // --- the bow ---------------------------------------------------------------------------------------
 function bowDown(){if(!drawStart)drawStart=performance.now()}
 function bowUp(){
+ rodUp()
  if(!drawStart)return
  let dr=min(1,(performance.now()-drawStart)/850);drawStart=null
  if(dr<.15)return
@@ -10500,7 +10506,7 @@ function fxModel(t){
  for(let p of sparks){X.reset();X.t(p.x,p.y,p.z);X.r(1,p.t*7);let s=p.s;box(-s,-s,-s,s,s,s,p.c)}
  keeperHearth(t)
  for(let f of expedition.fires)if(hypot(f.u-x,f.v-z)<140)fireModel(f,t)
- bearFishModel();remainsModel();trapModel();folkModel();sleeperModel();corpseModel();travellerModel();legendModel();seatModel()
+ bearFishModel();remainsModel();trapModel();rodModel();folkModel();sleeperModel();corpseModel();travellerModel();legendModel();seatModel()
  for(let s of expedition.shelters)if(s.prog>=1&&hypot(s.u-x,s.v-z)<100)pitModel(s)
 }
 function prepareFx(t){
@@ -10693,6 +10699,7 @@ function useSlot(){
  if(slot===1)return hammerClick()
  if(slot===2){if(harvest(lookCarcass()))return;swingTool();stab();return}
  if(slot===3)return bowDown()
+ if(slot===8&&ownsRod())return rodDown()
  if(slot===4){let u=x+sin(yaw)*1.8,v=z-cos(yaw)*1.8;let f=lookFire();return f?feedFire(f):lightFire(u,v)}
  swingTool()
 }
@@ -10756,6 +10763,7 @@ function prompts(){
  if(carc)out.push([slot===2?'Click':'F','Butcher the '+carc.sp.n.toLowerCase()])
  else{let tp=lookTrap(),sg=!tp&&lookSign();if(tp)out.push(['F',trapPrompt(tp)]);else if(sg)out.push(['F',signLabel(sg)])}
  if(slot===3)out.push(['Hold','Draw · release to shoot'])
+ if(slot===8&&ownsRod())out.push(...rodPrompt())
  if(slot===4&&!f)out.push(['Click','Light a fire · 1 log'])
  if(f)out.push(['F','Add a log ('+(f.t>=60?Math.round(f.t/60)+' min':Math.round(f.t)+' s')+' left)'])
  else if(s&&s.prog>=1&&hypot(s.u-x,s.v-z)<3.6){
@@ -10833,7 +10841,7 @@ function fieldHud(){
  let sky='<span>'+icon('weather/'+weatherIcon(c))+c.name+'</span><span>'+
   icon('status/'+(c.temp<3?'cold':c.temp>24?'hot':'mild')+'-temperature')+c.temp+'°C'+(c.feel!=null&&abs(c.feel-c.temp)>2?' <small>feels '+c.feel+'°'+(c.fireHeat?' · fire +'+c.fireHeat:'')+(c.shelterHeat?' · '+SHELTERS[c.inside.tier].n.toLowerCase()+' +'+c.shelterHeat:'')+'</small>':'')+'</span>'+(simSpeed!==1?'<span class="fast">▶▶ ×'+simSpeed+'</span>':'')
  if(lastSky!==sky)$('forecast').innerHTML=lastSky=sky
- let w=Math.round(warmth),bar=slot+'/'+expedition.logs.join()
+ let w=Math.round(warmth),bar=slot+'/'+expedition.logs.join()+'/'+SLOTS[8][0]
  if(lastBar!==bar){
   lastBar=bar
   $('belt').innerHTML=SLOTS.map(([n,p],i)=>'<button title="'+n+'" data-slot="'+i+'" aria-pressed="'+(i===slot)+'"><small>'+((i+1)%10)+'</small>'+icon(p)+
@@ -11743,7 +11751,7 @@ function frame(ms){
   let s=dt*simSpeed
   while(s>1e-5){let t=min(s,.05);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);s-=t}
   if(!spectator){workStep(dt);warmthStep(dt);vitalStep(dt);ambience(dt)}
-  arrowStep(dt);bedStep(dt);berryStep(dt);folkStep(dt);storyStep(dt);legendStep(dt)
+  arrowStep(dt);bedStep(dt);berryStep(dt);folkStep(dt);fishingStep(dt);storyStep(dt);legendStep(dt)
  }
  if(sleeping||travel||dying){}
  else if(active&&seated)sitStep(dt)
@@ -12222,7 +12230,7 @@ $('packGrid').onclick=e=>{
  // Away from a fire, meat is bait.
  if(!expedition.fires.some(f=>f.t>0&&hypot(f.u-x,f.v-z)<4.5)){toggleInventory();if(placeTrap('bait',s.id)===true){if(--s.n===0)expedition.inv[i]=null;invDirty=true;saveCamp()}return}
  if(vitals.food>=99){hint.textContent='Already full';return}
- vitals.food=min(100,vitals.food+({small_meat:22,game_meat:38,large_meat:56}[s.id]||20))
+ vitals.food=min(100,vitals.food+({small_meat:22,game_meat:38,large_meat:56,small_fish_meat:18,large_fish_meat:40}[s.id]||20))
  if(--s.n===0)expedition.inv[i]=null
  invDirty=true;drawInventory();saveCamp();hint.textContent='Cooked and ate '+ITEMS[s.id].n.toLowerCase()
 }
@@ -12634,6 +12642,186 @@ function openShop(n){
  }
  choices.push(['Farewell',closeTalk])
  dialog(n,[lines.join('<br><br>')],choices)
+}
+</script>
+<script>
+// ===== fishing.js =====
+// ===== fishing.js =====
+// Rod fishing (v2.45). Buy a rod from Wren; it goes on the 9 key. Fish show where they are: rings
+// spreading on the water and now and then one breaking the surface. Small fish rise close in, within a few
+// metres of the bank; the big ones lie further out, ten metres and more, where the water is deep.
+//
+// Hold the mouse to swing back (the longer you hold, the further it goes) and let go to cast. Land the float
+// on the rings. A fish noses at it (the float twitches: don't strike yet), then takes it and the float goes
+// under: click then. A small fish is on after one strike; a big one runs and has to be struck two or three
+// times as it pulls the float under again. Strike early and you scare it off; strike late and it's gone.
+
+ITEMS.fishing_rod={n:'Fishing rod',icon:'fishing-rod',tool:1}
+ITEMS.small_fish_meat={n:'Small fish',icon:'small-fish'}
+ITEMS.large_fish_meat={n:'Large fish',icon:'large-fish'}
+LOOT_FILES['small-fish']='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAYAAACOEfKtAAABUklEQVR4Xu3asU3DQAAF0ICoGIEBGIIBkJURKFIxAHUGoE5FRcUQKGIAhsgAlJQUNKTlDtD59J0QRe+1iX2Xr/PX2c5sBgAAAAAAAMAxOznmHzfG1eXF1/fvvW7eujI5HTMIfxNgSIChs/D4bnXnpHo7qx5/uLsvp7BadnWiFRgSYEiAoZ13YLNzUo3O2vX4VmBIgCEBhibvwLpzNu+fxRSHzglffzwWR7yc35bna+zjfnw+MSswJMCQAENdz75+k+6zWh23b+vVshiyda9tBYYEGBJgqHsfWHfe0/M6nMJDcfxNeLbFvNxp2gceOJdwSICh7g6s90WL+VC8Q6jlHZmp93VTd6IVGBJgSICh7g6ste4V646cuhPrfV89n6nfQ9eswJAAQwIMxc8De03dSa0OrrWeX3oeuGcu4ZAAQ3vvwEPjP9L/zCUcEiAAAAAAwEhb821aSX/5OcMAAAAASUVORK5CYII=';LOOT_FILES['large-fish']='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAYAAACOEfKtAAABY0lEQVR4Xu3bIXLCUBSF4cB0AeguIAuoqEChUFGViCoW0BVUdAUsAIVAolCoqgoEC8gC0N1Ba/tuZnq5cx7kkfk/yUySlzMvZy5DqCoAAAAAAAAAAIDhG5V+i9P68efvGr/ac69rtusZlx5g6QhQRICiB/H4DtsRqvplnp5id0g6MSraofZ+7HrYgSICFBGgSJ6pvI4oTbs7JEuynRi9H3agiABFBCgKz4HRjri259N3conj0+TfS+aeK9mBIgIUEaAo3IHWfr1PPmqWTWhJ0Q6zvM6L6nSkgx0oIkARAYrc78L3PvddGztQRIAiAhR1OtB23nqzEi8R8/m+TQ6YfSxiJwhavr4lRzAH3hiPsIgAReE50Lp1R+ZmO9DyOpEdKCJAEQGK3A709D03RtnO43fhnvEIiwhQJHeglfv9QDtnenObh/cDC8MjLCJAUfYOzI3/iQwcj7CIAAEAAAAAAADgQr9FaFMVh141qAAAAABJRU5ErkJggg=='
+ICONS['loot/fishing-rod']='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAYAAACOEfKtAAABxklEQVR4Xu3coU7DUBiG4UHQSAQKQQhBIBEoBEFPEBR6knABlSiCQKMnkUhCprgAJEEQBIKguAGw67+kJyfv2Wi793HN0uTsy78vZ223wUCSJEnLaGUZ3/S0w53N3+nj59fPrExWlz1AygAhA4SyPu99EDvvfvJSe1unR/u141QnOoGQAUIGCK3B81svdt758XbRNTuBkAFCBgj1rgNTnTd+fKtFNqxYgk4gZICQAUKd78DczivNCYQMEDJAqHMdmNt58XpePJ9yAiEDhAwQav09Edp5KfQeiRMIGSBkgFDr9oHz7rzSnEDIACEDhAwQMkDIACEDhBa+D0xdj4vPrsT7uKnn9RbNCYQMEDJAaO4dGDvv8uquccm31aj2ets6L3ICIQOEDBAq3oGpzvueXNeWHPd5Mx1ZjdBv2XJ9nJ1kneIEQgYIGSCEOzB23tbGeuOSYue1ze7DU31JB3uNS3QCIQOEDBDKfjYmt/Oi4cVN45L/+7tw7n8oOIGQAUIGCCU7kHbe+9dP1hLbfv0vcgIhA4QMEJrpwNKd17VOy+UEQgYIGSCE94Fxn9f3znMfWJgfYcgAoWQHRrnXy/rOCYQMEDJA6A/ZRnvveQ9HhAAAAABJRU5ErkJggg=='
+SHOPS.wren.sells.push(['fishing_rod',60])
+SHOPS.wren.greet='Gear for the field: traps, lures and a good rod. Take what you need.'
+{const sv=sellValue;sellValue=id=>id==='small_fish_meat'?4:id==='large_fish_meat'?12:id==='fishing_rod'?0:sv(id)}
+
+const FISH={spots:[],cast:null,charge:null,next:0}
+const ownsRod=()=>invCount('fishing_rod')>0
+// How far is the bank? Looks out in 12 directions for dry ground, up to 24 m.
+function bankDist(u,v){
+ let best=99
+ for(let k=0;k<12;k++){let a=k/12*tau,c=cos(a),s=sin(a);for(let r=1;r<min(best,24);r+=1){if(waterAt(u+c*r,v+s*r)<groundY(u+c*r,v+s*r)+.1){best=r;break}}}
+ return best
+}
+function fishKinds(u,v,big){
+ let wat=waterKind(u,v),ks=Object.entries(OBM.FSP).filter(([k,F])=>F.wat===wat&&(big?F.L>=.7:F.L<.7)&&!F.deep&&!F.aggr)
+ if(!ks.length)ks=Object.entries(OBM.FSP).filter(([k,F])=>F.wat===wat&&!F.deep&&!F.aggr)
+ let q=Math.random()*ks.reduce((a,[,F])=>a+F.w,0)
+ for(let [k,F] of ks){q-=F.w;if(q<=0)return k}
+ return ks[0]?.[0]||'trout'
+}
+// Keep a handful of places where fish are rising near you: about half close in, half out deep.
+function spotStep(dt){
+ let S=FISH.spots
+ for(let i=S.length-1;i>=0;i--){let s=S[i];s.life-=dt;s.t+=dt;if(s.life<0||s.n<=0||hypot(s.u-x,s.v-z)>160)S.splice(i,1)}
+ if(S.length>=6||(FISH.next-=dt)>0)return
+ FISH.next=1.5
+ for(let tries=0;tries<10;tries++){
+  let a=Math.random()*tau,r=8+Math.random()*60,u=x+cos(a)*r,v=z+sin(a)*r,depth=waterAt(u,v)-groundY(u,v)
+  if(depth<.45||S.some(s=>hypot(s.u-u,s.v-v)<9))continue
+  let bank=bankDist(u,v),big
+  if(bank>=1.5&&bank<=5)big=false
+  else if(bank>=8&&depth>1.3)big=true
+  else continue
+  if(big&&S.filter(s=>s.big).length>=3||!big&&S.filter(s=>!s.big).length>=4)continue
+  S.push({u,v,big,kind:fishKinds(u,v,big),n:big?1+floor(Math.random()*2):1+floor(Math.random()*3),life:150+Math.random()*150,t:Math.random()*3,bank})
+  return
+ }
+}
+// --- casting -------------------------------------------------------------------------------------------
+function rodDown(){
+ if(!ownsRod()||flight)return
+ let c=FISH.cast
+ if(!c){FISH.charge=performance.now();return}
+ if(c.state==='fly')return
+ if(c.state==='dip'){
+  // Struck in time.
+  c.tugs--
+  sfx('splash',.4,1.3)
+  if(c.tugs<=0)return landFish(c)
+  c.state='fight';c.timer=1+Math.random()*1.4;c.runDir=Math.random()*tau;notice('It\'s a big one. Strike again when it dives')
+  return
+ }
+ if(c.state==='nibble'){notice('Too soon. It\'s spooked');c.state='wait';c.timer=6+Math.random()*6;c.spooked=true;return}
+ if(c.state==='fight'){notice('Too soon. It threw the hook');reelIn();return}
+ reelIn()
+}
+function rodUp(){
+ if(FISH.charge==null)return
+ let held=(performance.now()-FISH.charge)/1000;FISH.charge=null
+ if(!ownsRod()||slot!==8)return
+ let p=castPower(held),d=4+p*21,fx=sin(yaw),fz=-cos(yaw),u=x+fx*d,v=z+fz*d
+ swingTool();swingAt=performance.now()
+ FISH.cast={u,v,u0:x,v0:z,state:'fly',timer:.55,t:0,wet:waterAt(u,v)>groundY(u,v)+.12}
+}
+const castPower=held=>min(1,held/1.1)
+function settle(c){
+ if(!c.wet){notice('The float lands on the bank');c.state='dry';return}
+ sfx('splash',.18,1.8)
+ let s=FISH.spots.find(s=>hypot(s.u-c.u,s.v-c.v)<(s.big?3.2:2.6))
+ c.spot=s;c.state='wait'
+ c.timer=s?(s.big?4:2)+Math.random()*(s.big?7:4):18+Math.random()*25
+ c.lucky=!s
+}
+function landFish(c){
+ let s=c.spot,F=OBM.FSP[c.kind]||{n:'Fish'},big=c.big
+ let kg=big?2+Math.random()*7:.3+Math.random()*1
+ invAdd(big?'large_fish_meat':'small_fish_meat')
+ notice('Caught '+article(F.n)+' · '+kg.toFixed(1)+' kg')
+ if(s){s.n--;s.life=min(s.life,s.n?s.life:0)}
+ for(let i=0;i<10;i++)chips(c.u,waterAt(c.u,c.v)+.05,c.v,1,[.85,.92,.98])
+ FISH.cast=null;saveCamp()
+}
+function reelIn(){FISH.cast=null}
+function escape(why){notice(why);FISH.cast.state='wait';FISH.cast.timer=8+Math.random()*10;FISH.cast.spot=FISH.cast.spot&&FISH.cast.spot.n>0?FISH.cast.spot:null}
+function castStep(dt){
+ let c=FISH.cast
+ if(!c)return
+ if(slot!==8||!ownsRod()||flight||hypot(c.u-x,c.v-z)>34){FISH.cast=null;return}
+ c.t+=dt;c.timer-=dt
+ if(c.state==='fly'){if(c.timer<=0)settle(c);return}
+ if(c.state==='dry'){if(c.timer<-1.2)FISH.cast=null;return}
+ if(c.timer>0)return
+ if(c.state==='wait'){
+  let s=c.spot
+  if(s&&s.n<=0)c.spot=s=null
+  if(!s&&!(c.lucky&&Math.random()<.5)){c.timer=15+Math.random()*20;return}
+  c.big=s?s.big:false;c.kind=s?s.kind:fishKinds(c.u,c.v,false);c.tugs=c.big?2+floor(Math.random()*2):1
+  c.state='nibble';c.timer=.9+Math.random()*1.8
+ }else if(c.state==='nibble'||c.state==='fight'){
+  c.state='dip';c.timer=c.big?.55:.75;sfx('splash',.3,c.big?.8:1.4)
+  for(let i=0;i<5;i++)chips(c.u,waterAt(c.u,c.v)+.05,c.v,1,[.85,.92,.98])
+ }else if(c.state==='dip'){
+  escape('Too slow. It got away')
+ }
+}
+// --- what you see ----------------------------------------------------------------------------------------
+function fishingStep(dt){
+ SLOTS[8]=ownsRod()?['Fishing rod','loot/fishing-rod']:['','']
+ if(!ownsRod()&&!FISH.spots.length)return
+ spotStep(dt);castStep(dt)
+ // Now and then a fish breaks the surface at a spot.
+ for(let s of FISH.spots)if(hypot(s.u-x,s.v-z)<90&&Math.random()<dt*(s.big?.08:.18))for(let i=0;i<(s.big?7:3);i++)chips(s.u+(Math.random()-.5),waterAt(s.u,s.v)+.05,s.v+(Math.random()-.5),1,[.8,.88,.95])
+}
+function floatPos(c){
+ let w=waterAt(c.u,c.v),y=w+.04+.02*sin(c.t*3),u=c.u,v=c.v
+ if(c.state==='fly'){let k=1-max(0,c.timer)/.55;u=mix(c.u0,c.u,k);v=mix(c.v0,c.v,k);y=mix(groundY(c.u0,c.v0)+1.9,c.wet?w:groundY(c.u,c.v),k)+sin(k*PI)*3;return [u,y,v]}
+ if(c.state==='dry')return [u,groundY(u,v)+.05,v]
+ if(c.state==='nibble')y+=.05*sin(c.t*31)-.02
+ if(c.state==='dip')y-=.18
+ if(c.state==='fight'){u+=cos(c.runDir)*.6*sin(c.t*2);v+=sin(c.runDir)*.6*sin(c.t*2);y-=.05}
+ return [u,y,v]
+}
+function rodModel(){
+ const {X,box}=OBM
+ let now=performance.now()/1000
+ for(let s of FISH.spots){
+  if(hypot(s.u-x,s.v-z)>90)continue
+  let w=waterAt(s.u,s.v)+.03
+  // Rings spreading out from where the fish are, two at once.
+  for(let j=0;j<2;j++){
+   let k=((now*.45+j*.5+s.t*.1)%1),r=(s.big?.5:.3)+k*(s.big?2.4:1.5),a0=s.u*7,n=22
+   let col=[.92,.96,.98].map(c=>mix(c,.7,k*.7))
+   for(let i=0;i<n;i++){let a=i/n*tau+a0;X.reset();X.t(s.u+cos(a)*r,w,s.v+sin(a)*r);X.r(1,-a);box(-.04,0,-.12*r,.04,.02,.12*r,col)}
+  }
+ }
+ let c=FISH.cast
+ if(c){
+  let [u,fy,v]=floatPos(c)
+  X.reset();X.t(u,fy,v);box(-.05,0,-.05,.05,.08,.05,[.82,.18,.14]);box(-.04,.08,-.04,.04,.15,.04,[.95,.95,.92]);box(-.012,.15,-.012,.012,.25,.012,[.82,.18,.14])
+  // The line, from the rod tip, sagging a little.
+  let fx=sin(yaw),fz=-cos(yaw),rx=cos(yaw),rz=sin(yaw),tip=[x+fx*2.2+rx*.9,y+.8,z+fz*2.2+rz*.9]
+  let L=hypot(u-tip[0],v-tip[2]),n=max(10,floor(hypot(L,tip[1]-fy)/.1)),sag=c.state==='fly'?0:min(1.2,L*.05)
+  for(let i=0;i<n;i++){
+   let k=(i+.5)/n,p=[mix(tip[0],u,k),mix(tip[1],fy+.25,k)-sag*4*k*(1-k),mix(tip[2],v,k)]
+   X.reset();X.t(...p);box(-.01,-.01,-.01,.01,.01,.01,[.92,.92,.9])
+  }
+ }
+}
+function rodPrompt(){
+ let c=FISH.cast
+ if(FISH.charge!=null){let p=castPower((performance.now()-FISH.charge)/1000);return [['Release','Cast · '+Math.round(4+p*21)+' m']]}
+ if(!c){
+  let out=[['Hold','Swing back · release to cast']],fx=sin(yaw),fz=-cos(yaw),best=null
+  for(let s of FISH.spots){let dx=s.u-x,dz=s.v-z,d=hypot(dx,dz);if(d<28&&(dx*fx+dz*fz)/d>.9&&(!best||d<best[0]))best=[d,s]}
+  if(best)out.push(['',(best[1].big?'Big fish rising, ':'Fish rising, ')+Math.round(best[0])+' m out'])
+  return out
+ }
+ if(c.state==='wait')return [['Click','Reel in']]
+ if(c.state==='nibble')return [['','Something\'s at the float. Wait for it…']]
+ if(c.state==='dip')return [['Click','<b>Strike!</b>']]
+ if(c.state==='fight')return [['','It\'s running. Strike when it dives']]
+ return []
 }
 </script>
 <script>

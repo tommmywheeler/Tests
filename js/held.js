@@ -7,7 +7,7 @@ const TOOLS=['axe','hammer','knife','bow','tinderbox']
 let carcassN=0,swingAt=-1e9,drawStart=null,arrows=[],sparks=[],handGB=null,fxGB=null
 function swingTool(){swingAt=performance.now()}
 function chips(u,v_,w,n,col=[.54,.42,.25]){for(let i=0;i<n;i++)sparks.push({x:u,y:v_,z:w,vx:(Math.random()-.5)*3,vy:1+Math.random()*2.5,vz:(Math.random()-.5)*3,t:0,life:.7+Math.random()*.5,c:col,s:.014+Math.random()*.018})}
-function heldItem(){return slot<5?TOOLS[slot]:slot<8?'log':null}
+function heldItem(){return slot<5?TOOLS[slot]:slot<8?'log':slot===8&&ownsRod()?'rod':null}
 function handModel(now){fieldKit(now)}
 const viewBasis=()=>{
  let sn=sin(yaw),cs=cos(yaw),sp=sin(pitch),cp=cos(pitch)
@@ -31,6 +31,7 @@ function drawHand(){
 // --- the bow ---------------------------------------------------------------------------------------
 function bowDown(){if(!drawStart)drawStart=performance.now()}
 function bowUp(){
+ rodUp()
  if(!drawStart)return
  let dr=min(1,(performance.now()-drawStart)/850);drawStart=null
  if(dr<.15)return
@@ -111,7 +112,7 @@ function fxModel(t){
  for(let p of sparks){X.reset();X.t(p.x,p.y,p.z);X.r(1,p.t*7);let s=p.s;box(-s,-s,-s,s,s,s,p.c)}
  keeperHearth(t)
  for(let f of expedition.fires)if(hypot(f.u-x,f.v-z)<140)fireModel(f,t)
- bearFishModel();remainsModel();trapModel();folkModel();sleeperModel();corpseModel();travellerModel();legendModel();seatModel()
+ bearFishModel();remainsModel();trapModel();rodModel();folkModel();sleeperModel();corpseModel();travellerModel();legendModel();seatModel()
  for(let s of expedition.shelters)if(s.prog>=1&&hypot(s.u-x,s.v-z)<100)pitModel(s)
 }
 function prepareFx(t){
