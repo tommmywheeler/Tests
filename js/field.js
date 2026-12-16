@@ -29,7 +29,7 @@ function interact(){
  // Looking at the lookout's door, F is the door, even with Halvard close by.
  if(atKeeperDoor())return swingKeeperDoor()
  {let n=nearNPC();if(n)return talkTo(n)}
- {let s=nearSeat();if(s)return sitDown(s)}
+ {let t=campTarget();if(t)return campUse(t)}
  {let c=nearClue();if(c)return examineClue(c)}
  let c=lookCarcass()
  // Butchering: the knife comes out by itself.
@@ -40,12 +40,7 @@ function interact(){
  if(bp)return pickBerries(bp)
  let f=lookFire()
  if(f)return feedFire(f)
- let s=shelterAt(x,z)||lookShelter()
- if(s&&s.prog>=1&&hypot(s.u-x,s.v-z)<3.6){
-  let [u,v]=pitPos(s)
-  if(!expedition.fires.some(q=>hypot(q.u-u,q.v-v)<1)&&(climate.hour>=17||climate.hour<6))return lightFire(u,v)
-  return sleepHere()
- }
+ let s=lookShelter()
  if(s&&s.prog<1)return notice('Hold the hammer and click to carry on building')
  if(canDrink()){vitals.water=100;saveCamp();return notice('Drank fresh water')}
  if(lookWood())return notice('Hold the axe (1) and click to chop')
@@ -75,7 +70,7 @@ function prompts(){
  if(seated){let hr=climate.hour,t=String(floor(hr)).padStart(2,'0')+':'+String(floor(hr%1*60)).padStart(2,'0');return seated.ff?[['Space','Stop  ·  ▶▶ Fast forwarding ×'+WAITX+'  ·  '+t],['F','Stand up']]:[['Space','Fast forward ×'+WAITX],['F','Stand up']]}
  if(atKeeperDoor())out.push(['F',doorOpen?'Close the door':'Open the door'])
  else{let n=nearNPC();if(n)out.push(['F','Talk to '+n.name])}
- if(nearSeat())out.push(['F','Sit on the log'])
+ let camp=campTarget();if(camp)out.push(campPrompt(camp))
  {let c=nearClue();if(c)out.push(['F',story().clues[c]?'Look again':'Examine'])}
  let carc=lookCarcass(),bp=!carc&&lookBerries()
  if(bp)out.push(['F','Pick '+bp.name.toLowerCase()])
@@ -84,13 +79,8 @@ function prompts(){
  if(slot===3)out.push(weapon().cross?(XBOW.spanned?['Click','Loose a bolt']:['','Spanning the crossbow…']):['Hold','Draw · release to shoot'])
  if(slot===8&&ownsRod())out.push(...rodPrompt())
  if(slot===4&&!f)out.push(['Click','Light a fire · 1 log'])
- if(f)out.push(['F','Add a log ('+(f.t>=60?Math.round(f.t/60)+' min':Math.round(f.t)+' s')+' left)'])
- else if(s&&s.prog>=1&&hypot(s.u-x,s.v-z)<3.6){
-  let [u,v]=pitPos(s),lit=expedition.fires.some(q=>hypot(q.u-u,q.v-v)<1)
-  if(!lit&&(climate.hour>=17||climate.hour<6))out.push(['F','Light the fire'])
-  else out.push(['F',climate.hour>=19||climate.hour<5.5?'Sleep until dawn':'Sleep (from 19:00)'])
- }
- if(!f&&!s&&!carc&&canDrink())out.push(['F','Drink'])
+ if(f&&!camp)out.push(['F','Add a log ('+(f.t>=60?Math.round(f.t/60)+' min':Math.round(f.t)+' s')+' left)'])
+ if(!f&&!camp&&!carc&&canDrink())out.push(['F','Drink'])
  return out
 }
 // --- warmth ----------------------------------------------------------------------------------------
@@ -172,7 +162,7 @@ function fieldHud(){
   $('warm').title='Warmth '+w+'%'
  }
  // Always on offer for now: O walks you home along the footpaths as a timelapse.
- let p=(zoomed?[['R','10× · let go to zoom out']]:prompts().concat([['O','Travel to '+VILLAGE.name]])).map(([k,t])=>(k?'<kbd>'+k+'</kbd>':'')+t).join('<i></i>')
+ let p=(zoomed?[['R','10× · let go to zoom out']]:prompts()).map(([k,t])=>(k?'<kbd>'+k+'</kbd>':'')+t).join('<i></i>')
  if(p!==lastPrompt){$('intent').innerHTML=p;$('intent').hidden=!p;lastPrompt=p}
  document.body.classList.toggle('cold',warmth<30)
  $('frost').style.opacity=warmth<30?(1-warmth/30)*.8:0

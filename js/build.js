@@ -103,7 +103,15 @@ function shelterBlocked(nx,nz){
    let r=.22,inNew=lx>a-r&&lx<c+r&&lz>b-r&&lz<d+r,inOld=ox>a-r&&ox<c+r&&oz>b-r&&oz<d+r
    if(inNew&&!inOld)return true
   }
+  // The log seat is solid too (v2.49): a 1.5 m log lying out from the shelter's mouth.
+  if(s.prog>=1){
+   let [u,v,a]=seatOf(s),ax=sin(a),az=-cos(a)
+   const dl=(px,pz)=>{let t=clamp((px-u)*ax+(pz-v)*az,-.75,.75);return hypot(px-u-ax*t,pz-v-az*t)}
+   if(dl(nx,nz)<.5&&dl(x,z)>=.5)return true
+  }
  }
+ // And you don't walk through a burning fire.
+ for(let f of expedition.fires){let d=hypot(nx-f.u,nz-f.v);if(d<.6&&d<hypot(x-f.u,z-f.v))return true}
  return false
 }
 function shelterAt(u,v){
@@ -268,9 +276,9 @@ function fireLights(){
 }
 let sleeping=null
 // --- sleeping -------------------------------------------------------------------------------------
-function sleepHere(){
- let s=shelterAt(x,z)||lookShelter()
- if(!s||hypot(s.u-x,s.v-z)>3.6||s.prog<1)return notice('Sleep in a finished shelter')
+function sleepHere(s0){
+ let s=s0||shelterAt(x,z)||lookShelter()
+ if(!s||hypot(s.u-x,s.v-z)>4.6||s.prog<1)return notice('Sleep in a finished shelter')
  let h=climate.hour
  if(h>=5.5&&h<19)return notice('Too early to sleep. You can sleep from 19:00 until dawn')
  let fire=expedition.fires.some(f=>hypot(f.u-s.u,f.v-s.v)<6)
@@ -296,12 +304,13 @@ function sleepStep(dt){
  let step=max(.08,sim/40)
  while(sim>1e-5){let t=min(sim,step);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);sim-=t}
  S.left-=hours;S.t+=dt
- // From behind the shelter and a little to one side, high enough to look over it: what you'd see sitting in
- // its mouth, with the fire, your camp and the country beyond, where the animals come and go.
- let s=S.s,[fdx,fdz]=shelterFront(s),side=sin(S.t*.05)*.8+1.8
- x=s.u-fdx*6.5+fdz*side;z=s.v-fdz*6.5-fdx*side
- y=max(floorY(x,z)+2.2,s.g+4.3)
- let tx=s.u+fdx*28-fdz*side*.5,tz=s.v+fdz*28+fdx*side*.5,ty=groundY(tx,tz)+.2
+ // Out in front and off to one side, looking back in (v2.49): you, asleep and lying down under the roof,
+ // the fire and the pack by the log, with the camp's edges round it where the animals come and go. The
+ // old view from behind looked into the back of the roof.
+ let s=S.s,[fdx,fdz]=shelterFront(s),side=4.2+sin(S.t*.05)*.8
+ x=s.u+fdx*7+fdz*side;z=s.v+fdz*7-fdx*side
+ y=max(floorY(x,z)+2.4,s.g+2.8)
+ let tx=s.u+fdx*1.2,tz=s.v+fdz*1.2,ty=s.g+.4
  yaw=Math.atan2(tx-x,-(tz-z));pitch=-Math.atan2(y-ty,hypot(tx-x,tz-z));eyeHeight=bob=walkSpeed=0
  let hr=climate.hour,label='Sleeping  ·  '+String(floor(hr)).padStart(2,'0')+':'+String(floor(hr%1*60)).padStart(2,'0')
  if($('sleepcap').textContent!==label)$('sleepcap').textContent=label
@@ -397,4 +406,46 @@ function seatModel(){
   box(-.77,.04,-.2,-.74,.4,.2,cc('#c8a272'));box(.74,.04,-.2,.77,.4,.2,cc('#c8a272'))
   box(-.6,.42,-.14,.6,.45,.14,cc('#7a5a3a'))
  }
+}
+
+// --- what you're looking at in camp (v2.49) --------------------------------------------------------------
+// The fire, the log and the shelter sit close together, and F used to go by how near you stood, so it
+// picked the wrong one. Now it goes by what's under the crosshair, within 4 m: each has a target its
+// own size (the fire pit, the log, the shelter's mouth), and the nearest to where you're looking wins.
+// Standing inside a shelter it's the shelter, unless you're looking right at something else.
+function campTarget(){
+ if(flight)return null
+ let ex=y+eyeHeight,ax=sin(yaw)*cos(pitch),ay=sin(pitch),az=-cos(yaw)*cos(pitch),best=null,bs=0
+ const consider=(kind,o,u,v,h,r)=>{
+  let dx=u-x,dy=h-ex,dz=v-z,d=hypot(dx,dy,dz)
+  if(hypot(dx,dz)>4)return
+  let ang=Math.acos(clamp((dx*ax+dy*ay+dz*az)/max(d,1e-3),-1,1)),allow=Math.atan((r+.3)/max(d,.5))+.1
+  let sc=ang-allow
+  if(hypot(dx,dz)<.9&&kind!=='shelter')sc=-1+hypot(dx,dz) // standing right at it
+  if(sc<.05&&(!best||sc<bs)){best={kind,o,u,v};bs=sc}
+ }
+ for(let f of expedition.fires)consider('fire',f,f.u,f.v,groundY(f.u,f.v)+.25,.55)
+ for(let s of expedition.shelters){
+  if(s.prog<1||hypot(s.u-x,s.v-z)>8)continue
+  let [pu,pv]=pitPos(s)
+  if(!expedition.fires.some(q=>hypot(q.u-pu,q.v-pv)<1))consider('pit',s,pu,pv,groundY(pu,pv)+.15,.55)
+  let [su,sv]=seatOf(s);consider('seat',s,su,sv,groundY(su,sv)+.35,.75)
+  consider('shelter',s,s.u,s.v,s.g+.7,s.tier===0?1.3:1.5)
+ }
+ if(!best){let s=shelterAt(x,z);if(s)best={kind:'shelter',o:s,u:s.u,v:s.v}}
+ return best
+}
+function campPrompt(t){
+ if(!t)return null
+ let night=climate.hour>=19||climate.hour<5.5
+ if(t.kind==='fire'){let f=t.o;return ['F','Add a log to the fire ('+(f.t>=60?Math.round(f.t/60)+' min':Math.round(f.t)+' s')+' left)']}
+ if(t.kind==='pit')return ['F','Light the fire · 1 log']
+ if(t.kind==='seat')return ['F','Sit on the log']
+ return ['F',night?'Sleep until dawn':'Sleep (from 19:00)']
+}
+function campUse(t){
+ if(t.kind==='fire')return feedFire(t.o)
+ if(t.kind==='pit')return lightFire(t.u,t.v)
+ if(t.kind==='seat')return sitDown(t.o)
+ return sleepHere(t.o)
 }

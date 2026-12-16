@@ -631,6 +631,8 @@ function step(dt){
  yaw+=(held('ArrowRight')-held('ArrowLeft'))*dt*1.65/magnification
  pitch=max(-1.49,min(1.49,pitch+(held('ArrowUp')-held('ArrowDown'))*dt/magnification))
  let speed=(flight?(fast?156:32):low?1.65:fast?14.5:4.3)*speedK*(flight?1:mix(.7,1,warmth/100))
+ // Wading: half speed in water over your ankles, slower again once it's deep (v2.49).
+ if(!flight){let wd=waterAt(x,z)-groundY(x,z);if(wd>.15)speed*=wd>.8?.4:.5}
  sprintFov=mix(sprintFov,fast&&!flight&&f>0?1:0,min(1,dt*6))
  let len=hypot(f,r),dist=dt*speed/max(1,len)
  let climb=held("Space")-low

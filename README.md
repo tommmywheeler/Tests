@@ -1,4 +1,59 @@
-# The Last Expedition (v2.48)
+# The Last Expedition (v2.49)
+
+## v2.49 — A long list of fixes, new animal models, rivers that matter
+
+**Player**
+- **New `/heal` command:** puts health, hunger, water and warmth back to 100.
+- **Dying:** you now come round at full health, hunger, water and warmth.
+- **Wading:** walking through water over your ankles is half speed, and deep water is slower still. Animals wade at the same reduced pace.
+- **The walk-home timelapse (O) is gone.**
+- **Copying coordinates:** in the pause menu, click the coordinates in the corner to copy them.
+
+**Camp**
+- **What F does depends on what you're looking at** within 4 m: the fire (add a log, or light an unlit fire pit at any hour), the log (sit), or the shelter (sleep). It used to go by distance alone and picked the wrong one. Standing right on something counts as looking at it.
+- **Collision:** the log seat and a burning fire are now solid.
+- **The sleep view** looks into the shelter from out in front, so you can see yourself lying under the blanket, the fire and the pack. The old view was from behind and looked into the back of the roof.
+- **The pack** lies on its side by the log, so it no longer looks like someone standing there.
+
+**Tracks**
+- Only one stride in ten leaves prints, a tenth of before.
+- Prints are flat, see-through marks pressed into the ground.
+- They fade into the ground as they age.
+
+**Animals**
+- **Hollowmere:** wild animals keep 190 m from the village, and game trails go round it rather than through it.
+- **Speed:** animals are much faster, close to life. A deer runs at 16 m/s (it outruns you), a pronghorn at 19, a wolf at 12.5, a grizzly at 11. Walking speeds are up by a third.
+- **Fleeing prey** jink left and right every second or so where the ground allows, and each animal weaves a little on its own.
+- **Getting stuck:** fixed animals stuck on trees on the way to water. In a 4-minute test, 3 herds had been stuck (one for 2 minutes); now none are.
+- **Rivers:**
+  - A hunter only goes after prey it can actually reach. A shallow, narrow stream it splashes through; across a river or deep pool it watches and lets the prey be.
+  - A chase is given up if the prey gets across deep water.
+- **Spread out:** herds now live across an area about two and a half times as large (11×11 cells instead of 7×7), with the same number of herds in total, so they're further apart.
+- **More attack moves:**
+  - Bears: a one-two of swipes, and rearing up to come down on you with both forepaws.
+  - Wolves: a low lunge at the legs, and a twisting side-to-side snap.
+  - Big cats: a double rake and a long, high spring.
+  - Moose and deer: rear and stamp.
+  - Boar and peccary: a sideways slash of the tusks.
+- **Arrows in a kill** come down with the body when it falls, instead of hanging in the air.
+- **New models** for animals that were using another animal's body, all in the same blocky style:
+
+| Animal | Was | Now |
+|---|---|---|
+| Wolverine | a wolf | low and heavy, pale flank bands, bushy tail |
+| Beaver | a boar | flat paddle tail, orange teeth |
+| Badger | a boar | wide and grey, striped face |
+| Otter | a wolf | long and sleek, thick tapering tail |
+| Coati | a wolf | ringed tail held up, long nose |
+| Capybara | a boar | barrel body, blunt head |
+| Tapir | a boar | trunk-like snout, white-rimmed ears |
+| Giant anteater | a boar | long tube snout, huge tail, shoulder band |
+| Capuchin and howler monkeys | bears | long arms and curled tail |
+| Guanaco and vicuña | deer | long necks, big ears |
+| Foxes (red, Arctic, Andean) | wolves | slim muzzle, big ears, long brush |
+
+**Halvard:** fixed a bug that sometimes swapped his model for the traveller's.
+
 
 ## v2.48 — Wary animals, and one look
 

@@ -19,7 +19,7 @@ function hubAt(i,j){
   let rng=random('hub'+i+','+j),best=Infinity
   for(let k=0;k<12;k++){
    let x=TX0+(i+.14+.72*rng())*TG,z=TZ0+(j+.14+.72*rng())*TG
-   if(!dryGround(x,z))continue
+   if(!dryGround(x,z)||nearPeople(x,z,40))continue
    let g=groundY(x,z),sl=(abs(groundY(x+4,z)-g)+abs(groundY(x,z+4)-g))/8
    if(sl>.42||g>410)continue
    let wet=0
@@ -55,6 +55,8 @@ function carve(a,b,rng){
    let dev=angleGap(ang,want)
    let c=sl*sl*16+dev*dev*(.7+26/(d+8))+abs(k)*.06
    if(waterAt(nx,nz)>y1-.1)c+=40
+   // Game trails skirt the village rather than run through it.
+   if(nearPeople(nx,nz,15))c+=30
    if(!outside(nx,nz)&&obstacleNear(nx,nz,.7))c+=5
    if(c<bc){bc=c;best=[nx,nz,ang]}
   }

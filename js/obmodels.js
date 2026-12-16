@@ -322,12 +322,16 @@ function family(m){
  return m._fam=A&&A.bear||/bear|polar/.test(k+b)?'bear':/wolf|coyote|fox|dog|jackal|dingo|dhole|hyena/.test(k+b)?'canid'
   :A&&A.mdl==='cat'||/puma|jaguar|lynx|cougar|leopard|tiger|lion|ocelot|bobcat|cat/.test(k+b)?'cat'
   :/moose|elk|deer|bison|muskox|cattle|cow|boar|peccary|goat|sheep|reindeer|caribou|ibex|antelope|horse|tapir|guanaco|wapiti/.test(k+b)?'hoof':'other'}
-const MOVES={bear:[['swipe',520,.38],['bite',430,.24],['rear',1050,.2],['maul',760,.18]],
- canid:[['leap',620,.42],['snap',330,.33],['shake',720,.25]],cat:[['pounce',680,.45],['rake',560,.3],['snap',330,.25]],
- hoof:[['gore',660,.6],['kick',820,.4]],other:[['lunge',480,1]]}
+// v2.49: more of them. Bears: a one-two of swipes, and rearing up to come down on you with both forepaws.
+// Wolves: a low lunge at the legs, and twisting, snapping side to side. Cats: a double rake and a high
+// ambush spring. Moose and deer rear and stamp; boar and peccary slash sideways with the tusks.
+const MOVES={bear:[['swipe',520,.24],['bite',430,.16],['rear',1050,.12],['maul',760,.14],['double',900,.18],['pin',980,.16]],
+ canid:[['leap',620,.3],['snap',330,.22],['shake',720,.16],['lowlunge',520,.18],['twist',640,.14]],
+ cat:[['pounce',680,.3],['rake',560,.2],['snap',330,.15],['dblrake',760,.2],['spring',820,.15]],
+ hoof:[['gore',660,.45],['kick',820,.3],['stamp',940,.25]],other:[['lunge',480,1]]}
 function pickMove(m){
  const f=family(m);let L=MOVES[f]
- if(f==='hoof'&&!/moose|elk|deer|reindeer|caribou|wapiti|horse|guanaco/.test(m.k))L=[['gore',660,.7],['buck',620,.3]]
+ if(f==='hoof'&&!/moose|elk|deer|reindeer|caribou|wapiti|horse|guanaco/.test(m.k))L=/boar|peccary/.test(m.k)?[['slash',620,.5],['gore',660,.3],['buck',620,.2]]:[['gore',660,.7],['buck',620,.3]]
  // A kill bite is shaken; a charge at you opens big more often.
  if(m.kill&&(f==='canid'||f==='cat'||f==='bear'))return['shake',760]
  let r=Math.random()*L.reduce((a,b)=>a+b[2],0);for(const mv of L)if((r-=mv[2])<=0)return[mv[0],mv[1]];return L[0]}
@@ -356,6 +360,26 @@ function actPose(m,now,A,P,run,moving){
    case'kick':{const up=seg(t,0,.45),down=seg(t,.45,.7),back=seg(t,.7,1)
     P.p+=.78*up*(1-down)-.12*down*(1-back);P.y+=.03*sz*up*(1-down);P.z-=.25*sz*down*(1-back);break}
    case'buck':{const k=Math.sin(t*TAU*2)*bump(t,0,1);P.p+=.28*k;P.z-=.15*sz*bump(t,0,1);P.y+=.04*sz*Math.abs(k);break}
+   case'double':{// left, then right: two swipes in one rush
+    const a=seg(t,0,.22),h1=seg(t,.22,.42),b=seg(t,.42,.6),h2=seg(t,.6,.78),back=seg(t,.78,1),k=1-back
+    P.p+=.2*k;P.y+=.05*sz*k;P.w+=s*(.35*a-.8*h1+1.15*b-.8*h2)*k*(1-.0);P.r+=s*(.2*h1-.4*b+.2*h2)*k;P.z-=.25*sz*(h1+h2*.8)*k;break}
+   case'pin':{// rears tall, hangs a moment, and comes down forward with its whole weight
+    const up=seg(t,0,.4),hold=bump(t,.38,.55),down=seg(t,.5,.68),back=seg(t,.72,1)
+    P.p+=1.15*up*(1-down)-.3*down*(1-back);P.y+=(.08*up*(1-down)+.03*hold-.06*down*(1-back))*sz;P.z-=.8*sz*down*(1-back);P.w+=.05*Math.sin(at/60)*hold;break}
+   case'lowlunge':{// belly low, then a straight dart at the legs and back
+    const crouch=bump(t,0,.35),go=bump(t,.25,.8)
+    P.y-=.08*sz*crouch+.03*sz*go;P.p-=.12*crouch+.26*go;P.z-=.6*sz*go;break}
+   case'twist':{// snapping left and right, the body twisting with each bite
+    const e=bump(t,0,1);P.w+=.45*Math.sin(t*TAU*2)*e;P.z-=.22*sz*Math.abs(Math.sin(t*TAU*2))*e;P.p-=.15*e;P.r+=.08*Math.sin(t*TAU*2+.5)*e;break}
+   case'dblrake':{// up on the hind legs, both forepaws raking down in turn
+    const up=bump(t,0,1);P.p+=.7*up;P.y+=.05*sz*up;P.r+=s*.22*Math.sin(t*TAU*3)*up;P.w+=s*.12*Math.sin(t*TAU*3+1)*up;P.z-=.15*sz*up;break}
+   case'spring':{// a long, high spring from a crouch
+    const crouch=bump(t,0,.35),fly=bump(t,.3,.82),u=clamp((t-.3)/.52,0,1),land=bump(t,.75,1)
+    m.flyK=fly;P.y+=-.12*sz*crouch+.6*sz*fly-.06*sz*land;P.p+=-.16*crouch+(.45-.8*u)*fly-.1*land;P.z-=1.3*sz*(seg(t,.3,.78)-seg(t,.78,1)*.9);break}
+   case'stamp':{// rears and stamps down with the forefeet, twice
+    const e=bump(t,0,1),k=Math.max(0,Math.sin(t*TAU*2));P.p+=.55*k*e;P.y+=.03*sz*k*e;P.z-=.2*sz*e*(1-k);break}
+   case'slash':{// head down, a hooking sweep of the tusks one way and back
+    const dn=bump(t,0,1);P.p-=.25*dn;P.z-=.3*sz*dn;P.w+=s*.55*Math.sin(t*TAU)*dn;P.r+=s*.12*Math.sin(t*TAU)*dn;break}
    default:{const k=Math.sin(t*Math.PI);P.z-=.35*sz*k;P.p-=.22*k;P.y+=.04*sz*k}
   }
  }
@@ -622,5 +646,142 @@ let BOWD=null;function setBow(t0){BOWD=t0==null?null:{t0}}
 function draw(fn){return cap(fn)}
 // A tall dead tree, bleached and broken, its bare branches for perching (OB's snag roost).
 function snag(rng){const T=cc('#8a7a66'),G=[.93,.92,.86];const Pt=trunk(6,.32,.12,T,rng,6,.08,0,6);for(let i=0;i<5;i++){const q=Pt[3+Math.min(3,i)];const Q=limbPts(q,1+rng()*.7,i*1.3+rng(),1.1+rng()*.4,-.2,3,rng,.2);tube(Q,taper(Q.length,.08,.03),T,4,rng)}blob(0,6.05,0,.28,.1,.28,G,rng()*1e4,.2)}
+// --- beasts (v2.49) ---
+// Proper models for the animals that were wearing someone else's body (v2.49). The wolverine was a wolf,
+// the beaver, badger, capybara, tapir and anteater were boar, the otter and coati were wolves, the monkeys
+// were bears, and guanaco and vicuña were deer. Each now has its own shape, in the same blocky style as the
+// goat, cattle and bison, and moves with the same legs, poses and attacks.
+// Units are model pixels: y up from the ground, -z forward.
+{
+const LEGS=(m,W,L,hip,draw)=>{for(const[sx,sz,d]of[[-1,-1,1],[1,-1,-1],[-1,1,-1],[1,1,1]]){X.push();X.t(sx*W,hip,sz*L);legR(m,sx,sz,d,1,hip);draw(sx,sz);X.pop()}}
+const look=(m,now,period,th)=>GZ(m,(!(m.spd>.4)&&now-(m.drink||0)<400||!(m.spd>.4)&&Math.sin(now/period+(m.sd??(m.sd=Math.random()*997)))>th)?1:0)
+const head=(m,gz,y,z,pitch=.9)=>{X.push();X.t(0,y,z);X.r(1,m.scan||0);X.r(0,-.62*(m.fold||0)-gz*pitch)}
+const reg=(key,mdl,sc,size)=>{const A=ANIM[key];if(!A)return;A.mdl=mdl;A.sc=sc;delete A.base;delete A.pal;mobSizeOv[key]=sc;if(size)MDLSZ[mdl]=size}
+
+// Wolverine: a small, low, heavy bear of a weasel. Dark brown, a pale band along each flank to the
+// rump, a pale brow, a short bushy tail, big feet, a broad head with small round ears.
+NEWMDL.wolverine=function(m,now,F,A,k,ls,mv){const B=F('#3a2a1e'),B2=F('#2a1e16'),Bd=F('#a8865a'),Ft=F('#1a1410'),Ey=F('#0c0a08')
+ LEGS(m,2.6,4.6,5,()=>{box(-1.2,-4.2,-1.2,1.2,0,1.2,B2);box(-1.5,-5,-1.7,1.5,-4,1.2,Ft)})
+ box(-3.4,4.2,-6.5,3.4,10.2,6,B);box(-3,9.8,-5.5,3,11,5,B2);/* the back, darker */
+ for(const s of[-1,1])box(s*3.4-(s>0?.2:-.2)-(s>0?0:0),6.2,-4.5,s*3.5,7.6,6.2,Bd);/* the flank band */
+ box(-2.2,6,5.6,2.2,9.8,7.2,Bd);box(-1.6,5.6,6.8,1.6,9.2,10.2,B2);/* rump and tail */
+ const gz=look(m,now,800,.6);head(m,gz,8,-6.4)
+ box(-2.4,-2.2,-4.6,2.4,2,0,B);box(-1.6,-2,-6.4,1.6,.6,-4.4,B2);box(-.7,-.6,-6.7,.7,.4,-6.3,Ey);/* broad head, short muzzle */
+ box(-2.5,1.2,-4.4,2.5,2.3,-2.6,Bd);/* pale brow */
+ for(const s of[-1,1]){box(s*1.4-.35,.4,-4.7,s*1.4+.35,1,-4.5,Ey);box(s*2-.7,2,-1.8,s*2+.7,3.2,-.6,B2)}X.pop()}
+reg('wolverine','wolverine',1,[.7,.5])
+
+// Beaver: a low brown dome with a flat black paddle of a tail, short legs, small head, orange teeth.
+NEWMDL.beaver=function(m,now,F,A,k,ls,mv){const B=F('#6a4428'),B2=F('#553620'),T=F('#2a221c'),Ft=F('#2a1e16'),Ey=F('#0c0a08'),Th=F('#e08a2a')
+ LEGS(m,2.6,3.6,2.6,()=>{box(-1,-2.2,-1,1,0,1,B2);box(-1.3,-2.6,-1.6,1.3,-2,1.1,Ft)})
+ box(-3.6,1.8,-5,3.6,8,4.4,B);box(-3,7.6,-4.2,3,9.2,3.6,B2);box(-2.8,1.6,3.8,2.8,6.6,6.2,B);/* round haunches */
+ X.push();X.t(0,2.4,6.2);X.r(0,-.12+.06*Math.sin(now/700));box(-1.8,-.5,0,1.8,.4,6.4,T);box(-1.3,-.4,6.2,1.3,.3,7,T);X.pop();/* the paddle */
+ const gz=look(m,now,700,.4);head(m,gz,6,-4.6,.7)
+ box(-2,-1.8,-4.2,2,1.8,0,B);box(-1.4,-1.8,-5.4,1.4,.4,-4,B2);box(-.7,-1.9,-5.5,.7,-1.1,-5.3,Th);/* teeth */box(-.5,-.2,-5.6,.5,.4,-5.3,Ey)
+ for(const s of[-1,1]){box(s*1.2-.3,.6,-4.3,s*1.2+.3,1.1,-4.1,Ey);box(s*1.7-.5,1.7,-1.6,s*1.7+.5,2.5,-.8,B2)}X.pop()}
+reg('beaver','beaver',1,[.65,.4])
+
+// Badger: wide, flat and grey, on short black legs; a black-and-white striped face.
+NEWMDL.badger=function(m,now,F,A,k,ls,mv){const G=F('#8a8680'),G2=F('#6a6660'),Bk=F('#1a1816'),W=F('#ece8e0'),Ey=F('#0c0a08')
+ LEGS(m,3,4.2,3.4,()=>{box(-1.2,-3.4,-1.2,1.2,0,1.2,Bk)})
+ box(-4,3,-5.8,4,7.6,5.4,G);box(-3.6,7.2,-5,3.6,8.4,4.6,G2);box(-4.2,2.6,-5,4.2,4,4.8,Bk);/* dark belly and skirt */
+ box(-1.2,4.6,5.2,1.2,6.6,7,G2);/* stub tail */
+ const gz=look(m,now,600,.2);head(m,gz,5.4,-5.6,.6)
+ box(-2.2,-1.6,-4,2.2,1.6,0,W);box(-1.2,-1.4,-6.2,1.2,.6,-3.8,W);/* white face and snout */
+ for(const s of[-1,1]){box(s*1.3-.55,-1,-6.2,s*1.3+.55,1.7,.2,Bk)/* the black stripes through the eyes */;box(s*1.8-.6,1.4,-.8,s*1.8+.6,2.2,.2,W)}
+ box(-.5,-.6,-6.4,.5,.3,-6.1,Bk);X.pop()}
+reg('badger','badger',1,[.7,.45])
+
+// Otter: long and sleek, low to the ground, a thick tapering tail, a small flat head, a pale throat.
+NEWMDL.otter=function(m,now,F,A,k,ls,mv){const B=F('#5a3e28'),B2=F('#4a3220'),P=F('#b89a78'),Ey=F('#0c0a08'),Ft=F('#3a2818')
+ LEGS(m,2,5.4,3,()=>{box(-.8,-3,-.8,.8,0,.8,Ft);box(-1,-3,-1.6,1,-2.4,.8,Ft)})
+ box(-2.4,2.6,-7.4,2.4,6.6,6.6,B);box(-2,6.2,-6.6,2,7.2,6,B2);box(-2.2,2.4,-7.6,2.2,3.6,-2,P);/* pale chest */
+ X.push();X.t(0,4.4,6.4);X.r(0,.18+.1*Math.sin(now/500));box(-1.7,-1.3,0,1.7,1.3,3,B);box(-1.2,-.9,2.8,1.2,.9,6,B);box(-.7,-.5,5.8,.7,.5,8.4,B2);X.pop()
+ const gz=look(m,now,650,.5);head(m,gz,5.6,-7.2,.7)
+ box(-1.8,-1.4,-3.6,1.8,1.6,.4,B);box(-1.3,-1.6,-5,1.3,.4,-3.4,P);box(-.5,-.3,-5.2,.5,.4,-4.9,Ey)
+ for(const s of[-1,1]){box(s*1.1-.3,.5,-3.7,s*1.1+.3,1,-3.5,Ey);box(s*1.5-.4,1.5,-1,s*1.5+.4,2.1,-.4,B2)}X.pop()}
+reg('otter','otter',1,[.8,.35])
+
+// Coati: a slim ringtail: long, upright, banded tail held high, a long pointed nose, a masked face.
+NEWMDL.coati=function(m,now,F,A,k,ls,mv){const B=F('#8a5a32'),B2=F('#6a4224'),D=F('#2a1e16'),P=F('#d8c09a'),Ey=F('#0c0a08')
+ LEGS(m,1.9,4.2,4.6,()=>{box(-.8,-4.6,-.8,.8,0,.8,D)})
+ box(-2.4,4,-5.6,2.4,8.6,5.2,B);box(-2,8.2,-5,2,9.2,4.6,B2)
+ X.push();X.t(0,7.4,5);X.r(0,-1.15+.12*Math.sin(now/600));for(let i=0;i<6;i++)box(-.8+i*.06,0,i*1.5,.8-i*.06,1.6-i*.08,i*1.5+1.5,i%2?D:B);X.pop();/* the ringed tail, up */
+ const gz=look(m,now,600,.3);head(m,gz,7.2,-5.4,.8)
+ box(-1.7,-1.5,-3.2,1.7,1.7,.4,B);box(-.8,-1.2,-6.4,.8,.2,-3,B2);box(-.5,-.9,-7,.5,0,-6.3,D);/* long snout */
+ for(const s of[-1,1]){box(s*1-.5,.2,-3.4,s*1+.5,1,-2.9,D);box(s*1-.25,.4,-3.5,s*1+.25,.8,-3.4,Ey);box(s*1.3-.4,1.6,-1,s*1.3+.4,2.4,-.3,B2)}
+ box(-1.7,-1.5,-3.3,1.7,-1,-2,P);X.pop()}
+reg('coati','coati',1,[.6,.4])
+
+// Capybara: a barrel on short legs with no tail to speak of, a big blunt square head and small ears.
+NEWMDL.capybara=function(m,now,F,A,k,ls,mv){const B=F('#8a6440'),B2=F('#74522f'),D=F('#3a2a1a'),Ey=F('#0c0a08')
+ LEGS(m,3.4,5.6,6,()=>{box(-1.3,-6,-1.3,1.3,0,1.3,B2);box(-1.5,-6,-1.8,1.5,-5.2,1.3,D)})
+ box(-4.4,5.4,-7.6,4.4,13.4,7.4,B);box(-4,13,-7,4,14.2,6.8,B2);box(-4,5,6.4,4,11.6,8,B);/* square rump */
+ const gz=look(m,now,1100,.2);head(m,gz,11.2,-7.2,.7)
+ box(-2.6,-2.6,-6.4,2.6,2.2,0,B);box(-2.4,-2.8,-8.2,2.4,1.6,-6.2,B2);box(-2,-1.6,-8.4,2,-.6,-8.1,D);/* the blunt muzzle */
+ for(const s of[-1,1]){box(s*2.2-.3,.6,-4.6,s*2.2+.3,1.2,-4.2,Ey);box(s*1.8-.6,2.1,-1.6,s*1.8+.6,3,-.8,D)}X.pop()}
+reg('capybara','capybara',1.25,[1,.6])
+
+// Tapir: a big rounded body on stout legs, a short flexible trunk drooping from the snout, small eyes,
+// round ears rimmed with white; dark brown all over (the lowland tapir).
+NEWMDL.tapir=function(m,now,F,A,k,ls,mv){const B=F('#3a2e28'),B2=F('#2c221e'),Rim=F('#d8d0c4'),Ey=F('#0c0a08'),Ft=F('#1a1412')
+ LEGS(m,3.8,7.2,8.4,()=>{box(-1.7,-8.4,-1.7,1.7,0,1.7,B2);box(-1.9,-8.4,-2.2,1.9,-7.4,1.7,Ft)})
+ box(-5,7.6,-9.4,5,17.6,9.2,B);box(-4.4,17.2,-7.6,4.4,18.8,7.8,B2);/* rounded back */box(-4.4,7.2,-8.6,4.4,8.6,8.4,B2)
+ const gz=look(m,now,1000,.35);head(m,gz,14,-9.2,.75)
+ box(-2.8,-3,-5.6,2.8,2.6,0,B);box(-2,-2.6,-8,2,1.2,-5.4,B)
+ X.push();X.t(0,-.4,-8);X.r(0,.5+.12*Math.sin(now/450));box(-1.1,-2.8,-1.2,1.1,0,.6,B2);X.pop();/* the trunk */
+ for(const s of[-1,1]){box(s*2.4-.3,.6,-4.4,s*2.4+.3,1.2,-4,Ey);box(s*2.2-.9,2.4,-1.4,s*2.2+.9,4.2,-.6,B);box(s*2.2-1,4,-1.5,s*2.2+1,4.4,-.5,Rim)}X.pop()}
+reg('tapir','tapir',1.5,[1.3,1])
+
+// Giant anteater: a long tube of a head, a huge bushy tail as long as the body, a black-and-white band
+// slanting over the shoulder, and it walks on its knuckles.
+NEWMDL.anteater=function(m,now,F,A,k,ls,mv){const G=F('#7a6a58'),G2=F('#5e5040'),Bk=F('#1a1612'),W=F('#e8e2d6'),Ey=F('#0c0a08')
+ LEGS(m,3,6.4,9,(sx,sz)=>{box(-1.4,-9,-1.4,1.4,0,1.4,sz<0?W:G2);if(sz<0)box(-1.4,-9,-1.4,1.4,-7.6,1.4,Bk)})
+ box(-3.8,8.4,-8,3.8,16,7,G);box(-3.4,15.6,-6,3.4,17.4,6.6,G2)
+ for(const s of[-1,1])box(s*3.85-.15,9.6,-7.4,s*3.95,15.6,-3.4,Bk);box(-3.6,14.2,-7.6,3.6,16.4,-4,W);/* shoulder band */
+ X.push();X.t(0,12,7);X.r(0,-.2+.06*Math.sin(now/800));box(-1,-2,0,1,3,10,G2);box(-.8,-4.6,0,.8,6.4,9,G2);X.pop();/* the great tail, a flag of hair */
+ const gz=look(m,now,500,-.2);head(m,gz,13,-8,.85)
+ box(-1.7,-1.6,-3,1.7,1.6,.6,G);box(-1.1,-1.2,-10,1.1,.6,-2.8,G);box(-.6,-.9,-11.4,.6,.1,-9.8,Bk);/* the long snout */
+ for(const s of[-1,1]){box(s*1.3-.25,.4,-2.8,s*1.3+.25,.9,-2.5,Ey);box(s*1.4-.4,1.4,-.6,s*1.4+.4,2.2,0,G2)}X.pop()}
+reg('anteater','anteater',1.15,[1.2,.8])
+
+// Monkeys (capuchin, howler): on all fours on the ground, long arms, a long tail held up in a curl.
+// Capuchin: brown with a cream face and shoulders and a dark cap. Howler: a deep red-brown with a dark
+// face and a heavy beard.
+NEWMDL.monkey=function(m,now,F,A,k,ls,mv){const how=!!A.howler,B=F(how?'#6a2e18':'#5a3e26'),B2=F(how?'#4a1e10':'#3e2a1a'),Fc=F(how?'#2a1a14':'#e8d0a8'),Cap=F(how?'#4a1e10':'#2a1e14'),Ey=F('#0c0a08')
+ LEGS(m,2.4,3.8,7,(sx,sz)=>{box(-.9,-7,-.9,.9,0,.9,sz<0?B:B2);box(-1.1,-7,-1.6,1.1,-6.2,.9,B2)})
+ box(-2.6,6.4,-4.4,2.6,12,4,B);box(-2.2,11.6,-4,2.2,12.6,3.4,B2);if(!how)box(-2.8,9.4,-4.8,2.8,12.4,-2.6,Fc);/* cream shoulders */
+ X.push();X.t(0,10.4,4);X.r(0,-.9+.15*Math.sin(now/700));box(-.5,-.5,0,.5,.5,7,B2);X.t(0,0,7);X.r(0,-1.6);box(-.5,-.5,0,.5,.5,3,B2);X.pop();/* tail up in a curl */
+ const gz=look(m,now,500,.4);head(m,gz,12.4,-4.4,.6)
+ box(-2,-1.4,-3,2,2.4,.6,B);box(-1.5,-1.2,-3.6,1.5,1.6,-2.8,Fc);box(-1,-1.4,-4.2,1,-.2,-3.4,Fc)
+ box(-2.1,2,-3,2.1,2.8,.6,Cap);if(how)box(-1.6,-3,-3.4,1.6,-1,-1,B2);/* the beard */
+ for(const s of[-1,1]){box(s*.8-.3,.4,-3.7,s*.8+.3,.9,-3.6,Ey);box(s*2-.3,.4,-1.6,s*2+.3,1.6,-.6,B2)}X.pop()}
+reg('capuchin','monkey',1,[.55,.5]);if(ANIM.howler){reg('howler','monkey',1.1);ANIM.howler.howler=1}
+
+// Guanaco and vicuña: camelids. Long legs, a long upright neck, a small head with big pointed ears, a
+// short tail, tan above and white below. The vicuña is smaller and paler.
+NEWMDL.camelid=function(m,now,F,A,k,ls,mv){const vic=!!A.vicuna,T=F(vic?'#c89a5e':'#a8744a'),T2=F(vic?'#b0844e':'#8e5e38'),W=F('#f0ebe2'),Hd=F('#4a4a4e'),Ey=F('#0c0a08'),Ft=F('#2a221c')
+ LEGS(m,2.6,6,15,(sx,sz)=>{box(-1,-15,-1,1,0,1,T2);box(-.9,-15,-.9,.9,-7,.9,W);box(-1.2,-15,-1.6,1.2,-14.2,1,Ft)})
+ box(-3,14.4,-7,3,21.4,7,T);box(-2.8,14,-6.4,2.8,15.6,6.4,W);/* white belly */box(-.9,17.6,6.8,.9,21,8.4,T2);/* tail */
+ const gz=look(m,now,900,.45)
+ X.push();X.t(0,19.6,-6.4);X.r(1,m.scan||0);X.r(0,-.62*(m.fold||0)-gz*1.15)
+ box(-1.4,-1,-2.6,1.4,12,0,T);box(-1.2,-1,-2.8,1.2,10,-1.8,vic?W:T);/* the neck, long and upright */
+ X.t(0,12,-1.4);box(-1.6,-1.4,-4.2,1.6,1.6,.4,vic?T:Hd);box(-1.1,-1.4,-5,1.1,.2,-4,vic?T2:Hd)
+ for(const s of[-1,1]){box(s*1.3-.3,.4,-3,s*1.3+.3,.9,-2.6,Ey);X.push();X.t(s*1,1.4,-.4);X.r(2,-s*.2);box(-.35,0,-.3,.35,2.6,.4,vic?T:Hd);X.pop()}X.pop()}
+reg('guanaco','camelid',1.05,[1.1,1.6]);reg('vicuna','camelid',.85);if(ANIM.vicuna)ANIM.vicuna.vicuna=1
+
+// Foxes: smaller and finer than a wolf, a slim pointed muzzle, big ears, and a long brush held out
+// behind. Red fox red with white tail tip and black stockings; Arctic fox white; Andean fox grey and tan.
+NEWMDL.fox=function(m,now,F,A,k,ls,mv){const kind=A.foxk||'red',R=F(kind==='arctic'?'#ece8e0':kind==='andean'?'#8a7a68':'#c0602a'),R2=F(kind==='arctic'?'#d8d2c8':kind==='andean'?'#6e5e4e':'#a04e20'),W=F('#f4f0e8'),Bk=F(kind==='arctic'?'#cfc8bc':'#2a1e16'),Ey=F('#0c0a08')
+ LEGS(m,1.8,4.8,6.6,()=>{box(-.7,-6.6,-.7,.7,0,.7,R2);box(-.75,-6.6,-.75,.75,-2.8,.75,Bk)})
+ box(-2.2,6,-6,2.2,10.4,5.4,R);box(-1.9,10,-5.4,1.9,10.8,4.8,R2);box(-2,5.8,-6.2,2,7.4,-1.6,W);/* white chest */
+ X.push();X.t(0,9,5.2);X.r(0,.3+.1*Math.sin(now/500));box(-1.4,-1.4,0,1.4,1.4,6,R);box(-1.1,-1.1,6,1.1,1.1,8.2,kind==='arctic'?R2:W);X.pop();/* the brush */
+ const gz=look(m,now,600,.45);head(m,gz,9.6,-6,.8)
+ box(-1.7,-1.2,-3,1.7,1.8,.4,R);box(-.8,-1.2,-6,.8,.4,-2.8,R);box(-.8,-1.2,-6,.8,-.6,-2.8,W);box(-.4,-.3,-6.3,.4,.3,-5.9,Ey)
+ for(const s of[-1,1]){box(s*.9-.25,.6,-3.1,s*.9+.25,1,-2.9,Ey);X.push();X.t(s*1.1,1.6,-1);X.r(2,-s*.15);box(-.55,0,-.35,.55,2.4,.35,R);box(-.3,1.6,-.36,.3,2.4,.36,Bk);X.pop()}X.pop()}
+reg('fox','fox',1,[.7,.55]);reg('arcticfox','fox',.9);reg('andeanfox','fox',.95)
+if(ANIM.arcticfox)ANIM.arcticfox.foxk='arctic';if(ANIM.andeanfox)ANIM.andeanfox.foxk='andean'
+}
+
 return {build,bird,fish,held,shelter,draw,snag,setBow,drawBird:b=>drawBird(b),drawFish:(m,d)=>drawFish(m,d),box,tri,cyl,blob,X,cc,lit,ANIM,BTYPES,BSTY,FSP,SHELT,HELD3,mobSize,mobH,MSPD,setCam(x,y,z){CAM.x=P.x=x;CAM.y=P.y=y;CAM.z=P.z=z}}
 })()

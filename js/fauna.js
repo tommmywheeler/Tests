@@ -84,7 +84,9 @@ let FAUNA_MULT=1
 const faunaLayers=()=>Math.ceil(FAUNA_MULT)
 function rollHerd(i,j,layer=0){
  let rng=random('herd'+i+','+j+(layer?'#'+layer:''))
- let chance=.55*(layer<Math.floor(FAUNA_MULT)?1:FAUNA_MULT%1||1)
+ // v2.49: spread out. The live window is 11×11 cells instead of 7×7 and each cell's chance is cut to
+ // match (.55 × 49/121), so about as many herds are about, but further apart.
+ let chance=.225*(layer<Math.floor(FAUNA_MULT)?1:FAUNA_MULT%1||1)
  if(rng()>chance)return null
  let hx=i*128+16+96*rng(),hz=j*128+16+96*rng()
  // As in Outdoor Boys, animals start out on their trails.
@@ -114,9 +116,9 @@ function rollHerd(i,j,layer=0){
 function streamFauna(force){
  let a=floor(x/128),b=floor(z/128),made=0
  let L=faunaLayers()
- for(let [key,h] of herds)if(typeof key==='number'&&key>=1048576*L||(abs(h.i-a)>4||abs(h.j-b)>4)&&(h.none||h.members.every(m=>hypot(m.x-x,m.z-z)>425))){dropHerd(h);herds.delete(key)}
+ for(let [key,h] of herds)if(typeof key==='number'&&key>=1048576*L||(abs(h.i-a)>6||abs(h.j-b)>6)&&(h.none||h.members.every(m=>hypot(m.x-x,m.z-z)>680))){dropHerd(h);herds.delete(key)}
  let want=[]
- for(let l=0;l<L;l++)for(let i=a-3;i<=a+3;i++)for(let j=b-3;j<=b+3;j++){let key=i*512+j+l*1048576;if(!herds.has(key))want.push([hypot(i-a,j-b)+l*.01,i,j,key,l])}
+ for(let l=0;l<L;l++)for(let i=a-5;i<=a+5;i++)for(let j=b-5;j<=b+5;j++){let key=i*512+j+l*1048576;if(!herds.has(key))want.push([hypot(i-a,j-b)+l*.01,i,j,key,l])}
  want.sort((p,q)=>p[0]-q[0])
  for(let [d,i,j,key,l] of want){
   if(made>=(force?99:2+L))break
@@ -153,7 +155,9 @@ function steer(m,tx,tz,speed,dt,sp){
  let want=Math.atan2(dx,-dz),turn=angleGap(want,m.yaw)
  m.yaw+=clamp(abs(turn)/(dt*3.2+1e-6))*Math.sign(turn)*dt*3.2
  m.spd=mix(m.spd,speed*smooth(0,1.2,d)*(abs(turn)>1.4?.4:1),min(1,dt*3))
- let step=min(d,m.spd*dt),u=m.x+sin(m.yaw)*step,v=m.z-cos(m.yaw)*step
+ // In water it wades at half pace, deeper and it's slower still (v2.49).
+ let wd=waterAt(m.x,m.z)-groundY(m.x,m.z),wk=wd>.12?(wd>.8?.4:.5):1
+ let step=min(d,m.spd*wk*dt),u=m.x+sin(m.yaw)*step,v=m.z-cos(m.yaw)*step
  let y0=m.wade?groundY(m.x,m.z):m.y
  // Slide round a trunk or stone, trying wider and wider angles on the same side first, so the animal walks
  // round it rather than into it. Only one that's been properly stuck for a few seconds (wedged between
@@ -474,7 +478,11 @@ function seek(n,h,tx,tz,speed,dt){
  // Progress check: getting no closer for a second while barely moving (or blocked outright) means it needs
  // a way round. One that's walking freely but not gaining (after prey that keeps moving) doesn't: sending
  // it round a grid path then made it zig-zag along the path's steps. (v2.47)
- n.mvAvg=mix(n.mvAvg??speed,hypot(n.x-ox,n.z-oz)/max(dt,1e-4),min(1,dt*2))
+ // How far it has really got in the last second (net, not the back-and-forth of sliding along a trunk).
+ n.mvT=(n.mvT||0)+dt
+ if(!n.mvRef)n.mvRef=[n.x,n.z]
+ if(n.mvT>=1){n.mvAvg=hypot(n.x-n.mvRef[0],n.z-n.mvRef[1])/n.mvT;n.mvRef=[n.x,n.z];n.mvT=0}
+ n.mvAvg??=speed
  if(n.bestD==null||d<n.bestD-.4){n.bestD=d;n.noGain=0}else n.noGain=(n.noGain||0)+dt
  if((r==='blocked'||n.noGain>1.1&&n.mvAvg<speed*.35)&&simT>(n.pathAt||0)&&d>2){
   n.pathAt=simT+1.5;n.noGain=0;n.bestD=null

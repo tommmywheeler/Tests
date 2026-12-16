@@ -60,7 +60,8 @@ function endDeath(){
   if($('died')){$('died').classList.remove('on','skip');document.body.classList.remove('dying')}
   dying=null
   respawnVillage()
-  if(D.cause!=='mauled'){Object.assign(vitals,{health:60,food:max(50,vitals.food),water:max(50,vitals.water)});warmth=max(warmth,65)}
+  // A fresh start: everything back to full. (v2.49)
+  fullHeal()
   notice('You come round in '+VILLAGE.name)
  })
 }

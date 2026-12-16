@@ -7,6 +7,7 @@ const COMMANDS={
   cycleAnimal()
   if(spectator)$('chatIn').dataset.was='1'
  }],
+ heal:['','Dev: health, hunger, water and warmth back to full',()=>{fullHeal();say('Healed: everything at 100')}],
  help:['','List the commands',()=>say(Object.entries(COMMANDS).map(([k,[a,d]])=>'/'+k+(a?' '+a:'')+'  ·  '+d).join('\n'))],
  time:['<hour> | dawn | noon | dusk | night','Set the time of day',a=>{
   let w={dawn:6,morning:8,noon:12,day:12,afternoon:15,dusk:19,evening:20,night:23,midnight:0}[a[0]]

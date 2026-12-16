@@ -108,3 +108,15 @@ function arrowLanded(a){
   }
  }
 }
+// Faster animals (v2.49). Since you run at 14.5 m/s now, the old run speeds (5–6 m/s for a deer) let you
+// run anything down. These are top speeds, roughly as in life and scaled to the game: a deer outruns you,
+// a bear nearly matches you, a wolf pack runs at a pace it can hold. Walking speeds go up a third.
+const RUN_SPEED={deer:16,roedeer:15,reddeer:16,marshdeer:14,elk:14,reindeer:13,pronghorn:19,guanaco:14,vicuna:14,horse:15,
+ wolf:12.5,coyote:12,manedwolf:12,fox:11,arcticfox:10,andeanfox:10,hare:14,viscacha:9,
+ grizzly:11,brownbear:11,blackbear:10.5,polar:9.5,specbear:9,sunbear:8.5,
+ moose:11,bison:11,muskox:8.5,hcattle:8,cow:5,sheep:7,goat:8.5,boar:9.5,peccary:9,
+ lynx:11,puma:13,jaguar:12,ocelot:10,wolverine:8,badger:6,anteater:5,coati:7,otter:6.5,beaver:5,capybara:8,tapir:8,seal:4.5}
+for(let sp of Object.values(SPECIES)){
+ let r=RUN_SPEED[sp.key]
+ if(r){sp.walk*=1.35;sp.run=r}
+}

@@ -90,7 +90,7 @@ function perceive(h){
   if(edible(b,h)&&d<fear&&(sees(m,n)||watch||b.quarry===h&&d<30)){if(!(h.fear>0)||h.enemy?.player)startFear(h,n);else h.enemy=n;fear=d}
   // A hunter at the water still sees a chance: prey come down to drink close by is worth taking, if it's
   // at all hungry.
-  if(!h.cool&&(h.food<.52||b.atBank&&h.food<.8&&d<45)&&edible(h,b)&&d<range&&sees(m,n)){victim=b;range=d}
+  if(!h.cool&&(h.food<.52||b.atBank&&h.food<.8&&d<45)&&edible(h,b)&&d<range&&sees(m,n)&&waterBetween(m,n)){victim=b;range=d}
  }
  // Grazers stop and stare at you first; come closer (or run at them) and they bolt. Crouching gets you nearer.
  // Every kind takes to you in its own way (wary.js).
@@ -118,6 +118,15 @@ function perceive(h){
   if(path){h.route=path;h.hub=null;m.timer=0}
  }
 }
+// Can a hunter get at prey it can see? Across a shallow, narrow stream, yes: it splashes through. Across
+// a river or a deep pool, no: it watches and lets it be (v2.49). The answer for a pair is kept a few seconds.
+function waterBetween(m,n){
+ let d=hypot(n.x-m.x,n.z-m.z),steps=max(2,Math.ceil(d/3)),wet=0,deep=0
+ // Already in the water itself (a swimmer, or a chase that's gone in): nothing to weigh up.
+ if(waterAt(m.x,m.z)>groundY(m.x,m.z)+.4)return true
+ for(let i=1;i<steps;i++){let t=i/steps,u=mix(m.x,n.x,t),v=mix(m.z,n.z,t),w=waterAt(u,v)-groundY(u,v);if(w>.15){wet+=d/steps;deep=max(deep,w)}}
+ return !(deep>.9||wet>14)
+}
 function hunt(h,dt){
  let prey=h.quarry,m=h.members[0],p=prey.members[0],st=huntStyle(h.sp)
  h.chase-=dt
@@ -125,6 +134,8 @@ function hunt(h,dt){
  if(p&&h.think<=.02)h.lost=sees(m,p)?0:(h.lost||0)+.3
  // A chase that isn't going to end in a kill winds down: the hunter tires, pulls up, and stands blowing.
  // Prey it can't find any way to reach (up a cliff, across deep water) is given up too.
+ // Prey that has got across deep water is out of reach: give it up rather than pace the bank.
+ if(p&&h.think<=.02&&!waterBetween(m,p))h.lost=99
  if(!p||prey.none||prey.dead||!herds.has(prey.slot)||h.chase<=0||gap>st.gap||h.stam<.08||h.lost>8||m.unreach>=3){
   m.unreach=0;m.detour=null
   h.quarry=null;h.cool=30+h.rng()*40;h.blow=4+h.rng()*6;h.home=[m.x,m.z];return
@@ -200,7 +211,19 @@ function liveHerd(h,dt){
    h.veerT=.6
   }
   h.veerT-=dt;a+=h.veer
-  for(let n of h.members){n.mode='run';steer(n,n.x+sin(a)*23+n.offset[0],n.z-cos(a)*23,sp.run*(.9+.12*n.size)*(h.wounded?.8:1)*mix(.6,1,h.stam),dt,sp)}
+  // Prey don't run in a straight line (v2.49): they jink, cutting left and right every second or so, and
+  // each animal weaves a little on its own. Only where the cut is open ground.
+  if(!h.hunter){
+   h.jinkT=(h.jinkT??0)-dt
+   if(h.jinkT<=0){
+    let big=RUNNERS.has(sp.key)||sp.key==='hare',amp=(big?.35:.2)+h.rng()*(big?.45:.25),side=-(Math.sign(h.jink||1))
+    let b=a+side*amp,u=m.x+sin(b)*8,v=m.z-cos(b)*8
+    h.jink=canStand(sp,u,v,groundY(u,v),1)&&!(waterAt(u,v)>groundY(u,v)+.2)&&!animalObstacle(u,v)?side*amp:0
+    h.jinkT=(sp.key==='hare'?.35:.6)+h.rng()*(sp.key==='hare'?.5:.9)
+   }
+   a+=h.jink||0
+  }
+  for(let [k,n] of h.members.entries()){let aa=a+(h.hunter?0:sin(h.fled*2.3+k*1.9)*.14);n.mode='run';steer(n,n.x+sin(aa)*23+n.offset[0],n.z-cos(aa)*23,sp.run*(.9+.12*n.size)*(h.wounded?.8:1)*mix(.6,1,h.stam),dt,sp)}
   h.home=[m.x,m.z];return
  }
  // After a scare: stand and look back at what it ran from, then move off.
@@ -390,7 +413,7 @@ function liveHerd(h,dt){
   }
   else{
    if(m.spd>.4)h.heading=h.heading==null?m.yaw:h.heading+angleGap(m.yaw,h.heading)*min(1,dt*.5)
-   let p=cross?pts[0]:alongPath(m,pts,3),wet=waterAt(m.x,m.z)>groundY(m.x,m.z)+.1,result=seek(m,h,p[0],p[1],(h.route.bed?bedPace(sp):sp.walk*(bank?1.5:1))*(wet?.6:1),dt)
+   let p=pts[0],wet=waterAt(m.x,m.z)>groundY(m.x,m.z)+.1,result=seek(m,h,p[0],p[1],(h.route.bed?bedPace(sp):sp.walk*(bank?1.5:1))*(wet?.6:1),dt)
    h.stuck=result==='blocked'&&m.unreach>=2?h.stuck+dt:max(0,h.stuck-dt)
    if(h.stuck>(cross?4:1.2)){m.unreach=0;m.detour=null;if(h.bed){h.failedBed=h.bed;h.retryBed=simT+60;h.rest=0;h.bed=null}h.route=null;h.hub=null;h.stuck=0;m.yaw+=1.6;for(let n of h.members)n.wade=false}
   }

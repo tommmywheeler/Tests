@@ -181,7 +181,7 @@ function humanPose(p,joint,ph,walk,sit,work=0){
  return [x,y-.24*sit+.025*walk*abs(cos(ph)),z]
 }
 function humanDraw(f){
- let {X,tri}=OBM,M=f.look?HUMAN['v:'+(f.lookKey??=lookKey(f.look))]??=humanVariant(f.look):HUMAN[f.model]??=humanTris(f.model==='elder')
+ let {X,tri}=OBM,M=f.look&&typeof f.look==='object'?HUMAN['v:'+(f.lookKey??=lookKey(f.look))]??=humanVariant(f.look):HUMAN[f.model]??=humanTris(f.model==='elder')
  let walk=f.walkK??(f.moving?1:0),sit=f.sitK||0,work=f.workK||0,ph=f.t*5.2
  X.reset();X.t(f.u,f.y??groundY(f.u,f.v),f.v);X.r(1,PI-f.yaw)
  if(f.kid)X.s(.72,.72,.72)
@@ -205,7 +205,7 @@ function balconyStep(f,dt){
   // Someone's come up the steps: stop and face them.
   want=Math.atan2(x-f.u,-(z-f.v))
  }else if(f.mode==='look'){
-  f.wait-=dt;want=f.look;if(f.wait<=0)f.mode='walk'
+  f.wait-=dt;want=f.gazeAt;if(f.wait<=0)f.mode='walk'
  }else{
   go=f.mode==='chair'?at([-2.9,2.6]):at(BALCONY[f.leg])
  }
@@ -217,7 +217,7 @@ function balconyStep(f,dt){
     // On to the next corner; sometimes stop to look out, and by the chair, sometimes sit.
     let out=Math.atan2(f.u-p.u,-(f.v-p.v))
     if(f.leg===7&&Math.random()<.5)f.mode='chair'
-    else if(Math.random()<.35){f.mode='look';f.look=out;f.wait=3+Math.random()*6}
+    else if(Math.random()<.35){f.mode='look';f.gazeAt=out;f.wait=3+Math.random()*6}
     f.leg=(f.leg+1)%BALCONY.length
    }
   }else{

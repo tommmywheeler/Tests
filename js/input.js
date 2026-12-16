@@ -112,7 +112,7 @@ window.onkeydown=e=>{
  // E opens the pack, F uses what you look at, and R is held to zoom.
  if(k==='KeyE'||k==='KeyI'||k==='Tab'){e.preventDefault();toggleInventory();return}
  if(k==='KeyF'){interact();return}
- if(k==='KeyO'){startTravel();return}
+ // (v2.49: the walk-home timelapse is gone from play; travel.js stays for the code it shares.)
  if(k==='KeyR'){if(active&&!e.ctrlKey&&!e.metaKey)zoomed=true;return}
  if(k==='KeyG'){let s=lookShelter();if(slot===1&&s&&s.prog>=1)repair(s);return}
  if(k==='KeyQ'){selectSlot((slot+9)%10);return}

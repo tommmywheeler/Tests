@@ -537,7 +537,9 @@ function villageBlocked(u,v){
  return false
 }
 // Wild animals keep away from where people live.
-function nearPeople(u,v){for(let p of PLACES)if(p.keep&&abs(u-p.u)<p.keep&&abs(v-p.v)<p.keep&&hypot(u-p.u,v-p.v)<p.keep)return true;return false}
+// Where wild animals won't go: round Hollowmere a wide berth (190 m), elsewhere the place's own keep. (v2.49)
+const wildKeep=p=>p.kind==='village'?190:p.keep
+function nearPeople(u,v,pad=0){for(let p of PLACES){let r=p.keep&&wildKeep(p)+pad;if(r&&abs(u-p.u)<r&&abs(v-p.v)<r&&hypot(u-p.u,v-p.v)<r)return true}return false}
  // The lookout's windows: clear glass, so the lit room shows from outside and the mountains from inside.
 function drawGlass(){
  for(let p of PLACES){

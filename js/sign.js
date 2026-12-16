@@ -39,7 +39,7 @@ function backfillSign(h){
  let stride=clamp(sp.size*4.5,5,8),reach=sp.size<.5?140:sp.size<1?260:380
  let hours=sp.size<.5?6:12,a=m.yaw+PI+(rng()-.5)*.6,u=m.x,v=m.z,now=gameHours(),g=groundY(u,v)
  let pts=[]
- for(let d=stride;d<reach;d+=stride*1.4){
+ for(let d=stride*3;d<reach;d+=stride*14){
   let ok=false
   for(let tries=0;tries<4&&!ok;tries++){
    let b=a+(tries?(tries%2?1:-1)*.7*Math.ceil(tries/2):0),nu=u+sin(b)*stride,nv=v-cos(b)*stride,ng=groundY(nu,nv)
@@ -68,7 +68,8 @@ function signStep(dt){
   let stride=clamp(h.sp.size*4.5,5,8),d=hypot(m.x-h.signAt[0],m.z-h.signAt[1])
   if(d>stride*3){h.signAt=[m.x,m.z];continue}
   if(d>stride&&!m.wade){
-   addSign('prints',h.sp,m.x,m.z,Math.atan2(m.x-h.signAt[0],-(m.z-h.signAt[1])),now,h.slot,min(3,h.members.length))
+   // One stride in ten leaves a mark you'd notice (v2.49).
+   if(h.rng()<.1)addSign('prints',h.sp,m.x,m.z,Math.atan2(m.x-h.signAt[0],-(m.z-h.signAt[1])),now,h.slot,min(3,h.members.length))
    if(h.rng()<.012)addSign('scat',h.sp,m.x+.5,m.z+.3,0,now,h.slot)
    h.signAt=[m.x,m.z]
   }
@@ -140,10 +141,11 @@ function signImpressions(s,age){
  let sp=SPECIES[s.sp],sz=clamp(sp.size,.25,2.2),kind=printKind(sp),rng=random('sg'+s.seed)
  let g0=groundY(s.u,s.v),tone=toneAt(s.u,s.v),snowy=snow(s.u,g0,s.v)>.5
  let fade=clamp(age/(SIGN_LIFE[s.k]*.9)),base=snowy?[.62,.66,.78]:tone
- let col=k=>blend(snowy?[.48,.53,.66]:mul(tone,k),base,.5+fade*.45)
+ // Fresh prints are faint; old ones all but gone into the ground.
+ let col=k=>blend(snowy?[.48,.53,.66]:mul(tone,k),base,.2+.8*Math.sqrt(fade))
  let fw=[sin(s.yaw),-cos(s.yaw)],rt=[cos(s.yaw),sin(s.yaw)]
- const at=(f,r,lift=.03)=>{let u=s.u+fw[0]*f+rt[0]*r,v=s.v+fw[1]*f+rt[1]*r;X.reset();X.t(u,groundY(u,v)+lift,v);X.r(1,-s.yaw)}
- const dot=(f,r,w,l,c)=>{at(f,r);box(-w,0,-l,w,.01,l,c)}
+ const at=(f,r,lift=.02)=>{let u=s.u+fw[0]*f+rt[0]*r,v=s.v+fw[1]*f+rt[1]*r;X.reset();X.t(u,groundY(u,v)+lift,v);X.r(1,-s.yaw)}
+ const dot=(f,r,w,l,c)=>{at(f,r);box(-w,0,-l,w,.002,l,c)} // flat: no sides to speak of
  if(s.k==='blood'){
   let red=[.42*(1-fade*.4),.05,.04]
   for(let i=0;i<4;i++){let w=.06+.1*rng();dot((rng()-.5)*.8,(rng()-.5)*.8,w,w*(.6+rng()*.6),red)}
@@ -188,4 +190,12 @@ function prepareSigns(){
  if(!signGB)signGB={buf:gl.createBuffer(),length:0}
  gl.bindBuffer(gl.ARRAY_BUFFER,signGB.buf);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(r.buf.buffer,0,r.n*16),gl.DYNAMIC_DRAW);signGB.length=r.n
 }
-function drawSigns(){if(signGB&&signGB.length)submit(signGB)}
+// Drawn see-through over the ground (v2.49), the way the game trails are, so a print reads as a mark
+// pressed into the earth rather than a thing lying on it.
+function drawSigns(){
+ if(!signGB||!signGB.length)return
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)
+ gl.uniform1f(geo.fade,.5)
+ submit(signGB)
+ gl.uniform1f(geo.fade,0);gl.depthMask(true);gl.disable(gl.BLEND)
+}

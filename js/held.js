@@ -52,6 +52,9 @@ function arrowStep(dt){
    if(!live.has(m)){a.age=1e9;continue}
    let t=(m.yaw||0)-a.off[3],c=cos(t),s=sin(t),[ox,oy,oz]=a.off
    a.x=m.x+ox*c-oz*s;a.y=m.y+oy;a.z=m.z+ox*s+oz*c
+   // Once it's down, on its side, the body is about half as high: the arrow comes down with it, over the
+   // half second it takes to fall, rather than hanging in the air where its back was. (v2.49)
+   if(m.dead){let k=min(1,(performance.now()-m.dead)/650);k=k*k*(3-2*k);a.y=m.y+oy*(1-.55*k)}
    let [vx,vz]=a.v0;a.vx=vx*c-vz*s;a.vz=vx*s+vz*c
    continue
   }
@@ -181,6 +184,7 @@ function chargeStep(h,dt){
  return true
 }
 function hurtFlash(){let e=$('hurt');e.style.transition='none';e.style.opacity=1;requestAnimationFrame(()=>{e.style.transition='opacity .9s';e.style.opacity=0})}
+function fullHeal(){Object.assign(vitals,{health:100,food:100,water:100});warmth=100;expedition.warmth=100;if(typeof updateVitals==='function')updateVitals()}
 function respawnVillage(){
  Object.assign(vitals,{health:55,food:max(40,vitals.food),water:max(40,vitals.water)})
  x=VILLAGE.u+6;z=VILLAGE.v+10;y=floorY(x,z);vy=0;mvx=mvz=0;setFlight(false);refreshDetails(true);saveCamp()

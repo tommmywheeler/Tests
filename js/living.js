@@ -129,7 +129,7 @@ function bagModel(){
  const {X,box,cc}=OBM
  let [u,v,a]=bagSpot(sleeping.s),g=groundY(u,v),R=sleeping.raid,torn=R&&R.took
  X.reset();X.t(u,g,v);X.r(1,-a)
- if(torn){X.r(2,1.35);X.t(.15,0,0)}
+ X.r(2,torn?1.35:1.5);X.t(.17,0,0) // lying on its side by the log, not standing up like a figure
  box(-.24,0,-.16,.24,.55,.16,cc('#6a5032'));box(-.25,.42,-.17,.25,.6,.17,cc('#5a4028'))
  box(-.2,.2,-.2,.2,.38,-.16,cc('#7a6040'));for(let s of [-1,1])box(s*.14-.025,0,.16,s*.14+.025,.55,.19,cc('#3a2a1c'))
  box(-.04,.5,-.2,.04,.56,-.16,cc('#c8a050'))
