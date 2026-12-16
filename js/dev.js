@@ -220,6 +220,7 @@ function devSync(){
  document.body.classList.toggle('film',!!DEV.film)
  document.body.classList.toggle('nv',!!DEV.nv)
  document.body.classList.toggle('hideui',!!DEV.hideUI)
+ document.body.classList.toggle('devmode',!!DEV.labels)
  try{localStorage.setItem('fells_dev',JSON.stringify({labels:DEV.labels}))}catch(_){}
 }
 addEventListener('keydown',e=>{

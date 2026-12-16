@@ -168,7 +168,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.41</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.42</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -194,7 +194,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <section id="help" hidden><button id="close" aria-label="Close">×</button><div class="eyebrow">WILDLANDS · 10 × 10 KM</div><h2>Field controls</h2>
 <div>Move <kbd>W A S D</kbd></div><div>Look <kbd>Mouse</kbd></div><div>Jump <kbd>Space</kbd></div><div>Free flight (developer view) <kbd>/dev then /fly</kbd></div><div>Travel home to Hollowmere along the footpaths <kbd>O</kbd></div><div>Hide the interface <kbd>U</kbd></div><div>Film mode, nothing on screen (developer view) <kbd>P</kbd></div>
 <div>Hotbar: axe, hammer, knife, bow, tinderbox <kbd>1 – 5</kbd></div><div>Use what you hold <kbd>Click</kbd></div><div>Use what you look at (fire, sleep, talk, pick) <kbd>F</kbd></div>
-<div>Sprint · crouch <kbd>Double-tap W · Shift</kbd></div><div>Butcher a kill <kbd>Knife + click, or F</kbd></div><div>Pack <kbd>E, I or Tab</kbd></div><div>Turn a shelter plan · repair <kbd>V · G</kbd></div><div>Cancel a plan <kbd>Right-click</kbd></div><div>Commands and cheats <kbd>T or /</kbd></div><div>Hacker view <kbd>`</kbd></div>
+<div>Run · crouch <kbd>Hold Shift (or double-tap W) · C</kbd></div><div>Butcher a kill <kbd>Knife + click, or F</kbd></div><div>Pack <kbd>E, I or Tab</kbd></div><div>Turn a shelter plan · repair <kbd>V · G</kbd></div><div>Cancel a plan <kbd>Right-click</kbd></div><div>Commands and cheats <kbd>T or /</kbd></div><div>Hacker view <kbd>`</kbd></div>
 <div>Viewpoints <kbd>Viewpoints menu</kbd></div><div>Find wildlife <kbd>N</kbd></div><div>10× zoom (hold) · sound <kbd>R · M</kbd></div><div>Minimap zoom · face north <kbd>Scroll · click compass</kbd></div><div>Developer panel <kbd>Ctrl/⌘ S</kbd></div><div>Release cursor <kbd>Esc</kbd></div>
 <p>Chop trees with the axe (1): pines give normal logs, tall conifers matured logs, birches and broadleaf trees hardwood. Hold the hammer (2) and click to plan a shelter in front of you: it starts as a lean-to, and you build it a log at a time. Click it again with the hammer to upgrade it to a bivouac and then a log cabin, from the same wood. Light a fire in front with E or the tinderbox (5), and sleep there after 19:00.</p>
 <p>You arrive in Hollowmere, the market village where the footpaths meet. Talk to people (F): your current quest is under the minimap, and where it sends you is ringed on the minimap. Hamlets out in the wild have their own folk and troubles. Sit on the log by your shelter's fire (F) and press Space to wait at ×30 for animals to come by. Wounded bears, wolves, boar, bison, moose and big cats may turn on you. Press F at fresh water to drink. Click meat in your pack near a fire to cook and eat. Keep warm: the cold, wind and rain drain the bar under your hotbar; a fire or a roof brings it back. Birds work along roosts across the map, raptors stoop on hares, geese pass over in V's, fish shoal in the water.</p>
@@ -938,7 +938,9 @@ function skyline(x,z){
  }
  return h+34*noise(x/62,z/94)-42*abs(noise(x/122,z/139))
 }
-function altitude(x,z){
+// The valley's ground, with the mountain path's ledge cut into it where the path comes down (v2.42).
+function altitude(x,z){let h=valleyAltitude(x,z);return typeof summitCarve==='function'?summitCarve(x,z,h,true):h}
+function valleyAltitude(x,z){
  let a=sample(x,z),w=surfaceY(z),r=shore(x,z)
  let detail=noise(x/38,z/38)*4.5+noise(x/12,z/12)*1.3+noise(x/3,z/3)*.3
  let jag=abs(noise(x/110,z/141)+.43*noise(x/51,z/48)+.2*noise(x/23,z/29))
@@ -2768,7 +2770,7 @@ function woodlandPockets(){
 // metres from the summit (east, south, height of the path).
 // The terrain cuts it in as a ledge: a flat tread about four metres wide, with a cut bank above where it
 // goes into the slope and a short built-up shoulder below. continent.js calls summitCarve on every height.
-const SUMMIT_ROUTE=(d=>{let o=[];for(let i=0;i<d.length;i+=3)o.push([d[i],d[i+1],d[i+2]]);return o})([8.6,1.5,788.75,10.9,0.4,787.48,11.9,-2.6,785.9,11.9,-5.4,784.48,10.8,-7.9,783.14,8.5,-9.8,781.67,12,-8,779.72,14.5,-6.8,778.06,17.5,-5.3,776.04,19.9,-4.3,774.5,22.8,-3.8,772.75,22.4,-6.8,770.93,19,-11.3,768.24,17.3,-13.4,768.19,14.9,-16.9,766.08,13.6,-19.7,764.22,10.8,-21.8,762.79,8.1,-22.8,761.35,6.4,-24.8,760.06,8.5,-26.3,758.53,11.8,-26.1,757.13,16.9,-24.5,754.47,20.1,-23.1,752.74,23.7,-21.4,750.72,27.8,-19.3,748.43,32.3,-16.8,745.86,36.3,-14.6,744.69,39.9,-12.7,743.8,43.1,-11.1,742.66,45.9,-9.9,741.19,50.1,-8.3,739.97,53.4,-7.9,738.82,55.9,-6.8,739.47,57.8,-4.5,740.48,59.6,-2.3,738.72,62.6,-2.3,736.92,65.3,-3.5,735.17,68,-5.3,733.72,70.5,-5.8,732.19,69.4,-2.8,731.66,70.3,-6.8,730.34,71.8,-8.8,729.64,75.6,-9.6,728.94,79,-8.5,728.42,82.8,-6.4,727.89,85.9,-3.8,727.48,88.2,-0.6,726.81,89.8,3,725.97,90.4,7.3,725,90.3,9.9,724.24,89.9,12.9,723.69,89.1,16.1,722.91,88.1,19.7,722.13,86.7,23.6,721.33,85,27.8,720.36,83,32.3,719.24,81.1,36.1,718.04,79.4,39.4,716.91,77.8,42,715.84,76.3,44,714.86,73.6,46.1,713.86,70.7,45.4,712.8,70.3,48.5,711.7,71.8,51.1,710.63,73.3,53.2,709.59,75.4,55.1,708.53,78.6,55.9,707.57,81.9,55.8,706.8,85.8,54.5,706.18,88.3,53.5,705.56,91.1,52.3,704.67,94.4,50.8,703.66,98,49,702.59,102,47,701.47,105.1,45.8,700.36,108.4,45.5,699.21,107.9,48.3,697.82,106.3,50.8,696.44,103.8,54,695.11,100.3,58,693.85,97.9,61.1,692.62,96.6,63.4,691.46,99.6,64.9,689.98,102.9,63.6,689.27,107.3,61.5,688.25,112.8,58.5,687.15,117.2,56.3,686,120.6,54.9,685.21,124.1,54.6,683.73,123.4,57.6,682.62,121.5,60.3,681.64,118.5,63.8,680.67,115.8,67.1,679.55,113.3,70.2,678.36,111,73.1,677.16,109,75.9,676.14,107.3,78.4,675.42,105.8,80.8,674.7,104.5,83,673.91,102.5,86.8,673.2,100.5,89.9,672.53,98.5,92.2,671.93,96.5,93.8,671.58,98.7,95.9,670.84,103.3,96,670.16,105.9,95.8,669.42,108.8,95.3,668.68,111.9,94.5,667.91,115.1,93.5,667.09,118.6,92.3,666.2,122.2,90.8,665.38,126,89,664.77,130,87,664.26,133.7,85,663.77,137.1,83,663.23,140.1,81,662.52,142.9,79,661.73,145.3,77,660.94,147.4,75,660.31,149.3,73,659.8,150.8,71,659.29,153.2,68.1,658.69,155.4,66.6,658.06,155.7,69.9,657.39,154.1,74.1,656.64,152.9,76.9,655.79,151.3,80.1,654.8,149.4,83.7,653.75,147.3,87.8,652.7,144.8,92.3,651.64,143.3,95.8,650.53,142.8,98.4,649.4,144.8,100.9,648.22,147.3,100.7,647.05,150.8,99.6,645.98,155.3,97.5,644.82,160.8,94.5,643.61,165.6,91.9,642.41,169.7,89.8,641.2,173.1,88.1,640.08,175.9,86.9,639.03,179.3,85.7,638.14,179.1,88.8,637.49,176.9,93.3,636.97,175.3,96.3,636.31,173.4,99.8,635.48,171.3,103.8,634.51,168.8,108.3,633.37,166.2,112.4,632.27,163.6,116.1,631.23,160.9,119.5,630.34,158.1,122.5,629.65,155.3,125.1,629.14,152.4,127.4,628.68,149.5,129.3,628.17,146.5,130.8,627.67,143.2,132.1,627.18,139.6,133.2,626.82,135.6,134.1,626.7,131.4,134.9,626.69,126.8,135.4,626.77,121.9,135.8,626.9,116.8,136,626.97,111.3,136,627.02,105.9,136.4,626.95,100.8,137.3,626.77,95.9,138.6,626.56,91.1,140.4,626.32,86.6,142.6,625.95,82.2,145.2,625.49,78,148.3,625,74,151.8,624.3,70.9,154.6,623.41,68.6,156.9,622.55,66.8,159.5,621.8,70.5,158.8,620.93,73.5,157.3,619.92,77.4,155.9,618.94,82.3,154.8,617.88,88.1,153.9,616.72,94.9,153.1,615.43,102.6,152.6,614.11,111.2,152.2,612.69,120.8,152,611.2,131.3,152,609.77,140.3,152.1,608.48,147.8,152.4,607.16,153.8,152.8,605.75,158.3,153.3,604.57,161.3,153.9,603.5,161.3,156.5,602.41,158.3,159.3,601.42,155.3,163,600.57,153.8,165.3,599.87,152.3,167.8,599.3,150.8,170.5,598.7,149.3,173.5,598.03,147.8,176.2,597.39,146.4,178.6,596.74,143.9,182.4,596.11,141.6,184.9,595.5,138.3,186.7,594.87,135,187.4,594.19,130.8,187.8,593.38,128.3,187.9,592.47,125.5,188,591.46,122.5,188,590.43,119.8,188.1,589.35,117.3,188.2,588.36,113,188.6,587.56,109.8,189.3,586.97,106.5,190.9,586.46,104.5,192.5,585.97,102.5,194.6,585.43,100.5,197.3,584.78,98.6,200.3,584.12,97.3,203.3,583.54,96.4,206.3,583.02,96,209.3,582.51,96.3,212.6,582.02,97.5,217.1,581.6,98.5,219.9,581.3,99.8,222.9,580.99,101.3,226.3,580.63,103,230,580.13,105,234,579.49,107,237.7,578.79,109,241.1,578.1,111,244.1,577.4,113,246.9,576.72,115,249.3,576.05,117,251.4,575.46,119,253.3,574.95,121,254.8,574.43,124.4,257.6,573.81,127.1,260.1,572.99,129.1,262.4,571.97,130.6,265.5,570.95,131,268.5,569.97,130.3,271.5,568.93,127.3,273.4,567.88,122.8,272.8,566.83,119.8,271.9,565.75,116.3,270.6,564.63,112.3,269,563.51,107.8,267,562.41,103.6,265.3,561.31,99.7,263.8,560.21,96.1,262.5,559.26,92.9,261.5,558.49,89.9,260.8,557.88,87.3,260.3,557.41,83,260,557.08,78.8,260.4,556.73,74.4,261.3,556.39,69.7,262.6,556.06,67.3,263.5,555.75,64.8,264.5,555.4,62.3,265.3,554.97,57.6,266,554.48,53.2,265.8,553.97,49,264.5,553.46,44.8,262.1,552.89,42.3,260.4,552.19,39.5,258.3,551.3,36.5,255.8,550.32,33.3,252.9,549.26,29.8,249.6,548.14,26,246,547.06,22,242,546.09,18.1,238.3,545.16,14.4,234.9,544.29,10.8,231.9,543.48,7.3,229.1,542.69,3.9,226.7,541.84,0.6,224.6,540.91,-2.5,222.8,539.98,-5.5,221.3,539.04,-7.9,220.2,538.14,-10.8,219.4,537.41,-9,223,536.78,-7,225,536.1,-4.6,228,535.3,-1.9,232,534.29,1.3,237,533.15,4.8,243,531.88,8.6,250,530.43,12.9,258,528.99,17.5,267,527.68,22.5,277,526.23,26.5,285.4,524.93,29.5,292.3,523.67,31.5,297.6,522.2,32.5,301.4,520.66,31.5,304.2,519.17,26.5,300.8,517.6,24.1,299.1,516.44,21.3,298.1,515.38,21.6,302.8,514.39,23,306,513.32,25,310,512.12,26.9,313.6,510.8,28.6,316.7,509.34,30.3,319.4,508.28,31.8,321.6,507.49,34.4,324.8,505.58,36.5,326.3,505.01,38.5,328.2,504.48,40.5,331.4,500.85,42.5,335.8,500.04,43.5,338.5,501.62,44.5,341.5,503.31,45.6,344.3,502.87,46.7,346.8,503.82,47.9,349,505.1,50.4,352.8,504.02,53.3,355.5,501.76,55.6,357.4,501.73,53.9,359.3,501.43,49.3,359.9,500.55,46,360,498.88,42,360,498.88,38.3,360.2,498.04,34.8,360.6,497.26,31.5,361.1,496.54,28.5,361.9,496.06,25.8,362.8,495.9,23.3,363.9,495.93,21,365.3,496,19,366.8,495.93,15.8,369.4,495.68,13.5,371.5,495.5,12,373.8,495.36,13.3,376.3,495.09,15.5,377.8,494.62,17.8,379.3,494.01,16.5,381.8,493.21,13.1,382.7,492.38,10.3,382.4,491.57,6.9,381.3,489.99,3,379.5,488.45,0.1,378.4,486.92,-0.5,381.3,485.48,1.2,383.9,483.89,-1.3,384.5,482.64,-3.9,382.8,481.05,-4.5,385.3,479.25,-2.9,387.9,478.28,-6.7,387.9,475.13,-11.3,385.3,473.79,-15.3,383.4,472.51,-18.1,383,471.55,-20,385.3,470.7,-20.3,388.4,470.11,-21.5,392.4,469.56,-23.8,397.1,469.25,-25.3,399.7,468.74,-27,402.5,468.05,-29,405.5,467.3,-30.8,408.3,466.82,-32.3,410.8,466.73,-33.5,413,466.58,-35.3,416.8,466.33,-36,419.5,465.97,-35.6,422.3,465.4,-34.1,424.6,464.63,-31.5,426.3,464.76,-30,428.5,463.24,-30.8,431.9,461.38,-32.5,434.8,459.87,-29.3,434.6,457.6,-27.3,433,456.3,-24.8,431,454.7,-21.4,429.3,452.85,-20.7,432.3,449.66,-21.6,434.8,448.29,-23,438,447.51,-25,442,446.46,-26.9,445.6,445.34,-28.6,448.9,444.6,-30.3,451.8,444.25,-31.8,454.3,444.08,-33.1,456.4,443.92,-35.5,459.5,443.8,-37.5,461.4,443.71,-39.5,463.1,443.46,-42.5,465.2,443.2,-45.6,466.6,442.89,-49.1,467,442.55,-51.8,466.6,441.95,-54.8,465.8,441.12,-51,468.5,439.89,-47,469.6,438.46,-43,469.4,437.66,-39,467.9,435.79,-35,465.3,434.62,-32.5,464.1,433.43,-32.5,467.1,430.71,-35,472.3,429.91,-37,475.8,429.97,-39.3,478.6,428.57,-41.9,480.7,427.27,-44.9,482.1,426.15,-48.1,482.9,425.2,-51.7,482.9,424.54,-55.6,482.3,423.98,-59.8,481,423.38,-64.3,479,422.83,-68.4,477,422.27,-72.3,475,421.64,-75.9,473,420.89,-79.1,471,419.99,-82.1,469,419.21,-84.7,467,418.57,-87,465,417.86,-89,463,417.03,-91.9,460.5,416.14,-92.5,463,415.02,-89.7,467.7,414.02,-87.1,471.1,412.92,-83.6,475.1,411.69,-79.4,479.9,410.17,-74.3,485.3,408.63,-68.4,491.4,407.2,-61.8,498.3,406.01,-54.3,505.8,404.81,-47.6,512.4,403.64,-41.7,518.1,402.52,-36.6,523,401.57,-32.4,527,400.65,-28.9,530.1,399.77,-26.3,532.4,398.62,-23.5,534.3,397.37,-25.6,535.9,396.14,-28.3,535.3,395.24,-31.4,534.1,394.41,-35,532.5,393.57,-38.5,531.1,392.63,-40,533.1,391.65,-38.5,537.3,390.69,-37,540.3,389.82,-35,543.8,388.98,-33.1,546.9,388.15,-31.4,549.6,387.41,-29.8,552,386.71,-28.3,554,385.98,-25.6,556.9,385.35,-23.5,558.3,384.63,-20.5,559,383.88,-17.5,558.6,383.14,-14.8,557.6,382.38,-14.8,561.3,381.52,-16.5,565,380.58,-18.5,568.3,379.55,-20.5,570.5,378.48,-23.5,572,377.5,-27.4,571.3,376.52,-31.6,569.5,375.4,-34.2,568.3,374.27,-37.1,566.8,373.02,-40.3,565,371.57,-43.8,563,369.93,-46.4,562.1,368.54,-49,563.4,367.07,-48.1,568.9,365.69,-46.4,573.3,364.42,-43.8,578.8,363.23,-40.3,585.3,360.63,-37,591,360.88,-34,596,359.56,-31.3,600.3,358.41,-28.8,603.8,357.4,-26.5,606.5,356.6,-24.5,608.5,356.15,-21.3,610.3,355.98,-18.1,610.7,355.78,-14.6,610.4,355.51,-10.9,609.3,355.24,-7,607.5,354.91,-3,604.8,354.44,-1,603,353.79,1,601,353.2,3,598.8,352.66,5,596.3,352.16,7,593.5,351.68,9,590.5,351.16,11.1,587.6,350.68,13.4,584.9,350.27,15.8,582.3,349.77,18.3,579.8,349.46,20.9,577.4,349.37,23.6,575.1,349.43,26.5,573,349.36,29.5,571,349.33,32.4,568.8,349.38,35.1,566.3,349.54,37.8,563.5,349.7,40.3,560.5,349.47,42.6,557.3,349.35,44.9,553.8,349.11,47,550,348.72,49,546,348.18,51,542.3,347.5,53,538.8,346.72,55,535.5,345.94,57,532.5,345.19,59,529.8,344.47,61,527.3,343.71,63,525,342.98,65,523,342.2,67.1,521.1,341.39,69.4,519.2,340.63,71.8,517.4,339.9,74.3,515.6,339.26,76.9,513.9,338.74,79.6,512.3,338.35,82.5,510.8,338.09,85.5,509.3,337.85,89.7,507.9,337.82,95.1,506.8,337.98,101.6,505.9,338.37,109.4,505.1,338.95,118.3,504.6,339.65,128.4,504.2,340.46,139.8,504,341.24,152.3,504,341.99,163.4,504.1,342.67,173.3,504.4,343.33,181.9,504.8,343.91,189.1,505.3,344.48,195.1,505.9,345.19,199.7,506.6,345.85,203,507.5,346.46,207.1,509.8,346.97,209.4,511.3,347.43,211.8,513,347.96,214.3,515,348.55,216.9,517.3,349.26,219.6,519.8,350.03,222.5,522.5,350.78,225.5,525.5,351.47,228.4,528.3,352.17,231.1,530.8,352.83,233.8,533,353.44,236.3,535,353.98,238.6,536.8,354.52,240.9,538.3,355.08,245,540.5,355.61,247.3,541.9,356.09,249.8,543.6,356.54,252.5,545.8,356.94,255.5,548.3,357.37,258.8,551.1,357.87,262.3,554.4,358.42,266,558,359.05,270,562,359.71,273.8,565.6,360.37,277.3,568.9,361.04,280.5,571.8,361.6,283.5,574.3,362.04,286.3,576.4,362.32,288.8,578.1,362.41,291,579.5,362.35,295.9,581.4,362.18,299.6,582.1,361.96,304.3,582.8,361.63,309.8,583.3,361.18,316.1,583.6,360.64,323.4,583.9,360.08,331.5,584,359.47,340.5,584,358.85,348.4,584,358.28,355.1,584,357.76,360.8,584,357.33,365.3,584,357.04,368.6,584,356.86,372,584,356.73,372,584,357.02])
+const SUMMIT_ROUTE=(d=>{let o=[];for(let i=0;i<d.length;i+=3)o.push([d[i],d[i+1],d[i+2]]);return o})([8.6,1.5,788.75,10.9,0.4,787.48,11.9,-2.6,785.42,11.9,-5.4,783.62,10.8,-7.9,782.92,8.5,-9.8,781.67,12,-8,779.72,14.5,-6.8,777.34,17.5,-5.3,773.96,19.9,-4.3,772.72,22.8,-3.8,771.56,22.4,-6.8,767.91,19,-11.3,767.54,17.3,-13.4,768.02,14.9,-16.9,766.08,13.6,-19.7,763.44,10.8,-21.8,762.79,8.1,-22.8,761.35,6.4,-24.8,760.06,8.5,-26.3,757.07,11.8,-26.1,757.13,16.9,-24.5,754.47,20.1,-23.1,752.74,23.7,-21.4,750.72,27.8,-19.3,748.43,32.3,-16.8,745.86,36.3,-14.6,744.69,39.9,-12.7,743.8,43.1,-11.1,742.66,45.9,-9.9,741.17,50.1,-8.3,739.97,53.4,-7.9,738.82,55.9,-6.8,740.27,57.8,-4.5,741.18,59.6,-2.3,738.69,62.6,-2.3,736.14,65.3,-3.5,734.69,68,-5.3,733.72,70.5,-5.8,731.55,69.4,-2.8,731.66,70.3,-6.8,730.34,71.8,-8.8,729.64,75.6,-9.6,728.94,79,-8.5,728.42,82.8,-6.4,727.89,85.9,-3.8,727.48,88.2,-0.6,726.81,89.8,3,725.97,90.4,7.3,725,90.3,9.9,724.24,89.9,12.9,723.69,89.1,16.1,722.91,88.1,19.7,722.13,86.7,23.6,721.33,85,27.8,720.36,83,32.3,719.24,81.1,36.1,718.04,79.4,39.4,716.91,77.8,42,715.84,76.3,44,714.86,73.6,46.1,713.86,70.7,45.4,712.8,70.3,48.5,711.7,71.8,51.1,710.63,73.3,53.2,709.59,75.4,55.1,708.53,78.6,55.9,707.57,81.9,55.8,706.8,85.8,54.5,706.18,88.3,53.5,705.56,91.1,52.3,704.67,94.4,50.8,703.66,98,49,702.59,102,47,701.47,105.1,45.8,700.36,108.4,45.5,699.21,107.9,48.3,697.82,106.3,50.8,696.44,103.8,54,695.11,100.3,58,693.85,97.9,61.1,692.62,96.6,63.4,691.46,99.6,64.9,689.98,102.9,63.6,689.27,107.3,61.5,688.25,112.8,58.5,687.15,117.2,56.3,686,120.6,54.9,685.21,124.1,54.6,683.73,123.4,57.6,682.62,121.5,60.3,681.64,118.5,63.8,680.67,115.8,67.1,679.55,113.3,70.2,678.36,111,73.1,677.16,109,75.9,676.14,107.3,78.4,675.42,105.8,80.8,674.7,104.5,83,673.91,102.5,86.8,673.2,100.5,89.9,672.53,98.5,92.2,671.93,96.5,93.8,671.58,98.7,95.9,670.84,103.3,96,670.16,105.9,95.8,669.42,108.8,95.3,668.68,111.9,94.5,667.91,115.1,93.5,667.09,118.6,92.3,666.2,122.2,90.8,665.38,126,89,664.77,130,87,664.26,133.7,85,663.77,137.1,83,663.23,140.1,81,662.52,142.9,79,661.73,145.3,77,660.94,147.4,75,660.31,149.3,73,659.8,150.8,71,659.29,153.2,68.1,658.69,155.4,66.6,658.06,155.7,69.9,657.39,154.1,74.1,656.64,152.9,76.9,655.79,151.3,80.1,654.8,149.4,83.7,653.75,147.3,87.8,652.7,144.8,92.3,651.64,143.3,95.8,650.53,142.8,98.4,649.4,144.8,100.9,648.22,147.3,100.7,647.05,150.8,99.6,645.98,155.3,97.5,644.82,160.8,94.5,643.61,165.6,91.9,642.41,169.7,89.8,641.2,173.1,88.1,640.08,175.9,86.9,639.03,179.3,85.7,638.14,179.1,88.8,637.49,176.9,93.3,636.97,175.3,96.3,636.31,173.4,99.8,635.48,171.3,103.8,634.51,168.8,108.3,633.37,166.2,112.4,632.27,163.6,116.1,631.23,160.9,119.5,630.34,158.1,122.5,629.65,155.3,125.1,629.14,152.4,127.4,628.68,149.5,129.3,628.17,146.5,130.8,627.67,143.2,132.1,627.18,139.6,133.2,626.82,135.6,134.1,626.7,131.4,134.9,626.69,126.8,135.4,626.77,121.9,135.8,626.9,116.8,136,626.97,111.3,136,627.02,105.9,136.4,626.95,100.8,137.3,626.77,95.9,138.6,626.56,91.1,140.4,626.32,86.6,142.6,625.95,82.2,145.2,625.49,78,148.3,625,74,151.8,624.3,70.9,154.6,623.41,68.6,156.9,622.55,66.8,159.5,621.8,70.5,158.8,620.93,73.5,157.3,619.92,77.4,155.9,618.94,82.3,154.8,617.88,88.1,153.9,616.72,94.9,153.1,615.43,102.6,152.6,614.11,111.2,152.2,612.69,120.8,152,611.2,131.3,152,609.77,140.3,152.1,608.48,147.8,152.4,607.16,153.8,152.8,605.75,158.3,153.3,604.57,161.3,153.9,603.5,161.3,156.5,602.41,158.3,159.3,601.42,155.3,163,600.57,153.8,165.3,599.87,152.3,167.8,599.3,150.8,170.5,598.7,149.3,173.5,598.03,147.8,176.2,597.39,146.4,178.6,596.74,143.9,182.4,596.11,141.6,184.9,595.5,138.3,186.7,594.87,135,187.4,594.19,130.8,187.8,593.38,128.3,187.9,592.47,125.5,188,591.46,122.5,188,590.43,119.8,188.1,589.35,117.3,188.2,588.36,113,188.6,587.56,109.8,189.3,586.97,106.5,190.9,586.46,104.5,192.5,585.97,102.5,194.6,585.43,100.5,197.3,584.78,98.6,200.3,584.12,97.3,203.3,583.54,96.4,206.3,583.02,96,209.3,582.51,96.3,212.6,582.02,97.5,217.1,581.6,98.5,219.9,581.3,99.8,222.9,580.99,101.3,226.3,580.63,103,230,580.13,105,234,579.49,107,237.7,578.79,109,241.1,578.1,111,244.1,577.4,113,246.9,576.72,115,249.3,576.05,117,251.4,575.46,119,253.3,574.95,121,254.8,574.43,124.4,257.6,573.81,127.1,260.1,572.99,129.1,262.4,571.97,130.6,265.5,570.95,131,268.5,569.97,130.3,271.5,568.93,127.3,273.4,567.88,122.8,272.8,566.83,119.8,271.9,565.75,116.3,270.6,564.63,112.3,269,563.51,107.8,267,562.41,103.6,265.3,561.31,99.7,263.8,560.21,96.1,262.5,559.26,92.9,261.5,558.49,89.9,260.8,557.88,87.3,260.3,557.41,83,260,557.08,78.8,260.4,556.73,74.4,261.3,556.39,69.7,262.6,556.06,67.3,263.5,555.75,64.8,264.5,555.4,62.3,265.3,554.97,57.6,266,554.48,53.2,265.8,553.97,49,264.5,553.46,44.8,262.1,552.89,42.3,260.4,552.19,39.5,258.3,551.3,36.5,255.8,550.32,33.3,252.9,549.26,29.8,249.6,548.14,26,246,547.06,22,242,546.09,18.1,238.3,545.16,14.4,234.9,544.29,10.8,231.9,543.48,7.3,229.1,542.69,3.9,226.7,541.84,0.6,224.6,540.91,-2.5,222.8,539.98,-5.5,221.3,539.04,-7.9,220.2,538.14,-10.8,219.4,537.41,-9,223,536.78,-7,225,536.1,-4.6,228,535.3,-1.9,232,534.29,1.3,237,533.15,4.8,243,531.88,8.6,250,530.43,12.9,258,528.99,17.5,267,527.68,22.5,277,526.23,26.5,285.4,524.93,29.5,292.3,523.67,31.5,297.6,522.2,32.5,301.4,520.66,31.5,304.2,519.17,26.5,300.8,517.6,24.1,299.1,516.44,21.3,298.1,515.38,21.6,302.8,514.39,23,306,513.32,25,310,512.12,26.9,313.6,510.8,28.6,316.7,509.34,30.3,319.4,508.28,31.8,321.6,507.49,34.4,324.8,505.58,36.5,326.3,505.01,38.5,328.2,504.48,40.5,331.4,500.85,42.5,335.8,500.04,43.5,338.5,501.62,44.5,341.5,503.31,45.6,344.3,502.87,46.7,346.8,503.82,47.9,349,505.1,50.4,352.8,504.02,53.3,355.5,501.76,55.6,357.4,501.73,53.9,359.3,501.43,49.3,359.9,500.55,46,360,498.88,42,360,498.88,38.3,360.2,498.04,34.8,360.6,497.26,31.5,361.1,496.54,28.5,361.9,496.06,25.8,362.8,495.9,23.3,363.9,495.93,21,365.3,496,19,366.8,495.93,15.8,369.4,495.68,13.5,371.5,495.5,12,373.8,495.36,13.3,376.3,495.09,15.5,377.8,494.62,17.8,379.3,494.01,16.5,381.8,493.21,13.1,382.7,492.38,10.3,382.4,491.57,6.9,381.3,489.99,3,379.5,488.45,0.1,378.4,486.92,-0.5,381.3,485.48,1.2,383.9,483.89,-1.3,384.5,482.64,-3.9,382.8,481.05,-4.5,385.3,479.25,-2.9,387.9,478.28,-6.7,387.9,475.13,-11.3,385.3,473.79,-15.3,383.4,472.51,-18.1,383,471.55,-20,385.3,470.7,-20.3,388.4,470.11,-21.5,392.4,469.56,-23.8,397.1,469.25,-25.3,399.7,468.74,-27,402.5,468.05,-29,405.5,467.3,-30.8,408.3,466.82,-32.3,410.8,466.73,-33.5,413,466.58,-35.3,416.8,466.33,-36,419.5,465.97,-35.6,422.3,465.4,-34.1,424.6,464.63,-31.5,426.3,464.76,-30,428.5,463.24,-30.8,431.9,461.38,-32.5,434.8,459.87,-29.3,434.6,457.6,-27.3,433,456.3,-24.8,431,454.7,-21.4,429.3,452.85,-20.7,432.3,449.66,-21.6,434.8,448.29,-23,438,447.51,-25,442,446.46,-26.9,445.6,445.34,-28.6,448.9,444.6,-30.3,451.8,444.25,-31.8,454.3,444.08,-33.1,456.4,443.92,-35.5,459.5,443.8,-37.5,461.4,443.71,-39.5,463.1,443.46,-42.5,465.2,443.2,-45.6,466.6,442.89,-49.1,467,442.55,-51.8,466.6,441.95,-54.8,465.8,441.12,-51,468.5,439.89,-47,469.6,438.46,-43,469.4,437.66,-39,467.9,435.79,-35,465.3,434.62,-32.5,464.1,433.43,-32.5,467.1,430.71,-35,472.3,429.91,-37,475.8,429.97,-39.3,478.6,428.57,-41.9,480.7,427.27,-44.9,482.1,426.15,-48.1,482.9,425.2,-51.7,482.9,424.54,-55.6,482.3,423.98,-59.8,481,423.38,-64.3,479,422.83,-68.4,477,422.27,-72.3,475,421.64,-75.9,473,420.89,-79.1,471,419.99,-82.1,469,419.21,-84.7,467,418.57,-87,465,417.86,-89,463,417.03,-91.9,460.5,416.14,-92.5,463,415.02,-89.7,467.7,414.02,-87.1,471.1,412.92,-83.6,475.1,411.69,-79.4,479.9,410.17,-74.3,485.3,408.63,-68.4,491.4,407.2,-61.8,498.3,406.01,-54.3,505.8,404.81,-47.6,512.4,403.64,-41.7,518.1,402.52,-36.6,523,401.57,-32.4,527,400.65,-28.9,530.1,399.77,-26.3,532.4,398.62,-23.5,534.3,397.37,-25.6,535.9,396.14,-28.3,535.3,395.24,-31.4,534.1,394.41,-35,532.5,393.57,-38.5,531.1,392.63,-40,533.1,391.65,-38.5,537.3,390.69,-37,540.3,389.82,-35,543.8,388.98,-33.1,546.9,388.15,-31.4,549.6,387.41,-29.8,552,386.71,-28.3,554,385.98,-25.6,556.9,385.35,-23.5,558.3,384.63,-20.5,559,383.88,-17.5,558.6,383.14,-14.8,557.6,382.38,-14.8,561.3,381.52,-16.5,565,380.58,-18.5,568.3,379.55,-20.5,570.5,378.48,-23.5,572,377.5,-27.4,571.3,376.52,-31.6,569.5,375.4,-34.2,568.3,374.27,-37.1,566.8,373.02,-40.3,565,371.57,-43.8,563,369.93,-46.4,562.1,368.54,-49,563.4,367.07,-48.1,568.9,365.69,-46.4,573.3,364.42,-43.8,578.8,363.23,-40.3,585.3,360.63,-37,591,360.88,-34,596,359.56,-31.3,600.3,358.41,-28.8,603.8,357.4,-26.5,606.5,356.6,-24.5,608.5,356.15,-21.3,610.3,355.98,-18.1,610.7,355.78,-14.6,610.4,355.51,-10.9,609.3,355.24,-7,607.5,354.91,-3,604.8,354.44,-1,603,353.79,1,601,353.2,3,598.8,352.66,5,596.3,352.16,7,593.5,351.68,9,590.5,351.16,11.1,587.6,350.68,13.4,584.9,350.27,15.8,582.3,349.77,18.3,579.8,349.46,20.9,577.4,349.37,23.6,575.1,349.43,26.5,573,349.36,29.5,571,349.33,32.4,568.8,349.38,35.1,566.3,349.54,37.8,563.5,349.7,40.3,560.5,349.47,42.6,557.3,349.35,44.9,553.8,349.11,47,550,348.72,49,546,348.18,51,542.3,347.5,53,538.8,346.72,55,535.5,345.94,57,532.5,345.19,59,529.8,344.47,61,527.3,343.71,63,525,342.98,65,523,342.2,67.1,521.1,341.39,69.4,519.2,340.63,71.8,517.4,339.9,74.3,515.6,339.26,76.9,513.9,338.74,79.6,512.3,338.35,82.5,510.8,338.09,85.5,509.3,337.85,89.7,507.9,337.82,95.1,506.8,337.98,101.6,505.9,338.37,109.4,505.1,338.95,118.3,504.6,339.65,128.4,504.2,340.46,139.8,504,341.24,152.3,504,341.99,163.4,504.1,342.67,173.3,504.4,343.33,181.9,504.8,343.91,189.1,505.3,344.48,195.1,505.9,345.19,199.7,506.6,345.85,203,507.5,346.46,207.1,509.8,346.97,209.4,511.3,347.43,211.8,513,347.96,214.3,515,348.55,216.9,517.3,349.26,219.6,519.8,350.03,222.5,522.5,350.78,225.5,525.5,351.47,228.4,528.3,352.17,231.1,530.8,352.83,233.8,533,353.44,236.3,535,353.98,238.6,536.8,354.52,240.9,538.3,355.08,245,540.5,355.61,247.3,541.9,356.09,249.8,543.6,356.54,252.5,545.8,356.94,255.5,548.3,357.37,258.8,551.1,357.87,262.3,554.4,358.42,266,558,359.05,270,562,359.71,273.8,565.6,360.37,277.3,568.9,361.04,280.5,571.8,361.6,283.5,574.3,362.04,286.3,576.4,362.32,288.8,578.1,362.41,291,579.5,362.35,295.9,581.4,362.18,299.6,582.1,361.96,304.3,582.8,361.63,309.8,583.3,361.18,316.1,583.6,360.64,323.4,583.9,360.08,331.5,584,359.47,340.5,584,358.85,348.4,584,358.28,355.1,584,357.76,360.8,584,357.33,365.3,584,357.04,368.6,584,356.86,372,584,356.73,372,584,357.02])
 let summitBins=null
 function summitBin(a,b){
  if(!summitBins){
@@ -2799,7 +2801,7 @@ function summitNearest(x,z){
 }
 // Nothing grows or lies on the path: trees and boulders keep clear of it (flora.js, jungle.js).
 function summitNear(x,z,r){let n=summitNearest(x,z);return !!n&&n[0]<r}
-function summitCarve(x,z,h){
+function summitCarve(x,z,h,valley=false){
  if(globalThis.NO_CARVE)return h
  let n=summitNearest(x,z)
  if(!n)return h
@@ -2807,8 +2809,9 @@ function summitCarve(x,z,h){
  // The tread, then a cut bank going up into the slope or a shoulder falling away below it.
  // Banks slope back about as far as they are high, so a deep cut is a bank, not a wall.
  let k=1-smooth(2.7,2.7+(h>e?max(4,(h-e)*1.5):max(5.5,(e-h)*1.9)),best)
- // The valley's ground can't be cut, so the ledge fades out over the last forty metres before it.
- k*=smooth(0,40,max(abs(x),abs(z))-1088)
+ // It runs on into the valley's own ground now (v2.42: it used to stop dead at the valley's edge, leaving
+ // the last stretch lying on a raw side-slope), but stays clear of the valley's water.
+ if(valley)k*=smooth(2.5,6,h-surfaceY(z))
  return k>0?h+(e-.05*best-h)*k:h
 }
 // A boulder that would land on the path is set down beside it instead.
@@ -4613,7 +4616,7 @@ function perceive(h){
  }
  // Grazers stop and stare at you first; come closer (or run at them) and they bolt. Crouching gets you nearer.
  if(!flight&&!dying&&h.sp.tm==='flee'){
-  let d=hypot(m.x-x,m.z-z),k=crouching()?.55:sprinting?1.35:1,bolt=min(fear,h.sp.L>1?25:13)*k
+  let d=hypot(m.x-x,m.z-z),k=crouching()?.55:running()&&walkSpeed>8?1.35:1,bolt=min(fear,h.sp.L>1?25:13)*k
   if(d<bolt||h.stare>0&&d<bolt*1.25&&walkSpeed>5){if(!(h.fear>0))startFear(h,PLAYERREF)}
   else if(d<bolt*2.1&&!h.fear&&!(h.stare>0)&&!(h.stareCool>0)&&sees(m,{x,z,y})){h.stare=2+h.rng()*2.5;h.stareCool=12}
  }
@@ -5248,8 +5251,20 @@ function steer(m,tx,tz,speed,dt,sp){
   return 'blocked'
  }
  m.block=max(0,(m.block||0)-dt)
- if(canStand(sp,u,v,y0,step,m.wade,m.detour?2.2:1)){m.x=u;m.z=v}
- else{m.spd*=.3;m.yaw+=(m.passSide??=1)*dt*2.4;return 'blocked'}
+ if(canStand(sp,u,v,y0,step,m.wade,m.detour?2.2:1)){m.x=u;m.z=v;m.wedged=0}
+ else if(m.ghost>0&&waterAt(u,v)<groundY(u,v)+.3){m.x=u;m.z=v}
+ else{
+  // Ground it can't step onto: feel round it either side, as for a stone. Wedged for four seconds (a cleft
+  // between boulders), it scrambles through rather than turning on the spot for ever. (v2.42)
+  m.wedged=(m.wedged||0)+dt
+  if(m.wedged>4){m.ghost=2;m.wedged=0}
+  let a=m.passSide??=1
+  for(let turn of [.7,1.3,2])for(let sign of [a,-a]){
+   let h=m.yaw+sign*turn,px=m.x+sin(h)*step,pz=m.z-cos(h)*step
+   if(!animalObstacle(px,pz)&&canStand(sp,px,pz,y0,step,m.wade)){m.passSide=sign;m.x=px;m.z=pz;m.yaw+=sign*min(turn,1.1)*dt*2;return false}
+  }
+  m.spd*=.3;m.yaw+=a*dt*2.4;return 'blocked'
+ }
  return d<1.2
 }
 function faunaStep(dt){
@@ -8080,6 +8095,24 @@ function buildPathTile(ti,tj){
    }
   }
  }
+ // Halvard's yard: worn earth round the fire and across to the foot of his steps, laid as short, wide
+ // strips of the path's own surface so it matches it. (v2.42)
+ if(typeof summitFire!=='undefined'&&summitFire&&summitFire.u>=x0-8&&summitFire.u<x1+8&&summitFire.v>=z0-8&&summitFire.v<z1+8){
+  let F=summitFire,foot=[crown.u-.4,crown.v+4.4]
+  const strip=(ax,az,bx,bz,w,n)=>{
+   let dx=bx-ax,dz=bz-az,l=hypot(dx,dz)||1,s=[-dz/l,dx/l]
+   for(let i=0;i<n;i++){
+    let t0=i/n,t1=(i+1)/n,p=[mix(ax,bx,t0),mix(az,bz,t0)],q=[mix(ax,bx,t1),mix(az,bz,t1)]
+    const at=(p,o,lift)=>{let u=p[0]+s[0]*o,v=p[1]+s[1]*o;return [u,groundY(u,v)+lift,v]}
+    let w0=w*(1-.35*Math.abs(t0*2-1)**2),w1=w*(1-.35*Math.abs(t1*2-1)**2)
+    let gr=blend(rgb(0x5e4c38),rgb(0x7d684d),clamp(.5+.6*noise(p[0]/5,p[1]/5))),ed=blend(gr,rgb(0xb9b4b8),.45)
+    bins[3].push([[at(p,-w0,.05),at(p,-w0*.55,.07),at(p,w0*.55,.07),at(p,w0,.05)],[at(q,-w1,.05),at(q,-w1*.55,.07),at(q,w1*.55,.07),at(q,w1,.05)],gr,ed])
+   }
+  }
+  let dx=foot[0]-F.u,dz=foot[1]-F.v,l=hypot(dx,dz)
+  strip(F.u-dx/l*2.2,F.v-dz/l*2.2,foot[0]+dx/l*1.2,foot[1]+dz/l*1.2,1.6,6)
+  strip(F.u+dz/l*2.6,F.v-dx/l*2.6,F.u-dz/l*2.6,F.v+dx/l*2.6,2.1,4)
+ }
  let out=[],solid=[]
  finish()
  for(let list of bins)for(let e of list)if(e[0]==='cairn'){let [,u,g,v,rng]=e,c=rgb(0x8b8580),r=.45;rockLump([u,g+.25,v],r,c,rng,.6);rockLump([u,g+.6,v],r*.75,mul(c,1.05),rng,.6);rockLump([u,g+.88,v],r*.5,mul(c,1.1),rng,.7)}
@@ -8110,7 +8143,10 @@ function streamPaths(force){
   let save=batches.splice(0),ob=obstacles.length
   let {parts,solid}=buildPathTile(i,j)
   obstacles.length=ob;batches.push(...save)
-  PATHS.tiles.set(key,{i,j,parts,solid,cx:i*T+128,cz:j*T+128,cy:groundY(i*T+128,j*T+128),rx:140,rz:140,ry:160})
+  // The box spans the tile's real heights: on a mountain the path climbs far above the tile's middle, and
+  // a box set from the middle alone hid the top of the mountain path from some angles. (v2.42)
+  let lo=Infinity,hi=-Infinity;for(let a=0;a<=8;a++)for(let b=0;b<=8;b++){let g=groundY(i*T+a*32,j*T+b*32);lo=min(lo,g);hi=max(hi,g)}
+  PATHS.tiles.set(key,{i,j,parts,solid,cx:i*T+128,cz:j*T+128,cy:(lo+hi)/2,rx:140,rz:140,ry:(hi-lo)/2+30})
   built++
  }
 }
@@ -8428,6 +8464,8 @@ function boulder(u,v,h,rng,solid,big=2.4,tint=0x897879){
  let td=trailDist(u,v)
  if(r>1.2&&td<r+5)r=min(1.2,td-5)
  if(td<r*.75+2.5)r=(td-2.5)/.75
+ // Nor on or crowding a footpath: a stone keeps its own width plus 3 m clear of one. (v2.42)
+ if(PATHS.ready)for(let k=0;k<6&&r>=.3&&nearPath(u,v,r+3);k++)r*=.6
  if(r<.3)return
  let col=blend(rgb(tint),rgb(0x595668),rng()*.77)
  let mainRock=rockLump([u,h,v],r,col,rng,.47+.58*rng())
@@ -8437,7 +8475,7 @@ function boulder(u,v,h,rng,solid,big=2.4,tint=0x897879){
    a+=.49+.7*rng()
    let d=(.96+.63*rng())*r,p=u+d*cos(a),q=v+d*sin(a),y=groundY(p,q)
    let s=r*(.19+.28*rng())
-   if(trailDist(p,q)<s+2.5||waterAt(p,q)>=y||abs(y-h)>r)continue
+   if(trailDist(p,q)<s+2.5||PATHS.ready&&nearPath(p,q,s+2.5)||waterAt(p,q)>=y||abs(y-h)>r)continue
    let small=rockLump([p,y,q],s,col,rng)
    if(s>.62)solid.push(small)
   }
@@ -8895,6 +8933,7 @@ function devSync(){
  document.body.classList.toggle('film',!!DEV.film)
  document.body.classList.toggle('nv',!!DEV.nv)
  document.body.classList.toggle('hideui',!!DEV.hideUI)
+ document.body.classList.toggle('devmode',!!DEV.labels)
  try{localStorage.setItem('fells_dev',JSON.stringify({labels:DEV.labels}))}catch(_){}
 }
 addEventListener('keydown',e=>{
@@ -10158,7 +10197,7 @@ function chargeStep(h,dt){
 function hurtFlash(){let e=$('hurt');e.style.transition='none';e.style.opacity=1;requestAnimationFrame(()=>{e.style.transition='opacity .9s';e.style.opacity=0})}
 function respawnVillage(){
  Object.assign(vitals,{health:55,food:max(40,vitals.food),water:max(40,vitals.water)})
- x=VILLAGE.u+6;z=VILLAGE.v+10;y=floorY(x,z);vy=0;setFlight(false);refreshDetails(true);saveCamp()
+ x=VILLAGE.u+6;z=VILLAGE.v+10;y=floorY(x,z);vy=0;mvx=mvz=0;setFlight(false);refreshDetails(true);saveCamp()
 }
 // The knife: a quick stab at an animal right in front of you.
 function stab(){
@@ -10394,7 +10433,7 @@ function canDrink(){
 }
 function vitalStep(dt){
  if(flight)return
- let v=vitals,effort=sprinting&&keys.has('KeyW')?2:1
+ let v=vitals,effort=running()&&keys.has('KeyW')?2:1
  v.food=max(0,v.food-dt*.049*effort)
  v.water=max(0,v.water-dt*.073*effort*(climate.temp>25?1.4:1))
  let loss=(!v.water?1:0)+(!v.food ? .5 : 0)+(warmth<5 ? .65 : 0)
@@ -10591,6 +10630,8 @@ function watchStep(dt){
 </script>
 <script>
 // ===== engine.js =====
+// Movement state (v2.42), declared first: visit() can run before step() is defined.
+let mvx=0,mvz=0,coyote=0,jumpBuffer=0,landDip=0,airFall=0
 const $=id=>document.getElementById(id),canvas=$('view')
 const gl=canvas.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:false})
 // Software WebGL has no dedicated GPU. Bound its render targets and the
@@ -10697,7 +10738,7 @@ function clearArrival(){
 function visit(i){
  if(spectator)leaveSpectator()
  resetLens()
- ;[x,z,yaw,pitch]=spots[i];y=floorY(x,z);eyeHeight=1.72;vy=bob=0;setFlight(false);grounded=true
+ ;[x,z,yaw,pitch]=spots[i];y=floorY(x,z);eyeHeight=1.72;vy=bob=0;mvx=mvz=0;setFlight(false);grounded=true
  if(ready){refreshDetails(true);roostCell="";streamRoosts();if(i>=10&&spots[i][5]!=='Waterfall')clearArrival()}
  $('places').hidden=true;keys.clear()
 }
@@ -11208,15 +11249,20 @@ function blocked(nx,nz){
  return playerFloor(nx,nz)-y>(grounded?.43:.055)
 }
 const held=k=>keys.has(k)?1:0
-// Double-tap W to sprint (as in Minecraft); Shift or C to crouch. In flight Shift still boosts.
+// Hold Shift to run (or double-tap W); C or Ctrl to crouch. In flight Shift still boosts. (v2.42)
 let sprinting=false,lastW=0,sprintFov=0
-const crouching=()=>!flight&&(keys.has('ShiftLeft')||keys.has('ShiftRight')||keys.has('KeyC'))
+const crouching=()=>!flight&&(keys.has('KeyC')||keys.has('ControlLeft'))
+const running=()=>sprinting||keys.has('ShiftLeft')||keys.has('ShiftRight')
+// Movement with weight (v2.42): your speed builds and eases off rather than snapping, a jump carries the
+// speed you had with only a little steering in the air, and the jump is forgiving: it still counts a moment
+// after you step off an edge, or if you press it just before you land. Let go early for a short hop.
+// (mvx, mvz, coyote, jumpBuffer, landDip, airFall are declared at the top of this file.)
 function step(dt){
  let f=held('KeyW')-held('KeyS')+stickY,r=held('KeyD')-held('KeyA')+stickX
- let low=flight?held('KeyC')||held('ControlLeft'):crouching()?1:0,fast=flight?held('ShiftLeft')||held('ShiftRight')||sprinting:sprinting&&!low&&held('KeyW')
+ let low=flight?held('KeyC')||held('ControlLeft'):crouching()?1:0,fast=flight?held('ShiftLeft')||held('ShiftRight')||sprinting:running()&&!low&&f>0
  yaw+=(held('ArrowRight')-held('ArrowLeft'))*dt*1.65/magnification
  pitch=max(-1.49,min(1.49,pitch+(held('ArrowUp')-held('ArrowDown'))*dt/magnification))
- let speed=(flight?(fast?156:32):low?1.65:fast?11:3.95)*speedK*(flight?1:mix(.7,1,warmth/100))
+ let speed=(flight?(fast?156:32):low?1.65:fast?14.5:4.3)*speedK*(flight?1:mix(.7,1,warmth/100))
  sprintFov=mix(sprintFov,fast&&!flight&&f>0?1:0,min(1,dt*6))
  let len=hypot(f,r),dist=dt*speed/max(1,len)
  let climb=held("Space")-low
@@ -11226,9 +11272,16 @@ function step(dt){
   f*=cos(pitch)
  }
  let nx=x+dist*(sin(yaw)*f+cos(yaw)*r),nz=z+dist*(-cos(yaw)*f+sin(yaw)*r)
- if(!flight)[nx,nz]=slopeLimit(nx,nz)
- if(nx!==x&&!blocked(nx,z))x=nx
- if(nz!==z&&!blocked(x,nz))z=nz
+ if(!flight){
+  // Ease toward the speed you're asking for: quick on the ground, slight in the air.
+  let wx=(nx-x)/max(dt,1e-4),wz=(nz-z)/max(dt,1e-4),acc=grounded?(len>.1?11:14):1.6
+  let k=1-Math.exp(-acc*dt)
+  mvx+=(wx-mvx)*k;mvz+=(wz-mvz)*k
+  nx=x+mvx*dt;nz=z+mvz*dt
+  ;[nx,nz]=slopeLimit(nx,nz)
+ }else{mvx=mvz=0}
+ if(nx!==x&&!blocked(nx,z))x=nx;else if(!flight)mvx*=.2
+ if(nz!==z&&!blocked(x,nz))z=nz;else if(!flight)mvz*=.2
  let ground=flight?floorY(x,z):playerFloor(x,z)
  if(flight){
   let lift=min(takeoff,dt*min(26,2+takeoff*3))
@@ -11236,17 +11289,25 @@ function step(dt){
   y=max(ground+.4,min(1200,y+lift+dt*speed*max(-1,min(1,climb))))
  }
  else{
-  vy=max(-32,vy-19*dt);y+=vy*dt
-  if(y<=ground){y=ground;vy=0;grounded=true}
-  else if(y-ground>.2)grounded=false
+  // Heavier than before (24 not 19 m/s²), a lower, quicker jump; held Space keeps the rise going.
+  let g=vy>0&&!keys.has('Space')?44:24
+  vy=max(-34,vy-g*dt);y+=vy*dt
+  coyote-=dt;jumpBuffer-=dt
+  if(y<=ground){
+   if(!grounded&&airFall>2.5){landDip=min(.32,airFall*.035);if(typeof sfx==='function')sfx('step',min(.5,.15+airFall*.03),.7)}
+   y=ground;vy=0;grounded=true;coyote=.13;airFall=0
+   if(jumpBuffer>0){jumpBuffer=0;jump()}
+  }
+  else if(y-ground>.2){grounded=false;if(vy<0)airFall=max(airFall,-vy)}
  }
+ landDip=max(0,landDip-dt*1.4)
  let walk=len>.1&&grounded&&!flight
  walkSpeed=walk?speed:0
  eyeHeight=mix(eyeHeight,low&&!flight?1.05:1.72,min(1,dt*12))
  let stride=floor(phase/PI)
  phase+=walk?dt*speed*2.24:0
  if(stride!==floor(phase/PI)&&typeof footstep==='function')footstep()
- bob=mix(bob,walk?.036*sin(phase):0,min(1,dt*12))
+ bob=mix(bob,walk?(fast?.055:.036)*sin(phase):0,min(1,dt*12))-landDip*.5
 }
 // On foot, steep ground slows you, and past about 50° you can't climb it at all: find another way, or the
 // path. Going down is always allowed.
@@ -11283,7 +11344,7 @@ function endLanding(){
  if(!LANDING.on)return
  LANDING.on=false
  let [u,v,a,p]=LANDING.start||[x,z,yaw,pitch]
- x=u;z=v;yaw=a;pitch=p;y=floorY(x,z);vy=0;setFlight(false)
+ x=u;z=v;yaw=a;pitch=p;y=floorY(x,z);vy=0;mvx=mvz=0;setFlight(false)
  climate.hour=LANDING.hour;if(typeof setHour==='function')setHour(LANDING.hour)
  refreshDetails(true);roostCell="";streamRoosts()
 }
@@ -11418,7 +11479,14 @@ function panel(id){
 }
 $('guide').onclick=()=>panel('help');$('close').onclick=()=>panel('help')
 document.querySelectorAll('[data-spot]').forEach(b=>b.onclick=()=>visit(+b.dataset.spot))
-function jump(){if(!flight&&grounded){vy=9.35;grounded=false}}
+function jump(){
+ if(flight)return
+ // Off the ground a moment ago still counts; a little early, and it jumps as you land.
+ if(grounded||coyote>0){vy=8.6;grounded=false;coyote=0;jumpBuffer=0
+  // A running jump carries you a little further.
+  if(running()&&keys.has('KeyW')){mvx+=sin(yaw)*1.2;mvz-=cos(yaw)*1.2}
+ }else jumpBuffer=.16
+}
 window.onkeydown=e=>{
  let k=e.code
  if(spectator&&(e.metaKey||e.ctrlKey)&&k.startsWith('Arrow')){
@@ -11502,7 +11570,7 @@ function footstep(){
  if(!sound||!audio)return
  let wet=groundY(x,z)<waterAt(x,z)-.05,cold=snow(x,y,z)>.5,inside=shelterAt(x,z),rock=!cold&&groundY(x,z)>420
  let k=inside?'stepwood_1':wet?'stepwater_'+(1+floor(Math.random()*2)):cold?'stepsnow_'+(1+floor(Math.random()*2)):rock?'stepstone_'+(1+floor(Math.random()*2)):'stepdirt_'+(1+floor(Math.random()*4))
- sfx(k,sprinting?.34:crouching()?.12:.22,.92+Math.random()*.16)
+ sfx(k,running()?.34:crouching()?.12:.22,.92+Math.random()*.16)
 }
 
 let messageTimer
@@ -12357,6 +12425,66 @@ COMMANDS.test=['','Visit the architecture study. Escape returns.',()=>{
  }
  window.LOOKS={set,names,finishes,get:()=>({name:current,amount})}
  apply()
+})()
+</script>
+<script>
+// ===== storydev.js =====
+// ===== storydev.js =====
+// The story skipper (v2.42), for testing: in the developer view (/dev) the pause menu lists every main
+// quest and its steps; pick one and the story is set as if you'd just reached it, with everything before
+// it done (its gear and flags too, but not its coins), and you're taken to where that step sends you.
+// /quest lists the main quests; /quest venn 0 jumps to Lord Venn's Coat, first step.
+function storyJump(id,step=0,go=true){
+ let Q=QUESTS[id];if(!Q)return false
+ step=max(0,min(Q.steps.length-1,step|0))
+ let S=story(),i=MAIN.indexOf(id)
+ S.started=true
+ for(let k of Object.keys(S.q))if(MAIN.includes(k))delete S.q[k]
+ for(let k of MAIN)delete S.done[k]
+ let gear=null
+ const pass=st=>{if(st.gear)gear=st.gear;if(st.flag)S.flags[st.flag]=true;for(let c of st.clues||[])S.clues[c]=true}
+ if(i>=0)for(let k of MAIN.slice(0,i)){S.done[k]=true;for(let st of QUESTS[k].steps)pass(st);if(QUESTS[k].flag)S.flags[QUESTS[k].flag]=true}
+ for(let s=0;s<step;s++)pass(Q.steps[s])
+ if(gear)S.gear=gear
+ S.q[id]={s:step,have:0}
+ saveCamp()
+ notice('Story set · '+Q.title+' · step '+(step+1)+' of '+Q.steps.length)
+ let t=stepTarget(Q.steps[step])
+ if(go&&t){
+  if(typeof spectator!=='undefined'&&spectator)leaveSpectator()
+  let a=Math.random()*tau;x=t[0]+sin(a)*6;z=t[1]-cos(a)*6;y=floorY(x,z);vy=0;mvx=mvz=0;setFlight(false)
+  yaw=Math.atan2(t[0]-x,-(t[1]-z));refreshDetails(true)
+ }
+ if(typeof questHud==='function')questHud()
+ return true
+}
+COMMANDS.quest=['[quest] [step]','Developer: lists the main quests, or jumps the story to one (/quest venn 0)',([id,step])=>{
+ if(!id)return say('Main quests: '+MAIN.map((k,i)=>(i+1)+' '+k+' ('+QUESTS[k].steps.length+')').join(' · ')+'. /quest <name> <step from 0>')
+ if(/^\d+$/.test(id))id=MAIN[+id-1]
+ if(!storyJump(id,+(step||0)))say('No quest called '+id)
+}]
+;(()=>{
+ if(typeof document==='undefined'||typeof document.head?.append!=='function')return
+ const st=document.createElement('style')
+ st.textContent='#questdev{display:none;position:fixed;left:18px;top:70px;bottom:70px;width:330px;overflow:auto;z-index:9;background:#1d1915ee;border:1px solid #997951;border-radius:6px;padding:10px 12px;color:#ffdf9f;font:14px RS,serif}'
+  +'body.paused.devmode:not(.packing):not(.talking) #questdev{display:block}#questdev h3{margin:2px 0 8px;font:17px RS,serif;color:#ffcf7a}'
+  +'#questdev .ch{margin:10px 0 4px;color:#c9a25f;font-size:13px;letter-spacing:.05em}#questdev .q{margin:5px 0 2px;color:#fff1cf}'
+  +'#questdev button{display:block;width:100%;text-align:left;margin:2px 0;background:#2c251f;color:#ffdf9f;border:1px solid #6e5a3a;border-radius:4px;padding:3px 7px;font:13px RS,serif;cursor:pointer}'
+  +'#questdev button:hover{background:#3d3226}#questdev button.on{border-color:#ffcf7a;background:#4a3a22}'
+ document.head.append(st)
+ const P=document.createElement('div');P.id='questdev';document.body.append(P)
+ for(let ev of ['click','mousedown','pointerdown'])P.addEventListener(ev,e=>e.stopPropagation())
+ function build(){
+  let S=story(),html='<h3>Story skipper (dev)</h3>',ch=''
+  for(let id of MAIN){
+   let Q=QUESTS[id];if(Q.chapter!==ch){ch=Q.chapter;html+='<div class="ch">'+ch+'</div>'}
+   html+='<div class="q">'+Q.title+'</div>'
+   Q.steps.forEach((s,i)=>{let on=S.q[id]?.s===i;html+='<button data-q="'+id+'" data-s="'+i+'"'+(on?' class="on"':'')+'>'+(i+1)+'. '+(s.hint||'Step '+(i+1))+'</button>'})
+  }
+  P.innerHTML=html
+  for(let b of P.querySelectorAll('button'))b.onclick=()=>{storyJump(b.dataset.q,+b.dataset.s);build()}
+ }
+ new MutationObserver(()=>{if(document.body.classList.contains('paused')&&document.body.classList.contains('devmode'))build()}).observe(document.body,{attributes:true,attributeFilter:['class']})
 })()
 </script>
 </body></html>

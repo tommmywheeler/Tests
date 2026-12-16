@@ -53,7 +53,9 @@ function skyline(x,z){
  }
  return h+34*noise(x/62,z/94)-42*abs(noise(x/122,z/139))
 }
-function altitude(x,z){
+// The valley's ground, with the mountain path's ledge cut into it where the path comes down (v2.42).
+function altitude(x,z){let h=valleyAltitude(x,z);return typeof summitCarve==='function'?summitCarve(x,z,h,true):h}
+function valleyAltitude(x,z){
  let a=sample(x,z),w=surfaceY(z),r=shore(x,z)
  let detail=noise(x/38,z/38)*4.5+noise(x/12,z/12)*1.3+noise(x/3,z/3)*.3
  let jag=abs(noise(x/110,z/141)+.43*noise(x/51,z/48)+.2*noise(x/23,z/29))

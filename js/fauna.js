@@ -170,8 +170,20 @@ function steer(m,tx,tz,speed,dt,sp){
   return 'blocked'
  }
  m.block=max(0,(m.block||0)-dt)
- if(canStand(sp,u,v,y0,step,m.wade,m.detour?2.2:1)){m.x=u;m.z=v}
- else{m.spd*=.3;m.yaw+=(m.passSide??=1)*dt*2.4;return 'blocked'}
+ if(canStand(sp,u,v,y0,step,m.wade,m.detour?2.2:1)){m.x=u;m.z=v;m.wedged=0}
+ else if(m.ghost>0&&waterAt(u,v)<groundY(u,v)+.3){m.x=u;m.z=v}
+ else{
+  // Ground it can't step onto: feel round it either side, as for a stone. Wedged for four seconds (a cleft
+  // between boulders), it scrambles through rather than turning on the spot for ever. (v2.42)
+  m.wedged=(m.wedged||0)+dt
+  if(m.wedged>4){m.ghost=2;m.wedged=0}
+  let a=m.passSide??=1
+  for(let turn of [.7,1.3,2])for(let sign of [a,-a]){
+   let h=m.yaw+sign*turn,px=m.x+sin(h)*step,pz=m.z-cos(h)*step
+   if(!animalObstacle(px,pz)&&canStand(sp,px,pz,y0,step,m.wade)){m.passSide=sign;m.x=px;m.z=pz;m.yaw+=sign*min(turn,1.1)*dt*2;return false}
+  }
+  m.spd*=.3;m.yaw+=a*dt*2.4;return 'blocked'
+ }
  return d<1.2
 }
 function faunaStep(dt){

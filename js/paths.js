@@ -150,6 +150,24 @@ function buildPathTile(ti,tj){
    }
   }
  }
+ // Halvard's yard: worn earth round the fire and across to the foot of his steps, laid as short, wide
+ // strips of the path's own surface so it matches it. (v2.42)
+ if(typeof summitFire!=='undefined'&&summitFire&&summitFire.u>=x0-8&&summitFire.u<x1+8&&summitFire.v>=z0-8&&summitFire.v<z1+8){
+  let F=summitFire,foot=[crown.u-.4,crown.v+4.4]
+  const strip=(ax,az,bx,bz,w,n)=>{
+   let dx=bx-ax,dz=bz-az,l=hypot(dx,dz)||1,s=[-dz/l,dx/l]
+   for(let i=0;i<n;i++){
+    let t0=i/n,t1=(i+1)/n,p=[mix(ax,bx,t0),mix(az,bz,t0)],q=[mix(ax,bx,t1),mix(az,bz,t1)]
+    const at=(p,o,lift)=>{let u=p[0]+s[0]*o,v=p[1]+s[1]*o;return [u,groundY(u,v)+lift,v]}
+    let w0=w*(1-.35*Math.abs(t0*2-1)**2),w1=w*(1-.35*Math.abs(t1*2-1)**2)
+    let gr=blend(rgb(0x5e4c38),rgb(0x7d684d),clamp(.5+.6*noise(p[0]/5,p[1]/5))),ed=blend(gr,rgb(0xb9b4b8),.45)
+    bins[3].push([[at(p,-w0,.05),at(p,-w0*.55,.07),at(p,w0*.55,.07),at(p,w0,.05)],[at(q,-w1,.05),at(q,-w1*.55,.07),at(q,w1*.55,.07),at(q,w1,.05)],gr,ed])
+   }
+  }
+  let dx=foot[0]-F.u,dz=foot[1]-F.v,l=hypot(dx,dz)
+  strip(F.u-dx/l*2.2,F.v-dz/l*2.2,foot[0]+dx/l*1.2,foot[1]+dz/l*1.2,1.6,6)
+  strip(F.u+dz/l*2.6,F.v-dx/l*2.6,F.u-dz/l*2.6,F.v+dx/l*2.6,2.1,4)
+ }
  let out=[],solid=[]
  finish()
  for(let list of bins)for(let e of list)if(e[0]==='cairn'){let [,u,g,v,rng]=e,c=rgb(0x8b8580),r=.45;rockLump([u,g+.25,v],r,c,rng,.6);rockLump([u,g+.6,v],r*.75,mul(c,1.05),rng,.6);rockLump([u,g+.88,v],r*.5,mul(c,1.1),rng,.7)}
@@ -180,7 +198,10 @@ function streamPaths(force){
   let save=batches.splice(0),ob=obstacles.length
   let {parts,solid}=buildPathTile(i,j)
   obstacles.length=ob;batches.push(...save)
-  PATHS.tiles.set(key,{i,j,parts,solid,cx:i*T+128,cz:j*T+128,cy:groundY(i*T+128,j*T+128),rx:140,rz:140,ry:160})
+  // The box spans the tile's real heights: on a mountain the path climbs far above the tile's middle, and
+  // a box set from the middle alone hid the top of the mountain path from some angles. (v2.42)
+  let lo=Infinity,hi=-Infinity;for(let a=0;a<=8;a++)for(let b=0;b<=8;b++){let g=groundY(i*T+a*32,j*T+b*32);lo=min(lo,g);hi=max(hi,g)}
+  PATHS.tiles.set(key,{i,j,parts,solid,cx:i*T+128,cz:j*T+128,cy:(lo+hi)/2,rx:140,rz:140,ry:(hi-lo)/2+30})
   built++
  }
 }

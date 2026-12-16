@@ -81,7 +81,14 @@ function panel(id){
 }
 $('guide').onclick=()=>panel('help');$('close').onclick=()=>panel('help')
 document.querySelectorAll('[data-spot]').forEach(b=>b.onclick=()=>visit(+b.dataset.spot))
-function jump(){if(!flight&&grounded){vy=9.35;grounded=false}}
+function jump(){
+ if(flight)return
+ // Off the ground a moment ago still counts; a little early, and it jumps as you land.
+ if(grounded||coyote>0){vy=8.6;grounded=false;coyote=0;jumpBuffer=0
+  // A running jump carries you a little further.
+  if(running()&&keys.has('KeyW')){mvx+=sin(yaw)*1.2;mvz-=cos(yaw)*1.2}
+ }else jumpBuffer=.16
+}
 window.onkeydown=e=>{
  let k=e.code
  if(spectator&&(e.metaKey||e.ctrlKey)&&k.startsWith('Arrow')){
@@ -165,7 +172,7 @@ function footstep(){
  if(!sound||!audio)return
  let wet=groundY(x,z)<waterAt(x,z)-.05,cold=snow(x,y,z)>.5,inside=shelterAt(x,z),rock=!cold&&groundY(x,z)>420
  let k=inside?'stepwood_1':wet?'stepwater_'+(1+floor(Math.random()*2)):cold?'stepsnow_'+(1+floor(Math.random()*2)):rock?'stepstone_'+(1+floor(Math.random()*2)):'stepdirt_'+(1+floor(Math.random()*4))
- sfx(k,sprinting?.34:crouching()?.12:.22,.92+Math.random()*.16)
+ sfx(k,running()?.34:crouching()?.12:.22,.92+Math.random()*.16)
 }
 
 let messageTimer

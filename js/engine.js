@@ -1,3 +1,5 @@
+// Movement state (v2.42), declared first: visit() can run before step() is defined.
+let mvx=0,mvz=0,coyote=0,jumpBuffer=0,landDip=0,airFall=0
 const $=id=>document.getElementById(id),canvas=$('view')
 const gl=canvas.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:false})
 // Software WebGL has no dedicated GPU. Bound its render targets and the
@@ -104,7 +106,7 @@ function clearArrival(){
 function visit(i){
  if(spectator)leaveSpectator()
  resetLens()
- ;[x,z,yaw,pitch]=spots[i];y=floorY(x,z);eyeHeight=1.72;vy=bob=0;setFlight(false);grounded=true
+ ;[x,z,yaw,pitch]=spots[i];y=floorY(x,z);eyeHeight=1.72;vy=bob=0;mvx=mvz=0;setFlight(false);grounded=true
  if(ready){refreshDetails(true);roostCell="";streamRoosts();if(i>=10&&spots[i][5]!=='Waterfall')clearArrival()}
  $('places').hidden=true;keys.clear()
 }
@@ -615,15 +617,20 @@ function blocked(nx,nz){
  return playerFloor(nx,nz)-y>(grounded?.43:.055)
 }
 const held=k=>keys.has(k)?1:0
-// Double-tap W to sprint (as in Minecraft); Shift or C to crouch. In flight Shift still boosts.
+// Hold Shift to run (or double-tap W); C or Ctrl to crouch. In flight Shift still boosts. (v2.42)
 let sprinting=false,lastW=0,sprintFov=0
-const crouching=()=>!flight&&(keys.has('ShiftLeft')||keys.has('ShiftRight')||keys.has('KeyC'))
+const crouching=()=>!flight&&(keys.has('KeyC')||keys.has('ControlLeft'))
+const running=()=>sprinting||keys.has('ShiftLeft')||keys.has('ShiftRight')
+// Movement with weight (v2.42): your speed builds and eases off rather than snapping, a jump carries the
+// speed you had with only a little steering in the air, and the jump is forgiving: it still counts a moment
+// after you step off an edge, or if you press it just before you land. Let go early for a short hop.
+// (mvx, mvz, coyote, jumpBuffer, landDip, airFall are declared at the top of this file.)
 function step(dt){
  let f=held('KeyW')-held('KeyS')+stickY,r=held('KeyD')-held('KeyA')+stickX
- let low=flight?held('KeyC')||held('ControlLeft'):crouching()?1:0,fast=flight?held('ShiftLeft')||held('ShiftRight')||sprinting:sprinting&&!low&&held('KeyW')
+ let low=flight?held('KeyC')||held('ControlLeft'):crouching()?1:0,fast=flight?held('ShiftLeft')||held('ShiftRight')||sprinting:running()&&!low&&f>0
  yaw+=(held('ArrowRight')-held('ArrowLeft'))*dt*1.65/magnification
  pitch=max(-1.49,min(1.49,pitch+(held('ArrowUp')-held('ArrowDown'))*dt/magnification))
- let speed=(flight?(fast?156:32):low?1.65:fast?11:3.95)*speedK*(flight?1:mix(.7,1,warmth/100))
+ let speed=(flight?(fast?156:32):low?1.65:fast?14.5:4.3)*speedK*(flight?1:mix(.7,1,warmth/100))
  sprintFov=mix(sprintFov,fast&&!flight&&f>0?1:0,min(1,dt*6))
  let len=hypot(f,r),dist=dt*speed/max(1,len)
  let climb=held("Space")-low
@@ -633,9 +640,16 @@ function step(dt){
   f*=cos(pitch)
  }
  let nx=x+dist*(sin(yaw)*f+cos(yaw)*r),nz=z+dist*(-cos(yaw)*f+sin(yaw)*r)
- if(!flight)[nx,nz]=slopeLimit(nx,nz)
- if(nx!==x&&!blocked(nx,z))x=nx
- if(nz!==z&&!blocked(x,nz))z=nz
+ if(!flight){
+  // Ease toward the speed you're asking for: quick on the ground, slight in the air.
+  let wx=(nx-x)/max(dt,1e-4),wz=(nz-z)/max(dt,1e-4),acc=grounded?(len>.1?11:14):1.6
+  let k=1-Math.exp(-acc*dt)
+  mvx+=(wx-mvx)*k;mvz+=(wz-mvz)*k
+  nx=x+mvx*dt;nz=z+mvz*dt
+  ;[nx,nz]=slopeLimit(nx,nz)
+ }else{mvx=mvz=0}
+ if(nx!==x&&!blocked(nx,z))x=nx;else if(!flight)mvx*=.2
+ if(nz!==z&&!blocked(x,nz))z=nz;else if(!flight)mvz*=.2
  let ground=flight?floorY(x,z):playerFloor(x,z)
  if(flight){
   let lift=min(takeoff,dt*min(26,2+takeoff*3))
@@ -643,17 +657,25 @@ function step(dt){
   y=max(ground+.4,min(1200,y+lift+dt*speed*max(-1,min(1,climb))))
  }
  else{
-  vy=max(-32,vy-19*dt);y+=vy*dt
-  if(y<=ground){y=ground;vy=0;grounded=true}
-  else if(y-ground>.2)grounded=false
+  // Heavier than before (24 not 19 m/s²), a lower, quicker jump; held Space keeps the rise going.
+  let g=vy>0&&!keys.has('Space')?44:24
+  vy=max(-34,vy-g*dt);y+=vy*dt
+  coyote-=dt;jumpBuffer-=dt
+  if(y<=ground){
+   if(!grounded&&airFall>2.5){landDip=min(.32,airFall*.035);if(typeof sfx==='function')sfx('step',min(.5,.15+airFall*.03),.7)}
+   y=ground;vy=0;grounded=true;coyote=.13;airFall=0
+   if(jumpBuffer>0){jumpBuffer=0;jump()}
+  }
+  else if(y-ground>.2){grounded=false;if(vy<0)airFall=max(airFall,-vy)}
  }
+ landDip=max(0,landDip-dt*1.4)
  let walk=len>.1&&grounded&&!flight
  walkSpeed=walk?speed:0
  eyeHeight=mix(eyeHeight,low&&!flight?1.05:1.72,min(1,dt*12))
  let stride=floor(phase/PI)
  phase+=walk?dt*speed*2.24:0
  if(stride!==floor(phase/PI)&&typeof footstep==='function')footstep()
- bob=mix(bob,walk?.036*sin(phase):0,min(1,dt*12))
+ bob=mix(bob,walk?(fast?.055:.036)*sin(phase):0,min(1,dt*12))-landDip*.5
 }
 // On foot, steep ground slows you, and past about 50° you can't climb it at all: find another way, or the
 // path. Going down is always allowed.
@@ -690,7 +712,7 @@ function endLanding(){
  if(!LANDING.on)return
  LANDING.on=false
  let [u,v,a,p]=LANDING.start||[x,z,yaw,pitch]
- x=u;z=v;yaw=a;pitch=p;y=floorY(x,z);vy=0;setFlight(false)
+ x=u;z=v;yaw=a;pitch=p;y=floorY(x,z);vy=0;mvx=mvz=0;setFlight(false)
  climate.hour=LANDING.hour;if(typeof setHour==='function')setHour(LANDING.hour)
  refreshDetails(true);roostCell="";streamRoosts()
 }

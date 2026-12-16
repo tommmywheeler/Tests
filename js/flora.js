@@ -116,6 +116,8 @@ function boulder(u,v,h,rng,solid,big=2.4,tint=0x897879){
  let td=trailDist(u,v)
  if(r>1.2&&td<r+5)r=min(1.2,td-5)
  if(td<r*.75+2.5)r=(td-2.5)/.75
+ // Nor on or crowding a footpath: a stone keeps its own width plus 3 m clear of one. (v2.42)
+ if(PATHS.ready)for(let k=0;k<6&&r>=.3&&nearPath(u,v,r+3);k++)r*=.6
  if(r<.3)return
  let col=blend(rgb(tint),rgb(0x595668),rng()*.77)
  let mainRock=rockLump([u,h,v],r,col,rng,.47+.58*rng())
@@ -125,7 +127,7 @@ function boulder(u,v,h,rng,solid,big=2.4,tint=0x897879){
    a+=.49+.7*rng()
    let d=(.96+.63*rng())*r,p=u+d*cos(a),q=v+d*sin(a),y=groundY(p,q)
    let s=r*(.19+.28*rng())
-   if(trailDist(p,q)<s+2.5||waterAt(p,q)>=y||abs(y-h)>r)continue
+   if(trailDist(p,q)<s+2.5||PATHS.ready&&nearPath(p,q,s+2.5)||waterAt(p,q)>=y||abs(y-h)>r)continue
    let small=rockLump([p,y,q],s,col,rng)
    if(s>.62)solid.push(small)
   }

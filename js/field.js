@@ -132,7 +132,7 @@ function canDrink(){
 }
 function vitalStep(dt){
  if(flight)return
- let v=vitals,effort=sprinting&&keys.has('KeyW')?2:1
+ let v=vitals,effort=running()&&keys.has('KeyW')?2:1
  v.food=max(0,v.food-dt*.049*effort)
  v.water=max(0,v.water-dt*.073*effort*(climate.temp>25?1.4:1))
  let loss=(!v.water?1:0)+(!v.food ? .5 : 0)+(warmth<5 ? .65 : 0)

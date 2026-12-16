@@ -181,7 +181,7 @@ function chargeStep(h,dt){
 function hurtFlash(){let e=$('hurt');e.style.transition='none';e.style.opacity=1;requestAnimationFrame(()=>{e.style.transition='opacity .9s';e.style.opacity=0})}
 function respawnVillage(){
  Object.assign(vitals,{health:55,food:max(40,vitals.food),water:max(40,vitals.water)})
- x=VILLAGE.u+6;z=VILLAGE.v+10;y=floorY(x,z);vy=0;setFlight(false);refreshDetails(true);saveCamp()
+ x=VILLAGE.u+6;z=VILLAGE.v+10;y=floorY(x,z);vy=0;mvx=mvz=0;setFlight(false);refreshDetails(true);saveCamp()
 }
 // The knife: a quick stab at an animal right in front of you.
 function stab(){

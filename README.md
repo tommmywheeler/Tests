@@ -1,4 +1,29 @@
-# The Last Expedition (v2.41)
+# The Last Expedition (v2.42)
+
+## v2.42 — Running and jumping, jungle rocks, the hut path, story skipper
+
+**Running and jumping.**
+- **Keys:** hold **Shift** to run (double-tapping W still works). **C** (or Ctrl) crouches.
+- **Running:** faster, 14.5 m/s (it was 11), and walking is a touch quicker too.
+- **Momentum:** your speed builds and eases off instead of snapping (about 0.4 s to full run). A jump carries the speed you had, with only a little steering in the air, and a running jump carries a little further. Running into something soaks up your speed.
+- **Jumps:**
+  - Lower and quicker than before, about 1.5 m held (it was 2.3 m and floaty), 0.7 m if you let go early.
+  - A jump still counts a moment after you step off an edge, or if you press it just before you land.
+- **Landing:** a heavy landing dips the view.
+
+**Rocks and stuck animals.**
+- **Rocks:** boulders and their satellite stones keep their own width plus 3 m clear of the footpaths. They already kept clear of game trails, but not of paths, so big jungle rocks sat on and between paths.
+- **Stuck animals:** an animal wedged against ground it can't step onto now feels round it either side, as it does round a stone. After 4 s stuck it scrambles through instead of turning on the spot for ever.
+
+**The path to the hut.**
+- **The slot below the hut:** near the top the path was notched up to 8 m into the ridge, a slot between two huge faceted walls. It now cuts and builds up at most about 4.5 m, with a steeper first stretch off the shelf.
+- **The valley end:** the ledge now runs on into the valley's own ground. It used to stop dead at the valley's edge, leaving the last 300 m lying on a raw 45° side-slope.
+- **Vanishing path:** each path tile's visibility box now spans the tile's real heights. A box set from the tile's middle hid the top of the mountain path from some angles.
+- **Halvard's yard:** worn, muddy earth round the fire and across to the foot of his steps.
+
+**Story skipper (developer view).** With /dev on, the pause menu lists every main quest and its steps. Pick one and the story is set as if you'd just reached it, and you're taken there.
+- **What counts as done:** everything before it, with its gear and flags, but not its coins.
+- **Command:** `/quest` lists the main quests, and `/quest venn 0` jumps to Lord Venn's Coat, first step.
 
 ## v2.41 — You died; Ink everything II
 
