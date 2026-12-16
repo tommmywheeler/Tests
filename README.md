@@ -1,4 +1,14 @@
-# The Last Expedition (v2.54)
+# The Last Expedition (v2.55)
+
+## v2.55 — Calmer flight, wind you can feel, softer beacon
+
+- **Zoom while waiting:** R now zooms while you sit on the log and fast-forward, and the fast-forward keeps running.
+- **Fleeing is mostly straight again.** v2.49 made prey jink left and right every second or so. Now, every 1.5–4 s, a running animal changes line by a few degrees, about half the time. The weave of each animal is barely there.
+- **The light at Halvard's hut, seen from far off, is half as bright.**
+- **Trees in wind:** the swing gets wider with the weather level, but its speed rises with the square of it.
+  - Level 6: the crowns bend well over at a steady, moderate pace.
+  - Level 10: they thrash, fast and wide.
+
 
 ## v2.54 — /heal fixed
 

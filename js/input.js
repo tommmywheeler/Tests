@@ -104,6 +104,8 @@ window.onkeydown=e=>{
  // On the log seat: Space fast-forwards (and stops it), F or a step in any direction gets you up.
  if(seated&&active&&$('talk').hidden){
   if(k==='Space'){e.preventDefault();toggleWait();return}
+  // Zoom while you wait: R works as usual and the fast-forward carries on. (v2.55)
+  if(k==='KeyR'){zoomed=true;return}
   if(k==='KeyF'||k==='KeyW'||k==='KeyA'||k==='KeyS'||k==='KeyD'){standUp();return}
  }
  if(k==='Escape'){if(!$('talk').hidden){closeTalk();return}if(!$('pack').hidden){toggleInventory();return}pause();closePanels();return}

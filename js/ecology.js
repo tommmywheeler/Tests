@@ -211,19 +211,19 @@ function liveHerd(h,dt){
    h.veerT=.6
   }
   h.veerT-=dt;a+=h.veer
-  // Prey don't run in a straight line (v2.49): they jink, cutting left and right every second or so, and
+  // Prey run mostly straight (v2.55): now and then, every couple of seconds, a slight change of line.
   // each animal weaves a little on its own. Only where the cut is open ground.
   if(!h.hunter){
    h.jinkT=(h.jinkT??0)-dt
    if(h.jinkT<=0){
-    let big=RUNNERS.has(sp.key)||sp.key==='hare',amp=(big?.35:.2)+h.rng()*(big?.45:.25),side=-(Math.sign(h.jink||1))
+    let big=RUNNERS.has(sp.key)||sp.key==='hare',amp=h.rng()<.55?0:(big?.12:.08)+h.rng()*(big?.2:.12),side=h.rng()<.5?-1:1
     let b=a+side*amp,u=m.x+sin(b)*8,v=m.z-cos(b)*8
     h.jink=canStand(sp,u,v,groundY(u,v),1)&&!(waterAt(u,v)>groundY(u,v)+.2)&&!animalObstacle(u,v)?side*amp:0
-    h.jinkT=(sp.key==='hare'?.35:.6)+h.rng()*(sp.key==='hare'?.5:.9)
+    h.jinkT=(sp.key==='hare'?1:1.6)+h.rng()*(sp.key==='hare'?1.5:2.5)
    }
    a+=h.jink||0
   }
-  for(let [k,n] of h.members.entries()){let aa=a+(h.hunter?0:sin(h.fled*2.3+k*1.9)*.14);n.mode='run';steer(n,n.x+sin(aa)*23+n.offset[0],n.z-cos(aa)*23,sp.run*(.9+.12*n.size)*(h.wounded?.8:1)*mix(.6,1,h.stam),dt,sp)}
+  for(let [k,n] of h.members.entries()){let aa=a+(h.hunter?0:sin(h.fled*.9+k*1.9)*.04);n.mode='run';steer(n,n.x+sin(aa)*23+n.offset[0],n.z-cos(aa)*23,sp.run*(.9+.12*n.size)*(h.wounded?.8:1)*mix(.6,1,h.stam),dt,sp)}
   h.home=[m.x,m.z];return
  }
  // After a scare: stand and look back at what it ran from, then move off.

@@ -169,7 +169,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.54</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.55</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -1484,7 +1484,9 @@ void main(){
  float kd=mod(kind,16.);bool crown=kind>15.5;
  if(kd>1.5&&kd<2.5){
   // In a storm the crowns lash quickly, with a fast shiver over the sway, rather than swaying slowly further.
-  if(crown){float s=weather.y,w=.07*(1.+s*1.6);p.x+=w*sin(time*(.6+s*3.6)+p.z*.07+p.x*.05)+w*(.3+s*.5)*sin(time*(1.8+s*9.)+p.y*.6+p.z*.4);p.z+=w*.5*sin(time*(.5+s*3.1)+p.x*.06)+w*s*.35*sin(time*(2.3+s*8.)+p.y*.5);}
+  // v2.55: g runs 0 (calm) to 1 (weather 10). The swing gets wider with it, but its speed goes with g², so
+  // a level-6 wind bends the trees well over at a moderate pace and only the worst storms make them thrash.
+  if(crown){float g=clamp((weather.y-.3)/1.1,0.,1.),f=g*g,w=.07*(1.+g*2.2);p.x+=w*sin(time*(.6+f*5.)+p.z*.07+p.x*.05)+w*(.25+f*.75)*sin(time*(1.8+f*14.)+p.y*.6+p.z*.4);p.z+=w*.5*sin(time*(.5+f*4.4)+p.x*.06)+w*f*.45*sin(time*(2.3+f*12.)+p.y*.5);}
   else p.x+=.02*(1.+weather.y*1.4)*sin(time*(.9+weather.y*.6)+p.z*.51+p.y*.53);
  }
  if(kd>2.5&&kd<3.5){
@@ -5001,19 +5003,19 @@ function liveHerd(h,dt){
    h.veerT=.6
   }
   h.veerT-=dt;a+=h.veer
-  // Prey don't run in a straight line (v2.49): they jink, cutting left and right every second or so, and
+  // Prey run mostly straight (v2.55): now and then, every couple of seconds, a slight change of line.
   // each animal weaves a little on its own. Only where the cut is open ground.
   if(!h.hunter){
    h.jinkT=(h.jinkT??0)-dt
    if(h.jinkT<=0){
-    let big=RUNNERS.has(sp.key)||sp.key==='hare',amp=(big?.35:.2)+h.rng()*(big?.45:.25),side=-(Math.sign(h.jink||1))
+    let big=RUNNERS.has(sp.key)||sp.key==='hare',amp=h.rng()<.55?0:(big?.12:.08)+h.rng()*(big?.2:.12),side=h.rng()<.5?-1:1
     let b=a+side*amp,u=m.x+sin(b)*8,v=m.z-cos(b)*8
     h.jink=canStand(sp,u,v,groundY(u,v),1)&&!(waterAt(u,v)>groundY(u,v)+.2)&&!animalObstacle(u,v)?side*amp:0
-    h.jinkT=(sp.key==='hare'?.35:.6)+h.rng()*(sp.key==='hare'?.5:.9)
+    h.jinkT=(sp.key==='hare'?1:1.6)+h.rng()*(sp.key==='hare'?1.5:2.5)
    }
    a+=h.jink||0
   }
-  for(let [k,n] of h.members.entries()){let aa=a+(h.hunter?0:sin(h.fled*2.3+k*1.9)*.14);n.mode='run';steer(n,n.x+sin(aa)*23+n.offset[0],n.z-cos(aa)*23,sp.run*(.9+.12*n.size)*(h.wounded?.8:1)*mix(.6,1,h.stam),dt,sp)}
+  for(let [k,n] of h.members.entries()){let aa=a+(h.hunter?0:sin(h.fled*.9+k*1.9)*.04);n.mode='run';steer(n,n.x+sin(aa)*23+n.offset[0],n.z-cos(aa)*23,sp.run*(.9+.12*n.size)*(h.wounded?.8:1)*mix(.6,1,h.stam),dt,sp)}
   h.home=[m.x,m.z];return
  }
  // After a scare: stand and look back at what it ran from, then move off.
@@ -11399,7 +11401,7 @@ function summitBeacon(c){
  }
  if(!beaconSeen)return
  let fl=.85+.15*sin(now/90)*sin(now/53),fog=1-.6*climate.fog,r=max(3,min(26,900/Math.sqrt(d)))*fl
- c.save();c.globalCompositeOperation='lighter';c.globalAlpha=dark*fog
+ c.save();c.globalCompositeOperation='lighter';c.globalAlpha=dark*fog*.5 // half as bright from afar (v2.55)
  let g=c.createRadialGradient(s[0],s[1],0,s[0],s[1],r*3)
  g.addColorStop(0,'rgba(255,236,190,1)');g.addColorStop(.15,'rgba(255,170,70,.9)');g.addColorStop(.5,'rgba(255,110,30,.25)');g.addColorStop(1,'rgba(255,90,20,0)')
  c.fillStyle=g;c.beginPath();c.arc(s[0],s[1],r*3,0,tau);c.fill();c.restore()
@@ -12333,6 +12335,8 @@ window.onkeydown=e=>{
  // On the log seat: Space fast-forwards (and stops it), F or a step in any direction gets you up.
  if(seated&&active&&$('talk').hidden){
   if(k==='Space'){e.preventDefault();toggleWait();return}
+  // Zoom while you wait: R works as usual and the fast-forward carries on. (v2.55)
+  if(k==='KeyR'){zoomed=true;return}
   if(k==='KeyF'||k==='KeyW'||k==='KeyA'||k==='KeyS'||k==='KeyD'){standUp();return}
  }
  if(k==='Escape'){if(!$('talk').hidden){closeTalk();return}if(!$('pack').hidden){toggleInventory();return}pause();closePanels();return}

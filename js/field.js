@@ -264,7 +264,7 @@ function summitBeacon(c){
  }
  if(!beaconSeen)return
  let fl=.85+.15*sin(now/90)*sin(now/53),fog=1-.6*climate.fog,r=max(3,min(26,900/Math.sqrt(d)))*fl
- c.save();c.globalCompositeOperation='lighter';c.globalAlpha=dark*fog
+ c.save();c.globalCompositeOperation='lighter';c.globalAlpha=dark*fog*.5 // half as bright from afar (v2.55)
  let g=c.createRadialGradient(s[0],s[1],0,s[0],s[1],r*3)
  g.addColorStop(0,'rgba(255,236,190,1)');g.addColorStop(.15,'rgba(255,170,70,.9)');g.addColorStop(.5,'rgba(255,110,30,.25)');g.addColorStop(1,'rgba(255,90,20,0)')
  c.fillStyle=g;c.beginPath();c.arc(s[0],s[1],r*3,0,tau);c.fill();c.restore()
