@@ -81,7 +81,7 @@ function prompts(){
  if(bp)out.push(['F','Pick '+bp.name.toLowerCase()])
  if(carc)out.push([slot===2?'Click':'F','Butcher the '+carc.sp.n.toLowerCase()])
  else{let tp=lookTrap(),sg=!tp&&lookSign();if(tp)out.push(['F',trapPrompt(tp)]);else if(sg)out.push(['F',signLabel(sg)])}
- if(slot===3)out.push(['Hold','Draw · release to shoot'])
+ if(slot===3)out.push(weapon().cross?(XBOW.spanned?['Click','Loose a bolt']:['','Spanning the crossbow…']):['Hold','Draw · release to shoot'])
  if(slot===8&&ownsRod())out.push(...rodPrompt())
  if(slot===4&&!f)out.push(['Click','Light a fire · 1 log'])
  if(f)out.push(['F','Add a log ('+(f.t>=60?Math.round(f.t/60)+' min':Math.round(f.t)+' s')+' left)'])

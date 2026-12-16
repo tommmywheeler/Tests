@@ -72,6 +72,8 @@ function fieldKit(now){
   plate(0,5,0,1.57,.34,.94,coal,.4,brass)
   relief([[-1.34,5.3],[1,5.3],[.96,15.9],[-.8,12.5],[-1.48,9]],0,.37,cc('#b2aeb0'),edge)
   relief([[-1.34,5.36],[-.68,5.36],[-.68,9.1],[.96,15.9],[-.82,12.45],[-1.48,9]],.39,.03,edge)
+ }else if(id==='bow'&&weapon().cross){
+  xbowModel()
  }else if(id==='bow'){
   X.push();X.r(1,-.52)
   for(let s of [-1,1]){

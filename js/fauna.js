@@ -450,6 +450,13 @@ function animalPath(sp,a,b,maxSpan=360){
  return out
 }
 // Head for a point; if that stops making progress, find a way round and follow it.
+// A point a little way along a path: steering at it, rather than at the next grid point, follows the path's
+// line instead of its steps.
+function alongPath(n,pts,L){
+ let px=n.x,pz=n.z,acc=0
+ for(let q of pts){let d=hypot(q[0]-px,q[1]-pz);if(acc+d>=L){let t=(L-acc)/max(d,1e-6);return [px+(q[0]-px)*t,pz+(q[1]-pz)*t]}acc+=d;px=q[0];pz=q[1]}
+ return pts[pts.length-1]
+}
 function seek(n,h,tx,tz,speed,dt){
  let sp=h.sp
  if(n.detour){
@@ -460,13 +467,16 @@ function seek(n,h,tx,tz,speed,dt){
    let dd=hypot(pts[0][0]-n.x,pts[0][1]-n.z)
    if(n.detour.best==null||dd<n.detour.best-.3){n.detour.best=dd;n.detour.stall=0}else n.detour.stall=(n.detour.stall||0)+dt
    if(n.detour.stall>1.5){n.detour=null;n.pathAt=0;n.unreach=(n.unreach||0)+1}
-   else{steer(n,pts[0][0],pts[0][1],speed,dt,sp);return 'detour'}
+   else{let [lu,lv]=alongPath(n,pts,2.6);steer(n,lu,lv,speed,dt,sp);return 'detour'}
   }
  }
- let d=hypot(tx-n.x,tz-n.z),r=steer(n,tx,tz,speed,dt,sp)
- // Progress check: getting no closer for a second (or blocked outright) means it needs a way round.
+ let d=hypot(tx-n.x,tz-n.z),ox=n.x,oz=n.z,r=steer(n,tx,tz,speed,dt,sp)
+ // Progress check: getting no closer for a second while barely moving (or blocked outright) means it needs
+ // a way round. One that's walking freely but not gaining (after prey that keeps moving) doesn't: sending
+ // it round a grid path then made it zig-zag along the path's steps. (v2.47)
+ n.mvAvg=mix(n.mvAvg??speed,hypot(n.x-ox,n.z-oz)/max(dt,1e-4),min(1,dt*2))
  if(n.bestD==null||d<n.bestD-.4){n.bestD=d;n.noGain=0}else n.noGain=(n.noGain||0)+dt
- if((r==='blocked'||n.noGain>1.1)&&simT>(n.pathAt||0)&&d>2){
+ if((r==='blocked'||n.noGain>1.1&&n.mvAvg<speed*.35)&&simT>(n.pathAt||0)&&d>2){
   n.pathAt=simT+1.5;n.noGain=0;n.bestD=null
   let pts=animalPath(sp,[n.x,n.z],[tx,tz])
   if(pts&&pts.length>1){n.detour={pts:pts.slice(1),until:simT+12,goal:[tx,tz]};n.unreach=0}

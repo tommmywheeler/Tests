@@ -36,7 +36,7 @@ function addSign(k,sp,u,v,yaw,t,slot,n=1){
 // The trail a herd made getting to where it appeared: back the way it came, ageing as it goes.
 function backfillSign(h){
  let m=h.members[0],sp=h.sp,rng=random('trail'+h.slot)
- let stride=clamp(sp.size*4.5,2.6,6.5),reach=sp.size<.5?140:sp.size<1?260:380
+ let stride=clamp(sp.size*4.5,5,8),reach=sp.size<.5?140:sp.size<1?260:380
  let hours=sp.size<.5?6:12,a=m.yaw+PI+(rng()-.5)*.6,u=m.x,v=m.z,now=gameHours(),g=groundY(u,v)
  let pts=[]
  for(let d=stride;d<reach;d+=stride*1.4){
@@ -65,7 +65,7 @@ function signStep(dt){
   if(h.none||h.dead||!h.members.length||signless(h.sp))continue
   let m=h.members[0]
   if(!h.signAt){h.signAt=[m.x,m.z];if(hypot(m.x-x,m.z-z)>25)backfillSign(h);continue}
-  let stride=clamp(h.sp.size*4.5,2.6,6.5),d=hypot(m.x-h.signAt[0],m.z-h.signAt[1])
+  let stride=clamp(h.sp.size*4.5,5,8),d=hypot(m.x-h.signAt[0],m.z-h.signAt[1])
   if(d>stride*3){h.signAt=[m.x,m.z];continue}
   if(d>stride&&!m.wade){
    addSign('prints',h.sp,m.x,m.z,Math.atan2(m.x-h.signAt[0],-(m.z-h.signAt[1])),now,h.slot,min(3,h.members.length))
@@ -140,7 +140,7 @@ function signImpressions(s,age){
  let sp=SPECIES[s.sp],sz=clamp(sp.size,.25,2.2),kind=printKind(sp),rng=random('sg'+s.seed)
  let g0=groundY(s.u,s.v),tone=toneAt(s.u,s.v),snowy=snow(s.u,g0,s.v)>.5
  let fade=clamp(age/(SIGN_LIFE[s.k]*.9)),base=snowy?[.62,.66,.78]:tone
- let col=k=>blend(snowy?[.48,.53,.66]:mul(tone,k),base,fade*.85)
+ let col=k=>blend(snowy?[.48,.53,.66]:mul(tone,k),base,.5+fade*.45)
  let fw=[sin(s.yaw),-cos(s.yaw)],rt=[cos(s.yaw),sin(s.yaw)]
  const at=(f,r,lift=.03)=>{let u=s.u+fw[0]*f+rt[0]*r,v=s.v+fw[1]*f+rt[1]*r;X.reset();X.t(u,groundY(u,v)+lift,v);X.r(1,-s.yaw)}
  const dot=(f,r,w,l,c)=>{at(f,r);box(-w,0,-l,w,.01,l,c)}
@@ -168,8 +168,8 @@ function signImpressions(s,age){
  let c=col(.62)
  for(let a=0;a<s.n;a++){
   let off=a?(a%2?1:-1)*(.9+.6*sz)*Math.ceil(a/2):0,lag=a*.7
-  for(let i=0;i<4;i++){
-   let f=(i-1.5)*step*.5-lag,r=off+(i%2?spread:-spread)
+  for(let i=0;i<2;i++){
+   let f=(i-.5)*step*.5-lag,r=off+(i%2?spread:-spread)
    if(kind==='hoof'){dot(f,r-w*.45,w*.38,w*.9,c);dot(f,r+w*.45,w*.38,w*.9,c)}
    else if(kind==='canid'||kind==='cat'||kind==='pad'){dot(f,r,w*.7,w*.6,c);let toes=kind==='cat'?4:4;for(let t=0;t<toes;t++){let ta=(t-(toes-1)/2)*.55;dot(f+w*1.05*cos(ta),r+w*.95*sin(ta),w*.28,w*(kind==='canid'?.36:.3),c)}}
    else if(kind==='bear'){let hind=i%2;dot(f,r,w*.75,w*(hind?1.15:.7),c);for(let t=0;t<5;t++){let ta=(t-2)*.38;dot(f+w*(hind?1.35:1.05)*cos(ta),r+w*1.15*sin(ta),w*.18,w*.2,c)}}

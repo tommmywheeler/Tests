@@ -58,7 +58,7 @@ function arrowStep(dt){
   if(a.stuck)continue
   for(let k=0;k<4;k++){
    let h=dt/4
-   a.vy-=9.8*h;a.x+=a.vx*h;a.y+=a.vy*h;a.z+=a.vz*h
+   a.vy-=9.8*h*(a.bolt?.3:1);a.x+=a.vx*h;a.y+=a.vy*h;a.z+=a.vz*h
    let g=groundY(a.x,a.z)
    if(a.y<=g+.05||a.y<waterAt(a.x,a.z)-.2){a.y=max(a.y,g+.05);a.stuck=1;break}
    if(solidNear(a.x,a.z,.05)&&a.y<g+6){a.stuck=1;break}
@@ -79,7 +79,7 @@ function arrowHit(a){
    if(abs(m.x-a.x)<r&&abs(m.z-a.z)<r&&abs(cy-a.y)<r+.2){
     // Every animal can take so much: a full draw drops a deer, a bear takes two or three arrows.
     // Bears, boar, bison, moose and wolves that are hit may turn on you instead of running.
-    let dmg=1+a.dr*3+(abs(cy+r*.4-a.y)<.25?1.5:0)
+    let dmg=(1+a.dr*3+(abs(cy+r*.4-a.y)<.25?1.5:0))*(a.mult||1)
     hurtAnimal(h,m,dmg,a.dr)
     return m
    }

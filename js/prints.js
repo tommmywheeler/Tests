@@ -13,7 +13,7 @@
  style.textContent='body:not(.paused) #view[data-print]{filter:var(--print-grade)}body.film #printFinish,body.hideui #printFinish{visibility:visible!important}'
   +'#looks{display:none;position:fixed;left:50%;top:calc(50% + 74px);transform:translateX(-50%);z-index:9;background:#1d1915e6;border:1px solid #997951;color:#ffdf9f;font:15px RS,serif;padding:10px 14px;border-radius:6px;gap:10px;align-items:center;white-space:nowrap}'
   +'body.paused:not(.packing):not(.talking) #looks{display:flex}#looks select,#looks button{font:14px RS,serif;background:#2c251f;color:#ffdf9f;border:1px solid #997951;border-radius:4px;padding:3px 6px}'
-  +'#looks input{width:120px;accent-color:#c9a25f}#looks b{font-weight:normal;min-width:36px;text-align:right}#looks button{cursor:pointer;user-select:none}'
+  +'#looks input{width:120px;accent-color:#c9a25f}#looks b{font-weight:normal;min-width:36px;text-align:right}#looks button{cursor:pointer;user-select:none}#looks label{display:flex;gap:6px;align-items:center}#looks label[hidden]{display:none}'
   +'body.paused:has(#looks:hover) #view{filter:none!important}'
  if(DOM)document.head.append(style)
  function tile(draw){
@@ -82,6 +82,7 @@
  const names=Object.keys(finishes)
  let saved={};try{saved=JSON.parse(localStorage.getItem('tle.finish')||'{}')}catch{}
  let current=names.includes(saved.name)?saved.name:'off',amount=Number.isFinite(saved.amount)?saved.amount:100
+ LOOK.line=Number.isFinite(saved.line)?saved.line:.6
  function apply(){
   const f=finishes[current],k=amount/100
   if(f.make&&k){
@@ -93,7 +94,7 @@
   }else{layer.style.display='none';if(canvas.dataset)delete canvas.dataset.print}
   LOOK.id=f.look||0;LOOK.post=f.post||0;LOOK.k=f.look||f.post?k:0
   if(canvas.style)canvas.style.imageRendering=LOOK.on&&LOOK.id===14&&k?'pixelated':''
-  try{localStorage.setItem('tle.finish',JSON.stringify({name:current,amount}))}catch{}
+  try{localStorage.setItem('tle.finish',JSON.stringify({name:current,amount,line:LOOK.line}))}catch{}
   sync()
  }
  function set(name,level=amount,notify=true){
@@ -114,11 +115,13 @@
  if(DOM){
  // The pause menu's Visuals panel. Hold Compare to see the original rendering.
  const panel=document.createElement('div');panel.id='looks'
- panel.innerHTML='<span>Visuals</span><select id="lookPick"></select><input id="lookAmt" type="range" min="0" max="100" step="1"><b id="lookVal"></b><button id="lookCmp" title="Hold to see the original">Hold to compare</button>'
+ panel.innerHTML='<span>Visuals</span><select id="lookPick"></select><input id="lookAmt" type="range" min="0" max="100" step="1"><b id="lookVal"></b><button id="lookCmp" title="Hold to see the original">Hold to compare</button><label id="lineRow">Line width <input id="lineAmt" type="range" min="20" max="200" step="5"><b id="lineVal"></b></label>'
  document.body.append(panel)
  const pick=panel.querySelector('#lookPick'),amt=panel.querySelector('#lookAmt'),val=panel.querySelector('#lookVal'),cmp=panel.querySelector('#lookCmp')
  for(let n of names){let o=document.createElement('option');o.value=n;o.textContent=finishes[n].label;pick.append(o)}
- sync=function(){pick.value=current;amt.value=amount;val.textContent=amount+'%';amt.disabled=current==='off'}
+ const lineAmt=panel.querySelector('#lineAmt'),lineVal=panel.querySelector('#lineVal'),lineRow=panel.querySelector('#lineRow')
+ sync=function(){pick.value=current;amt.value=amount;val.textContent=amount+'%';amt.disabled=current==='off';lineRow.hidden=current!=='inkall2';lineAmt.value=Math.round(LOOK.line*100);lineVal.textContent=Math.round(LOOK.line*100)+'%'}
+ lineAmt.oninput=()=>{LOOK.line=+lineAmt.value/100;apply()}
  for(let ev of ['click','mousedown','pointerdown','keydown'])panel.addEventListener(ev,e=>e.stopPropagation())
  pick.onchange=()=>set(pick.value,amount||100,false)
  amt.oninput=()=>set(current,+amt.value,false)

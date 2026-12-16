@@ -86,8 +86,11 @@ function perceive(h){
   let n=b.members[0],d=hypot(n.x-m.x,n.z-m.z)
   if(d>90)continue
   senses(b)
-  if(edible(b,h)&&d<fear&&(sees(m,n)||b.quarry===h&&d<30)){if(!(h.fear>0)||h.enemy?.player)startFear(h,n);else h.enemy=n;fear=d}
-  if(!h.cool&&h.food<.52&&edible(h,b)&&d<range&&sees(m,n)){victim=b;range=d}
+  let watch=h.atBank&&d<40
+  if(edible(b,h)&&d<fear&&(sees(m,n)||watch||b.quarry===h&&d<30)){if(!(h.fear>0)||h.enemy?.player)startFear(h,n);else h.enemy=n;fear=d}
+  // A hunter at the water still sees a chance: prey come down to drink close by is worth taking, if it's
+  // at all hungry.
+  if(!h.cool&&(h.food<.52||b.atBank&&h.food<.8&&d<45)&&edible(h,b)&&d<range&&sees(m,n)){victim=b;range=d}
  }
  // Grazers stop and stare at you first; come closer (or run at them) and they bolt. Crouching gets you nearer.
  if(!flight&&!dying&&h.sp.tm==='flee'){
@@ -100,8 +103,8 @@ function perceive(h){
   if(b===h||b.none||b.dead||b.fear>0||b.sp.tm!=='flee')continue
   let n=b.members[0];if(n&&hypot(n.x-m.x,n.z-m.z)<32)startFear(b,h.enemy,.6)
  }
- if(h.fear>0){h.quarry=null;h.route=null;h.hub=null;h.meal=0;return}
- if(victim&&!h.route?.cross&&!h.bed&&!h.quarry&&h.water>.09&&(h.stam??1)>.6){let st=huntStyle(h.sp);h.quarry=victim;h.chase=st.chase*(.8+.4*h.rng());h.lost=0;h.route=null;h.hub=null;h.feed=null}
+ if(h.fear>0){h.quarry=null;h.route=null;h.hub=null;h.meal=0;h.atBank=null;h.drinkSpots=null;return}
+ if(victim&&!h.route?.cross&&!h.bed&&!h.quarry&&h.water>.09&&(h.stam??1)>.6){let st=huntStyle(h.sp);h.quarry=victim;h.chase=st.chase*(.8+.4*h.rng());h.lost=0;h.route=null;h.hub=null;h.feed=null;h.atBank=null;h.drinkSpots=null}
  if(h.water<.34&&!h.route?.cross&&!h.bed&&h.dry<=0&&!h.quarry&&!h.route?.bank){
   h.dry=12
   let path=drinkPath(m,h.rng)
@@ -273,8 +276,18 @@ function liveHerd(h,dt){
   let dx=bank.water[0]-bank.b[0],dz=bank.water[1]-bank.b[1],dl=hypot(dx,dz)||1;dx/=dl;dz/=dl
   let spots=h.drinkSpots
   if(!spots||spots.bank!==bank){
+   // Room at the water for everyone: a group already drinking keeps its places, and this one moves along
+   // the bank until its own are clear of them, rather than drinking inside them. (v2.47)
+   let taken=[],gap=.9+sp.size*1.1,span=(h.members.length+1)*gap
+   for(let b of herds.values())if(b!==h&&!b.none&&!b.dead&&b.drinkSpots)for(let q of b.drinkSpots)taken.push([q[0],q[1],1.4+(sp.size+b.sp.size)*.6])
+   let shift=0
+   for(let tries=0;tries<9;tries++){
+    let sh=tries?(tries%2?1:-1)*Math.ceil(tries/2)*(span+1.5):0,clash=false
+    for(let k=0;k<h.members.length&&!clash;k++){let side=sh+(k?(k%2?1:-1)*Math.ceil(k/2)*gap:0),u=bank.b[0]-dz*side,v=bank.b[1]+dx*side;clash=taken.some(q=>hypot(q[0]-u,q[1]-v)<q[2])}
+    if(!clash){shift=sh;break}
+   }
    spots=h.drinkSpots=h.members.map((n,k)=>{
-    let side=k?(k%2?1:-1)*Math.ceil(k/2)*(.9+sp.size*1.1):0,u=bank.b[0]-dz*side,v=bank.b[1]+dx*side
+    let side=shift+(k?(k%2?1:-1)*Math.ceil(k/2)*gap:0),u=bank.b[0]-dz*side,v=bank.b[1]+dx*side
     // Up to the edge: the last dry ground before the water.
     let best=[u-dx*2,v-dz*2]
     for(let s=-3;s<=6;s+=.5){let p=u+dx*s,q=v+dz*s;if(waterAt(p,q)>groundY(p,q)-.02)break;best=[p,q]}
@@ -292,6 +305,10 @@ function liveHerd(h,dt){
   h.drinking=at/h.members.length
   if(h.water===1&&h.drinking>.99||h.water===1&&(h.drinkT=(h.drinkT||0)+dt)>25){h.hub=h.route.end;h.home=bank.b;h.route=null;h.drinkSpots=null;h.drinkT=0;h.atBank=null}
   return
+ }
+ // Going down to drink with a hunter already at the water: think better of it, and come back later.
+ if(bank&&!h.hunter&&h.think<=.25){
+  for(let b of herds.values()){if(b===h||b.none||b.dead||!edible(b,h))continue;let n=b.members[0];if(n&&hypot(n.x-bank.b[0],n.z-bank.b[1])<38&&hypot(n.x-m.x,n.z-m.z)<70){h.route=null;h.hub=null;h.dry=25+h.rng()*20;h.state='Wary of the water';break}}
  }
  if(h.meal>0||!bank&&!h.route?.cross&&!h.hunter&&h.food<.32&&dryGround(m.x,m.z)){
   if(h.meal<=0)h.meal=6
@@ -376,7 +393,7 @@ function liveHerd(h,dt){
   }
   else{
    if(m.spd>.4)h.heading=h.heading==null?m.yaw:h.heading+angleGap(m.yaw,h.heading)*min(1,dt*.5)
-   let p=pts[0],wet=waterAt(m.x,m.z)>groundY(m.x,m.z)+.1,result=seek(m,h,p[0],p[1],(h.route.bed?bedPace(sp):sp.walk*(bank?1.5:1))*(wet?.6:1),dt)
+   let p=cross?pts[0]:alongPath(m,pts,3),wet=waterAt(m.x,m.z)>groundY(m.x,m.z)+.1,result=seek(m,h,p[0],p[1],(h.route.bed?bedPace(sp):sp.walk*(bank?1.5:1))*(wet?.6:1),dt)
    h.stuck=result==='blocked'&&m.unreach>=2?h.stuck+dt:max(0,h.stuck-dt)
    if(h.stuck>(cross?4:1.2)){m.unreach=0;m.detour=null;if(h.bed){h.failedBed=h.bed;h.retryBed=simT+60;h.rest=0;h.bed=null}h.route=null;h.hub=null;h.stuck=0;m.yaw+=1.6;for(let n of h.members)n.wade=false}
   }

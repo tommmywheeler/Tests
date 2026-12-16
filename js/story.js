@@ -34,6 +34,14 @@ const NPC_DEFS=[
   idle:['Everything grows here. Everything bites, too.','Spices, rope, river pearls. And jaguar pelts, if anyone is brave enough.']},
  {id:'sigrid',name:'Sigrid Holm',title:'Trapper, Frostgate',place:'frostgate',spot:'home',col:['#7a6a5a','#3a3a3a','#e8c8a8'],hat:'#d8d0c0',
   idle:['If you can feel your fingers, you\'re not far enough north yet.','Never climb in a storm. The mountain will still be there tomorrow. You might not be.']},
+ {id:'tom',name:'Tom Barlow',title:'Farmer, Oakfield',place:'oakfield',spot:'home',col:['#6a7a3a','#4a3a28','#d8a880'],hat:'#c8b070',
+  idle:['Boar don\'t eat the wheat. They just roll in it. Out of spite, I reckon.','My father always said Halvard was the only man he\'d trust with his back to him.']},
+ {id:'agnes',name:'Agnes Fenwick',title:'Farmer, Brackenhill',place:'brackenhill',spot:'home',col:['#7a4a5a','#3a3028','#e8c4a0'],hat:'#e8e0d0',
+  idle:['Maud got the mill, I got the hill. I know which of us has the better view.','If you see Ewan Tait, tell him the gate\'s still broken. He\'ll know which one.']},
+ {id:'osric',name:'Osric Vane',title:'Ferryman, Ashford',place:'ashford',spot:'home',col:['#4a5a6a','#2e2e2a','#c89a70'],hat:'#3a3a3a',
+  idle:['When the river\'s up, I carry folk over. When it\'s down, they walk, and I sit.','Wolves come down to the ford to drink at dusk. Don\'t be there.']},
+ {id:'mira',name:'Mira Holt',title:'Reed-cutter, Reedmere',place:'reedmere',spot:'home',col:['#5a7a5a','#3a3a28','#e0b890'],hat:'#b8a060',
+  idle:['Reeds for roofs, reeds for baskets, reeds for everything. Reedmere, you see.','There\'s a pike in this lake older than me. I\'ve seen it take a duckling.']},
  {id:'halvard',name:'Halvard Lunde',title:'Expeditioner',place:'lookout',spot:'home',model:'elder',routine:'balcony',col:['#8a8a8a','#4a4a4a','#d8b098'],hat:'#c8c8c8',old:1,
   idle:['The ice remembers everything.','Sit by the fire. The wind up here will have your ears off.']},
 ]
@@ -102,7 +110,7 @@ const wardrobe={
  aldric:['#432e21','#9c5035','fur brim beard'],martha:['#4d2922','#f1cb91','apron braid'],bram:['#aba89a','#b18045','beard staff'],
  maud:['#a16630','#e7e0c2','apron brim'],ewan:['#5d422b','#d7c79e','fur staff'],nell:['#863922','#cf852e','braid pack'],
  jory:['#a34921','#372e2b','beard apron'],ines:['#2a1f20','#ecaf43','brim braid pack'],sigrid:['#b38854','#e2d5c0','braid fur'],
- halvard:['#ddd9ca','#bc4c30','beard fur staff pack'],traveller:['#433020','#c48e46','fur pack']
+ halvard:['#ddd9ca','#bc4c30','beard fur staff pack'],tom:['#8a6a3a','#c8b070','brim'],agnes:['#6a3a2a','#e8e0d0','apron bun'],osric:['#2a2a2a','#5a6a7a','beard'],mira:['#b08850','#5a7a5a','braid'],traveller:['#433020','#c48e46','fur pack']
 }
 function folkModel(){
  for(let f of PEOPLE)if(!f.hidden&&abs(f.u-x)<160&&abs(f.v-z)<160)drawFolk(f)
@@ -193,12 +201,27 @@ const QUESTS={
   {kill:'wolf',n:1,hint:'Kill a wolf',sub:'Wolves run in the conifer forests, taiga and highlands. They hit back when wounded'},
   {talk:'aldric',hint:'Report back to Aldric',say:[
    'Good. Steady hands, and you came back in one piece. That\'s the half of it most people forget.',
-   'Millbrook lies west, out on the plains by the river. Follow the footpath and you\'ll find it. Tell Maud I sent you.',
+   'But you\'ll not get far north with that bow. It\'s fine for deer. It won\'t stop a wolf at a run, let alone anything bigger.',
+   'Tom Barlow farms Oakfield, out east of here. His father hunted with Halvard, and Halvard left his old yew longbow with them when he went up the mountain. Tom\'s had wild boar in his wheat all summer. Help him, and ask him about the bow.',
    'And take my board seriously. There\'s coin in it, and every beast you track teaches you something you\'ll need up north.'],
    notice:'Aldric\'s hunting contracts are open to you'}],
   reward:{coins:60},flag:'contracts'},
  // --- Chapter two: the trail north ---------------------------------------------------------------------
- flour:{title:'Flour for the Mountain',main:1,chapter:'II · The Trail North',steps:[
+ oakfield:{title:'Boar in the Wheat',main:1,chapter:'II · The Farms',steps:[
+  {go:'oakfield',r:45,hint:'Go to Oakfield Farm, east of Hollowmere'},
+  {talk:'tom',hint:'Talk to Tom Barlow, the farmer',say:[
+   'Aldric sent you? Then you\'re welcome here, and so\'s anything you can do about those boar.',
+   'Two of them. A sow and a big old boar with one tusk. They come out of the woods at first light and root up a row a night. I\'ve tried shouting. They don\'t care for shouting.',
+   'You\'ll find their prints all along the field edges, and the earth turned over where they\'ve fed. Read which way they went and you\'ll find them lying up in the woods by day.',
+   'Mind the old one. A boar that\'s hurt will turn and come for you.']},
+  {kill:'boar',n:2,hint:'Kill the 2 boar raiding Oakfield',sub:'Read their prints along the field edges: they lie up in the woods nearby by day'},
+  {talk:'tom',hint:'Tell Tom the boar are dealt with',say:[
+   'Both of them? You\'ve saved the harvest. My father would\'ve liked you.',
+   'Aldric told you about the bow, did he. Halvard left it with my father the autumn he went up the mountain. Said he wouldn\'t be needing it where he was going.',
+   'It\'s yew, and it\'s strong. Stronger than anything you\'ll find in Wren\'s shop. My father never could draw it. Take it north. It ought to go back to where he is.'],
+   weapon:1,notice:'Tom gives you Halvard\'s yew longbow: it draws faster and hits much harder'}],
+  reward:{coins:60}},
+ flour:{title:'Flour for the Mountain',main:1,chapter:'II · The Farms',steps:[
   {go:'millbrook',r:35,hint:'Travel to Millbrook'},
   {talk:'maud',hint:'Talk to Maud Fenwick, the miller',say:[
    'Halvard? Lord, there\'s a name. He\'d come down every autumn with his pack mule, buy two sacks of flour and a jar of honey, and walk back north without a word. Polite as anything. Sad as a winter sky.',
@@ -206,17 +229,31 @@ const QUESTS={
    'But Ewan Tait, the shepherd at Cragfold, says he still sees smoke on the Fingers on clear mornings. Before you go, though, I\'ve a favour to ask.',
    'Wolves have come down off the high ground this year. Two of them have been at my geese every night. See them off, would you?']},
   {kill:'wolf',n:2,hint:'Kill 2 wolves for Maud',sub:'Wolves run in the conifer forests, taiga and highlands'},
-  {talk:'maud',hint:'Tell Maud the wolves are dealt with',say:[
+  {talk:'maud',hint:'Tell Maud the wolves are dealt with',items:[['flour_sack',1]],say:[
    'Bless you. I\'ll sleep tonight.',
-   'Cragfold\'s up in the highlands. Follow the paths and keep climbing until you hear sheep. Ewan\'s a grumbler, but he\'s honest.']}],
+   'Now, Cragfold\'s a long way up, and you\'ll go past my sister\'s on the way. Agnes farms Brackenhill. Take her this sack of flour, would you? Save her the trip.']}],
   reward:{coins:90}},
- fingers:{title:'Smoke on the Fingers',main:1,chapter:'II · The Trail North',steps:[
+ brackenhill:{title:'Something in the Grain Store',main:1,chapter:'II · The Farms',steps:[
+  {go:'brackenhill',r:45,hint:'Take the flour to Brackenhill Farm'},
+  {bring:'flour_sack',n:1,to:'agnes',hint:'Give Agnes Fenwick the flour from Maud',say:[
+   'Flour from Maud? She\'s a saint. Don\'t tell her I said so.',
+   'You\'ve come at a bad time, though. Something\'s been at the grain store three nights running. Tore the door clean off its hinges. Tom says it\'s a bear. I say Tom says everything\'s a bear.',
+   'It\'s a bear.',
+   'Find it before it decides the house smells better than the barn. Look round the store for its marks and follow them. And keep your own food close tonight, if you sleep out.']},
+  {kill:'blackbear',n:1,hint:'Kill the bear raiding the Brackenhill grain store',sub:'Black bears keep to the broadleaf woods. Read its prints and droppings round the farm to find which way it went'},
+  {talk:'agnes',hint:'Tell Agnes the bear is dead',say:[
+   'Thank you. Truly. I\'ll sleep with both eyes shut tonight.',
+   'You\'re going up to Cragfold, Maud says, and north after that. Not in that, you\'re not. Here: one of my sheepskins, turned and stitched into a jerkin. Ugly as sin and warm as an oven.',
+   'And when you see Ewan Tait, tell him the gate\'s still broken.'],
+   gear:'sheepskin',notice:'Agnes gives you a sheepskin jerkin (+8° warmth)'}],
+  reward:{coins:80}},
+ fingers:{title:'Smoke on the Fingers',main:1,chapter:'III · The Trail North',steps:[
   {go:'cragfold',r:35,hint:'Travel to Cragfold in the highlands'},
   {talk:'ewan',hint:'Talk to Ewan Tait, the shepherd',say:[
    'Smoke? Aye, I\'ve seen it. Clear mornings, high up on the middle Finger, a thin grey thread. Someone up there is keeping a fire.',
    'Nobody goes up the Fingers. You\'d need to go to Frostgate first. Sigrid Holm runs the trapping post there, on the last flat ground before the mountain. She knows the route, if there is one.',
    'Mind you, you\'ll freeze before you\'re halfway up in what you\'re wearing. Sigrid makes the best furs on the island. Tell her Ewan sent you and she might only charge you double.']}]},
- dressed:{title:'Dressed for the Ice',main:1,chapter:'II · The Trail North',steps:[
+ dressed:{title:'Dressed for the Ice',main:1,chapter:'III · The Trail North',steps:[
   {go:'frostgate',r:35,hint:'Travel north to Frostgate'},
   {talk:'sigrid',hint:'Talk to Sigrid Holm, the trapper',say:[
    'Another one who wants to climb the Fingers. The last one turned back at the second cairn with no feeling in his toes.',
@@ -224,10 +261,21 @@ const QUESTS={
    'If you want to reach the lookout you\'ll need a proper coat. Bring me three wolf pelts and I\'ll sew you one that keeps the wind out.']},
   {bring:'wolf_pelt',n:3,to:'sigrid',hint:'Bring Sigrid 3 wolf pelts',sub:'Wolves run in the taiga and the northern forests',say:[
    'Good thick pelts. Give me a moment... There. Wear it with the fur in.',
-   'The path starts here and climbs north up the ridge. Follow the cairns. It\'s steep, and then it gets steeper. Don\'t climb in a storm, and if the wind takes your breath, come back down and try again tomorrow.',
+   'The path starts here and climbs north up the ridge. It\'s steep, and then it gets steeper. But the coat\'s only half of it.',
    'And if you find him... tell Halvard that Sigrid still has his dogs\' harness. He\'ll know what it means.'],
    gear:'wolfcoat',notice:'Sigrid sews you a wolf-fur coat (+12° warmth)'}]},
- lookout:{title:'The Three Fingers',main:1,chapter:'III · The Lookout',steps:[
+ snares:{title:'The Trapper\'s Way',main:1,chapter:'III · The Trail North',steps:[
+  {talk:'sigrid',hint:'Ask Sigrid about the climb',say:[
+   'You want to go up today? Look at your hands. You\'d lose them by the second cairn.',
+   'Here\'s what we\'ll do. Set snares on the hare runs below the post: you\'ll see their tracks in the snow, every one going the same way. Bring me three hare pelts and I\'ll make you a hood and mittens to go with that coat.',
+   'If you\'ve no snares, Wren sells them in Hollowmere. Or shoot them, if you can hit something that size. I couldn\'t at your age.']},
+  {bring:'hare_pelt',n:3,to:'sigrid',hint:'Bring Sigrid 3 hare pelts',sub:'Hares run the taiga and tundra round Frostgate. Set snares on their trails, or shoot them',say:[
+   'Good clean pelts. Snared, by the look of them: no holes. You learn quick.',
+   'Hood up, mittens on. Now you might make the top with all ten fingers.',
+   'The path climbs north from here. Follow the cairns, and don\'t climb in a storm.'],
+   gear:'trapper',notice:'Sigrid gives you a hare-fur hood and mittens (+16° warmth)'}],
+  reward:{coins:40}},
+ lookout:{title:'The Three Fingers',main:1,chapter:'IV · The Lookout',steps:[
   {go:'lookout',r:28,hint:'Climb to the Three Fingers Lookout',sub:'Follow the cairns north from Frostgate. It\'s brutally cold near the top: go in daylight, and not in a storm'},
   {talk:'halvard',hint:'Talk to the old man at the lookout',say:[
    'Don\'t come any closer with that bow up. Lower it. ...Good.',
@@ -240,16 +288,17 @@ const QUESTS={
    'The old traders called it Nanurluk, the great bear. Jonas used to laugh at that. I call it the Pale King, because nothing on that ice ever dared stand against it.',
    'It\'s still out there. I\'ve seen its prints from up here through the glass, on the ice to the {dir}. It\'s old now. But bears like that don\'t die of age.',
    'If you mean to go after it, and I can see that you do, then listen, because I won\'t say it twice.',
-   'One: its hide turns all but the hardest arrows. Draw full every time, wait until it\'s close, and aim for the head.',
+   'One: its hide turns arrows. Even from that yew bow, which I know, because I made it. You\'ll need this.',
+   'My crossbow. Steel prod, walnut stock. I built it the first winter up here, for the day I went back out onto the ice. I never did go. Bolts from that will go through a door. Wait until it\'s close, and aim for the head.',
    'Two: it doesn\'t come when you look for it. It comes when it decides you\'re food. Hunt the ice, leave blood on it, stay out after dark. It will find you.',
    'Three: it fears fire. It\'s the only thing it fears. If you have to stand and fight, stand by a fire.',
    'Here. My old map: our last camp is marked on it. Find it. Find Jonas\'s journal. And if there\'s anything of him left out there... bring it home.'],
-   items:[['old_map',1]],notice:'Halvard gives you his map of the Rimeshelf'}]},
- signs:{title:'Signs on the Ice',main:1,chapter:'IV · The Pale King',steps:[
+   items:[['old_map',1]],weapon:2,notice:'Halvard gives you his crossbow and his map of the Rimeshelf'}]},
+ signs:{title:'Signs on the Ice',main:1,chapter:'V · The Pale King',steps:[
   {clues:['prints','kill','camp'],hint:'Search the Rimeshelf for signs of the Pale King',sub:'The search area is ringed on your minimap. Examine what you find with F'}]},
- paleking:{title:'Nanurluk',main:1,chapter:'IV · The Pale King',steps:[
+ paleking:{title:'Nanurluk',main:1,chapter:'V · The Pale King',steps:[
   {flag:'paleKilled',hint:'Hunt the Pale King',sub:'Stay out on the Rimeshelf, after dark if you dare. Leave a fresh kill as bait. Keep a fire close'}]},
- home:{title:'Home from the Ice',main:1,chapter:'V · Home',steps:[
+ home:{title:'Home from the Ice',main:1,chapter:'VI · Home',steps:[
   {talk:'halvard',hint:'Return to Halvard at the lookout',say:[
    '...You did it. You actually did it. I watched it all through the glass. I didn\'t breathe until it went down.',
    'Twenty-two years I\'ve watched that ice. I think I can stop watching now.',
@@ -282,11 +331,15 @@ const QUESTS={
   {kill:'jaguar',n:1,hint:'Kill the jaguar stalking Tamarind Landing',sub:'Jaguars hunt the rainforest and the cloud forest'},{talk:'ines',hint:'Tell Inês the jaguar is dead',say:['Then the goats are safe, and so are we. You have my thanks, and my coin.']}],reward:{coins:180}},
  caiman:{title:'Teeth in the Shallows',giver:'ines',after:'jaguar',offer:['One more thing. A caiman has taken the jetty shallows for its own. The children can\'t fish. Please.'],steps:[
   {kill:'caiman',n:1,hint:'Kill the caiman by Tamarind\'s jetty',sub:'Caiman lie in the rivers and wetlands of the south'},{talk:'ines',hint:'Tell Inês the shallows are clear',say:['The children are already back on the jetty. Thank you, hunter.']}],reward:{coins:120}},
+ ford:{title:'Wolves at the Ford',giver:'osric',after:'ledger',offer:['The wolves come down to the ford at dusk now, bold as you like. Last week they followed a carter halfway across. Kill three of them and I\'ll carry you over free for life.'],steps:[
+  {kill:'wolf',n:3,hint:'Kill 3 wolves round Ashford',sub:'They come down to drink at the ford at dusk. Read their tracks along the bank'},{talk:'osric',hint:'Tell Osric the wolves are dealt with',say:['Three? Good. The carters will hear of this. Free crossings, as promised, and this for your trouble.']}],reward:{coins:110}},
+ pike:{title:'The Pike of Reedmere',giver:'mira',offer:['You\'ve a rod? Then do me a kindness. There are big fish out in the deep water past the reeds: pike, and worse. Bring me two big ones and I\'ll smoke one for you and sell the other.'],steps:[
+  {bring:'large_fish_meat',n:2,to:'mira',hint:'Bring Mira 2 large fish',sub:'Big fish lie in deep water, 8 m or more from the bank. Wren sells rods in Hollowmere',say:['Look at the size of that! The reeds will talk of nothing else. Here, your share.']}],reward:{coins:70}},
  arcticfox:{title:'Pelts for the Post',giver:'sigrid',after:'dressed',offer:['Traders want white fox for the winter fairs. Bring me two arctic fox pelts and I\'ll pay you trader\'s rates.'],steps:[
   {bring:'arctic_fox_pelt',n:2,to:'sigrid',hint:'Bring Sigrid 2 arctic fox pelts',sub:'Arctic foxes live on the tundra and snowfields',say:['Lovely and white. Here\'s your coin.']}],reward:{coins:120}},
 }
-const MAIN=['arrival','venn','smoke','ledger','flour','fingers','dressed','lookout','signs','paleking','home']
-const GEAR={wool:{n:'Wool clothes',warm:4},wolfcoat:{n:'Wolf-fur coat',warm:12},mantle:{n:'The White Maw mantle',warm:20}}
+const MAIN=['arrival','venn','smoke','ledger','oakfield','flour','brackenhill','fingers','dressed','snares','lookout','signs','paleking','home']
+const GEAR={wool:{n:'Wool clothes',warm:4},sheepskin:{n:'Sheepskin jerkin',warm:8},wolfcoat:{n:'Wolf-fur coat',warm:12},trapper:{n:'Wolf-fur coat, hare-fur hood and mittens',warm:16},mantle:{n:'The White Maw mantle',warm:20}}
 const story=()=>expedition.story??={q:{},done:{},flags:{},clues:{},started:false}
 const gearWarmth=()=>GEAR[story().gear]?.warm||0
 function questStep(id){let s=story().q[id];return s&&QUESTS[id].steps[s.s]}
@@ -299,6 +352,7 @@ function startQuest(id,quiet){
 function finishStep(id){
  let S=story(),Q=QUESTS[id],st=questStep(id);if(!st)return
  if(st.gear){S.gear=st.gear}
+ if(st.weapon){S.bow=max(S.bow||0,st.weapon);if(typeof weaponChanged==='function')weaponChanged()}
  for(let [it,n] of st.items||[])invAdd(it,n)
  if(st.notice)notice(st.notice)
  S.q[id].s++;S.q[id].have=0

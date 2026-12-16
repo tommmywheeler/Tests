@@ -423,7 +423,7 @@ function* prepare(){
  POST.depth=gl.getExtension('WEBGL_depth_texture')
  if(POST.depth){
   POST.prog=program(postVS,postFS)
-  for(let n of ['colTex','depTex','res','post','rightV','upV','ahead','focal','grain'])POST.prog[n]=gl.getUniformLocation(POST.prog,n)
+  for(let n of ['colTex','depTex','res','post','lineW','rightV','upV','ahead','focal','grain'])POST.prog[n]=gl.getUniformLocation(POST.prog,n)
   gl.useProgram(POST.prog);gl.uniform1i(POST.prog.colTex,6);gl.uniform1i(POST.prog.depTex,7);gl.uniform1i(POST.prog.grain,5)
  };screen=buffer(new Float32Array([-1,-1,3,-1,-1,3]))
  yield* buildScene()
@@ -562,7 +562,7 @@ function renderView(t){
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND)
   const P=POST.prog;gl.useProgram(P)
   gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,POST.col);gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,POST.dep);gl.activeTexture(gl.TEXTURE0)
-  gl.uniform2f(P.res,W,H);gl.uniform4f(P.post,LOOK.post,LOOK.k,t,900/H)
+  gl.uniform2f(P.res,W,H);gl.uniform4f(P.post,LOOK.post,LOOK.k,t,900/H);gl.uniform1f(P.lineW,LOOK.line??.6)
   gl.uniform3f(P.rightV,cs,0,sn);gl.uniform3f(P.ahead,sn*cp,sp,-cs*cp);gl.uniform3f(P.upV,-sn*sp,cp,cs*sp);gl.uniform2f(P.focal,f*H/W,f)
   gl.bindBuffer(gl.ARRAY_BUFFER,screen);attribute(P,'xy',2,0,0);gl.drawArrays(gl.TRIANGLES,0,3)
   gl.enable(gl.DEPTH_TEST)
@@ -734,7 +734,7 @@ function frame(ms){
   let s=dt*simSpeed
   while(s>1e-5){let t=min(s,.05);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);s-=t}
   if(!spectator){workStep(dt);warmthStep(dt);vitalStep(dt);ambience(dt)}
-  arrowStep(dt);bedStep(dt);berryStep(dt);folkStep(dt);fishingStep(dt);storyStep(dt);legendStep(dt)
+  arrowStep(dt);bedStep(dt);berryStep(dt);folkStep(dt);fishingStep(dt);xbowStep();storyStep(dt);legendStep(dt)
  }
  if(sleeping||travel||dying){}
  else if(active&&seated)sitStep(dt)

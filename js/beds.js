@@ -109,11 +109,17 @@ let bedRetry=0
 function bedStep(dt){if(BEDS.missing&&(bedRetry+=dt)>3){bedRetry=0;if(bedsNear(x,z,520).length!==BEDS.near.length)BEDS.cell=''}}
 function drawBeds(){for(let p of BEDS.parts)submit(p)}
 function bedBlocked(u,v,player=false){for(let o of BEDS.solid){if(player&&o.rings)continue;let [p,q,r,key]=o;if((!key||!expedition.cut[key])&&(p-u)**2+(q-v)**2<r*r)return true}return false}
+function bedTaken(b,h){
+ for(let o of herds.values())if(o!==h&&!o.none&&!o.dead&&o.bed&&(o.bed===b||hypot(o.bed.u-b.u,o.bed.v-b.v)<10))return true
+ return false
+}
 // The nearest bedding site that suits a herd.
 function bedFor(h,R=310){
  let m=h.members[0],best=null,bd=R
  for(let b of BEDS.near){
   if(b===h.failedBed&&simT<h.retryBed)continue
+  // One group to a bed: a site another group is lying in, or already on its way to, is taken. (v2.47)
+  if(bedTaken(b,h))continue
   let d=hypot(b.u-m.x,b.v-m.z)+(b.cover==='bushes'?38:0)
   if(d<bd&&habOk(h.sp,b.u,b.v)&&!(h.avoid&&simT<h.avoid.until&&hypot(b.u-h.avoid.x,b.v-h.avoid.z)<60)){bd=d;best=b}
  }

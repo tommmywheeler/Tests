@@ -1,4 +1,36 @@
-# The Last Expedition (v2.46)
+# The Last Expedition (v2.47)
+
+## v2.47 — The story grows, three bows, and fixes
+
+**The story restructure.** The main story now runs to 14 quests across six chapters, and the farms are part of it.
+- **Chapter II · The Farms**
+  - Aldric sends you to **Oakfield**. Tom Barlow's wheat is being dug up by two boar. Read their prints, kill them, and Tom gives you **Halvard's yew longbow**, about a third of the way through the story.
+  - Maud asks you to take a sack of flour to her sister **Agnes at Brackenhill**. A black bear has been breaking into Agnes's grain store; hunt it down and she gives you a **sheepskin jerkin** (+8°).
+- **Chapter III · The Trail North:** Ewan, then Sigrid's wolf-fur coat (+12°). Then a new quest, **The Trapper's Way**: Sigrid has you snare three hares and makes you a **hare-fur hood and mittens** (+16°).
+- **Chapter IV · The Lookout:** you now meet Halvard in the last third of the story, and he gives you **his crossbow**.
+- **Chapters V–VI:** the Pale King and home, as before.
+- **Settlement side quests:** at Ashford, Osric the ferryman wants the wolves at the ford cleared (3 wolves). At Reedmere, Mira wants two big fish from the deep water.
+
+**Three bows on the 4 key** (js/weapons.js). Each one replaces the last, with its own icon.
+
+| Bow | Draw | Arrow speed | Damage |
+|---|---|---|---|
+| Hunting bow | 0.85 s to full draw | up to 60 m/s | ×1 |
+| Yew longbow | 0.7 s to full draw | up to 72 m/s | ×1.5 |
+| Crossbow | none: click to shoot, then 1.6 s to reload | 85 m/s, falls only a third as much | ×2 |
+
+The crossbow has its own model in your hands: walnut stock, steel bow, a string that is drawn back when loaded, and a bolt.
+
+**Fixes**
+- **Tracks:** a set of prints now appears every 5–8 m instead of at almost every stride. Each one is a single pair of prints and much fainter.
+- **Pack zig-zag:** a wolf stalking prey that kept walking away wasn't getting closer, so it was treated as stuck. It was then sent along a grid path, whose steps made it weave left and right. Now only an animal that is actually stuck gets a path round, and paths are followed along their line rather than step by step. In testing, the lead wolf's left-right weaving dropped from 42 direction flips to 3.
+- **Animals at the water:**
+  - **Spacing:** a group arriving at a bank where another group is already drinking takes places further along the bank, instead of standing inside the other group.
+  - **Prey:** drinking animals keep watch, so a predator within 40 m sends them running even from behind. Prey heading to the water turn back if a hunter is already there.
+  - **Hunters:** a hunter at the water takes a chance on prey that comes down to drink nearby, even if it is only a little hungry.
+- **Beds:** one group to a bedding site. A site another group is lying in, or already heading to (or any within 10 m of it), is skipped.
+- **Ink everything II:** lines are thinner by default (60%). A **Line width** slider (20–200%) appears in the pause menu's Visuals panel while this filter is selected.
+
 
 ## v2.46 — The living world: fights, visitors and the night raid
 
