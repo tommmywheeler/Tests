@@ -1,4 +1,26 @@
-# The Last Expedition (v2.31)
+# The Last Expedition (v2.32)
+
+## v2.32 — Rivers rebuilt
+
+**Fewer rivers, fewer connections.**
+- **Fewer rivers.** Only well-fed drainage becomes a river now, so there are about 90 instead of about 150.
+- **No joins.** Neighbouring reaches are no longer joined into one another, which had knitted every river to the next.
+- **Nothing touches the valley.** Any river that ran into or out of the hand-made valley is gone, along with anything that only fed it. This removes the rivers that stopped dead at its edge, or sprang from it from nowhere.
+
+**Narrower.** Rivers are now about 9 m wide at a source and never much over 20 m, more like the valley's own stream.
+
+**Every river is carved from its own line.** The atlas grid, at 13 m a cell, couldn't hold a river narrower than a cell or two. So small rivers came and went along their length: the mountain chains broke into pools that never reached the main river.
+- **How each river is cut.** Each one is now carved from its own line, in `riverCarve` in continent.js. Each reach has its own level (never rising downstream) and width. The water is level across, and the bed dips in the middle.
+- **Banks.** The banks rise to meet the land. Where the land beside a river lies lower than the water, a low bank holds the river in.
+- **Results.** All 2,657 centreline samples outside the valley are wet. Water standing above dry ground fell from about 300 spots to 42, mostly waterfall lips and mouths. Small ponds perched on slopes fell from 166 to 15.
+
+**The outlet runs with the ground.** The river leaving the valley no longer slopes straight down to the lake. Its level now falls with the ground it crosses, so it never stands above the fields. Past the valley's edge it is carved like the rest.
+
+**v2.31's bank clamp is gone.** Holding every river under its lowest bank had dried long reaches into chains of puddles.
+
+**The summit is flatter, and the cabin overlooks a cliff to the south.** The top is now a level shelf all round the cabin, with room for the fire. The door looks south over a sheer drop. The other sides fall in a short rock step and then steeply. The mountain path now leaves the shelf to the east, along the arête, and was re-planned and re-cut. A headless walk from the junction still reaches the door.
+
+**Travelling home uses the real trees.** A few of each kind of tree are grown once, the first time you travel, then set down along the route as copies, turned and sized to the spot. That costs about 4 ms per 128 m square instead of 16. The traveller is now your own character: it is him you watch walk home, so he no longer stands on the shore at spawn as well.
 
 ## v2.31 — Glitch sweep: floating water and the hole in the sea
 

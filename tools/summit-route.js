@@ -12,7 +12,7 @@
  const raw=hgt;hgt=blur(blur(raw,globalThis.ROUTE_R??2),globalThis.ROUTE_R??2)
  let slope=new Float32Array(W*H)
  for(let j=1;j<H-1;j++)for(let i=1;i<W-1;i++){let gx=(hgt[id(i+1,j)]-hgt[id(i-1,j)])/(2*N),gz=(hgt[id(i,j+1)]-hgt[id(i,j-1)])/(2*N);slope[id(i,j)]=Math.hypot(gx,gz)}
- const S=[(0-A0)/N|0,(14-B0)/N|0]  // just below the apron
+ const S=[(13-A0)/N|0,(1-B0)/N|0]  // off the east side of the flat top  // just below the apron
  const G=[Math.round((J[0]-A0)/N),Math.round((J[1]-B0)/N)]
  const start=id(...S),goal=id(...G)
  const D=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1],[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]]

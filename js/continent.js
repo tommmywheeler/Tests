@@ -124,16 +124,8 @@ const riverEdge=atlas.waterEdge.slice(),riverLevel=atlas.level.slice()
  const {N,waterEdge,bio}=atlas,n=N*N,unsquash=m=>m<=210?m:(m-117.6)/.44
  const wet=k=>riverEdge[k]<0&&riverLevel[k]>-50
  let fixed=0
- for(let k=0;k<n;k++){
-  if(!wet(k)||bio[k]===B.lake||atlas.shore[k]<=0)continue
-  let i=k%N,j=(k-i)/N,low=Infinity
-  for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){
-   let u=i+a,v=j+b;if(u<0||v<0||u>=N||v>=N)continue
-   let m=v*N+u;if(!wet(m)&&atlas.shore[m]>0)low=min(low,landSurface[m])
-  }
-  let lv=squash(riverLevel[k])
-  if(low<Infinity&&lv>low-.5){riverLevel[k]=unsquash(low-.5);fixed++}
- }
+ // (Holding every river under its lowest bank dried long reaches into chains of puddles; floating is now
+ // dealt with where it starts, in the hydrology and with low banks raised beside the water, in terrainNode.)
  riverLevel.banked=fixed
  // Scraps of river a few cells across, left on a hillside where the atlas's river fades out, showed as little
  // flat ponds perched on the slope. Anything that small on sloping ground is dried out.
@@ -167,48 +159,63 @@ function steepReach(x,z,bank){
 const outletProfile=atlas.rivers.at(-1).map(([u,v,l,w])=>[u*10-4840,v*10-3080,squash(l),w*10])
 // Index only steep runs. Project onto the actual river instead of sampling
 // neighbouring bank heights as water levels on near-vertical slopes.
-const chutes=new Map()
-for(let line of atlas.rivers)for(let i=1;i<line.length;i++){
- let [a,b,c,r]=line[i-1],[u,v,l]=line[i]
- let dx=(u-a)*10,dz=(v-b)*10,len=hypot(dx,dz),drop=squash(c)-squash(l)
- if(!len||drop/len<.12||r>2.8||l<2)continue
- a=a*10-4840;b=b*10-3080
- let f=atlas.falls
- if(f&&hypot(a-f.x*10+4840,b-f.y*10+3080)<140)continue
- let item={a,b,c:squash(c),dx,dz,len,drop}
- for(let m=floor((a+min(dx,0)-25)/48);m<=floor((a+max(dx,0)+25)/48);m++)
- for(let n=floor((b+min(dz,0)-25)/48);n<=floor((b+max(dz,0)+25)/48);n++){
-  let k=m+n*512
-  if(!chutes.has(k))chutes.set(k,[])
-  chutes.get(k).push(item)
+// Every river is carved from its own line, not from the 13 m atlas grid: the grid couldn't hold a river
+// narrower than a cell or two, so small rivers came and went along their length (chains of pools that
+// never reached the main river). Each reach knows its level (never rising downstream) and its width; the
+// water is level across it, its bed dips under the middle, and its banks rise to meet the land. Where the
+// land beside a river lies lower than the water, a low bank holds the river in.
+const riverBins=new Map()
+atlas.rivers.forEach((line,li)=>{
+ let outlet=li===atlas.rivers.length-1
+ for(let i=1;i<line.length;i++){
+  let [a,b,c,r]=line[i-1],[u,v,l,r2]=line[i]
+  a=a*10-4840;b=b*10-3080;u=u*10-4840;v=v*10-3080
+  // The valley's outlet keeps its own profile until it is clear of the valley.
+  if(outlet&&min(b,v)<1340)continue
+  let f=atlas.falls
+  if(f&&hypot(a-f.x*10+4840,b-f.y*10+3080)<140)continue
+  let item={a,b,dx:u-a,dz:v-b,c:squash(c),l:squash(l),r:r*10,r2:(r2??r)*10}
+  for(let m=floor((min(a,u)-40)/48);m<=floor((max(a,u)+40)/48);m++)
+   for(let n=floor((min(b,v)-40)/48);n<=floor((max(b,v)+40)/48);n++){
+    let k=m+n*512;if(!riverBins.has(k))riverBins.set(k,[]);riverBins.get(k).push(item)
+   }
  }
-}
-function runnel(x,z,h,w){
- let items=chutes.get(floor(x/48)+512*floor(z/48))
+})
+function riverCarve(x,z,h,w,open){
+ let items=riverBins.get(floor(x/48)+512*floor(z/48))
  if(!items)return [h,w]
- let nearest=24,level,grade
- for(let {a,b,c,dx,dz,len,drop} of items){
-  let t=clamp(((x-a)*dx+(z-b)*dz)/(len*len))
-  let dist=hypot(x-a-t*dx,z-b-t*dz)
-  if(dist<nearest){nearest=dist;grade=drop/len;level=c-drop*t}
+ let near=1e9,L,R
+ for(let it of items){
+  let len2=it.dx*it.dx+it.dz*it.dz||1,t=clamp(((x-it.a)*it.dx+(z-it.b)*it.dz)/len2)
+  let d=hypot(x-it.a-t*it.dx,z-it.b-t*it.dz)
+  let r=mix(it.r,it.r2,t)
+  if(d-r<near){near=d-r;L=mix(it.c,it.l,t);R=r}
  }
- if(level===undefined)return [h,w]
- let k=smooth(24,5,nearest)*smooth(.12,.35,grade)
- let edge=nearest-(3.8+.65*noise(x/10,z/10))
- let bed=level+max(-1.15,.43*edge)
- return [mix(h,bed,k),mix(w,level,k)]
+ if(near>16)return [h,w]
+ let edge=near-.9*noise(x/11,z/13)
+ if(edge<0){
+  // In the channel: level water, the bed deepening towards the middle.
+  let bed=L-min(2.4,.5+(-edge)*.32)
+  return [min(h,bed),open&&w>h?max(L,w):L]
+ }
+ // The banks: down to the water's edge from the land, or up from land lying below the water.
+ let k=1-smooth(0,13,edge),target=L+.35+edge*.32
+ if(open&&w>h+.05)return [h,w]  // under a lake or the sea: leave it be
+ let nh=h>target?mix(h,target,k*k):mix(h,target,k)
+ return [nh,min(w,nh-.25)]
 }
 // The Three Fingers. The summit is a perch only as big as Halvard's cabin and a scrap of ground in front of
-// it for his fire; behind the cabin the north face drops sheer away, and on every other side the peak falls
+// it for his fire; its door looks south over a sheer cliff, and on every other side the peak falls
 // steeply on rock spurs and gullies (the same ridged rock as the rest of the range) until it meets the
 // mountain it stands on. A knife-edge arête runs east to the long ridge; two lesser fingers stand west and
 // south-east. The path down is cut into the faces as a ledge (summitpath.js).
 const crown={u:99,v:-1435,g:789}
 function crestZ(dx){return crown.v+4*sin(dx/19)-.1*dx}
-// Signed distance (m) from the flat at the top: the cabin's footprint, and its apron to the south.
+// Signed distance (m) from the flat at the top of the peak.
 function perchDist(a,b){
  const box=(cx,cz,hx,hz,r)=>{let qx=abs(a-cx)-hx+r,qz=abs(b-cz)-hz+r;return hypot(max(qx,0),max(qz,0))+min(max(qx,qz),0)-r}
- return min(box(0,-.1,3.95,3.95,.5),box(-1.7,6.2,4.5,2.7,1.8))
+ // The flat top: the cabin, ground all round it, the fire in front and room to walk off to the east.
+ return min(box(1,1.2,8.2,7.6,3),box(0,-.1,4.4,4.4,.5))
 }
 // The directions the peak's spurs run down (radians, from +x towards +z, south): the east arête, a
 // south-east buttress, the long south spur, and the south-west and west ridges.
@@ -218,7 +225,7 @@ const smax=(p,q,k)=>{let e=max(k-abs(p-q),0);return max(p,q)+e*e/(4*k)}
 // from its top (or from the edge of a flat top), th the bearing, north how much this side is a sheer wall.
 function horn(top,d,th,north,spurs,size,x,z,step,seed){
  let spur=0;for(let s of spurs)spur=max(spur,Math.exp(-((angleGap(th,s)/.24)**2)))
- let steep=mix(1.55,3.8,north)*(1-.72*spur*(1-north))*(1+.3*noise(th*2.6+seed,d/41))
+ let steep=mix(1.55,5.2,north)*(1-.72*spur*(1-north))*(1+.3*noise(th*2.6+seed,d/41))
  let h=top-steep*size*(1-Math.exp(-d/size))-.45*d-.9*max(0,d-1.5*size)
  // Arête crests stand proud of the faces; between them the faces hollow into gullies.
  h+=(spur-.3)*smooth(2,25,d)*min(d,60)*.22*(1-north)
@@ -229,9 +236,10 @@ function horn(top,d,th,north,spurs,size,x,z,step,seed){
 function crownPeak(a,b,x,z,step){
  let top=crown.g-.25,d=perchDist(a,b)
  if(d<=0)return top+.03*noise(x/2.3,z/2.3)
- let r=max(1,hypot(a,b)),north=smooth(.2,-.65,b/r)
- // The perch stands on a rock step: whichever way you look over its edge, the ground falls away at once.
- return horn(top,d,Math.atan2(b,a),north,CROWN_SPURS,46,x,z,step,0)-mix(7,11,north)*smooth(0,4.5,d)-smooth(130,185,r)*300
+ // The cabin's door looks south over a cliff: the south face falls sheer from the edge of the flat, the
+ // other sides drop off in a short rock step and then steeply.
+ let r=max(1,hypot(a,b)),cliff=smooth(-.25,.6,b/r)
+ return horn(top,d,Math.atan2(b,a),cliff,CROWN_SPURS,46,x,z,step,0)-mix(4,12,cliff)*smooth(0,4.5,d)-smooth(130,185,r)*300
 }
 function crownHeight(x,z,h,step=4){
  let a=x-crown.u,b=z-crown.v
@@ -276,6 +284,9 @@ function terrainNode(x,z,step=16){
   water=mix(0,water,smooth(0,38,coast))
  }
  let depth=max(-coast,-bank)
+ // Beside the water the ground must stand above it, or the river shows as a slab of water on the field: where
+ // the land just outside a channel dips below the water's level, it rises gently into a low bank.
+ if(depth<0&&lv>-50&&bank<14&&coast>8){let need=squash(lv)+.3+bank*.12;if(h<need)h=mix(h,need,smooth(14,1.5,bank))}
  if(depth<0)water=h-max(.25,-depth*.18)
  else h=min(h,water-min(8,.35+depth*.14))
  if(edge<240){
@@ -299,7 +310,11 @@ function terrainNode(x,z,step=16){
    water=mix(water,min(surface,h+max(0,-dist)),weight)
   }
  }
- if(coast>55&&edge>240&&bank<32)[h,water]=runnel(x,z,h,water)
+ if(edge>240&&coast>3){
+  // Lakes and the sea keep their own water; the grid's rivers give way to the carved ones.
+  let u=Math.round((4840+x)/10/atlas.d),v=Math.round((3080+z)/10/atlas.d),k=min(atlas.N-1,max(0,v))*atlas.N+min(atlas.N-1,max(0,u))
+  ;[h,water]=riverCarve(x,z,h,water,atlas.mask[k]===2||coast<25)
+ }
  // The mountain path is cut down into dry ground: take the hidden water table down with it, or the cut
  // filled with little ponds all along the path.
  {let h1=crownHeight(x,z,h,step),h2=summitCarve(x,z,h1);if(h2<h1&&water<h1)water=min(water,h2-(h1-water));h=h2}

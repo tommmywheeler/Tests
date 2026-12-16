@@ -119,7 +119,7 @@ function travelStep(dt){
  let ty=gy+1.1
  yaw=Math.atan2(u-x,-(v-z));pitch=-Math.atan2(y-ty,hypot(u-x,v-z));eyeHeight=bob=walkSpeed=0
  let hr=climate.hour,left=max(0,T.total-d1)
- let label='Travelling to '+VILLAGE.name+'  ·  '+(left>=1000?(left/1000).toFixed(1)+' km':Math.round(left)+' m')+'  ·  '+String(floor(hr)).padStart(2,'0')+':'+String(floor(hr%1*60)).padStart(2,'0')
+ let label='Travelling to '+VILLAGE.name+'  -  '+(left>=1000?(left/1000).toFixed(1)+' km':Math.round(left)+' m')+'  -  '+String(floor(hr)).padStart(2,'0')+':'+String(floor(hr%1*60)).padStart(2,'0')
  if($('sleepcap').textContent!==label)$('sleepcap').textContent=label
  if(T.t>=T.secs)stopTravel(true)
 }
@@ -136,11 +136,12 @@ function stopTravel(arrived){
   notice(arrived?'Day '+(expedition.day||1)+' · You walk into '+VILLAGE.name+' · '+(T.total/1000).toFixed(1)+' km':'You stop on the way · '+Math.round(T.total-(T.S[T.i]||0))+' m from '+VILLAGE.name)
  })
 }
-// You, walking: the same figure the villagers use, with a pack on your back.
+// You, walking: in the game's human style (humans.js).
+// The player's own character (the traveller model, v2.32): it is him you watch walk home.
 function travellerModel(){
  let T=travel
  if(!T||T.u==null)return
- drawFolk({id:'you',u:T.u,v:T.v,yaw:T.face,moving:1,t:T.legs,col:['#3e5a3a','#3a3026','#d8a882'],hat:'#4a3a28'})
+ humanDraw({model:'traveller',u:T.u,v:T.v,yaw:T.face,moving:1,walkK:1,t:T.legs*1.6})
 }
 
 // ---- the world on the way, in low detail ------------------------------------------------------------------
@@ -151,29 +152,33 @@ function travellerModel(){
 // right round you. You arrive to the full-detail world, built behind the fade.
 const liteStands=new Map()
 let liteJob=null
-const LITE_COL={spruce:0x355253,spruceDwarf:0x405846,fir:0x405846,pine:0x5b653c,windswept:0x536149,
- birch:0x7d9446,oak:0x5f7a38,maple:0x8a7a32,acacia:0x7a8040,willow:0x6a8440,broadleafWet:0x4f7034,jungle:0x3f6a2e}
-function liteTree(kind,u,v,h,rng){
- let g=groundY(u,v)-1.2,c=mul(rgb(LITE_COL[kind]||0x4f6a3a),.85+.3*rng()),n=6,ph=rng()*tau
- let conifer=['spruce','spruceDwarf','fir','pine','windswept'].includes(kind)
- let bark=kind==='birch'?rgb(0xd8d4c8):rgb(0x5a4232),r=.12+h*.018
- const ring=(y,rad)=>Array.from({length:n},(_,i)=>[u+cos(ph+i*tau/n)*rad,y,v+sin(ph+i*tau/n)*rad])
- // Trunk.
- let lo=ring(g,r),hi=ring(g+1.2+h*(conifer?.3:.55),r*.7)
- for(let i=0;i<n;i+=2){let j=(i+2)%n;tri(lo[i],lo[j],hi[j],bark);tri(hi[j],hi[i],lo[i],bark)}
- if(conifer){
-  // Two stacked cones.
-  for(let [b,top,rad] of [[.2,.78,.26],[.48,1,.17]]){
-   let base=ring(g+1.2+h*b,h*rad),apex=[u,g+1.2+h*top,v]
-   for(let i=0;i<n;i++)tri(apex,base[i],base[(i+1)%n],mul(c,i%2?.92:1),2.5)
-  }
- }else{
-  // A rough ball of a crown.
-  let flat=kind==='acacia',cy=g+1.2+h*.66,rad=h*(flat?.36:.3),top=[u,cy+rad*(flat?.35:.95),v],bot=[u,cy-rad*(flat?.2:.6),v]
-  let mid=ring(cy,rad),up=ring(cy+rad*(flat?.22:.55),rad*.72).map((p,i)=>{let a=ph+(i+.5)*tau/n;return [u+cos(a)*rad*.72,p[1],v+sin(a)*rad*.72]})
-  for(let i=0;i<n;i++){let j=(i+1)%n
-   tri(mid[i],mid[j],up[i],c,2.5);tri(up[i],mid[j],up[j],mul(c,1.06),2.5);tri(top,up[i],up[j],mul(c,1.12),2.5)
-   tri(bot,mid[j],mid[i],mul(c,.78),2.5)}
+// The trees on the way are the game's own trees: a few of each kind are grown once, the first time you
+// travel, and then set down along the route as copies (turned and sized to the spot), which is a small
+// fraction of the cost of growing each tree from scratch. No shadows are cast and nothing else is placed.
+const TREE_LIB=new Map()
+function treeVariant(kind,n){
+ let key=kind+n
+ if(TREE_LIB.has(key))return TREE_LIB.get(key)
+ // Grown on a quiet spot of open lowland, then moved to the origin.
+ let U=2200+n*40,V=2600,g=groundY(U,V),rng=random('lib'+key)
+ finish()
+ let from=batches.length
+ if(kind==='jungle')jungleTree(U,V,18,rng,false)
+ else plantTree(kind,U,V,12,rng,B.forest)
+ finish()
+ let chunks=batches.splice(from),len=chunks.reduce((a,c)=>a+c.length,0),out=new Float32Array(len),o=0
+ for(let c of chunks){out.set(c,o);o+=c.length}
+ for(let i=0;i<len;i+=7){out[i]-=U;out[i+1]-=g;out[i+2]-=V}
+ TREE_LIB.set(key,out)
+ return out
+}
+function liteTree(kind,u,v,size,rng){
+ let src=treeVariant(kind,floor(rng()*4)),s=size/(kind==='jungle'?18:12),a=rng()*tau,c=cos(a),sn=sin(a),g=groundY(u,v)-.05
+ for(let i=0;i<src.length;i+=7){
+  if(count+7>data.length)finish()
+  let x=src[i]*s,z=src[i+2]*s
+  data[count++]=u+x*c-z*sn;data[count++]=g+src[i+1]*s;data[count++]=v+x*sn+z*c
+  data[count++]=src[i+3];data[count++]=src[i+4];data[count++]=src[i+5];data[count++]=src[i+6]
  }
 }
 function* growLite(i,j){
@@ -188,7 +193,7 @@ function* growLite(i,j){
   low=min(low,h);high=max(high,h)
   let t=rng(),size=7+11*rng()
   if(inVillage(u,v,58)||nearPath(u,v,3.5))continue
-  if(id===B.rainforest||id===B.cloud){if(t<.55)liteTree('jungle',u,v,size*1.15,rng);continue}
+  if(id===B.rainforest||id===B.cloud){if(t<.55)liteTree('jungle',u,v,size*1.4,rng);continue}
   let V=VEG[id]||VEG.default
   if(h>350||id===B.snow||id===B.mountain)continue
   let grove=noise(u/86,v/94)+.53*noise(u/28,v/31),chance=V.d*(1+.8*grove)
@@ -196,7 +201,7 @@ function* growLite(i,j){
   if(t>=chance)continue
   let kind=pickTree(V.trees,rng)
   if(kind==='snag')continue
-  liteTree(kind,u,v,kind==='spruceDwarf'?size*.3:kind==='birch'||kind==='windswept'?size*.7:size,rng)
+  liteTree(kind,u,v,size,rng)
   if(rng()<.38){let a=rng()*tau,p=u+cos(a)*5,q=v+sin(a)*5;if(waterAt(p,q)<groundY(p,q)-.16&&!nearPath(p,q,3.5))liteTree(pickTree(V.trees,rng),p,q,size*.7,rng)}
  }
  streaming=false

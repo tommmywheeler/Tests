@@ -48,13 +48,6 @@ function setupPeople(){
   let n={...d,u,v,y:s[3],yaw:s[2]+PI,home:[u,v],t:Math.random()*9,named:true}
   NPCS[d.id]=n;PEOPLE.push(n)
  }
- // A traveller on the Birchwater shore where you start, a few steps from you: the new human style to look at.
- {
-  let [cx,cz,a]=spots[0],u=cx+sin(a)*3.4+cos(a)*1.3,v=cz-cos(a)*3.4+sin(a)*1.3
-  let n={id:'traveller',name:'A traveller',title:'Passing through',model:'traveller',u,v,yaw:a+PI,home:[u,v],t:0,named:true,
-   idle:['Fine water, this. Coldest I\'ve tasted south of the fells.','Hollowmere\'s a couple of kilometres north, if you\'re after a bed.','I\'ll sit a while yet. The light\'s too good to walk through.']}
-  NPCS.traveller=n;PEOPLE.push(n)
- }
  // Passers-by: people going about the market, and one or two in each hamlet.
  let names=['Miller','Baker','Weaver','Smith','Carter','Shepherd','Child','Child']
  for(let p of PLACES){

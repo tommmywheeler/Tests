@@ -2,7 +2,7 @@
  globalThis.NO_CARVE=true
  let R=JSON.parse(__fs.readFileSync('/home/claude/mtn/route.json','utf8')).path.map(p=>[p[0],p[1]])
  // Start on the apron, at the top of the path.
- R.unshift([-1,8.6])
+ R.unshift([8.6,1.5])
  // Chaikin smoothing, then resample every 3 m.
  let P=R
  for(let it=0;it<4;it++){let Q=[P[0]];for(let i=0;i<P.length-1;i++){let a=P[i],b=P[i+1];Q.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}Q.push(P[P.length-1]);P=Q}

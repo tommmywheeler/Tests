@@ -245,7 +245,8 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts){
   acc[k]+=.8+.5*smooth(500,900,y)
   if(parent[k]>=0)acc[parent[k]]+=acc[k]
  }
- const T=1100,isRiver=k=>acc[k]>=T&&shore[k]>0&&lakeId[k]<0
+ // Fewer, bigger rivers: only well-fed drainage becomes a river (was 1100: the island was laced with them).
+ const T=1800,isRiver=k=>acc[k]>=T&&shore[k]>0&&lakeId[k]<0
  // Trace river paths from their sources to where they meet the sea, a lake or a bigger river.
  const traced=new Uint8Array(size),hasUp=new Uint8Array(size),paths=[]
  for(let k=0;k<size;k++)if(isRiver(k)&&parent[k]>=0)hasUp[parent[k]]=1
@@ -268,6 +269,20 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts){
   }
   if(p.length>3)paths.push(p)
  }
+ // The valley is hand-made and has its own stream, so a river that runs into it or out of it just ended at its
+ // edge, or sprang from it from nowhere. Drop any river that touches the valley, and then any river that only
+ // fed one of those (it would end in a dry field where the other used to be).
+ {
+  let owner=new Int32Array(size).fill(-1)
+  paths.forEach((p,i)=>{for(let k of p)if(owner[k]<0)owner[k]=i})
+  let drop=new Uint8Array(paths.length)
+  paths.forEach((p,i)=>{if(p.some(k=>insetWeight((k%N)*d,Math.floor(k/N)*d)>.05))drop[i]=1})
+  for(let changed=true;changed;){
+   changed=false
+   paths.forEach((p,i)=>{if(drop[i])return;let o=owner[p.at(-1)];if(o>=0&&o!==i&&drop[o]){drop[i]=1;changed=true}})
+  }
+  for(let i=paths.length-1;i>=0;i--)if(drop[i])paths.splice(i,1)
+ }
  // Smooth each path, add meanders on flat ground, then cut it into the terrain.
  const riverDist=new Float32Array(size).fill(999),rivers=[],outs=[]
  const lists=paths.map(p=>p.map(k=>[k%N*d,Math.floor(k/N)*d,F[k],acc[k]]))
@@ -288,7 +303,8 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts){
   for(let i=1;i<pts.length;i++){L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);len.push(L)}
   let phase=rng()*6.3,out=[]
   for(let i=0;i<pts.length;i++){
-   let [x,y,lv,a]=pts[i],hw=.62+.0075*Math.sqrt(a)
+   // Narrower rivers, like the valley's own stream: about 12 m at the source, never much over 20 m.
+   let [x,y,lv,a]=pts[i],hw=Math.min(.95,.45+.0035*Math.sqrt(a))
    let pa=pts[Math.max(0,i-3)],pb=pts[Math.min(pts.length-1,i+3)]
    let tx=pb[0]-pa[0],ty=pb[1]-pa[1],tl=Math.hypot(tx,ty)||1
    let drop=Math.abs(pa[2]-pb[2])/(tl*10)
@@ -346,9 +362,10 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts){
   }
  }
  for(let [i,l] of outs.entries())nearby(l.at(-1),(m,n,b,r)=>{if(i!==m&&r<3)held.add(m)})
+ // (Neighbouring reaches are no longer joined into one another: it knitted every river to the next.)
  let joined=new Set()
  for(let [i,l] of outs.entries()){
-  if(i>=paths.length||held.has(i)||lakeId[paths[i].at(-1)]>=0)continue
+  if(true||i>=paths.length||held.has(i)||lakeId[paths[i].at(-1)]>=0)continue
   for(let j=50;j<l.length-50&&!joined.has(i);j+=8){
    let a=l[j],prev=l[j-32]
    nearby(a,(m,n,b,r)=>{
@@ -559,7 +576,10 @@ function valleyRiver(outlet,h,F,lakeId,lakes,shore,N,d){
  let path=pts.map(p=>[p[0],p[1]]).concat(cells.map(k=>[k%N*d,Math.floor(k/N)*d]))
  let tot=0,len=[0]
  for(let i=1;i<path.length;i++){tot+=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);len.push(tot)}
- let out=path.map((p,i)=>[p[0],p[1],mix(level,L.level+.2,Math.pow(len[i]/tot,.85)),14000])
+ // The water falls with the ground it crosses (never above it), not on a straight slope from the valley to
+ // the lake: that ran the river metres above the fields in places, a slab of water on the land.
+ let out=path.map((p,i)=>{let k=Math.round(p[1]/d)*N+Math.round(p[0]/d),g=i<pts.length?level:F[k]-.6;return [p[0],p[1],Math.min(mix(level,L.level+.2,Math.pow(len[i]/tot,.85)),g),14000]})
+ for(let i=1;i<out.length;i++)out[i][2]=Math.min(out[i][2],out[i-1][2])
  out.forced=true
  return [out]
 }
