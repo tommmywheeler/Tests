@@ -111,15 +111,16 @@ function fxModel(t){
  for(let p of sparks){X.reset();X.t(p.x,p.y,p.z);X.r(1,p.t*7);let s=p.s;box(-s,-s,-s,s,s,s,p.c)}
  keeperHearth(t)
  for(let f of expedition.fires)if(hypot(f.u-x,f.v-z)<140)fireModel(f,t)
- bearFishModel();remainsModel();folkModel();sleeperModel();corpseModel();travellerModel();legendModel();seatModel()
+ bearFishModel();remainsModel();trapModel();folkModel();sleeperModel();corpseModel();travellerModel();legendModel();seatModel()
  for(let s of expedition.shelters)if(s.prog>=1&&hypot(s.u-x,s.v-z)<100)pitModel(s)
 }
 function prepareFx(t){
+ prepareSigns()
  let r=OBM.draw(()=>fxModel(t))
  if(!fxGB)fxGB={buf:gl.createBuffer(),length:0}
  gl.bindBuffer(gl.ARRAY_BUFFER,fxGB.buf);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(r.buf.buffer,0,r.n*16),gl.DYNAMIC_DRAW);fxGB.length=r.n
 }
-function drawFx(){if(fxGB&&fxGB.length)submit(fxGB)}
+function drawFx(){if(fxGB&&fxGB.length)submit(fxGB);drawSigns()}
 
 // --- wounds, kills and animals that fight back ----------------------------------------------------------
 const hpFor=sp=>Math.round((1+sp.size*4.2)*10)/10
@@ -141,7 +142,7 @@ function hurtAnimal(h,m,dmg,draw){
  m.hpMax??=hpFor(h.sp)*min(6,(m.g||1)**2)
  m.hp??=m.hpMax
  m.hp-=dmg
- m.hitT=performance.now();m.hitS=Math.random()<.5?-1:1
+ m.hitT=performance.now();m.hitS=Math.random()<.5?-1:1;bleed(h,m,2)
  chips(m.x,m.y+h.sp.size*.6,m.z,6,[.6,.08,.06])
  if(m.hp<=0)return killAnimal(h,m,true)
  h.wounded=true

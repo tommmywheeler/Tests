@@ -366,6 +366,7 @@ function talkTo(n){
  let o=offerFor(n)
  if(o){let Q=QUESTS[o];return dialog(n,Q.offer,[['I\'ll do it',()=>{closeTalk();startQuest(o)}],['Not now',closeTalk]])}
  let lines=n.idle||['…']
+ if(typeof SHOPS!=='undefined'&&SHOPS[n.id])return dialog(n,[lines[floor(Math.random()*lines.length)]],[['Trade',()=>openShop(n)],['Farewell',closeTalk]])
  dialog(n,[lines[floor(Math.random()*lines.length)]],[['Farewell',closeTalk]])
 }
 // A conversation: pages of speech, then a choice.

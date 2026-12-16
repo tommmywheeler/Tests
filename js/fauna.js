@@ -189,6 +189,7 @@ function steer(m,tx,tz,speed,dt,sp){
 function faunaStep(dt){
  if(!faunaOn||!ready)return
  simT+=dt
+ if(typeof signStep==='function')signStep(dt)
  for(let h of herds.values()){
   if(h.none)continue
   if(h.dead){
@@ -274,7 +275,7 @@ function obState(h,m){
  o.dieT=m.dead||0;o.dieS=m.dieS??0;o.dieSide=m.dieSide||1
  o.kill=m.killT!=null&&m.killT===m.strike
  o.hitT=m.hitT??-1e9;o.hitS=m.hitS||1
- o.tear=h.state==='Feeding'&&m.mode==='graze'&&!o.lie
+ o.tear=h.state==='Feeding'&&m.mode==='graze'&&!o.lie&&hunters.has(h.sp.key)
  o.weak=!o.lie&&m.hp!=null&&m.hpMax?smooth(.45,.12,m.hp/m.hpMax):0
  o.limp??=m.look*13%4|0
  if(o.weak>0)o.breath*=1+2.5*o.weak

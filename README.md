@@ -1,4 +1,32 @@
-# The Last Expedition (v2.42)
+# The Last Expedition (v2.43)
+
+## v2.43 — Tracking, trapping and trading
+
+**Sign: how you find animals now** (js/sign.js).
+- **What animals leave:**
+  - Prints as they move. They come in hoof, paw (dog and cat), bear (pad and an arc of five toes), hare, bird and snake shapes, one set or a little group.
+  - Droppings now and then.
+  - Flattened beds where a herd slept.
+  - Salmon remains where a bear fished, which rot from pink to grey to bones.
+  - Blood wherever an animal is hurt, by you or by a predator's bite.
+- **Reading it:** look at it and press **F**. You learn what made it, how fresh it is (very fresh and minutes old, fresh, earlier today, a day old, weathered) and which way it was heading. Tracks you've read put their heading on your compass (in blue) for two minutes.
+- **Arriving animals:** when an animal comes into the world it brings the trail it made getting there, back the way it came and older the further back. A big animal's runs about 380 m and up to 12 hours, so a line of prints leads you in, fresher and fresher.
+- **Lifetimes:** sign goes when the animal that made it goes. Blood lasts only a few hours, prints about 30, droppings about 60.
+- **Appearance:** fresh prints are pressed dark and fade into the ground as they age. On snow they're blue-grey hollows.
+
+**Trapping and lures** (js/trap.js). Set gear by clicking it in your pack: it goes down in front of you, best on a game trail. Look at it and press F to check it or take it up.
+- **Snare:** catches and kills small game that walks through (hares, foxes, ground birds). Reset it to set it again.
+- **Foothold trap:** holds a wolf, coyote, fox, lynx, wolverine and the like alive, struggling, while the rest of its pack runs. Take out the knife and press F to finish it.
+- **Salt lick:** grazers within about 160 m (deer, elk, moose, bison, goats and more) come in and stand licking for a minute or two. It has 8 visits in it and lasts 3 days.
+- **Bait:** click meat in your pack away from a fire and it's set down as bait. Bears, wolves, cats and foxes within 200 m come and feed on it.
+- **Quests:** trapped kills count for quests and contracts.
+
+**Trading** (js/trade.js). Talk to someone who trades and choose **Trade**.
+- **Wren (outfitters):** sells snares (12), foothold traps (40) and salt licks (25).
+- **Edric:** buys hides, pelts, antlers and horn. Predators' pelts fetch the most.
+- **Hettie:** buys meat and bones.
+
+The new items have placeholder icons for Astra to redo.
 
 ## v2.42 — Running and jumping, jungle rocks, the hut path, story skipper
 

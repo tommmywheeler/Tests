@@ -33,6 +33,8 @@ function interact(){
  let c=lookCarcass()
  // Butchering: the knife comes out by itself.
  if(c){if(slot!==2){selectSlot(2);swingAt=performance.now()}return harvest(c)}
+ {let t=lookTrap();if(t)return useTrap(t)}
+ {let s=lookSign();if(s)return readSign(s)}
  let bp=lookBerries()
  if(bp)return pickBerries(bp)
  let f=lookFire()
@@ -77,6 +79,7 @@ function prompts(){
  let carc=lookCarcass(),bp=!carc&&lookBerries()
  if(bp)out.push(['F','Pick '+bp.name.toLowerCase()])
  if(carc)out.push([slot===2?'Click':'F','Butcher the '+carc.sp.n.toLowerCase()])
+ else{let tp=lookTrap(),sg=!tp&&lookSign();if(tp)out.push(['F',trapPrompt(tp)]);else if(sg)out.push(['F',signLabel(sg)])}
  if(slot===3)out.push(['Hold','Draw · release to shoot'])
  if(slot===4&&!f)out.push(['Click','Light a fire · 1 log'])
  if(f)out.push(['F','Add a log ('+(f.t>=60?Math.round(f.t/60)+' min':Math.round(f.t)+' s')+' left)'])

@@ -570,7 +570,7 @@ function renderView(t){
  if(cpuRaster)gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,syncPixel)
  let a=(yaw*180/PI%360+360)%360
  $('tape').style.transform='translateX('+(-a*2)+'px)'
- questMarker(a)
+ questMarker(a);if(typeof trackMarker==='function')trackMarker(a)
  // The country you're in, under the compass (or the place, if you're in one).
  let ms=performance.now();if(!(render.bt>0)||ms-render.bt>400){render.bt=ms;let pl=PLACES.find(p=>hypot(p.u-x,p.v-z)<(p.kind==='lookout'?40:p.clear+10)),name=pl?pl.name:BIOMES[zone(x,z)]?.name||'';if($('biome').textContent!==name)$('biome').textContent=name}
  // Your position, so you can name a place: x runs west to east, z north to south (the same numbers /tp takes).

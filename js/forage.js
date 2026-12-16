@@ -149,7 +149,7 @@ function bearForage(h,dt){
    // Face upstream (towards higher water), wait, lunge.
    let up=Math.atan2(waterAt(wu+3,wv)-waterAt(wu-3,wv),-(waterAt(wu,wv+3)-waterAt(wu,wv-3)))
    job.next=(job.next??2+h.rng()*3)-dt
-   if(job.eat>0){job.eat-=dt;m.mode='graze';if(job.eat<=0)job.fish=null}
+   if(job.eat>0){job.eat-=dt;m.mode='graze';if(job.eat<=0){job.fish=null;let [bu,bv]=job.spot.bank;addSign('fish',sp,bu+(h.rng()-.5)*2,bv+(h.rng()-.5)*2,0,gameHours(),h.slot)}}
    else if(job.next<=0){
     job.next=3+h.rng()*4;m.mode='run';m.yaw=up+(h.rng()-.5)*.6
     chips(m.x+sin(m.yaw)*1.2,waterAt(m.x,m.z)+.1,m.z-cos(m.yaw)*1.2,8,[.85,.92,1])

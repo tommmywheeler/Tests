@@ -137,7 +137,7 @@ function hunt(h,dt){
   if(charging&&dd<2.7+h.sp.size&&performance.now()-(n.strike??-1e9)>950){
    n.strike=performance.now()
    // The prey takes the blow: it flinches and stumbles, and a bad one tells on it.
-   if(dd<1.8+h.sp.size*.8&&Math.random()<.6){p.hitT=n.strike+120;p.hitS=Math.random()<.5?-1:1;p.hpMax??=hpFor(prey.sp)*min(6,(p.g||1)**2);p.hp=max(p.hpMax*.15,(p.hp??p.hpMax)-p.hpMax*.12)}
+   if(dd<1.8+h.sp.size*.8&&Math.random()<.6){bleed(prey,p,1);p.hitT=n.strike+120;p.hitS=Math.random()<.5?-1:1;p.hpMax??=hpFor(prey.sp)*min(6,(p.g||1)**2);p.hp=max(p.hpMax*.15,(p.hp??p.hpMax)-p.hpMax*.12)}
   }
   n.mode=charging?'run':'walk'
   if(!charging){seek(n,h,p.x,p.z,h.sp.walk*1.3,dt);distance=min(distance,dd);continue}
@@ -216,7 +216,7 @@ function liveHerd(h,dt){
  // Hunters that made a kill stay at it and feed.
  if(h.feed){
   let c=h.feed.c,p=c.members[0];h.feed.t-=dt;h.state='Feeding'
-  if(!p||c.none||h.feed.t<=0){if(p&&!c.none){leaveRemains(c);dropHerd(c);c.none=true}h.feed=null;h.route=null;m.timer=2}
+  if(!p||c.none||h.feed.t<=0){if(p&&!c.none&&!c.fake){leaveRemains(c);dropHerd(c);c.none=true}h.feed=null;h.route=null;m.timer=2}
   else{for(let [k,n] of h.members.entries()){let a=k*2.4+1,tx=p.x+cos(a)*(1+h.sp.size*.8),tz=p.z+sin(a)*(1+h.sp.size*.8);if(hypot(tx-n.x,tz-n.z)>.5){n.mode='walk';steer(n,tx,tz,h.sp.walk,dt,h.sp)}else{n.spd=0;n.mode='graze';n.yaw=Math.atan2(p.x-n.x,-(p.z-n.z))}};return}
  }
  if(h.stare>0){
