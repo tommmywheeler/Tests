@@ -11482,7 +11482,7 @@ document.querySelectorAll('[data-spot]').forEach(b=>b.onclick=()=>visit(+b.datas
 function jump(){
  if(flight)return
  // Off the ground a moment ago still counts; a little early, and it jumps as you land.
- if(grounded||coyote>0){vy=8.6;grounded=false;coyote=0;jumpBuffer=0
+ if(grounded||coyote>0){vy=10.4;grounded=false;coyote=0;jumpBuffer=0
   // A running jump carries you a little further.
   if(running()&&keys.has('KeyW')){mvx+=sin(yaw)*1.2;mvz-=cos(yaw)*1.2}
  }else jumpBuffer=.16

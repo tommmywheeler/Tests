@@ -129,7 +129,7 @@ assert(pack.quarry===prey&&prey.fear>0)
  assert(rock);flight=false;grounded=true
  x=rock.peak[0];z=rock.peak[2];y=floorY(x,z)
  let startY=y; jump()
- for(let j=0;j<46;j++){vy-=19*.01;y+=vy*.01}
+ for(let j=0;j<46;j++){vy-=24*.01;y+=vy*.01}
  assert(y-startY>2.1)
  for(let j=0;j<100;j++)step(.01)
  assert(grounded&&y>=rock.peak[1]-.001)

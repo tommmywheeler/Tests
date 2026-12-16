@@ -7,7 +7,7 @@
 - **Running:** faster, 14.5 m/s (it was 11), and walking is a touch quicker too.
 - **Momentum:** your speed builds and eases off instead of snapping (about 0.4 s to full run). A jump carries the speed you had, with only a little steering in the air, and a running jump carries a little further. Running into something soaks up your speed.
 - **Jumps:**
-  - Lower and quicker than before, about 1.5 m held (it was 2.3 m and floaty), 0.7 m if you let go early.
+  - Heavier and quicker than before (gravity 24 m/s², not 19). Held, it still reaches about 2.15 m, enough for 2 m boulders. Let go early for a short hop.
   - A jump still counts a moment after you step off an edge, or if you press it just before you land.
 - **Landing:** a heavy landing dips the view.
 
