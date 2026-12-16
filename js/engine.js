@@ -487,6 +487,8 @@ function renderView(t){
  wildTime=t
  refreshDetails()
  let scale=min(devicePixelRatio,1.6,Math.sqrt((cpuRaster?250000:2300000)/(innerWidth*innerHeight)))
+ // The Pixel art look renders small and is shown blocky (prints.js sets the canvas to pixelated).
+ if(LOOK.on&&LOOK.id===14&&LOOK.k>0)scale*=1/(1+3*LOOK.k)
  let W=floor(innerWidth*scale),H=floor(innerHeight*scale)
  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
  let sn=sin(yaw),cs=cos(yaw),sp=sin(pitch),cp=cos(pitch),f=cameraFocal(W,H)

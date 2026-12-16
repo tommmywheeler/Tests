@@ -53,6 +53,16 @@
   storybook:{label:'Storybook',look:6},
   woodblock:{label:'Woodblock',look:7},
   watercolour:{label:'Watercolour',look:8},
+  paintedcanvas:{label:'Painted canvas',look:9},
+  blueprint:{label:'Cyanotype blueprint',look:10},
+  riso:{label:'Risograph',look:11},
+  map:{label:'Survey map',look:12},
+  synthwave:{label:'Synthwave',look:13},
+  pixel:{label:'Pixel art',look:14},
+  noir:{label:'Noir',look:15},
+  infrared:{label:'Infrared film',look:16},
+  inkwash:{label:'Ink wash',look:17},
+  comic:{label:'Comic book',look:18},
  }
  const names=Object.keys(finishes)
  let saved={};try{saved=JSON.parse(localStorage.getItem('tle.finish')||'{}')}catch{}
@@ -67,6 +77,7 @@
    canvas.style?.setProperty('--print-grade',LOOK.on?f.grade:'none')
   }else{layer.style.display='none';if(canvas.dataset)delete canvas.dataset.print}
   LOOK.id=f.look||0;LOOK.k=f.look?k:0
+  if(canvas.style)canvas.style.imageRendering=LOOK.on&&LOOK.id===14&&k?'pixelated':''
   try{localStorage.setItem('tle.finish',JSON.stringify({name:current,amount}))}catch{}
   sync()
  }

@@ -1,4 +1,26 @@
-# The Last Expedition (v2.37)
+# The Last Expedition (v2.38)
+
+## v2.38 — Painted canvas, and ten far-out looks
+
+Same controls: J, /filter, and the Visuals panel in the pause menu. Original is still the default.
+
+- **Painted canvas** (`paintedcanvas`): Gouache's brushwork and colour, laid on Linen's woven fibres.
+- **Cyanotype blueprint** (`blueprint`): Prussian-blue drafting paper. The land is in two hill-shaded washes, every facet edge and silhouette is drawn in white, and a faint drafting grid sits over it.
+- **Risograph** (`riso`): three spot inks (fluoro pink, teal, yellow) in coarse halftone, each slightly off register, on warm paper.
+- **Survey map** (`map`):
+  - The land is tinted by height (meadow green, tan, brown, then snow) and hill-shaded.
+  - Contour lines run every 10 m, with every 50 m in brown ink. They are world-fixed, so each line is a real height.
+  - Water is pale blue and woods green. The sky becomes a cream sheet with a graticule.
+- **Synthwave** (`synthwave`): a dark world drawn in neon. A 20 m magenta grid lies on level ground, every facet and silhouette is edged in cyan, and a striped sunset sun hangs in a magenta sky.
+- **Pixel art** (`pixel`): the world is rendered at a quarter of the resolution, shown blocky (`image-rendering: pixelated`), and held to six levels a channel with an ordered Bayer dither. The interface stays sharp, and it is about 40% *faster*.
+- **Noir** (`noir`): hard black and white with deep shadows, heavy grain and a vignette. Only red keeps its colour.
+- **Infrared film** (`infrared`): like Kodak Aerochrome, leaves and grass burn magenta-red, the sky goes deep teal and water goes black.
+- **Ink wash** (`inkwash`): sumi-e. Black ink on rice paper in a few washes, edges laid with the brush, and the distance dissolving into the paper as mist.
+- **Comic book** (`comic`): flat colour in three tones, inked edges, and halftone dots in the shade.
+
+**How they are drawn.** The surface hands these looks its facts: facet edges, silhouettes, height, sunlight, 10 m and 50 m contours, a 20 m ground grid, water and vegetation (shaders.js `lookInfo`). The grade then builds the look from those (`lookGrade`), still inside the world and sky shaders.
+
+**Cost** (software renderer, worst case): the new looks cost about +5–10%, and Pixel art saves about 40%.
 
 ## v2.37 — Visual filters, second batch: Expedition film, Storybook, Woodblock, Watercolour
 

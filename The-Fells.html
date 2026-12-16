@@ -168,7 +168,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.37</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.38</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -1170,6 +1170,9 @@ vec3 finishColor(vec3 c){
  return c+.016*(hash(gl_FragCoord.xy)-.5);
 }
 const vec3 sunRay=vec3(-.273,.333,-.902);
+// What the surface told the looks (v2.38): LI facet edge, depth edge, height, sunlit; LJ contour line,
+// ground grid line, water, vegetation. The sky sets LI.z to its ray's height and LJ.x to its distance from the sun.
+vec4 LI=vec4(0.),LJ=vec4(0.);
 // --- Looks (v2.36) ---------------------------------------------------------------------------------------
 // look: x which (0 off · 2 gouache · 3 canvas · 4 field journal · 5 expedition film · 6 storybook ·
 // 7 woodblock · 8 watercolour), y strength 0–1, z screen scale (pixels to a 900-line screen), w unused.
@@ -1181,8 +1184,8 @@ vec2 sq(){return gl_FragCoord.xy*look.z;}
 // The screen textures, baked once (engine.js): r paper, g canvas fibres, b fine grain, a broad mottle.
 uniform sampler2D grain;
 vec4 grainAt(vec2 q){return texture2D(grain,q/512.)-.5;}
-vec3 lookGrade(vec3 c,float d,float lit,float sky){
- float k=look.y,w=look.x;vec2 q=sq();float l=lum(c);vec4 G=grainAt(q);
+vec3 lookGrade0(vec3 c,float d,float lit,float sky,float w){
+ float k=look.y;vec2 q=sq();float l=lum(c);vec4 G=grainAt(q);
  if(w<2.5){
   // Gouache: colour held in a few soft tonal groups, cool half-tones, warm lights, a little more body.
   float n=8.,g=l*n,lq=(floor(g)+smoothstep(.25,.75,fract(g)))/n;
@@ -1240,6 +1243,138 @@ vec3 lookGrade(vec3 c,float d,float lit,float sky){
   c=mix(vec3(lum(c)),c,1.+.08*k);
  }
  return c;
+}
+
+float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
+float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
+// Halftone dots of one ink: density 0–1, cell size in pixels, screen angle, and a misregistered offset.
+float dots(float dens,vec2 q,float cell,float ang,vec2 off){
+ vec2 p=mat2(cos(ang),sin(ang),-sin(ang),cos(ang))*(q+off)/cell,f=fract(p)-.5;
+ float r=sqrt(clamp(dens,0.,1.))*.62;
+ return 1.-smoothstep(r-.09,r+.09,length(f));
+}
+vec3 lookGrade(vec3 c,float d,float lit,float sky){
+ float w=look.x,k=look.y;
+ if(w<8.5)return lookGrade0(c,d,lit,sky,w);
+ vec2 q=sq();float l=lum(c);vec4 G=grainAt(q);vec3 o=c;
+ vec2 u=gl_FragCoord.xy*look.z/vec2(look.w,900.)*2.-1.;
+ float far=sky>.5?1.:smoothstep(60.,900.,d);
+ if(w<9.5){
+  // Painted canvas: the gouache, laid on linen.
+  c=lookGrade0(c,d,lit,sky,2.);
+  float mid=1.-abs(lum(c)-.55)*1.3;
+  c*=1.+k*(.06*G.g*(.6+.4*mid)+.015*G.a);
+  return c;
+ }
+ if(w<10.5){
+  // Cyanotype blueprint: Prussian-blue paper, the land in two washes, and every facet, silhouette and
+  // contour drawn in white, over a faint drafting grid.
+  vec3 paper=vec3(.06,.19,.42)+.025*G.r;
+  vec3 s=mix(paper,vec3(.2,.42,.7),smoothstep(.1,.95,mix(l*.6+LI.w*.55,l*.4,sky))*(1.-.6*sky)*(1.-far*.5));
+  float line=max(LI.x*.9,LI.y)*(1.-far*.7)+LJ.x*.55*(1.-far);
+  vec2 g=abs(fract(q/36.)-.5)*36.;float grid=(1.-smoothstep(.4,1.2,min(g.x,g.y)))*.12;
+  s=mix(s,vec3(.88,.94,1.),clamp(line,0.,1.)*.85+grid);
+  return mix(o,s,k);
+ }
+ if(w<11.5){
+  // Risograph: three spot inks (fluoro pink, teal, yellow) in coarse halftone, each a little off register,
+  // on warm paper with the ink's own grain.
+  vec3 cc=clamp(c,0.,1.);
+  float dp=1.-cc.g*1.05,dt=1.-cc.r*1.02,dy=(1.-cc.b)*.85;
+  vec3 paper=vec3(.97,.95,.9);
+  float ip=dots(dp,q,7.,.26,vec2(0.)),it=dots(dt,q,7.,1.31,vec2(2.2,-1.4)),iy=dots(dy,q,7.,.79,vec2(-1.6,2.));
+  vec3 s=paper*mix(vec3(1.),vec3(1.,.29,.6),ip*(.9+.2*G.b))*mix(vec3(1.),vec3(0.,.52,.72),it*(.9+.2*G.r))*mix(vec3(1.),vec3(1.,.9,.15),iy*.9);
+  return mix(o,s,k);
+ }
+ if(w<12.5){
+  // Survey map: the land tinted by height, hill-shaded, contoured every 10 m (every 50 m in brown ink),
+  // water in pale blue, woods in green, on a cream sheet ruled with a graticule.
+  if(sky>.5){
+   vec2 g=abs(fract(q/90.)-.5)*90.;float gr=1.-smoothstep(.4,1.1,min(g.x,g.y));
+   return mix(o,vec3(.93,.9,.82)*(1.+.03*G.r)-gr*vec3(.25,.2,.14)*.5,k);
+  }
+  float h=LI.z;
+  vec3 t=mix(vec3(.58,.72,.48),vec3(.86,.8,.6),smoothstep(60.,320.,h));
+  t=mix(t,vec3(.72,.58,.44),smoothstep(320.,560.,h));t=mix(t,vec3(.96,.96,.97),smoothstep(560.,700.,h));
+  if(LJ.w>.5)t=mix(t,vec3(.38,.56,.36),.75);
+  if(LJ.z>.5)t=vec3(.62,.8,.92);
+  t*=.68+.42*LI.w+.08*G.r;
+  t=mix(t,vec3(.45,.3,.2),clamp(LJ.x,0.,1.)*(1.-far*.6));
+  t=mix(t,vec3(.93,.9,.82),far*.55);
+  return mix(o,t,k);
+ }
+ if(w<13.5){
+  // Synthwave: a dark world drawn in neon. A magenta grid on the ground, cyan along every facet and
+  // silhouette, under a striped sunset sun.
+  if(sky>.5){
+   float y=LI.z,r=LJ.x;
+   vec3 s=mix(vec3(1.,.38,.42),vec3(.13,.03,.28),smoothstep(-.02,.45,y));
+   s=mix(s,vec3(.03,.01,.1),smoothstep(.45,.9,y));
+   float disc=1.-smoothstep(.2,.21,r),cut=y<.36?step(.38+.4*(.36-y)*4.,fract(y*70.)):1.;
+   s=mix(s,mix(vec3(1.,.25,.6),vec3(1.,.9,.3),smoothstep(.15,.5,y)),disc*cut);
+   s+=vec3(.25,.05,.2)*exp(-6.*r);
+   s+=step(.996,G.b+.5)*vec3(.7,.8,1.)*smoothstep(.4,.8,y);
+   return mix(o,s,k);
+  }
+  vec3 s=vec3(.04,.015,.09)+o*vec3(.12,.07,.2);
+  s+=vec3(1.,.15,.75)*LJ.y*(1.-far*.5)*1.3;
+  s+=vec3(.15,.85,1.)*max(LI.x,LI.y)*(1.-far*.4);
+  if(LJ.z>.5)s+=vec3(.1,.0,.25)+vec3(.3,.1,.5)*smoothstep(.5,1.,l);
+  s=mix(s,vec3(.35,.08,.35),far*.35);
+  return mix(o,s,k);
+ }
+ if(w<14.5){
+  // Pixel art: rendered small and shown blocky (engine.js), then held to a few levels per channel with
+  // an ordered dither, like an old adventure game.
+  float b=bayer4(gl_FragCoord.xy)-.5;
+  vec3 cc=clamp(c,0.,1.);cc=mix(vec3(lum(cc)),cc,1.15);
+  vec3 s=floor(cc*6.+.5+b*.45)/6.;
+  return mix(o,s,k);
+ }
+ if(w<15.5){
+  // Noir: hard black and white, deep shadows, heavy grain and vignette, and only red keeps its colour.
+  float m=smoothstep(.1,.78,l);m=m*m*(3.-2.*m);
+  vec3 s=vec3(m)*vec3(1.,.985,.96);
+  float red=smoothstep(.08,.25,c.r-max(c.g,c.b))*(1.-sky);
+  s=mix(s,clamp(c*vec3(1.35,.6,.6),0.,1.),red);
+  s+=.07*G.b*(1.-abs(m-.5));
+  s*=1.-.42*smoothstep(.25,1.6,dot(u,u));
+  return mix(o,s,k);
+ }
+ if(w<16.5){
+  // Infrared colour film (Aerochrome): leaves and grass burn magenta-red, the sky goes deep teal, water black.
+  vec3 s;
+  if(sky>.5)s=vec3(.04,.2,.36)*(.6+.8*smoothstep(.0,.6,1.-LI.z))+vec3(.3,.25,.2)*exp(-5.*LJ.x);
+  else{
+   float ir=l*.55+max(0.,c.g-max(c.r,c.b))*3.4+LJ.w*.25;
+   s=vec3(ir*1.15+.04,c.r*.88,c.g*.62+c.b*.35);
+   if(LJ.z>.5)s=vec3(.03,.05,.12)+s*.25;
+   s=mix(s,vec3(.55,.62,.75),far*.5);
+  }
+  return mix(o,s,k);
+ }
+ if(w<17.5){
+  // Ink wash (sumi-e): black ink on rice paper, a few washes, edges laid with the brush, and the distance
+  // dissolving into the paper as mist.
+  vec3 paper=vec3(.94,.91,.84)*(1.+.035*G.r);
+  if(sky>.5)return mix(o,mix(paper,paper*.86,smoothstep(.35,.0,LI.z)*.5),k);
+  float v=1.-smoothstep(.06,.85,l);
+  v=(floor(v*4.)+smoothstep(.3,.7,fract(v*4.)))/4.;
+  v=max(v,max(LI.x,LI.y)*.7);
+  v*=1.-smoothstep(25.,420.,d)*.88;
+  v*=.85+.3*G.a;
+  vec3 s=mix(paper,vec3(.09,.09,.11),clamp(v,0.,.95));
+  s=mix(s,o,.1);
+  return mix(o,s,k);
+ }
+ // Comic book: flat colour in three tones, inked edges, and halftone dots in the shade.
+ float n=3.,g=l*n,lq=(floor(g)+smoothstep(.42,.58,fract(g)))/n;
+ vec3 s=clamp(c*(lq+.12)/max(l,.03),0.,1.);
+ s=mix(vec3(lum(s)),s,1.35);
+ float dark=1.-smoothstep(.15,.55,l);
+ s*=1.-.55*dots(dark*.8,q,5.,.785,vec2(0.))*(1.-sky);
+ s*=1.-.9*clamp(max(LI.x,LI.y),0.,1.)*(1.-far);
+ return mix(o,s,k);
 }
 `
 const vs=`precision highp float;
@@ -1324,8 +1459,8 @@ float hatch(vec2 uv,vec2 dir,float fw,float base){
  float h0=1.-smoothstep(.08,.24,abs(fract(t0+wob)-.5)),h1=1.-smoothstep(.08,.24,abs(fract(t1+wob)-.5));
  return mix(h0,h1,f);
 }
-vec3 lookSurface(vec3 col,float lit,float d,vec3 ray){
- float k=look.y,w=look.x;
+vec3 lookSurface0(vec3 col,float lit,float d,vec3 ray,float w){
+ float k=look.y;
  // Past where the marks have faded, only the broad pigment drift and the light are left to do.
  if(d>(w<2.5?75.:w<4.5?210.:w<6.5?1e9:w<7.5?210.:300.)){
   if(w<2.5){float pv=drift(surf.xz*.021+surf.y*.017);col*=1.+k*(pv-.5)*vec3(.13,.05,-.09);col=mix(col,col*mix(vec3(.84,.9,1.1),vec3(1.07,1.,.9),smoothstep(.15,.85,lit)),.55*k);}
@@ -1392,6 +1527,28 @@ vec3 lookSurface(vec3 col,float lit,float d,vec3 ray){
   col*=1.-k*.14*e;
  }
  return col;
+}
+// The surface facts the later looks draw with (v2.38).
+void lookInfo(float lit,float d,vec3 ray,float wet,float veg){
+ vec3 N=facetN(loc);if(dot(N,ray)>0.)N=-N;
+ float e=0.,de=0.,fy=.02*d,fg=.02*d;
+ #ifdef GL_OES_standard_derivatives
+ e=clamp(length(fwidth(N))*1.4,0.,1.)*(1.-smoothstep(40.,220.,d));
+ de=smoothstep(.03,.12,fwidth(d)/max(d,1.))*(1.-smoothstep(150.,600.,d));
+ fy=max(fwidth(loc.y),.002);fg=max(length(fwidth(loc.xz)),.002);
+ #endif
+ float sun=clamp(dot(N,normalize(sunRay)),0.,1.)*lit;
+ float dy=abs(fract(loc.y/10.+.5)-.5)*10.,dY=abs(fract(loc.y/50.+.5)-.5)*50.;
+ float con=(1.-smoothstep(fy*.6,fy*1.6,dy))*.6+(1.-smoothstep(fy*.9,fy*2.4,dY));
+ vec2 gq=abs(fract(loc.xz/20.+.5)-.5)*20.;
+ float grid=(1.-smoothstep(fg*.7,fg*2.,min(gq.x,gq.y)))*(1.-smoothstep(150.,700.,d))*step(.75,N.y);
+ LI=vec4(e,de,loc.y,sun);LJ=vec4(con,grid,wet,veg);
+}
+vec3 lookSurface(vec3 col,float lit,float d,vec3 ray){
+ float w=look.x;
+ if(w>8.5&&w<9.5)return lookSurface0(col,lit,d,ray,2.);
+ if(w>8.5)return col;
+ return lookSurface0(col,lit,d,ray,w);
 }
 vec3 water(vec3 ray,float dist,float light){
  float lake=paint.y,deep=smoothstep(.0,.96,paint.x);
@@ -1466,6 +1623,7 @@ void main(){
   col+=vec3(.17,.16,.14)*smoothstep(480.,790.,loc.y)*smoothstep(.39,.72,paint.b);
   col*=.9+.1*smoothstep(0.,26.,d);
  }
+ if(look.y>0.&&look.x>9.5&&mirrorPass<.5)lookInfo(lit,d,ray,step(abs(type-1.),.4),step(abs(type-2.5),.9));
  // Not on grass blades (too small to carry a mark), water, spray or particles.
  if(look.y>0.&&look.x>1.5&&abs(look.x-3.)>.5&&abs(look.x-5.)>.5&&mirrorPass<.5&&(type<.5||abs(type-2.)<.5||type>8.5||abs(type-4.)<.5))col=lookSurface(col,lit,d,ray);
  // Haze pools between slopes and thins above the summits.
@@ -1550,6 +1708,7 @@ void main(){
  col+=weather.x*(1.-cov)*(vec3(.85,.88,.95)*(1.-smoothstep(.018,.022,m))+vec3(.12,.14,.2)*exp(-9.*m));
  col+=weather.x*(1.-cov)*step(.997,hash(floor(ray.xy*390.+ray.z*50.)))*smoothstep(.02,.45,h);
  vec3 sc=mirrorPass>.5?col:finishColor(atmosphere(col,1600.,time));
+ LI.z=ray.y;LJ.x=r;
  if(look.y>0.&&look.x>1.5&&mirrorPass<.5)sc=lookGrade(sc,1600.,1.,1.);
  gl_FragColor=vec4(nightv.x>.5?nvGrey(sc)*.85:sc,1.);
 }`
@@ -10582,6 +10741,8 @@ function renderView(t){
  wildTime=t
  refreshDetails()
  let scale=min(devicePixelRatio,1.6,Math.sqrt((cpuRaster?250000:2300000)/(innerWidth*innerHeight)))
+ // The Pixel art look renders small and is shown blocky (prints.js sets the canvas to pixelated).
+ if(LOOK.on&&LOOK.id===14&&LOOK.k>0)scale*=1/(1+3*LOOK.k)
  let W=floor(innerWidth*scale),H=floor(innerHeight*scale)
  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
  let sn=sin(yaw),cs=cos(yaw),sp=sin(pitch),cp=cos(pitch),f=cameraFocal(W,H)
@@ -11744,6 +11905,16 @@ COMMANDS.test=['','Visit the architecture study. Escape returns.',()=>{
   storybook:{label:'Storybook',look:6},
   woodblock:{label:'Woodblock',look:7},
   watercolour:{label:'Watercolour',look:8},
+  paintedcanvas:{label:'Painted canvas',look:9},
+  blueprint:{label:'Cyanotype blueprint',look:10},
+  riso:{label:'Risograph',look:11},
+  map:{label:'Survey map',look:12},
+  synthwave:{label:'Synthwave',look:13},
+  pixel:{label:'Pixel art',look:14},
+  noir:{label:'Noir',look:15},
+  infrared:{label:'Infrared film',look:16},
+  inkwash:{label:'Ink wash',look:17},
+  comic:{label:'Comic book',look:18},
  }
  const names=Object.keys(finishes)
  let saved={};try{saved=JSON.parse(localStorage.getItem('tle.finish')||'{}')}catch{}
@@ -11758,6 +11929,7 @@ COMMANDS.test=['','Visit the architecture study. Escape returns.',()=>{
    canvas.style?.setProperty('--print-grade',LOOK.on?f.grade:'none')
   }else{layer.style.display='none';if(canvas.dataset)delete canvas.dataset.print}
   LOOK.id=f.look||0;LOOK.k=f.look?k:0
+  if(canvas.style)canvas.style.imageRendering=LOOK.on&&LOOK.id===14&&k?'pixelated':''
   try{localStorage.setItem('tle.finish',JSON.stringify({name:current,amount}))}catch{}
   sync()
  }
