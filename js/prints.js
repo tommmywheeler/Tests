@@ -71,6 +71,12 @@
   marker:{label:'Markers',look:24},
   doodle:{label:'Notebook doodle',look:25},
   boil:{label:'Boiling sketch (animated)',look:26},
+  outline:{label:'Ink outlines',post:1},
+  moebius:{label:'Moebius',post:2},
+  handdrawn:{label:'Hand-drawn lines (animated)',post:3},
+  onebit:{label:'One-bit',post:4},
+  oilpaint:{label:'Oil paint (Kuwahara)',post:5},
+  inkall:{label:'Ink everything',post:6},
  }
  const names=Object.keys(finishes)
  let saved={};try{saved=JSON.parse(localStorage.getItem('tle.finish')||'{}')}catch{}
@@ -84,7 +90,7 @@
    canvas.dataset.print=current
    canvas.style?.setProperty('--print-grade',LOOK.on?f.grade:'none')
   }else{layer.style.display='none';if(canvas.dataset)delete canvas.dataset.print}
-  LOOK.id=f.look||0;LOOK.k=f.look?k:0
+  LOOK.id=f.look||0;LOOK.post=f.post||0;LOOK.k=f.look||f.post?k:0
   if(canvas.style)canvas.style.imageRendering=LOOK.on&&LOOK.id===14&&k?'pixelated':''
   try{localStorage.setItem('tle.finish',JSON.stringify({name:current,amount}))}catch{}
   sync()

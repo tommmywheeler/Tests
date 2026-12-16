@@ -126,7 +126,23 @@ function buffer(data){
  let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return b
 }
 // The world look (prints.js): which treatment, its strength, and whether it's showing (Compare hides it).
-const LOOK={id:0,k:0,on:true}
+const LOOK={id:0,k:0,on:true,post:0}
+const POST={depth:null,prog:null,fb:null,W:0,H:0}
+function postTargets(W,H){
+ if(POST.fb&&POST.W===W&&POST.H===H)return
+ if(!POST.fb){POST.fb=gl.createFramebuffer();POST.col=gl.createTexture();POST.dep=gl.createTexture()}
+ POST.W=W;POST.H=H
+ gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,POST.col)
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null)
+ for(let [p,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v)
+ gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,POST.dep)
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT,W,H,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null)
+ for(let [p,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,POST.fb)
+ gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,POST.col,0)
+ gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,POST.dep,0)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.activeTexture(gl.TEXTURE0)
+}
 let geo,sky,screen,texture,reflection,mirrorFB,previousView,mesh=[]
 // Float XYZ and four packed bytes (RGB in 1/112 units plus material).
 // Keep the HDR headroom needed by the snow highlights and spray.
@@ -399,6 +415,14 @@ function* prepare(){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT)
   gl.activeTexture(gl.TEXTURE0)
   for(let p of [geo,sky]){gl.useProgram(p);gl.uniform1i(p.grain,5)}
+ }
+ // The post looks (prints.js): the world is drawn into a texture with a readable depth buffer, then one
+ // full-screen pass makes the look. Only while one of them is on; without depth textures they're unavailable.
+ POST.depth=gl.getExtension('WEBGL_depth_texture')
+ if(POST.depth){
+  POST.prog=program(postVS,postFS)
+  for(let n of ['colTex','depTex','res','post','rightV','upV','ahead','focal','grain'])POST.prog[n]=gl.getUniformLocation(POST.prog,n)
+  gl.useProgram(POST.prog);gl.uniform1i(POST.prog.colTex,6);gl.uniform1i(POST.prog.depTex,7);gl.uniform1i(POST.prog.grain,5)
  };screen=buffer(new Float32Array([-1,-1,3,-1,-1,3]))
  yield* buildScene()
  $('loading').textContent="Preparing the landscape…"
@@ -495,14 +519,17 @@ function renderView(t){
  for(let p of [geo,sky]){
   gl.useProgram(p);gl.uniform3f(p.rightV,cs,0,sn);gl.uniform3f(p.ahead,sn*cp,sp,-cs*cp);gl.uniform3f(p.upV,-sn*sp,cp,cs*sp)
   gl.uniform2f(p.focal,f*H/W,f);gl.uniform1f(p.time,t);gl.uniform3f(p.weather,climate.night,climate.storm,+climate.snow);gl.uniform4f(p.climate2,climate.dusk,climate.fog,climate.cloud,climate.flash);gl.uniform2f(p.nightv,DEV.nv?1:0,0)
-  gl.uniform4f(p.look,LOOK.id,LOOK.on?LOOK.k:0,900/H,900*W/H)
+  gl.uniform4f(p.look,LOOK.id,LOOK.on?LOOK.k*(LOOK.post?LOOK.baseK??1:1):0,900/H,900*W/H)
  }
  gl.useProgram(geo);gl.uniform3f(geo.eye,x,y+eyeHeight+bob,z);gl.uniform4fv(geo.fires,fireLights())
  if(slot===1&&BUILD.on&&!act)BUILD.ghost=ghostCalc();else BUILD.ghost=null
  const level=planeAt(x,z);gl.uniform1f(geo.plane,level);gl.uniform2f(geo.viewport,W,H)
  const planes=viewPlanes(f*H/W,f)
+ const usePost=LOOK.on&&LOOK.post>0&&LOOK.k>0&&!!POST.prog
+ if(usePost)postTargets(W,H)
+ POST.active=usePost
  function pass(reflect){
-  gl.bindFramebuffer(gl.FRAMEBUFFER,reflect?mirrorFB:null)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,reflect?mirrorFB:usePost?POST.fb:null)
   gl.viewport(0,0,reflect?768:W,reflect?448:H)
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
   gl.useProgram(sky);gl.uniform1f(sky.mirrorPass,reflect)
@@ -529,6 +556,15 @@ function renderView(t){
  }
  pass(0)
  if(magnification<1.1)drawHand()
+ if(usePost){
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND)
+  const P=POST.prog;gl.useProgram(P)
+  gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,POST.col);gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,POST.dep);gl.activeTexture(gl.TEXTURE0)
+  gl.uniform2f(P.res,W,H);gl.uniform4f(P.post,LOOK.post,LOOK.k,t,900/H)
+  gl.uniform3f(P.rightV,cs,0,sn);gl.uniform3f(P.ahead,sn*cp,sp,-cs*cp);gl.uniform3f(P.upV,-sn*sp,cp,cs*sp);gl.uniform2f(P.focal,f*H/W,f)
+  gl.bindBuffer(gl.ARRAY_BUFFER,screen);attribute(P,'xy',2,0,0);gl.drawArrays(gl.TRIANGLES,0,3)
+  gl.enable(gl.DEPTH_TEST)
+ }
  if(cpuRaster)gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,syncPixel)
  let a=(yaw*180/PI%360+360)%360
  $('tape').style.transform='translateX('+(-a*2)+'px)'

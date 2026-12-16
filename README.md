@@ -1,4 +1,23 @@
-# The Last Expedition (v2.39)
+# The Last Expedition (v2.40)
+
+## v2.40 — Edge-detection looks (a real post pass)
+
+Six new looks build on a new render path (engine.js `POST`, shaders.js `postFS`). It is used only while one of them is on.
+- **The render target:** the world and your hand are drawn into a texture with a readable depth buffer (`WEBGL_depth_texture`).
+- **The post pass:** one full-screen pass then makes the look from colour plus depth.
+- **Why depth is enough:** the depth buffer is affine in 1/z, so on any flat face it changes linearly across the screen. A *jump* in it is a silhouette and a *kink* is a crease between facets, so no separate normals pass is needed.
+- **Keeping it clean:** kinks are judged against the local slope, so distant water seen edge-on stays clean. The test samples whole pixels only, so nearest-sampled depth never reads a false crease.
+- **The hand:** under these looks it is drawn into a squeezed depth range instead of clearing the depth, so the world's depth survives and the hand is outlined too.
+
+**The looks.**
+- **Ink outlines** (`outline`): an even ink line round every silhouette and crease, over the colours as they are.
+- **Moebius** (`moebius`): flat, sunny colour in three tones, crosshatched shade, white glints and firm brown-black lines.
+- **Hand-drawn lines** (`handdrawn`): the lines pushed about by a slow wobble and redrawn eight times a second, thicker and thinner like a pen, over gently papered colour.
+- **One-bit** (`onebit`): two inks, outlines, and an 8×8 ordered dither. As in Return of the Obra Dinn, the dither is fixed to directions in the world (mapped round a sphere about the camera), so it holds still as you turn.
+- **Oil paint** (`oilpaint`): a Kuwahara filter. Each pixel takes the mean of the calmest of four regions around it, so colour gathers into painted patches while edges stay sharp. It sits on a light canvas texture.
+- **Ink everything** (`inkall`): every colour change is inked, as well as the shapes, over flattened colour. The result is busy, like a comic panel.
+
+**Cost.** The offscreen texture has no multisample anti-aliasing. On the test machine's software renderer that makes these looks about 3× *faster* than Original. On a real GPU expect a small cost for the extra pass and slightly harder polygon edges, which the ink lines mostly hide.
 
 ## v2.39 — Drawn looks; no storm shake indoors
 

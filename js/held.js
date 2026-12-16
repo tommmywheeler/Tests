@@ -20,11 +20,13 @@ function drawHand(){
  let r=OBM.draw(()=>handModel(now))
  if(!handGB)handGB={buf:gl.createBuffer(),length:0}
  gl.bindBuffer(gl.ARRAY_BUFFER,handGB.buf);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(r.buf.buffer,0,r.n*16),gl.DYNAMIC_DRAW);handGB.length=r.n
- gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST)
+ // Under a post look the world's depth must survive for the edges, so the hand is squeezed in front instead.
+ if(POST.active)gl.depthRange(0,.0005);else gl.clear(gl.DEPTH_BUFFER_BIT)
+ gl.enable(gl.DEPTH_TEST)
  gl.useProgram(geo);gl.uniform1f(geo.objOn,1)
  gl.uniformMatrix3fv(geo.objRot,false,viewBasis());gl.uniform3f(geo.objPos,x,y+eyeHeight+bob,z)
  submit(handGB)
- gl.uniform1f(geo.objOn,0)
+ gl.uniform1f(geo.objOn,0);gl.depthRange(0,1)
 }
 // --- the bow ---------------------------------------------------------------------------------------
 function bowDown(){if(!drawStart)drawStart=performance.now()}

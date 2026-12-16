@@ -708,3 +708,115 @@ void main(){
 }`
 
 // Print treatments operate on the antialiased scene, leaving the HUD untouched.
+
+// --- The post looks (v2.40): one full-screen pass over the finished world, reading its colour and depth.
+// The depth buffer is affine in 1/z (engine.js projection), so on any flat face it changes linearly across
+// the screen: a jump in it is a silhouette, a kink in it is a crease between facets.
+const postVS=`attribute vec2 xy;varying vec2 uv;void main(){uv=xy*.5+.5;gl_Position=vec4(xy,0.,1.);}`
+const postFS=`precision highp float;
+varying vec2 uv;
+uniform sampler2D colTex,depTex,grain;
+uniform vec2 res;
+uniform vec4 post; // x mode (1 outline · 2 Moebius · 3 hand-drawn · 4 one-bit · 5 oil paint · 6 ink), y strength, z time, w pixel scale
+uniform vec3 rightV,upV,ahead;
+uniform vec2 focal;
+float hash(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float lum(vec3 c){return dot(c,vec3(.26,.62,.12));}
+float D(vec2 p){return texture2D(depTex,p).r;}
+// Inverse depth (proportional to 1/z) and metres.
+float W(float d){return max(1.000124-(d*2.-1.),1e-6);}
+float Z(float d){return .52/W(d);}
+// Silhouette and crease strength at p, sampling r pixels out.
+vec2 edgesAt(vec2 p,float r){
+ // Whole pixels only: with nearest depth sampling a fractional offset reads as a false crease.
+ p=(floor(p*res)+.5)/res;r=max(1.,floor(r+.5));
+ vec2 o=r/res;
+ float c=D(p),l=D(p-vec2(o.x,0.)),rr=D(p+vec2(o.x,0.)),u=D(p+vec2(0.,o.y)),dn=D(p-vec2(0.,o.y));
+ float wc=W(c),wl=W(l),wr=W(rr),wu=W(u),wd=W(dn);
+ // A kink is measured against the slope it sits on, so a plane seen edge-on (distant water) stays clean.
+ float gx=abs(wr-wl)*.5,gy=abs(wu-wd)*.5;
+ float kx=abs(wl+wr-2.*wc)/(gx+wc*.004),ky=abs(wu+wd-2.*wc)/(gy+wc*.004);
+ float jump=max(max(abs(wl-wc),abs(wr-wc)),max(abs(wu-wc),abs(wd-wc)))/wc;
+ float far=smoothstep(.9995,1.,c);
+ float z=Z(c);
+ float e1=smoothstep(.25,.6,jump);
+ float e2=smoothstep(.5,1.1,max(kx,ky))*(1.-smoothstep(80.,320.,z));
+ return vec2(max(e1,e2)*(1.-far*(1.-e1)),z);
+}
+float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
+float bayer8(vec2 a){return bayer2(.25*a)*.0625+bayer2(.5*a)*.25+bayer2(a);}
+vec3 kuwahara(vec2 p,float r){
+ // Four overlapping square regions round the pixel; paint with the mean of the calmest one.
+ vec2 px=1./res;vec3 m[4];vec3 s[4];
+ for(int k=0;k<4;k++){m[k]=vec3(0.);s[k]=vec3(0.);}
+ for(int j=0;j<=3;j++)for(int i=0;i<=3;i++){
+  vec2 d=vec2(float(i),float(j))*r/3.;
+  vec3 a=texture2D(colTex,p+vec2(-d.x,-d.y)*px).rgb,b=texture2D(colTex,p+vec2(d.x,-d.y)*px).rgb,
+       c=texture2D(colTex,p+vec2(d.x,d.y)*px).rgb,e=texture2D(colTex,p+vec2(-d.x,d.y)*px).rgb;
+  m[0]+=a;s[0]+=a*a;m[1]+=b;s[1]+=b*b;m[2]+=c;s[2]+=c*c;m[3]+=e;s[3]+=e*e;
+ }
+ vec3 best=m[0]/16.;float bv=1e9;
+ for(int k=0;k<4;k++){vec3 mu=m[k]/16.,v=s[k]/16.-mu*mu;float t=v.r+v.g+v.b;if(t<bv){bv=t;best=mu;}}
+ return best;
+}
+void main(){
+ float mode=post.x,k=post.y,t=post.z,sc=post.w;
+ vec3 o=texture2D(colTex,uv).rgb,c=o;
+ vec2 q=gl_FragCoord.xy*sc;
+ vec4 G=texture2D(grain,q/512.)-.5;
+ float l=lum(o);
+ if(mode<1.5){
+  // Clean outlines: an even ink line round every silhouette and crease, over the colours as they are.
+  vec2 e=edgesAt(uv,1.7/sc);
+  c=mix(o,o*.18+vec3(.02,.02,.03),e.x*.92);
+ }else if(mode<2.5){
+  // Moebius: flat, sunny colour in a few tones, crosshatched shade, white glints, firm brown-black lines.
+  vec2 e=edgesAt(uv,1.8/sc);
+  float n=3.,g=l*n,lq=(floor(g)+smoothstep(.4,.6,fract(g)))/n;
+  vec3 flatc=clamp(o*(lq+.1)/max(l,.03),0.,1.);
+  flatc=mix(vec3(lum(flatc)),flatc,1.25);
+  flatc=mix(flatc,flatc*vec3(1.06,1.,.88)+vec3(.04,.03,0.),.6);
+  float h1=1.-smoothstep(.12,.26,abs(fract((q.x+q.y)/6.)-.5)),h2=1.-smoothstep(.12,.26,abs(fract((q.x-q.y)/6.)-.5));
+  float hatchv=h1*smoothstep(.36,.26,l)+h2*smoothstep(.2,.1,l);
+  flatc=mix(flatc,flatc*.35,clamp(hatchv,0.,1.)*.8*(1.-smoothstep(150.,500.,e.y)));
+  flatc=mix(flatc,vec3(1.,.99,.95),smoothstep(.82,.9,l)*step(D(uv),.9995));
+  c=mix(flatc,vec3(.1,.07,.06),e.x*.95);
+ }else if(mode<3.5){
+  // Hand-drawn: the lines pushed about by a slow wobble and redrawn eight times a second, thicker and
+  // thinner as a pen would make them, over gently papered colour.
+  float step8=floor(t*8.);
+  vec2 wob=vec2(texture2D(grain,(q*.35+step8*vec2(37.,11.))/512.).a,texture2D(grain,(q*.35+step8*vec2(7.,53.)+200.)/512.).a)-.5;
+  vec2 e=edgesAt(uv+wob*3.2/res,(1.6+1.1*(G.a+.5))/sc);
+  vec3 paper=o*(1.+.05*G.r)+vec3(.03,.025,.015);
+  c=mix(paper,vec3(.12,.1,.1),e.x*(.75+.3*(G.b+.5)));
+ }else if(mode<4.5){
+  // One-bit: two inks, outlines, and dithering fixed to directions in the world (mapped round a sphere
+  // about the camera) so it holds still as you turn.
+  vec2 sp=(uv*2.-1.);
+  vec3 ray=normalize(ahead+rightV*sp.x/focal.x+upV*sp.y/focal.y);
+  float px=focal.y*res.y*.5;
+  vec2 sph=vec2(atan(ray.x,-ray.z),asin(clamp(ray.y,-1.,1.)))*px;
+  float th=bayer8(sph);
+  float v=clamp(l*1.35-.12,0.,1.);
+  vec2 e=edgesAt(uv,1.5/sc);
+  float bit=step(th,v)*(1.-e.x);
+  c=mix(vec3(.2,.2,.16),vec3(.9,.93,.82),bit);
+ }else if(mode<5.5){
+  // Oil paint (Kuwahara): colour gathered into calm painted patches, edges kept, on canvas.
+  vec3 p=kuwahara(uv,7./sc);
+  p=mix(vec3(lum(p)),p,1.12);
+  c=p*(1.+.05*G.g+.025*G.r);
+ }else{
+  // Ink everything: every colour change inked, as well as the shapes, over flattened colour.
+  vec2 px=1./res;
+  float tl=lum(texture2D(colTex,uv+vec2(-px.x,px.y)).rgb),tr=lum(texture2D(colTex,uv+px).rgb),bl=lum(texture2D(colTex,uv-px).rgb),br=lum(texture2D(colTex,uv+vec2(px.x,-px.y)).rgb);
+  float cl=lum(texture2D(colTex,uv-vec2(px.x,0.)).rgb),cr=lum(texture2D(colTex,uv+vec2(px.x,0.)).rgb),cu=lum(texture2D(colTex,uv+vec2(0.,px.y)).rgb),cd=lum(texture2D(colTex,uv-vec2(0.,px.y)).rgb);
+  float gx=(tr+2.*cr+br)-(tl+2.*cl+bl),gy=(tl+2.*cu+tr)-(bl+2.*cd+br);
+  float ce=smoothstep(.1,.32,length(vec2(gx,gy)));
+  vec2 e=edgesAt(uv,1.5/sc);
+  float n=5.,g=l*n,lq=(floor(g)+.5)/n;
+  vec3 flatc=clamp(o*lq/max(l,.03),0.,1.);
+  c=mix(flatc,vec3(.06,.05,.07),max(ce*.85,e.x)*.95);
+ }
+ gl_FragColor=vec4(mix(o,c,k),1.);
+}`
