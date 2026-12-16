@@ -452,7 +452,7 @@ function* prepare(){
 }
 let heading=-1
 let wildTime=0
-function render(t){
+function renderView(t){
  wildTime=t
  refreshDetails()
  let scale=min(devicePixelRatio,1.6,Math.sqrt((cpuRaster?250000:2300000)/(innerWidth*innerHeight)))
@@ -651,3 +651,19 @@ function frame(ms){
  requestAnimationFrame(frame)
 }
 let lastDraw=0
+
+// The camera shakes in the worst snowstorms (weather 7–10 when it's cold): the gusts buffet you, harder the
+// worse it gets, in bursts. A finished shelter or flight takes most of it off. (v2.35)
+let shakeK=0
+function render(t){
+ let want=climate.snow&&climate.cond==='blizzard'?smooth(6.5,10,climate.L):0
+ if(sleeping||typeof travel!=='undefined'&&travel||spectator)want=0
+ else if(typeof shelterAt==='function'&&shelterAt(x,z))want*=.25
+ shakeK=mix(shakeK,want,.03)
+ if(shakeK<.005)return renderView(t)
+ let g=.45+.55*max(0,sin(t*.7)+sin(t*1.9+1)*.6)**1.5,a=shakeK*g
+ let n=(f,p)=>sin(t*f+p)+sin(t*f*1.73+p*2.1)*.6+sin(t*f*3.1+p*.7)*.3
+ let dy=a*.012*n(11,0),dp=a*.009*n(13,4),db=a*.035*n(9,2)
+ yaw+=dy;pitch+=dp;bob+=db
+ try{renderView(t)}finally{yaw-=dy;pitch-=dp;bob-=db}
+}

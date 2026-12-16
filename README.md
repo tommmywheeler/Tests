@@ -1,4 +1,22 @@
-# The Last Expedition (v2.34)
+# The Last Expedition (v2.35)
+
+## v2.35 — Storm shake, a cleaner path to the hut
+
+**The camera shakes in the worst snowstorms (weather 7–10, when it's snowing).**
+- **How it feels:** the gusts buffet you in bursts, and it gets worse the worse the storm.
+- **Easing off:** it fades in and out with the weather. A finished shelter takes most of it off.
+- **Not shaken:** sleeping, travelling and watching animals.
+
+**The mountain path was re-planned into one clean line** (tools/summit-bake.js).
+- **The old line:** it kept the planner's 3 m grid. It stepped in a staircase and doubled back on itself in short jinks. Its tread jumped up and down, and the cut ledge left jagged, shadowed facets down the face.
+- **The new line:** the single-cell reversals are dropped, the staircase is simplified away (keeping the real switchbacks), and the line is smoothed and resampled every 2.5 m.
+- **The tread:** it is averaged over about 35 m rather than 20 m, so it rides the slope instead of cutting in and out of it.
+- **The top:** the first 100 m off the summit shelf hold an even grade, notched into the arête and built up over the dips, instead of dropping off the shelf in steps.
+- **Cut banks:** both the banks and the shoulders below slope back further, so the 4 m mesh doesn't break them into spikes.
+
+The path is now about 2.3 km, and a headless walk from the bottom still reaches Halvard's door.
+
+**Cairn bug.** The mountain path's cairns were meant to be 140 m apart. A mismatched spacing (140 against 130) put one every few metres, a row of stone stacks crowding the path. They are now one every 90 m.
 
 ## v2.34 — Animals fight, weaken and die like animals
 

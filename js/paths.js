@@ -143,7 +143,8 @@ function buildPathTile(ti,tj){
    let into=bins[bin]
    into.push([pts0,pts1,gravel,edge])
    // Out in the remote country, a cairn now and then marks the way.
-   if((d<.35||lk)&&floor(acc/(lk?140:130))!==floor((acc-hypot(cx-ax,cz-az))/130)){
+   let every=lk?90:130
+   if((d<.35||lk)&&floor(acc/every)!==floor((acc-hypot(cx-ax,cz-az))/every)){
     let rng=random('cairn'+floor(cx)+','+floor(cz)),u=cx+s1[0]*(w+.8),v=cz+s1[1]*(w+.8),g=groundY(u,v)
     if(waterAt(u,v)<g-.2)into.push(['cairn',u,g,v,rng])
    }
