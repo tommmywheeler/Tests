@@ -64,7 +64,6 @@ const COMMANDS={
   expedition.shelters.push({u:g.u,v:g.v,g:g.g,a:g.a,tier:t,wood:min(2,t),prog:1,dur:WOODDUR[min(2,t)]});saveCamp();say('Built a '+SHELTERS[t].n.toLowerCase())}],
  fire:['','Light a fire in front of you (free)',()=>{expedition.logs[0]++;lightFire(x+sin(yaw)*1.8,z-cos(yaw)*1.8)}],
  warm:['','Warm right up',()=>{warmth=100;say('Toasty')}],
- heal:['','Same as /warm',()=>{warmth=100;say('Toasty')}],
  clear:['','Clear all shelters, fires and chopped trees',()=>{for(let s of expedition.shelters)if(s.gb)gl.deleteBuffer(s.gb.buf);expedition.shelters=[];expedition.fires=[];saveCamp();say('Cleared your camps (felled trees stay felled)')}],
  wildlife:['','Turn the wildlife on or off',()=>{faunaOn=!faunaOn;say(faunaOn?'Wildlife on':'Wildlife off')}],
  nv:['','Night vision (hacker view only; also B)',()=>{if(!DEV.labels){DEV.labels=true}DEV.nv=!DEV.nv;devSync();say(DEV.nv?'Night vision on':'Night vision off')}],

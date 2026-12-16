@@ -1,4 +1,9 @@
-# The Last Expedition (v2.53)
+# The Last Expedition (v2.54)
+
+## v2.54 — /heal fixed
+
+- **`/heal` now sets health, hunger, water and warmth to 100.** An older `/heal` further down the command list (a copy of `/warm`) had the same name and replaced the new one, so it only restored warmth. That old one is removed.
+
 
 ## v2.53 — Plain low-poly tools
 
