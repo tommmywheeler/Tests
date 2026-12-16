@@ -80,6 +80,39 @@ vec3 lookGrade(vec3 c,float d,float lit,float sky){
   // Faint age at the margins.
   vec2 u=gl_FragCoord.xy*look.z/vec2(look.w,900.);u=u*2.-1.;
   c*=1.-k*.05*smoothstep(.6,1.4,length(u*vec2(.8,1.)));
+ }else if(w<5.5){
+  // Expedition film: soft shoulder on the highlights, blacks lifted a touch, sunlight warm and the
+  // shadows blue-grey, a little less saturation, restrained static grain and the gentlest vignette.
+  vec3 hi=max(c-.62,0.);c=c-hi+hi/(1.+hi*1.9);
+  c=mix(c,c*.93+vec3(.045,.05,.06),k);
+  float s=smoothstep(.15,.75,l);
+  c*=mix(vec3(1.),mix(vec3(.93,.97,1.05),vec3(1.045,1.01,.94),s*(1.-.6*sky)),k);
+  c=mix(vec3(lum(c)),c,1.-.12*k);
+  c+=k*.032*G.b*(1.-abs(l-.5)*1.2);
+  vec2 u=gl_FragCoord.xy*look.z/vec2(look.w,900.)*2.-1.;
+  c*=1.-k*.09*smoothstep(.45,1.5,dot(u*vec2(.85,1.),u*vec2(.85,1.)));
+ }else if(w<6.5){
+  // Storybook: rich near, the distance washing into lavender blue, the two kept apart.
+  float far=sky>.5?1.:smoothstep(60.,700.,d);
+  c=mix(vec3(lum(c)),c,1.+k*.22*(1.-far));
+  c=mix(c,mix(c,vec3(.66,.72,.88)*(.55+.6*l),.32),k*far);
+  c+=k*vec3(.03,.018,-.01)*smoothstep(.6,1.,l)*(1.-far);
+  c*=1.+k*.02*G.r;
+ }else if(w<7.5){
+  // Woodblock: a few printed tones, ink that sits thicker and thinner, on warm paper.
+  float n=5.,g=l*n,lq=(floor(g)+smoothstep(.3,.7,fract(g)))/n;
+  c*=mix(1.,lq/max(l,.02),(.6-.45*sky)*k);
+  c=mix(vec3(lum(c)),c,1.-.18*k);
+  c=mix(c,c*vec3(1.03,1.,.92)+vec3(.02,.015,0.),k);
+  c*=1.+k*(.07*G.a+.03*G.r);
+ }else{
+  // Watercolour: paper shows through the lights, the distance thins to a wash, pigment granulates in
+  // the darker passages.
+  float far=sky>.5?.6:smoothstep(50.,650.,d);
+  c=mix(c,mix(c,vec3(.93,.92,.88),.35)+.03,k*far*.6);
+  c=mix(c,vec3(.97,.95,.9),k*.35*smoothstep(.72,1.05,l));
+  c*=1.-k*(1.-l)*(.09*G.r+.07*G.b)*(1.-far*.5);
+  c=mix(vec3(lum(c)),c,1.+.08*k);
  }
  return c;
 }
@@ -169,7 +202,7 @@ float hatch(vec2 uv,vec2 dir,float fw,float base){
 vec3 lookSurface(vec3 col,float lit,float d,vec3 ray){
  float k=look.y,w=look.x;
  // Past where the marks have faded, only the broad pigment drift and the light are left to do.
- if(d>(w<2.5?75.:w<3.5?1e9:210.)){
+ if(d>(w<2.5?75.:w<4.5?210.:w<6.5?1e9:w<7.5?210.:300.)){
   if(w<2.5){float pv=drift(surf.xz*.021+surf.y*.017);col*=1.+k*(pv-.5)*vec3(.13,.05,-.09);col=mix(col,col*mix(vec3(.84,.9,1.1),vec3(1.07,1.,.9),smoothstep(.15,.85,lit)),.55*k);}
   return col;
  }
@@ -197,7 +230,8 @@ vec3 lookSurface(vec3 col,float lit,float d,vec3 ray){
  }else if(w<4.5){
   // Field journal: soft graphite in the shade, laid in two directions as it deepens; a whisper of line
   // where facets meet and along silhouettes. About a sixth of a real sketch.
-  float shade=(1.-lit)*.7+(1.-smoothstep(.15,.62,l))*.75*smoothstep(.95,.6,a.y);
+  float ln=l/(1.-.8*weather.x);
+  float shade=(1.-lit)*.7*(1.-weather.x)+(1.-smoothstep(.15,.62,ln))*.75*smoothstep(.95,.6,a.y);
   float h=hatch(uv,normalize(vec2(.8,.6)),fw,.07)*smoothstep(.15,.55,shade);
   h+=hatch(uv,normalize(vec2(-.5,.86)),fw,.09)*smoothstep(.55,.95,shade)*.7;
   h*=1.-smoothstep(60.,200.,d);
@@ -208,6 +242,29 @@ vec3 lookSurface(vec3 col,float lit,float d,vec3 ray){
   #endif
   vec3 lead=vec3(.32,.31,.33);
   col=mix(col,col*.58+lead*.24,k*min(1.,.5*h+.5*e));
+ }else if(w<6.5){
+  // Storybook: light laid on in two soft bands, like a painted illustration, and the lit side warmed.
+  float band=smoothstep(.28,.42,sun)*.55+smoothstep(.62,.74,sun)*.45;
+  col*=mix(1.,mix(.9,1.07,band),k*mix(1.,.35,smoothstep(.7,.95,a.y)));
+  col=mix(col,col*vec3(1.04,1.,.94),k*band*.6);
+ }else if(w<7.5){
+  // Woodblock: the grain of the block in the ink, and fine parallel cuts in the darker passages.
+  float near=1.-smoothstep(.05,.25,fw);
+  float wood=drift(vec2(uv.x*.35+uv.y*.1,uv.y*5.5))-.5;
+  col*=1.+k*.07*wood*near;
+  float ln=l/(1.-.8*weather.x);
+  float shade=(1.-lit)*.6*(1.-weather.x)+(1.-smoothstep(.1,.42,ln))*.8*smoothstep(.95,.6,a.y);
+  float h=hatch(uv,normalize(vec2(.94,.34)),fw,.06)*smoothstep(.45,.85,shade)*(1.-smoothstep(70.,210.,d));
+  col=mix(col,col*.6,k*.4*h);
+ }else{
+  // Watercolour: washes that bloom unevenly across a surface, and pigment gathering where facets meet.
+  float bloom=fbm(surf.xz*.07+surf.y*.05+7.)-.5;
+  col*=1.+k*bloom*vec3(.12,.09,.06)*(1.-smoothstep(120.,300.,d));
+  float e=0.;
+  #ifdef GL_OES_standard_derivatives
+  e=clamp(length(fwidth(N))*.9,0.,1.)*(1.-smoothstep(20.,90.,d));
+  #endif
+  col*=1.-k*.14*e;
  }
  return col;
 }
@@ -285,7 +342,7 @@ void main(){
   col*=.9+.1*smoothstep(0.,26.,d);
  }
  // Not on grass blades (too small to carry a mark), water, spray or particles.
- if(look.y>0.&&look.x>1.5&&abs(look.x-3.)>.5&&mirrorPass<.5&&(type<.5||abs(type-2.)<.5||type>8.5||abs(type-4.)<.5))col=lookSurface(col,lit,d,ray);
+ if(look.y>0.&&look.x>1.5&&abs(look.x-3.)>.5&&abs(look.x-5.)>.5&&mirrorPass<.5&&(type<.5||abs(type-2.)<.5||type>8.5||abs(type-4.)<.5))col=lookSurface(col,lit,d,ray);
  // Haze pools between slopes and thins above the summits.
  float haze=1.-exp(-.00043*d-.57*(1.-exp(-.005*d)));
  haze*=1.-.38*smoothstep(320.,860.,loc.y);

@@ -49,6 +49,10 @@
   gouache:{label:'Gouache',look:2},
   canvas:{label:'Linen canvas',look:3},
   journal:{label:'Field journal',look:4},
+  film:{label:'Expedition film',look:5},
+  storybook:{label:'Storybook',look:6},
+  woodblock:{label:'Woodblock',look:7},
+  watercolour:{label:'Watercolour',look:8},
  }
  const names=Object.keys(finishes)
  let saved={};try{saved=JSON.parse(localStorage.getItem('tle.finish')||'{}')}catch{}

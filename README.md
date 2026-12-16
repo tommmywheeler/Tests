@@ -1,4 +1,33 @@
-# The Last Expedition (v2.36)
+# The Last Expedition (v2.37)
+
+## v2.37 — Visual filters, second batch: Expedition film, Storybook, Woodblock, Watercolour
+
+These sit alongside v2.36's looks, with the same controls (J, /filter, the Visuals panel in the pause menu). Original is still the default.
+
+**Expedition film.**
+- A soft shoulder on the highlights, and blacks lifted a touch.
+- Warm sunlight and blue-grey shadows, with the warmth held back in the sky so it never turns sepia.
+- Slightly less saturation, restrained static grain in the mid-tones, and the gentlest vignette.
+- There is no surface pass, so it costs almost nothing.
+
+**Storybook.**
+- Richer, more saturated colour near you, with the distance washing into lavender blue, so foreground and background separate.
+- Light is laid on in two soft bands, like an illustration, softened on flat ground so terrain doesn't go blotchy. The lit side is warmed.
+
+**Woodblock.**
+- About five printed tones, held back in the sky so it doesn't ring around the sun.
+- The block's grain shows in the ink, and the ink sits thicker and thinner.
+- Fine parallel cuts appear only in the deepest passages. They are judged against the night's light, so they don't flood the screen after dark.
+- There are no outlines.
+
+**Watercolour.**
+- Paper shows through the lights, and the distance thins into a wash.
+- Washes bloom unevenly across large surfaces, and pigment granulates in darker passages and gathers where facets meet.
+- Near objects and silhouettes stay crisp.
+
+The Field journal's pencil is now also judged against the night's light.
+
+**Cost** (software renderer, worst case): Film about +1%; Storybook, Woodblock and Watercolour about +5% each.
 
 ## v2.36 — Visual filters, first batch: Gouache, Linen canvas, Field journal
 
