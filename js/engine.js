@@ -119,12 +119,14 @@ function program(v,f){
  gl.attachShader(p,shader(v,gl.VERTEX_SHADER));gl.attachShader(p,shader(f,gl.FRAGMENT_SHADER))
  gl.linkProgram(p)
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
- for(let name of ['tint','fires','climate2','weather','time','shadowPass','rightV','upV','ahead','eye','focal','mirrorPass','mirror','plane','viewport','objOn','objRot','objPos','fade','shadowC','shadowS','animC','animS','animShadows','nightv'])p[name]=gl.getUniformLocation(p,name)
+ for(let name of ['tint','fires','climate2','weather','time','shadowPass','rightV','upV','ahead','eye','focal','mirrorPass','mirror','plane','viewport','objOn','objRot','objPos','fade','shadowC','shadowS','animC','animS','animShadows','nightv','look','grain'])p[name]=gl.getUniformLocation(p,name)
  return p
 }
 function buffer(data){
  let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return b
 }
+// The world look (prints.js): which treatment, its strength, and whether it's showing (Compare hides it).
+const LOOK={id:0,k:0,on:true}
 let geo,sky,screen,texture,reflection,mirrorFB,previousView,mesh=[]
 // Float XYZ and four packed bytes (RGB in 1/112 units plus material).
 // Keep the HDR headroom needed by the snow highlights and spray.
@@ -368,7 +370,36 @@ function setupReflection(){
 }
 function* prepare(){
  if(!gl)throw Error('Enable WebGL in your browser to play The Last Expedition.')
- geo=program(vs,fs);sky=program(skyVS,skyFS);screen=buffer(new Float32Array([-1,-1,3,-1,-1,3]))
+ // Facet normals and pixel footprints for the looks (prints.js); without the extension they fall back.
+ const deriv=gl.getExtension('OES_standard_derivatives'),ext=deriv?'#extension GL_OES_standard_derivatives : enable\n':''
+ geo=program(vs,ext+fs);sky=program(skyVS,ext+skyFS)
+ // The looks' screen textures (paper tooth and mottle, canvas fibres, fine grain), made once here as one
+ // tiling 512² texture on unit 5 rather than worked out per pixel. Every pattern wraps exactly.
+ {
+  const N=512,data=new Uint8Array(N*N*4)
+  const H=(i,j,s)=>{let h=Math.imul(i|0,374761393)+Math.imul(j|0,668265263)+Math.imul(s,982451653)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296}
+  // Periodic value noise: cx by cy cells across the tile.
+  const vn=(x,y,cx,cy,s)=>{let u=x/N*cx,v=y/N*cy,i=Math.floor(u),j=Math.floor(v),fu=u-i,fv=v-j;fu=fu*fu*(3-2*fu);fv=fv*fv*(3-2*fv)
+   const g=(a,b)=>H(((a%cx)+cx)%cx,((b%cy)+cy)%cy,s)
+   return (g(i,j)*(1-fu)+g(i+1,j)*fu)*(1-fv)+(g(i,j+1)*(1-fu)+g(i+1,j+1)*fu)*fv}
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+   const mottle=vn(x,y,2,2,1)*.6+vn(x,y,6,6,2)*.4
+   const fib=vn(x+y*.2,y,46,256,3)*.5+vn(x,y+x*.06,256,40,4)*.5
+   const paperT=(mottle-.5)*.8+(fib-.5)*.5+(H(x,y,5)-.5)*.35
+   const v=vn(x,y,256,8,6)-.5,h=vn(x,y,8,256,7)-.5,v2=vn(x,y,118,4,8)-.5,h2=vn(x,y,4,118,9)-.5
+   const tooth=Math.sin(x*Math.PI*2*150/N+v*3)*Math.sin(y*Math.PI*2*150/N+h*3)
+   const weaveT=v*.55+h*.55+v2*.35+h2*.35+tooth*.12+(vn(x,y,30,30,10)-.5)*.2
+   const o=(y*N+x)*4
+   data[o]=Math.max(0,Math.min(255,128+paperT*160));data[o+1]=Math.max(0,Math.min(255,128+weaveT*150))
+   data[o+2]=H(x,y,11)*255;data[o+3]=vn(x,y,3,3,12)*255
+  }
+  const t=gl.createTexture();gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,t)
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,data)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT)
+  gl.activeTexture(gl.TEXTURE0)
+  for(let p of [geo,sky]){gl.useProgram(p);gl.uniform1i(p.grain,5)}
+ };screen=buffer(new Float32Array([-1,-1,3,-1,-1,3]))
  yield* buildScene()
  $('loading').textContent="Preparing the landscape…"
  yield
@@ -462,6 +493,7 @@ function renderView(t){
  for(let p of [geo,sky]){
   gl.useProgram(p);gl.uniform3f(p.rightV,cs,0,sn);gl.uniform3f(p.ahead,sn*cp,sp,-cs*cp);gl.uniform3f(p.upV,-sn*sp,cp,cs*sp)
   gl.uniform2f(p.focal,f*H/W,f);gl.uniform1f(p.time,t);gl.uniform3f(p.weather,climate.night,climate.storm,+climate.snow);gl.uniform4f(p.climate2,climate.dusk,climate.fog,climate.cloud,climate.flash);gl.uniform2f(p.nightv,DEV.nv?1:0,0)
+  gl.uniform4f(p.look,LOOK.id,LOOK.on?LOOK.k:0,900/H,900*W/H)
  }
  gl.useProgram(geo);gl.uniform3f(geo.eye,x,y+eyeHeight+bob,z);gl.uniform4fv(geo.fires,fireLights())
  if(slot===1&&BUILD.on&&!act)BUILD.ghost=ghostCalc();else BUILD.ghost=null

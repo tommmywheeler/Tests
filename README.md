@@ -1,4 +1,41 @@
-# The Last Expedition (v2.35)
+# The Last Expedition (v2.36)
+
+## v2.36 — Visual filters, first batch: Gouache, Linen canvas, Field journal
+
+Built on ChatGPT's Paper finish (js/prints.js, a4232dd), which is kept unchanged as an option. **Original rendering stays the default.**
+
+**Controls.**
+- **J** cycles the filters.
+- **/filter** lists them. **/filter gouache 60** sets Gouache at 60%, and **/filter off** goes back to the original.
+- **Pause menu:** a **Visuals** panel has a filter selector, a 0–100% strength slider, and a **Hold to compare** button that shows the original while held. The view isn't dimmed while you're over the panel.
+- The choice is remembered between sessions.
+
+**How the looks are drawn.** Each has three layers, all inside the existing world and sky shaders (shaders.js `lookSurface`, `lookGrade`), so the interface is never touched.
+- **Surface pass:** marks are fixed to the surface. Animals and people use their own model space, so marks stay on them as they move. Marks fade as they shrink below a pixel, so they don't crawl or shimmer. Facet normals come from `OES_standard_derivatives`, with a fallback.
+- **Colour treatment:** before the haze and after the atmosphere.
+- **Screen finishing:** static, from one 512² tiling texture made once at load (paper tooth and mottle, canvas fibres, grain) and sampled. It is never animated.
+
+**Gouache.**
+- Dry-brush strokes are laid along each surface. The paper catches on their ridges, and they fade out beyond about 70 m.
+- Pigment drifts warm and cool across a hillside.
+- Shadows are richer and cooler and lit faces warmer.
+- Colour is held in soft tonal groups with a little more body, and a faint paper tooth sits over it.
+
+**Linen canvas.**
+- A woven texture made of uneven warp and weft fibre streaks with a soft tooth, rather than a grid. An earlier thread pattern read as a screen door and was replaced.
+- The weave shows most in the mid-tones, with a gentle S-curve and warmer highlights.
+
+**Field journal.**
+- Muted, warm colour on aged paper, with faint age at the margins.
+- Soft graphite hatching sits in the shade, laid in two directions as it deepens. It is fixed to the surface and keeps its spacing on screen by blending two octaves with distance. It sits only in cast shadow on flat ground, where perspective made it converge.
+- There is a whisper of line where facets meet and along silhouettes. It is meant to be about a sixth as strong as a sketch filter.
+
+**Cost.** Timed on the software renderer, the only GPU in the test machine, where shader maths is the whole frame, so this is a worst case.
+- **Original and Paper:** unchanged. With the filter off, the looks cost one uniform branch.
+- **Canvas:** about +3%.
+- **Gouache and Journal:** about +10% each.
+
+Grass blades, water, spray and particles skip the surface pass.
 
 ## v2.35 — Storm shake, a cleaner path to the hut
 

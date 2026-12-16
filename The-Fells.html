@@ -168,7 +168,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.35</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.36</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -1170,6 +1170,44 @@ vec3 finishColor(vec3 c){
  return c+.016*(hash(gl_FragCoord.xy)-.5);
 }
 const vec3 sunRay=vec3(-.273,.333,-.902);
+// --- Looks (v2.36) ---------------------------------------------------------------------------------------
+// look: x which (0 off · 2 gouache · 3 canvas · 4 field journal · 5 expedition film · 6 storybook ·
+// 7 woodblock · 8 watercolour), y strength 0–1, z screen scale (pixels to a 900-line screen), w unused.
+// Paper (1) is ChatGPT's CSS finish in prints.js and never reaches the shaders.
+uniform vec4 look;
+float lum(vec3 c){return dot(c,vec3(.26,.62,.12));}
+// Screen texture coordinates, steady at any resolution.
+vec2 sq(){return gl_FragCoord.xy*look.z;}
+// The screen textures, baked once (engine.js): r paper, g canvas fibres, b fine grain, a broad mottle.
+uniform sampler2D grain;
+vec4 grainAt(vec2 q){return texture2D(grain,q/512.)-.5;}
+vec3 lookGrade(vec3 c,float d,float lit,float sky){
+ float k=look.y,w=look.x;vec2 q=sq();float l=lum(c);vec4 G=grainAt(q);
+ if(w<2.5){
+  // Gouache: colour held in a few soft tonal groups, cool half-tones, warm lights, a little more body.
+  float n=8.,g=l*n,lq=(floor(g)+smoothstep(.25,.75,fract(g)))/n;
+  c*=mix(1.,lq/max(l,.02),.42*k);
+  c=mix(vec3(lum(c)),c,1.+.14*k*smoothstep(.08,.3,l));
+  c+=k*(vec3(.035,.02,-.02)*smoothstep(.55,.95,l)-vec3(.012,.0,-.03)*(1.-smoothstep(.1,.5,l)));
+  c*=1.+k*.035*G.r;
+ }else if(w<3.5){
+  // Linen canvas: gentle S-curve, warmer lights, and the weave catching the light in the mid-tones.
+  vec3 cc=clamp(c,0.,1.);c=mix(c,c+(cc*cc*(3.-2.*cc)-cc),.32*k);
+  c+=k*vec3(.04,.022,-.008)*smoothstep(.5,1.,l);
+  float mid=1.-abs(l-.55)*1.3;
+  c*=1.+k*(.06*G.g*(.6+.4*mid)+.02*G.a);
+ }else if(w<4.5){
+  // Field journal: muted, a little warm, on old paper; pencil lives in the surface pass.
+  c=mix(vec3(l),c,1.-.32*k);
+  c=mix(c,c*vec3(1.04,1.0,.9)+vec3(.035,.03,.01),.8*k);
+  c=mix(c,vec3(.93,.89,.8),.06*k*smoothstep(.6,1.,l));
+  c*=1.+k*(.055*G.r-.03*smoothstep(-.15,.35,G.a));
+  // Faint age at the margins.
+  vec2 u=gl_FragCoord.xy*look.z/vec2(look.w,900.);u=u*2.-1.;
+  c*=1.-k*.05*smoothstep(.6,1.4,length(u*vec2(.8,1.)));
+ }
+ return c;
+}
 `
 const vs=`precision highp float;
 attribute vec3 pos, color;
@@ -1179,9 +1217,10 @@ uniform vec2 focal;
 uniform float time,shadowPass,mirrorPass,plane,objOn,shadowS,animS;
 uniform mat3 objRot;
 uniform vec3 objPos,shadowC,animC;
-varying vec3 paint,loc,shade,shade2;
+varying vec3 paint,loc,shade,shade2,surf;
 varying float type;
 void main(){
+ surf=pos;
  vec3 p=objOn>.5?objRot*pos+objPos:pos;vec3 pigment=color/112.;
  // The material is in the low 4 bits; 16 marks a tree canopy, which sways more than scrub and grass do,
  // swinging further the higher it is in the crown.
@@ -1208,7 +1247,7 @@ void main(){
  gl_Position=vec4(dot(delta,rightV)*focal.x,dot(delta,upV)*focal.y,z*1.000124-.52,z);
 }`
 const fs=`precision highp float;
-varying vec3 paint,loc,shade,shade2;
+varying vec3 paint,loc,shade,shade2,surf;
 varying float type;
 uniform vec3 eye;
 uniform float time,shadowPass,mirrorPass,plane,fade;
@@ -1233,6 +1272,69 @@ float shadowIn(sampler2D map,vec3 s,float texel){
  mat2 rot=mat2(cos(r),sin(r),-sin(r),cos(r));
  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)l+=testShadow(map,uv+rot*vec2(float(i),float(j))*texel*1.25,z);
  return mix(l/9.,1.,smoothstep(.8,.99,e));
+}
+// --- the looks' surface pass: marks fixed to the surface (the model's own space for animals and people),
+// fading as they shrink below a pixel so nothing crawls or shimmers.
+#ifdef GL_OES_standard_derivatives
+vec3 facetN(vec3 p){return normalize(cross(dFdx(p),dFdy(p)));}
+float foot(vec3 p){return length(fwidth(p));}
+#else
+vec3 facetN(vec3 p){return vec3(0.,1.,0.);}
+float foot(vec3 p){return .002*length(p-eye);}
+#endif
+float fbm(vec2 p){return drift(p)*.65+drift(p*2.37+7.)*.35;}
+// Hatching that keeps its spacing on screen: two octaves of world-fixed lines, blended by distance.
+float hatch(vec2 uv,vec2 dir,float fw,float base){
+ float lv=log2(max(fw*5.,base)/base),i=floor(lv),f=fract(lv);
+ float s0=base*exp2(i),s1=s0*2.,t0=dot(uv,dir)/s0,t1=dot(uv,dir)/s1;
+ float wob=.12*(drift(uv*3.1)-.5);
+ float h0=1.-smoothstep(.08,.24,abs(fract(t0+wob)-.5)),h1=1.-smoothstep(.08,.24,abs(fract(t1+wob)-.5));
+ return mix(h0,h1,f);
+}
+vec3 lookSurface(vec3 col,float lit,float d,vec3 ray){
+ float k=look.y,w=look.x;
+ // Past where the marks have faded, only the broad pigment drift and the light are left to do.
+ if(d>(w<2.5?75.:w<3.5?1e9:210.)){
+  if(w<2.5){float pv=drift(surf.xz*.021+surf.y*.017);col*=1.+k*(pv-.5)*vec3(.13,.05,-.09);col=mix(col,col*mix(vec3(.84,.9,1.1),vec3(1.07,1.,.9),smoothstep(.15,.85,lit)),.55*k);}
+  return col;
+ }
+ vec3 Nl=facetN(surf),N=facetN(loc);
+ if(dot(N,ray)>0.)N=-N;
+ vec3 a=abs(Nl);
+ vec2 uv=a.y>a.x&&a.y>a.z?surf.xz:a.x>a.z?surf.zy:surf.xy;
+ float fw=foot(surf),l=lum(col);
+ float sun=clamp(dot(N,normalize(sunRay)),0.,1.)*lit;
+ if(w<2.5){
+  // Gouache: dry-brush strokes laid along the surface, paper catching on their ridges; pigment drifting
+  // warm and cool across a hillside; cool, rich shadows and warm lit faces.
+  float near=1.-smoothstep(.06,.3,fw);
+  vec2 st=vec2(uv.x*.62+uv.y*.21,(uv.y-uv.x*.34)*2.4);
+  near*=1.-smoothstep(20.,70.,d);
+  float b=fbm(st*1.6),dry=smoothstep(.58,.8,b),wet=1.-smoothstep(.22,.48,b);
+  col=mix(col,col*1.1+.02,dry*.55*k*near);
+  col*=1.-.08*wet*k*near;
+  float pv=fbm(surf.xz*.021+surf.y*.017);
+  col*=1.+k*(pv-.5)*vec3(.13,.05,-.09);
+  col=mix(col,col*mix(vec3(.84,.9,1.1),vec3(1.07,1.,.9),smoothstep(.15,.85,lit*.7+sun*.3)),.55*k);
+ }else if(w<3.5){
+  // Canvas: only a faint warmth on the sunlit faces; the cloth is on the screen.
+  col*=1.+k*.04*sun*vec3(1.,.6,.1);
+ }else if(w<4.5){
+  // Field journal: soft graphite in the shade, laid in two directions as it deepens; a whisper of line
+  // where facets meet and along silhouettes. About a sixth of a real sketch.
+  float shade=(1.-lit)*.7+(1.-smoothstep(.15,.62,l))*.75*smoothstep(.95,.6,a.y);
+  float h=hatch(uv,normalize(vec2(.8,.6)),fw,.07)*smoothstep(.15,.55,shade);
+  h+=hatch(uv,normalize(vec2(-.5,.86)),fw,.09)*smoothstep(.55,.95,shade)*.7;
+  h*=1.-smoothstep(60.,200.,d);
+  float e=0.;
+  #ifdef GL_OES_standard_derivatives
+  e=clamp(length(fwidth(N))*1.2,0.,1.)*(1.-smoothstep(25.,120.,d));
+  e=max(e,smoothstep(.04,.18,fwidth(d)/max(d,1.))*(1.-smoothstep(80.,300.,d)));
+  #endif
+  vec3 lead=vec3(.32,.31,.33);
+  col=mix(col,col*.58+lead*.24,k*min(1.,.5*h+.5*e));
+ }
+ return col;
 }
 vec3 water(vec3 ray,float dist,float light){
  float lake=paint.y,deep=smoothstep(.0,.96,paint.x);
@@ -1307,6 +1409,8 @@ void main(){
   col+=vec3(.17,.16,.14)*smoothstep(480.,790.,loc.y)*smoothstep(.39,.72,paint.b);
   col*=.9+.1*smoothstep(0.,26.,d);
  }
+ // Not on grass blades (too small to carry a mark), water, spray or particles.
+ if(look.y>0.&&look.x>1.5&&abs(look.x-3.)>.5&&mirrorPass<.5&&(type<.5||abs(type-2.)<.5||type>8.5||abs(type-4.)<.5))col=lookSurface(col,lit,d,ray);
  // Haze pools between slopes and thins above the summits.
  float haze=1.-exp(-.00043*d-.57*(1.-exp(-.005*d)));
  haze*=1.-.38*smoothstep(320.,860.,loc.y);
@@ -1354,6 +1458,7 @@ void main(){
  // any light; everything else is grey.
  if(nightv.x>.5&&nightv.y>.5){float l=dot(col,vec3(.299,.587,.114));gl_FragColor=vec4(mix(vec3(.62,1.,.6),vec3(.95,1.,.92),l),1.);return;}
  vec3 outc=mirrorPass>.5?col:finishColor(atmosphere(col,d,time));
+ if(look.y>0.&&look.x>1.5&&mirrorPass<.5)outc=lookGrade(outc,d,lit,0.);
  outc+=paint*glow*(.12+.88*weather.x);
  if(nightv.x>.5)outc=nvGrey(outc);
  gl_FragColor=vec4(outc,opacity);
@@ -1388,6 +1493,7 @@ void main(){
  col+=weather.x*(1.-cov)*(vec3(.85,.88,.95)*(1.-smoothstep(.018,.022,m))+vec3(.12,.14,.2)*exp(-9.*m));
  col+=weather.x*(1.-cov)*step(.997,hash(floor(ray.xy*390.+ray.z*50.)))*smoothstep(.02,.45,h);
  vec3 sc=mirrorPass>.5?col:finishColor(atmosphere(col,1600.,time));
+ if(look.y>0.&&look.x>1.5&&mirrorPass<.5)sc=lookGrade(sc,1600.,1.,1.);
  gl_FragColor=vec4(nightv.x>.5?nvGrey(sc)*.85:sc,1.);
 }`
 
@@ -10051,12 +10157,14 @@ function program(v,f){
  gl.attachShader(p,shader(v,gl.VERTEX_SHADER));gl.attachShader(p,shader(f,gl.FRAGMENT_SHADER))
  gl.linkProgram(p)
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
- for(let name of ['tint','fires','climate2','weather','time','shadowPass','rightV','upV','ahead','eye','focal','mirrorPass','mirror','plane','viewport','objOn','objRot','objPos','fade','shadowC','shadowS','animC','animS','animShadows','nightv'])p[name]=gl.getUniformLocation(p,name)
+ for(let name of ['tint','fires','climate2','weather','time','shadowPass','rightV','upV','ahead','eye','focal','mirrorPass','mirror','plane','viewport','objOn','objRot','objPos','fade','shadowC','shadowS','animC','animS','animShadows','nightv','look','grain'])p[name]=gl.getUniformLocation(p,name)
  return p
 }
 function buffer(data){
  let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return b
 }
+// The world look (prints.js): which treatment, its strength, and whether it's showing (Compare hides it).
+const LOOK={id:0,k:0,on:true}
 let geo,sky,screen,texture,reflection,mirrorFB,previousView,mesh=[]
 // Float XYZ and four packed bytes (RGB in 1/112 units plus material).
 // Keep the HDR headroom needed by the snow highlights and spray.
@@ -10300,7 +10408,36 @@ function setupReflection(){
 }
 function* prepare(){
  if(!gl)throw Error('Enable WebGL in your browser to play The Last Expedition.')
- geo=program(vs,fs);sky=program(skyVS,skyFS);screen=buffer(new Float32Array([-1,-1,3,-1,-1,3]))
+ // Facet normals and pixel footprints for the looks (prints.js); without the extension they fall back.
+ const deriv=gl.getExtension('OES_standard_derivatives'),ext=deriv?'#extension GL_OES_standard_derivatives : enable\n':''
+ geo=program(vs,ext+fs);sky=program(skyVS,ext+skyFS)
+ // The looks' screen textures (paper tooth and mottle, canvas fibres, fine grain), made once here as one
+ // tiling 512² texture on unit 5 rather than worked out per pixel. Every pattern wraps exactly.
+ {
+  const N=512,data=new Uint8Array(N*N*4)
+  const H=(i,j,s)=>{let h=Math.imul(i|0,374761393)+Math.imul(j|0,668265263)+Math.imul(s,982451653)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296}
+  // Periodic value noise: cx by cy cells across the tile.
+  const vn=(x,y,cx,cy,s)=>{let u=x/N*cx,v=y/N*cy,i=Math.floor(u),j=Math.floor(v),fu=u-i,fv=v-j;fu=fu*fu*(3-2*fu);fv=fv*fv*(3-2*fv)
+   const g=(a,b)=>H(((a%cx)+cx)%cx,((b%cy)+cy)%cy,s)
+   return (g(i,j)*(1-fu)+g(i+1,j)*fu)*(1-fv)+(g(i,j+1)*(1-fu)+g(i+1,j+1)*fu)*fv}
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+   const mottle=vn(x,y,2,2,1)*.6+vn(x,y,6,6,2)*.4
+   const fib=vn(x+y*.2,y,46,256,3)*.5+vn(x,y+x*.06,256,40,4)*.5
+   const paperT=(mottle-.5)*.8+(fib-.5)*.5+(H(x,y,5)-.5)*.35
+   const v=vn(x,y,256,8,6)-.5,h=vn(x,y,8,256,7)-.5,v2=vn(x,y,118,4,8)-.5,h2=vn(x,y,4,118,9)-.5
+   const tooth=Math.sin(x*Math.PI*2*150/N+v*3)*Math.sin(y*Math.PI*2*150/N+h*3)
+   const weaveT=v*.55+h*.55+v2*.35+h2*.35+tooth*.12+(vn(x,y,30,30,10)-.5)*.2
+   const o=(y*N+x)*4
+   data[o]=Math.max(0,Math.min(255,128+paperT*160));data[o+1]=Math.max(0,Math.min(255,128+weaveT*150))
+   data[o+2]=H(x,y,11)*255;data[o+3]=vn(x,y,3,3,12)*255
+  }
+  const t=gl.createTexture();gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,t)
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,data)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT)
+  gl.activeTexture(gl.TEXTURE0)
+  for(let p of [geo,sky]){gl.useProgram(p);gl.uniform1i(p.grain,5)}
+ };screen=buffer(new Float32Array([-1,-1,3,-1,-1,3]))
  yield* buildScene()
  $('loading').textContent="Preparing the landscape…"
  yield
@@ -10394,6 +10531,7 @@ function renderView(t){
  for(let p of [geo,sky]){
   gl.useProgram(p);gl.uniform3f(p.rightV,cs,0,sn);gl.uniform3f(p.ahead,sn*cp,sp,-cs*cp);gl.uniform3f(p.upV,-sn*sp,cp,cs*sp)
   gl.uniform2f(p.focal,f*H/W,f);gl.uniform1f(p.time,t);gl.uniform3f(p.weather,climate.night,climate.storm,+climate.snow);gl.uniform4f(p.climate2,climate.dusk,climate.fog,climate.cloud,climate.flash);gl.uniform2f(p.nightv,DEV.nv?1:0,0)
+  gl.uniform4f(p.look,LOOK.id,LOOK.on?LOOK.k:0,900/H,900*W/H)
  }
  gl.useProgram(geo);gl.uniform3f(geo.eye,x,y+eyeHeight+bob,z);gl.uniform4fv(geo.fires,fireLights())
  if(slot===1&&BUILD.on&&!act)BUILD.ghost=ghostCalc();else BUILD.ghost=null
@@ -11494,16 +11632,24 @@ COMMANDS.test=['','Visit the architecture study. Escape returns.',()=>{
 </script>
 <script>
 // ===== prints.js =====
-// Optional print finishes. Make a seamless tile only when a finish is selected.
-// Keep the overlay directly above the world canvas, below the HUD.
+// Visual filters ("finishes"): the original look, ChatGPT's Paper grain (a CSS layer over the world canvas), and
+// the shader looks (v2.36), which are drawn into the world itself (shaders.js lookSurface / lookGrade) so
+// they never touch the interface. J cycles, /filter lists or sets, and the pause menu has a Visuals panel
+// with a selector, a strength slider and a hold-to-compare button. The choice is remembered.
 ;(()=>{
- const layer=document.createElement('div')
+ // Headless checks run without a real page: keep the filter logic, skip the DOM.
+ const DOM=typeof canvas.after==='function'&&typeof document.head?.append==='function'
+ const layer=DOM?document.createElement('div'):{style:{setProperty(){}},dataset:{}}
  layer.id='printFinish'
  layer.style.cssText='position:fixed;inset:0;pointer-events:none;display:none;mix-blend-mode:soft-light'
- canvas.after(layer)
+ if(DOM)canvas.after(layer)
  const style=document.createElement('style')
  style.textContent='body:not(.paused) #view[data-print]{filter:var(--print-grade)}body.film #printFinish,body.hideui #printFinish{visibility:visible!important}'
- document.head.append(style)
+  +'#looks{display:none;position:fixed;left:50%;top:calc(50% + 74px);transform:translateX(-50%);z-index:9;background:#1d1915e6;border:1px solid #997951;color:#ffdf9f;font:15px RS,serif;padding:10px 14px;border-radius:6px;gap:10px;align-items:center;white-space:nowrap}'
+  +'body.paused:not(.packing):not(.talking) #looks{display:flex}#looks select,#looks button{font:14px RS,serif;background:#2c251f;color:#ffdf9f;border:1px solid #997951;border-radius:4px;padding:3px 6px}'
+  +'#looks input{width:120px;accent-color:#c9a25f}#looks b{font-weight:normal;min-width:36px;text-align:right}#looks button{cursor:pointer;user-select:none}'
+  +'body.paused:has(#looks:hover) #view{filter:none!important}'
+ if(DOM)document.head.append(style)
  function tile(draw){
   const sheet=document.createElement('canvas'),size=384
   sheet.width=sheet.height=size
@@ -11525,37 +11671,67 @@ COMMANDS.test=['','Visit the architecture study. Escape returns.',()=>{
   draw(rnd,stroke,size,ctx)
   return 'url('+sheet.toDataURL()+')'
  }
+ // Each finish: a label, and either ChatGPT's CSS layer (grade + tile) or a shader look id (shaders.js).
  const finishes={
-  off:null,
-  paper:{grade:'sepia(.12) saturate(.96) contrast(1.03)',strength:.29,make:()=>tile((r,line,n)=>{
+  off:{label:'Original'},
+  paper:{label:'Paper',grade:'sepia(.12) saturate(.96) contrast(1.03)',strength:.29,make:()=>tile((r,line,n)=>{
    for(let i=0;i<1900;i++){
     let a=r()*6.283,d=1+r()*7
     line(r()*n,r()*n,d*Math.cos(a),d*Math.sin(a),r()<.5?'#fff6e452':'#34293946',.45+r())
    }
-  })}
+  })},
+  gouache:{label:'Gouache',look:2},
+  canvas:{label:'Linen canvas',look:3},
+  journal:{label:'Field journal',look:4},
  }
  const names=Object.keys(finishes)
- let current='off',amount=100
- function set(name,level=amount,notify=true){
-  if(!names.includes(name)||!Number.isFinite(level))return say('Choose '+names.join(', ')+' and optionally a strength from 0 to 100.')
-  current=name;amount=Math.max(0,Math.min(100,level))
-  const f=finishes[name]
-  if(f&&amount){
+ let saved={};try{saved=JSON.parse(localStorage.getItem('tle.finish')||'{}')}catch{}
+ let current=names.includes(saved.name)?saved.name:'off',amount=Number.isFinite(saved.amount)?saved.amount:100
+ function apply(){
+  const f=finishes[current],k=amount/100
+  if(f.make&&k){
    layer.style.backgroundImage=f.image??=f.make()
-   layer.style.opacity=f.strength*amount/100
-   layer.style.display='block'
-   canvas.dataset.print=name
-   canvas.style.setProperty('--print-grade',f.grade)
-  }else{
-   layer.style.display='none';delete canvas.dataset.print
-  }
-  if(notify)notice('Finish · '+name+(f?' '+amount+'%':''))
+   layer.style.opacity=f.strength*k
+   layer.style.display=LOOK.on?'block':'none'
+   canvas.dataset.print=current
+   canvas.style?.setProperty('--print-grade',LOOK.on?f.grade:'none')
+  }else{layer.style.display='none';if(canvas.dataset)delete canvas.dataset.print}
+  LOOK.id=f.look||0;LOOK.k=f.look?k:0
+  try{localStorage.setItem('tle.finish',JSON.stringify({name:current,amount}))}catch{}
+  sync()
+ }
+ function set(name,level=amount,notify=true){
+  if(!names.includes(name)||!Number.isFinite(level))return say('Filters: '+names.join(', ')+'. /filter gouache 60 sets one at 60%; /filter off for the original.')
+  current=name;amount=Math.max(0,Math.min(100,Math.round(level)))
+  apply()
+  if(notify)notice('Filter · '+finishes[name].label+(name==='off'?'':' '+amount+'%'))
  }
  const next=()=>set(names[(names.indexOf(current)+1)%names.length],amount||100)
- COMMANDS.filter=['[style] [0–100]','J cycles '+names.join(', '),([name,level])=>name?set(name.toLowerCase(),level===undefined?amount||100:Number(level)):next()]
+ COMMANDS.filter=['[name] [0–100]','Lists the filters; /filter gouache 60 sets one. J cycles them',([name,level])=>{
+  if(!name)return say('Filters: '+names.map(n=>n+(n===current?' (on'+(n==='off'?'':', '+amount+'%')+')':'')).join(' · ')+'. J cycles; /filter gouache 60; /filter off')
+  set(name.toLowerCase(),level===undefined?amount||100:Number(level))
+ }]
  window.addEventListener('keydown',e=>{
   if(e.code==='KeyJ'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&active&&$('chat').hidden&&$('pack').hidden&&$('talk').hidden)next()
  })
+ let sync=()=>{}
+ if(DOM){
+ // The pause menu's Visuals panel. Hold Compare to see the original rendering.
+ const panel=document.createElement('div');panel.id='looks'
+ panel.innerHTML='<span>Visuals</span><select id="lookPick"></select><input id="lookAmt" type="range" min="0" max="100" step="1"><b id="lookVal"></b><button id="lookCmp" title="Hold to see the original">Hold to compare</button>'
+ document.body.append(panel)
+ const pick=panel.querySelector('#lookPick'),amt=panel.querySelector('#lookAmt'),val=panel.querySelector('#lookVal'),cmp=panel.querySelector('#lookCmp')
+ for(let n of names){let o=document.createElement('option');o.value=n;o.textContent=finishes[n].label;pick.append(o)}
+ sync=function(){pick.value=current;amt.value=amount;val.textContent=amount+'%';amt.disabled=current==='off'}
+ for(let ev of ['click','mousedown','pointerdown','keydown'])panel.addEventListener(ev,e=>e.stopPropagation())
+ pick.onchange=()=>set(pick.value,amount||100,false)
+ amt.oninput=()=>set(current,+amt.value,false)
+ const hold=on=>{LOOK.on=!on;cmp.textContent=on?'Original':'Hold to compare';apply()}
+ cmp.onpointerdown=e=>{e.preventDefault();hold(true)}
+ for(let ev of ['pointerup','pointerleave','pointercancel'])cmp.addEventListener(ev,()=>LOOK.on||hold(false))
+ }
+ window.LOOKS={set,names,finishes,get:()=>({name:current,amount})}
+ apply()
 })()
 </script>
 </body></html>

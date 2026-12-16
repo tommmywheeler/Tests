@@ -1,13 +1,21 @@
-// Optional print finishes. Make a seamless tile only when a finish is selected.
-// Keep the overlay directly above the world canvas, below the HUD.
+// Visual filters ("finishes"): the original look, ChatGPT's Paper grain (a CSS layer over the world canvas), and
+// the shader looks (v2.36), which are drawn into the world itself (shaders.js lookSurface / lookGrade) so
+// they never touch the interface. J cycles, /filter lists or sets, and the pause menu has a Visuals panel
+// with a selector, a strength slider and a hold-to-compare button. The choice is remembered.
 ;(()=>{
- const layer=document.createElement('div')
+ // Headless checks run without a real page: keep the filter logic, skip the DOM.
+ const DOM=typeof canvas.after==='function'&&typeof document.head?.append==='function'
+ const layer=DOM?document.createElement('div'):{style:{setProperty(){}},dataset:{}}
  layer.id='printFinish'
  layer.style.cssText='position:fixed;inset:0;pointer-events:none;display:none;mix-blend-mode:soft-light'
- canvas.after(layer)
+ if(DOM)canvas.after(layer)
  const style=document.createElement('style')
  style.textContent='body:not(.paused) #view[data-print]{filter:var(--print-grade)}body.film #printFinish,body.hideui #printFinish{visibility:visible!important}'
- document.head.append(style)
+  +'#looks{display:none;position:fixed;left:50%;top:calc(50% + 74px);transform:translateX(-50%);z-index:9;background:#1d1915e6;border:1px solid #997951;color:#ffdf9f;font:15px RS,serif;padding:10px 14px;border-radius:6px;gap:10px;align-items:center;white-space:nowrap}'
+  +'body.paused:not(.packing):not(.talking) #looks{display:flex}#looks select,#looks button{font:14px RS,serif;background:#2c251f;color:#ffdf9f;border:1px solid #997951;border-radius:4px;padding:3px 6px}'
+  +'#looks input{width:120px;accent-color:#c9a25f}#looks b{font-weight:normal;min-width:36px;text-align:right}#looks button{cursor:pointer;user-select:none}'
+  +'body.paused:has(#looks:hover) #view{filter:none!important}'
+ if(DOM)document.head.append(style)
  function tile(draw){
   const sheet=document.createElement('canvas'),size=384
   sheet.width=sheet.height=size
@@ -29,35 +37,65 @@
   draw(rnd,stroke,size,ctx)
   return 'url('+sheet.toDataURL()+')'
  }
+ // Each finish: a label, and either ChatGPT's CSS layer (grade + tile) or a shader look id (shaders.js).
  const finishes={
-  off:null,
-  paper:{grade:'sepia(.12) saturate(.96) contrast(1.03)',strength:.29,make:()=>tile((r,line,n)=>{
+  off:{label:'Original'},
+  paper:{label:'Paper',grade:'sepia(.12) saturate(.96) contrast(1.03)',strength:.29,make:()=>tile((r,line,n)=>{
    for(let i=0;i<1900;i++){
     let a=r()*6.283,d=1+r()*7
     line(r()*n,r()*n,d*Math.cos(a),d*Math.sin(a),r()<.5?'#fff6e452':'#34293946',.45+r())
    }
-  })}
+  })},
+  gouache:{label:'Gouache',look:2},
+  canvas:{label:'Linen canvas',look:3},
+  journal:{label:'Field journal',look:4},
  }
  const names=Object.keys(finishes)
- let current='off',amount=100
- function set(name,level=amount,notify=true){
-  if(!names.includes(name)||!Number.isFinite(level))return say('Choose '+names.join(', ')+' and optionally a strength from 0 to 100.')
-  current=name;amount=Math.max(0,Math.min(100,level))
-  const f=finishes[name]
-  if(f&&amount){
+ let saved={};try{saved=JSON.parse(localStorage.getItem('tle.finish')||'{}')}catch{}
+ let current=names.includes(saved.name)?saved.name:'off',amount=Number.isFinite(saved.amount)?saved.amount:100
+ function apply(){
+  const f=finishes[current],k=amount/100
+  if(f.make&&k){
    layer.style.backgroundImage=f.image??=f.make()
-   layer.style.opacity=f.strength*amount/100
-   layer.style.display='block'
-   canvas.dataset.print=name
-   canvas.style.setProperty('--print-grade',f.grade)
-  }else{
-   layer.style.display='none';delete canvas.dataset.print
-  }
-  if(notify)notice('Finish · '+name+(f?' '+amount+'%':''))
+   layer.style.opacity=f.strength*k
+   layer.style.display=LOOK.on?'block':'none'
+   canvas.dataset.print=current
+   canvas.style?.setProperty('--print-grade',LOOK.on?f.grade:'none')
+  }else{layer.style.display='none';if(canvas.dataset)delete canvas.dataset.print}
+  LOOK.id=f.look||0;LOOK.k=f.look?k:0
+  try{localStorage.setItem('tle.finish',JSON.stringify({name:current,amount}))}catch{}
+  sync()
+ }
+ function set(name,level=amount,notify=true){
+  if(!names.includes(name)||!Number.isFinite(level))return say('Filters: '+names.join(', ')+'. /filter gouache 60 sets one at 60%; /filter off for the original.')
+  current=name;amount=Math.max(0,Math.min(100,Math.round(level)))
+  apply()
+  if(notify)notice('Filter · '+finishes[name].label+(name==='off'?'':' '+amount+'%'))
  }
  const next=()=>set(names[(names.indexOf(current)+1)%names.length],amount||100)
- COMMANDS.filter=['[style] [0–100]','J cycles '+names.join(', '),([name,level])=>name?set(name.toLowerCase(),level===undefined?amount||100:Number(level)):next()]
+ COMMANDS.filter=['[name] [0–100]','Lists the filters; /filter gouache 60 sets one. J cycles them',([name,level])=>{
+  if(!name)return say('Filters: '+names.map(n=>n+(n===current?' (on'+(n==='off'?'':', '+amount+'%')+')':'')).join(' · ')+'. J cycles; /filter gouache 60; /filter off')
+  set(name.toLowerCase(),level===undefined?amount||100:Number(level))
+ }]
  window.addEventListener('keydown',e=>{
   if(e.code==='KeyJ'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&active&&$('chat').hidden&&$('pack').hidden&&$('talk').hidden)next()
  })
+ let sync=()=>{}
+ if(DOM){
+ // The pause menu's Visuals panel. Hold Compare to see the original rendering.
+ const panel=document.createElement('div');panel.id='looks'
+ panel.innerHTML='<span>Visuals</span><select id="lookPick"></select><input id="lookAmt" type="range" min="0" max="100" step="1"><b id="lookVal"></b><button id="lookCmp" title="Hold to see the original">Hold to compare</button>'
+ document.body.append(panel)
+ const pick=panel.querySelector('#lookPick'),amt=panel.querySelector('#lookAmt'),val=panel.querySelector('#lookVal'),cmp=panel.querySelector('#lookCmp')
+ for(let n of names){let o=document.createElement('option');o.value=n;o.textContent=finishes[n].label;pick.append(o)}
+ sync=function(){pick.value=current;amt.value=amount;val.textContent=amount+'%';amt.disabled=current==='off'}
+ for(let ev of ['click','mousedown','pointerdown','keydown'])panel.addEventListener(ev,e=>e.stopPropagation())
+ pick.onchange=()=>set(pick.value,amount||100,false)
+ amt.oninput=()=>set(current,+amt.value,false)
+ const hold=on=>{LOOK.on=!on;cmp.textContent=on?'Original':'Hold to compare';apply()}
+ cmp.onpointerdown=e=>{e.preventDefault();hold(true)}
+ for(let ev of ['pointerup','pointerleave','pointercancel'])cmp.addEventListener(ev,()=>LOOK.on||hold(false))
+ }
+ window.LOOKS={set,names,finishes,get:()=>({name:current,amount})}
+ apply()
 })()

@@ -45,6 +45,44 @@ vec3 finishColor(vec3 c){
  return c+.016*(hash(gl_FragCoord.xy)-.5);
 }
 const vec3 sunRay=vec3(-.273,.333,-.902);
+// --- Looks (v2.36) ---------------------------------------------------------------------------------------
+// look: x which (0 off · 2 gouache · 3 canvas · 4 field journal · 5 expedition film · 6 storybook ·
+// 7 woodblock · 8 watercolour), y strength 0–1, z screen scale (pixels to a 900-line screen), w unused.
+// Paper (1) is ChatGPT's CSS finish in prints.js and never reaches the shaders.
+uniform vec4 look;
+float lum(vec3 c){return dot(c,vec3(.26,.62,.12));}
+// Screen texture coordinates, steady at any resolution.
+vec2 sq(){return gl_FragCoord.xy*look.z;}
+// The screen textures, baked once (engine.js): r paper, g canvas fibres, b fine grain, a broad mottle.
+uniform sampler2D grain;
+vec4 grainAt(vec2 q){return texture2D(grain,q/512.)-.5;}
+vec3 lookGrade(vec3 c,float d,float lit,float sky){
+ float k=look.y,w=look.x;vec2 q=sq();float l=lum(c);vec4 G=grainAt(q);
+ if(w<2.5){
+  // Gouache: colour held in a few soft tonal groups, cool half-tones, warm lights, a little more body.
+  float n=8.,g=l*n,lq=(floor(g)+smoothstep(.25,.75,fract(g)))/n;
+  c*=mix(1.,lq/max(l,.02),.42*k);
+  c=mix(vec3(lum(c)),c,1.+.14*k*smoothstep(.08,.3,l));
+  c+=k*(vec3(.035,.02,-.02)*smoothstep(.55,.95,l)-vec3(.012,.0,-.03)*(1.-smoothstep(.1,.5,l)));
+  c*=1.+k*.035*G.r;
+ }else if(w<3.5){
+  // Linen canvas: gentle S-curve, warmer lights, and the weave catching the light in the mid-tones.
+  vec3 cc=clamp(c,0.,1.);c=mix(c,c+(cc*cc*(3.-2.*cc)-cc),.32*k);
+  c+=k*vec3(.04,.022,-.008)*smoothstep(.5,1.,l);
+  float mid=1.-abs(l-.55)*1.3;
+  c*=1.+k*(.06*G.g*(.6+.4*mid)+.02*G.a);
+ }else if(w<4.5){
+  // Field journal: muted, a little warm, on old paper; pencil lives in the surface pass.
+  c=mix(vec3(l),c,1.-.32*k);
+  c=mix(c,c*vec3(1.04,1.0,.9)+vec3(.035,.03,.01),.8*k);
+  c=mix(c,vec3(.93,.89,.8),.06*k*smoothstep(.6,1.,l));
+  c*=1.+k*(.055*G.r-.03*smoothstep(-.15,.35,G.a));
+  // Faint age at the margins.
+  vec2 u=gl_FragCoord.xy*look.z/vec2(look.w,900.);u=u*2.-1.;
+  c*=1.-k*.05*smoothstep(.6,1.4,length(u*vec2(.8,1.)));
+ }
+ return c;
+}
 `
 const vs=`precision highp float;
 attribute vec3 pos, color;
@@ -54,9 +92,10 @@ uniform vec2 focal;
 uniform float time,shadowPass,mirrorPass,plane,objOn,shadowS,animS;
 uniform mat3 objRot;
 uniform vec3 objPos,shadowC,animC;
-varying vec3 paint,loc,shade,shade2;
+varying vec3 paint,loc,shade,shade2,surf;
 varying float type;
 void main(){
+ surf=pos;
  vec3 p=objOn>.5?objRot*pos+objPos:pos;vec3 pigment=color/112.;
  // The material is in the low 4 bits; 16 marks a tree canopy, which sways more than scrub and grass do,
  // swinging further the higher it is in the crown.
@@ -83,7 +122,7 @@ void main(){
  gl_Position=vec4(dot(delta,rightV)*focal.x,dot(delta,upV)*focal.y,z*1.000124-.52,z);
 }`
 const fs=`precision highp float;
-varying vec3 paint,loc,shade,shade2;
+varying vec3 paint,loc,shade,shade2,surf;
 varying float type;
 uniform vec3 eye;
 uniform float time,shadowPass,mirrorPass,plane,fade;
@@ -108,6 +147,69 @@ float shadowIn(sampler2D map,vec3 s,float texel){
  mat2 rot=mat2(cos(r),sin(r),-sin(r),cos(r));
  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)l+=testShadow(map,uv+rot*vec2(float(i),float(j))*texel*1.25,z);
  return mix(l/9.,1.,smoothstep(.8,.99,e));
+}
+// --- the looks' surface pass: marks fixed to the surface (the model's own space for animals and people),
+// fading as they shrink below a pixel so nothing crawls or shimmers.
+#ifdef GL_OES_standard_derivatives
+vec3 facetN(vec3 p){return normalize(cross(dFdx(p),dFdy(p)));}
+float foot(vec3 p){return length(fwidth(p));}
+#else
+vec3 facetN(vec3 p){return vec3(0.,1.,0.);}
+float foot(vec3 p){return .002*length(p-eye);}
+#endif
+float fbm(vec2 p){return drift(p)*.65+drift(p*2.37+7.)*.35;}
+// Hatching that keeps its spacing on screen: two octaves of world-fixed lines, blended by distance.
+float hatch(vec2 uv,vec2 dir,float fw,float base){
+ float lv=log2(max(fw*5.,base)/base),i=floor(lv),f=fract(lv);
+ float s0=base*exp2(i),s1=s0*2.,t0=dot(uv,dir)/s0,t1=dot(uv,dir)/s1;
+ float wob=.12*(drift(uv*3.1)-.5);
+ float h0=1.-smoothstep(.08,.24,abs(fract(t0+wob)-.5)),h1=1.-smoothstep(.08,.24,abs(fract(t1+wob)-.5));
+ return mix(h0,h1,f);
+}
+vec3 lookSurface(vec3 col,float lit,float d,vec3 ray){
+ float k=look.y,w=look.x;
+ // Past where the marks have faded, only the broad pigment drift and the light are left to do.
+ if(d>(w<2.5?75.:w<3.5?1e9:210.)){
+  if(w<2.5){float pv=drift(surf.xz*.021+surf.y*.017);col*=1.+k*(pv-.5)*vec3(.13,.05,-.09);col=mix(col,col*mix(vec3(.84,.9,1.1),vec3(1.07,1.,.9),smoothstep(.15,.85,lit)),.55*k);}
+  return col;
+ }
+ vec3 Nl=facetN(surf),N=facetN(loc);
+ if(dot(N,ray)>0.)N=-N;
+ vec3 a=abs(Nl);
+ vec2 uv=a.y>a.x&&a.y>a.z?surf.xz:a.x>a.z?surf.zy:surf.xy;
+ float fw=foot(surf),l=lum(col);
+ float sun=clamp(dot(N,normalize(sunRay)),0.,1.)*lit;
+ if(w<2.5){
+  // Gouache: dry-brush strokes laid along the surface, paper catching on their ridges; pigment drifting
+  // warm and cool across a hillside; cool, rich shadows and warm lit faces.
+  float near=1.-smoothstep(.06,.3,fw);
+  vec2 st=vec2(uv.x*.62+uv.y*.21,(uv.y-uv.x*.34)*2.4);
+  near*=1.-smoothstep(20.,70.,d);
+  float b=fbm(st*1.6),dry=smoothstep(.58,.8,b),wet=1.-smoothstep(.22,.48,b);
+  col=mix(col,col*1.1+.02,dry*.55*k*near);
+  col*=1.-.08*wet*k*near;
+  float pv=fbm(surf.xz*.021+surf.y*.017);
+  col*=1.+k*(pv-.5)*vec3(.13,.05,-.09);
+  col=mix(col,col*mix(vec3(.84,.9,1.1),vec3(1.07,1.,.9),smoothstep(.15,.85,lit*.7+sun*.3)),.55*k);
+ }else if(w<3.5){
+  // Canvas: only a faint warmth on the sunlit faces; the cloth is on the screen.
+  col*=1.+k*.04*sun*vec3(1.,.6,.1);
+ }else if(w<4.5){
+  // Field journal: soft graphite in the shade, laid in two directions as it deepens; a whisper of line
+  // where facets meet and along silhouettes. About a sixth of a real sketch.
+  float shade=(1.-lit)*.7+(1.-smoothstep(.15,.62,l))*.75*smoothstep(.95,.6,a.y);
+  float h=hatch(uv,normalize(vec2(.8,.6)),fw,.07)*smoothstep(.15,.55,shade);
+  h+=hatch(uv,normalize(vec2(-.5,.86)),fw,.09)*smoothstep(.55,.95,shade)*.7;
+  h*=1.-smoothstep(60.,200.,d);
+  float e=0.;
+  #ifdef GL_OES_standard_derivatives
+  e=clamp(length(fwidth(N))*1.2,0.,1.)*(1.-smoothstep(25.,120.,d));
+  e=max(e,smoothstep(.04,.18,fwidth(d)/max(d,1.))*(1.-smoothstep(80.,300.,d)));
+  #endif
+  vec3 lead=vec3(.32,.31,.33);
+  col=mix(col,col*.58+lead*.24,k*min(1.,.5*h+.5*e));
+ }
+ return col;
 }
 vec3 water(vec3 ray,float dist,float light){
  float lake=paint.y,deep=smoothstep(.0,.96,paint.x);
@@ -182,6 +284,8 @@ void main(){
   col+=vec3(.17,.16,.14)*smoothstep(480.,790.,loc.y)*smoothstep(.39,.72,paint.b);
   col*=.9+.1*smoothstep(0.,26.,d);
  }
+ // Not on grass blades (too small to carry a mark), water, spray or particles.
+ if(look.y>0.&&look.x>1.5&&abs(look.x-3.)>.5&&mirrorPass<.5&&(type<.5||abs(type-2.)<.5||type>8.5||abs(type-4.)<.5))col=lookSurface(col,lit,d,ray);
  // Haze pools between slopes and thins above the summits.
  float haze=1.-exp(-.00043*d-.57*(1.-exp(-.005*d)));
  haze*=1.-.38*smoothstep(320.,860.,loc.y);
@@ -229,6 +333,7 @@ void main(){
  // any light; everything else is grey.
  if(nightv.x>.5&&nightv.y>.5){float l=dot(col,vec3(.299,.587,.114));gl_FragColor=vec4(mix(vec3(.62,1.,.6),vec3(.95,1.,.92),l),1.);return;}
  vec3 outc=mirrorPass>.5?col:finishColor(atmosphere(col,d,time));
+ if(look.y>0.&&look.x>1.5&&mirrorPass<.5)outc=lookGrade(outc,d,lit,0.);
  outc+=paint*glow*(.12+.88*weather.x);
  if(nightv.x>.5)outc=nvGrey(outc);
  gl_FragColor=vec4(outc,opacity);
@@ -263,6 +368,7 @@ void main(){
  col+=weather.x*(1.-cov)*(vec3(.85,.88,.95)*(1.-smoothstep(.018,.022,m))+vec3(.12,.14,.2)*exp(-9.*m));
  col+=weather.x*(1.-cov)*step(.997,hash(floor(ray.xy*390.+ray.z*50.)))*smoothstep(.02,.45,h);
  vec3 sc=mirrorPass>.5?col:finishColor(atmosphere(col,1600.,time));
+ if(look.y>0.&&look.x>1.5&&mirrorPass<.5)sc=lookGrade(sc,1600.,1.,1.);
  gl_FragColor=vec4(nightv.x>.5?nvGrey(sc)*.85:sc,1.);
 }`
 
