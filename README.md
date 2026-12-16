@@ -1,4 +1,20 @@
-# The Last Expedition (v2.51)
+# The Last Expedition (v2.52)
+
+## v2.52 — Rivers and lakes tidied
+
+A pass over the drainage (js/continent.js, run before the rivers are carved), covering every place reported. The hand-placed fixes are listed in `RIVER_FIX`.
+
+- **Thin straight strips and scraps of grid water are dried out.** These were the straight "rivers" along the coast: at 4546/-769, 4755/-548 and 4193/558, the one near 4036/423, and the one beside the lake at -1167/5870. 539 pieces were dried; broad lakes are kept.
+- **The lump of lake at 2606/434 is removed.**
+- **Stub rivers under 60 m are dropped**, such as the stub at the lake edge at 1888/4258.
+- **Rivers no longer appear out of nowhere:**
+  - A river's first stretch now starts narrow and widens, instead of starting at full width.
+  - A river that begins within 450 m of a lake now runs out of the lake. That covers 3668/-685, -1650/5528 (to the lake at -1283/5504), 3281/1052, 3357/592 and -2640/3305.
+  - 3404/-146 runs out of the lake at 3729/-429, as asked.
+  - Every other river begins in the hills as two or three small channels that run down and join. That covers 2097/-790, -3169/5005, -1014/5006, -734/4581, -895/4431, -191/5959, 1018/4502 and 4036/423.
+  - Extra mountain channels feed the river heads at -143/-1077 and -2004/-1042.
+- **Steep rivers run over rocks:** boulders sit in and along the channel wherever a river falls fast, more the steeper it is.
+
 
 ## v2.51 — The hand, simply
 

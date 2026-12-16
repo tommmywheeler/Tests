@@ -177,6 +177,11 @@ function floraSlot(u,v,h,id,rng,solid,k){
  if(id===B.rainforest||id===B.cloud){jungleSlot(u,v,h,rng,solid,k);return}
  // Nothing grows on the footpaths either: trees and boulders used to stand right in them.
  if(trailDist(u,v)<2||inVillage(u,v,58)||summitNear(u,v,6)||PATHS.ready&&nearPath(u,v,3.6)){rng();rng();return}
+ // Steep rivers run over rocks (v2.52): boulders in and along the channel where it falls fast, more the
+ // steeper it is.
+ {let g=steepRiver(u,v,6);if(g>.04){let rr=random('rr'+u+','+v),n=(g>.12?3:g>.07?2:1)+(rr()<.5?1:0)
+  for(let i=0;i<n;i++){let a=u+(rr()-.5)*11,b=v+(rr()-.5)*11;if(!steepRiver(a,b,3))continue;boulder(a,b,groundY(a,b),rr,solid,1.2+rr()*1.6+g*6)}
+  if(rr()<.7){rng();rng();return}}}
  let V=VEG[id]||VEG.default,t=rng(),size=7+11*rng()
  let grove=noise(u/86,v/94)+.53*noise(u/28,v/31)
  let open=V.d<.1,stone=smooth(.11,.61,noise(v/55,u/47))

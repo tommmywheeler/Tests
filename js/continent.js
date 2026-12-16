@@ -154,6 +154,90 @@ function steepReach(x,z,bank){
  let gx=(L(x+12,z)-L(x-12,z))/24,gz=(L(x,z+12)-L(x,z-12))/24,grade=hypot(gx,gz)
  return bank+smooth(.07,.3,grade)*(max(0,-bank)*.72+2)
 }
+// --- tidying the rivers (v2.52) ------------------------------------------------------------------------------
+// The atlas's drainage left loose ends. Rivers sprang full width out of a hillside; others began a stone's
+// throw from a lake without touching it; thin straight strips of grid water lay along the coast; scraps of
+// river a few cells long sat at lake edges. So:
+//  · thin strips and small scraps of grid water are dried out (lakes, which are broad, are kept);
+//  · a river's first reach starts narrow and widens, rather than starting at full width;
+//  · a river that begins within 450 m of a lake now runs out of the lake;
+//  · any other river begins in the hills as two or three small channels that run down and join;
+//  · stubs of river under 60 m long are dropped.
+// Places reported by hand are listed in RIVER_FIX below.
+const RIVER_FIX={
+ dry:[[2606,434,26],[4755,-548,95],[4193,558,85],[-930,5840,70]], // a lump off a lake; straight grid strips by the coast
+ springs:[[-143,-1077],[-2004,-1042]], // extra channels off the mountain into these river heads
+ connect:[[3404,-146,3729,-429]],      // this river runs out of that lake, not the nearest one
+}
+;(()=>{
+ const {N}=atlas,n=N*N,cellA=1000/(N-1),cellM=cellA*10,unsq=m=>m<=210?m:(m-117.6)/.44
+ const wet=k=>riverEdge[k]<0&&riverLevel[k]>-50
+ const kOf=(u,v)=>{let i=Math.round(u/cellA),j=Math.round(v/cellA);return i<0||j<0||i>=N||j>=N?-1:j*N+i}
+ const land=(u,v)=>sample(u*10-4840,v*10-3080,landSurface)
+ // Places by hand.
+ for(let [x,z,r] of RIVER_FIX.dry){let u=(x+4840)/10,v=(z+3080)/10,R=r/10/cellA+1;for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++){if(hypot(a,b)*cellM>r)continue;let k=kOf(u+a*cellA,v+b*cellA);if(k>=0&&wet(k)){riverEdge[k]=30;riverLevel[k]=-100}}}
+ // Grid water in pieces: strips and scraps go, lakes stay (and are remembered, for rivers to start from).
+ let comp=new Int32Array(n).fill(-1),lakes=[],strips=0
+ for(let k=0;k<n;k++){
+  if(!wet(k)||comp[k]>=0)continue
+  let st=[k],cells=[],id=k;comp[k]=id
+  while(st.length){let c=st.pop();cells.push(c);let i=c%N,j=(c-i)/N;for(let [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){let u=i+a,v=j+b;if(u<0||v<0||u>=N||v>=N)continue;let m=v*N+u;if(comp[m]<0&&wet(m)){comp[m]=id;st.push(m)}}}
+  let i0=1e9,i1=-1e9,j0=1e9,j1=-1e9
+  for(let c of cells){let i=c%N,j=(c-i)/N;i0=min(i0,i);i1=max(i1,i);j0=min(j0,j);j1=max(j1,j)}
+  let span=max(i1-i0,j1-j0)+1,thick=cells.length/span
+  if(thick<2.8&&cells.length<900||cells.length<5){for(let c of cells){riverEdge[c]=30;riverLevel[c]=-100};strips++;continue}
+  let lvl=1e9;for(let c of cells)lvl=min(lvl,riverLevel[c])
+  // Its edge cells, which a river can be led to.
+  let edge=cells.filter(c=>{let i=c%N;return !wet(c+1)||!wet(c-1)||!wet(c+N)||!wet(c-N)})
+  lakes.push({edge,level:lvl,size:cells.length})
+ }
+ riverLevel.strips=strips
+ const outlet=atlas.rivers.pop()
+ let lines=atlas.rivers.filter(L=>{let len=0;for(let i=1;i<L.length;i++)len+=hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1]);return len>=6})
+ let added=[],rng=random('riverfix')
+ const meander=(a,b,step,amp)=>{
+  // Points from a to b (atlas units), wandering a little either side of the straight line.
+  let d=hypot(b[0]-a[0],b[1]-a[1]),m=max(2,Math.ceil(d/step)),nx=-(b[1]-a[1])/(d||1),ny=(b[0]-a[0])/(d||1),ph=rng()*9,out=[]
+  for(let i=0;i<=m;i++){let t=i/m,w=amp*sin(t*PI)*(sin(t*5+ph)*.7+sin(t*11+ph*2)*.3);out.push([mix(a[0],b[0],t)+nx*w,mix(a[1],b[1],t)+ny*w])}
+  return out
+ }
+ const springsAt=(S,c0,w0)=>{
+  // Two or three small channels from the hills above S, each falling all the way, joining at S.
+  let gx=land(S[0]+2,S[1])-land(S[0]-2,S[1]),gz=land(S[0],S[1]+2)-land(S[0],S[1]-2),up=Math.atan2(gz,gx)
+  if(!isFinite(up)||hypot(gx,gz)<.05)up=rng()*tau
+  let count=2+(rng()<.5?1:0)
+  for(let b=0;b<count;b++){
+   let a=up+(count===2?(b?.45:-.45):(b-1)*.6)+(rng()-.5)*.25,len=9+rng()*9
+   let tip=[S[0]+cos(a)*len,S[1]+sin(a)*len],pts=meander(tip,S,1,1.1+rng())
+   let lvl=1e9,line=[]
+   pts.forEach((p,i)=>{let t=i/(pts.length-1);lvl=min(lvl,unsq(land(p[0],p[1])-.7));let l=max(c0,lvl);line.push([p[0],p[1],i===pts.length-1?c0:l,mix(.05,min(.13,w0*.6),t)])})
+   added.push(line)
+  }
+ }
+ for(let L of lines){
+  let S=L[0],c0=S[2],w0=S[3]
+  // Starts narrow and widens over its first stretch.
+  for(let i=0;i<min(5,L.length);i++)L[i][3]*=[.45,.6,.75,.88,.95][i]
+  // Already in a lake?
+  let k=kOf(S[0],S[1]);if(k>=0&&(wet(k)||wet(k+1)||wet(k-1)||wet(k+N)||wet(k-N)))continue
+  // A lake within 450 m: run out of it.
+  let best=null,bd=45,want=RIVER_FIX.connect.find(([x,z])=>hypot((x+4840)/10-S[0],(z+3080)/10-S[1])<6)
+  if(want){let tu=(want[2]+4840)/10,tv=(want[3]+3080)/10,bt=1e9;for(let lk of lakes)for(let c of lk.edge){let u=(c%N)*cellA,v=floor(c/N)*cellA,d=hypot(u-tu,v-tv)+.3*hypot(u-S[0],v-S[1]);if(d<bt){bt=d;best=[u,v,lk.level]}}}
+  else for(let lk of lakes){if(lk.size<20)continue;for(let c of lk.edge){let u=(c%N)*cellA,v=floor(c/N)*cellA,d=hypot(u-S[0],v-S[1]);if(d<bd){bd=d;best=[u,v,lk.level]}}}
+  if(best){
+   let pts=meander([best[0],best[1]],[S[0],S[1]],1,1.5),top=max(c0,best[2]),line=[]
+   pts.forEach((p,i)=>{let t=i/(pts.length-1);line.push([p[0],p[1],mix(top,c0,t),mix(w0*.7,w0*.45,t)])})
+   added.push(line);continue
+  }
+  springsAt([S[0],S[1]],c0,w0)
+ }
+ for(let [x,z] of RIVER_FIX.springs){
+  let u=(x+4840)/10,v=(z+3080)/10,h=land(u,v)
+  springsAt([u,v],unsq(h-.6),.14)
+ }
+ atlas.rivers.length=0;atlas.rivers.push(...lines,...added,outlet)
+ atlas.rivers.fixed={strips,added:added.length,dropped:0}
+})()
 // The inset and atlas have different bends. Interpolate the centreline
 // before carving a single cross-section, never blend two separate beds.
 const outletProfile=atlas.rivers.at(-1).map(([u,v,l,w])=>[u*10-4840,v*10-3080,squash(l),w*10])
@@ -181,6 +265,17 @@ atlas.rivers.forEach((line,li)=>{
    }
  }
 })
+// How steep the river is here, if there's one within reach of its banks (0 if none): for the rocks in it.
+function steepRiver(x,z,reach=5){
+ let items=riverBins.get(floor(x/48)+512*floor(z/48)),best=0
+ if(!items)return 0
+ for(let it of items){
+  let len2=it.dx*it.dx+it.dz*it.dz||1,t=clamp(((x-it.a)*it.dx+(z-it.b)*it.dz)/len2)
+  let d=hypot(x-it.a-t*it.dx,z-it.b-t*it.dz)
+  if(d<mix(it.r,it.r2,t)+reach)best=max(best,abs(it.c-it.l)/Math.sqrt(len2))
+ }
+ return best
+}
 function riverCarve(x,z,h,w,open){
  let items=riverBins.get(floor(x/48)+512*floor(z/48))
  if(!items)return [h,w]
