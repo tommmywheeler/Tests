@@ -1,4 +1,29 @@
-# The Last Expedition (v2.45)
+# The Last Expedition (v2.46)
+
+## v2.46 — The living world: fights, visitors and the night raid
+
+**Animal fights** (js/living.js). Rivals that meet within about 28 m of each other may fight.
+- **Who fights:**
+  - Two bears.
+  - Two big cats.
+  - A wolf pack against a bear. The pack fights together, and the bear usually wins.
+  - Stags, bulls, rams and moose of the same kind spar, more gently.
+- **How it plays:** they rush in, then circle face to face, rearing and striking with their own attack moves. Each blow that lands makes the other flinch, costs it health and (in a real fight) leaves blood on the ground.
+- **How it ends:** after 7–16 s, or once one is badly hurt, the worse-off animal runs. The pair then won't fight again for a few minutes.
+- **What you see:** a notice tells you when a fight breaks out near you. The fight leaves fresh blood and churned prints to read.
+
+**Animals check out your shelter.** Something passing within 45 m of a finished shelter (while you're away from it, or asleep in it) may come over. It walks up to the front, noses at it and sniffs.
+- **Bears** sniff round the side as well, then amble off and keep away for a while.
+- **Deer and the like** catch your scent and bolt.
+
+**The pack by the log, and the night raid.**
+- **Your pack:** while you sleep it lies beside the log by the fire. If it's been raided, it lies on its side with scraps around it.
+- **The raid:** sleep with meat in your pack, where bears live, and there's a good chance a bear smells it. The more meat, and the closer a bear, the likelier.
+  - Part way through the night it comes out of the dark (a nearby bear, or one that comes in from about 40 m out). The night slows to watch it.
+  - It walks up to the pack, noses it over, paws into it and takes **all** the meat, then wanders off into the dark. The night then carries on.
+  - You wake to a message saying what was taken.
+- Keeping the meat safe (hanging it, a bear box, smoking it in the village) is the next step.
+
 
 ## v2.45 — Fishing
 
