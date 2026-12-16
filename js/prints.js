@@ -63,6 +63,14 @@
   infrared:{label:'Infrared film',look:16},
   inkwash:{label:'Ink wash',look:17},
   comic:{label:'Comic book',look:18},
+  sketch:{label:'Graphite sketch',look:19},
+  inkpen:{label:'Ink pen',look:20},
+  colpencil:{label:'Coloured pencil',look:21},
+  charcoal:{label:'Charcoal',look:22},
+  chalk:{label:'Chalkboard',look:23},
+  marker:{label:'Markers',look:24},
+  doodle:{label:'Notebook doodle',look:25},
+  boil:{label:'Boiling sketch (animated)',look:26},
  }
  const names=Object.keys(finishes)
  let saved={};try{saved=JSON.parse(localStorage.getItem('tle.finish')||'{}')}catch{}

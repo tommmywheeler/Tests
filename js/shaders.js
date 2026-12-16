@@ -47,7 +47,7 @@ vec3 finishColor(vec3 c){
 const vec3 sunRay=vec3(-.273,.333,-.902);
 // What the surface told the looks (v2.38): LI facet edge, depth edge, height, sunlit; LJ contour line,
 // ground grid line, water, vegetation. The sky sets LI.z to its ray's height and LJ.x to its distance from the sun.
-vec4 LI=vec4(0.),LJ=vec4(0.);
+vec4 LI=vec4(0.),LJ=vec4(0.),LK=vec4(0.);
 // --- Looks (v2.36) ---------------------------------------------------------------------------------------
 // look: x which (0 off · 2 gouache · 3 canvas · 4 field journal · 5 expedition film · 6 storybook ·
 // 7 woodblock · 8 watercolour), y strength 0–1, z screen scale (pixels to a 900-line screen), w unused.
@@ -242,6 +242,92 @@ vec3 lookGrade(vec3 c,float d,float lit,float sky){
   s=mix(s,o,.1);
   return mix(o,s,k);
  }
+ if(w>18.5){
+  // --- the drawn looks (v2.39) ---
+  float night=weather.x,t=clamp(1.-l/(1.-.75*night),0.,1.);
+  float edge=clamp(max(LI.x,LI.y)*(1.-far*.8),0.,1.),iso=LK.w;
+  float fadeF=1.-far*.75;
+  // A line drawn on paper is broken by the paper's tooth.
+  float tooth=.7+.6*(G.b+.5);
+  vec2 qb=q;
+  if(w>25.5)qb+=floor(time*7.)*vec2(37.,91.);
+  vec4 Gb=w>25.5?grainAt(qb):G;
+  if(w<19.5||w>25.5){
+   // Graphite (and its boiling twin): pencil on cream paper, hatch laid in by darkness, light outlines.
+   vec3 paper=vec3(.96,.95,.91)*(1.+.04*Gb.r);
+   if(sky>.5)return mix(o,mix(paper,vec3(.55,.56,.6),t*.22),k);
+   float ink=LK.x*smoothstep(.34,.5,t)+LK.y*smoothstep(.56,.72,t)+LK.z*smoothstep(.76,.92,t);
+   ink=max(ink*.8,max(edge*.85,iso*.45))*fadeF*(.7+.6*(Gb.b+.5));
+   ink+=t*.18*fadeF+far*.06;
+   vec3 s=mix(paper,vec3(.24,.24,.27),clamp(ink,0.,.92));
+   return mix(o,s,k);
+  }
+  if(w<20.5){
+   // Ink pen: black ink, crosshatch and stipple, crisp edges, white paper.
+   vec3 paper=vec3(.98,.97,.94);
+   if(sky>.5)return mix(o,paper-step(G.b+.5,t*.18)*.85,k);
+   float st=step(G.b+.5,t*.55);
+   float ink=max(LK.x*step(.45,t),max(LK.y*step(.66,t),LK.z*step(.84,t)));
+   ink=max(max(ink,st),max(edge,iso*.6))*fadeF;
+   return mix(o,mix(paper,vec3(.05,.05,.08),clamp(ink,0.,1.)),k);
+  }
+  if(w<21.5){
+   // Coloured pencil: the scene's own colours laid in strokes, paper showing through, darker strokes
+   // where it's deeper.
+   vec3 paper=vec3(.97,.95,.9)*(1.+.03*G.r);
+   vec3 pig=clamp(mix(vec3(lum(c)),c,1.35)*1.08,0.,1.);
+   float cover=sky>.5?.55+.3*G.b:clamp(.35+.5*t+(LK.x+LK.y)*.35*smoothstep(.2,.7,t)+.25*(G.b+.5)-.25*smoothstep(.75,1.,l),0.,1.);
+   cover*=tooth;
+   vec3 s=mix(paper,pig*(1.-.25*LK.z*smoothstep(.6,.9,t)),clamp(cover,0.,1.));
+   s=mix(s,pig*.45,max(edge,iso*.5)*.7*fadeF);
+   return mix(o,s,k);
+  }
+  if(w<22.5){
+   // Charcoal: smudged, grainy and dramatic, rubbed along the stroke, on grey toothy paper.
+   vec3 paper=vec3(.86,.84,.8)*(1.+.06*G.r);
+   float smear=drift(vec2(q.x*.012+q.y*.006,q.y*.05))-.5;
+   float ink=smoothstep(.12,.85,t+smear*.25);
+   ink=ink*(.55+.9*(G.r+.5))*(sky>.5?.35:1.);
+   ink=max(ink,max(edge,iso*.5)*.9*fadeF);
+   ink=mix(ink,ink*.4,far*.6);
+   return mix(o,mix(paper,vec3(.08,.08,.09),clamp(ink,0.,.97)),k);
+  }
+  if(w<23.5){
+   // Chalkboard: chalk on a dark green board, lights hatched in white, outlines in pastel, all dusty.
+   vec3 board=vec3(.12,.19,.16)*(1.+.12*G.a);
+   float dust=.65+.7*(G.b+.5);
+   if(sky>.5)return mix(o,board+vec3(.6)*smoothstep(.6,1.,l)*.25*dust,k);
+   float lt=1.-t;
+   float chalk=(LK.x*smoothstep(.45,.65,lt)*.8+LK.y*smoothstep(.68,.85,lt)+smoothstep(.85,1.,lt)*.6)*fadeF;
+   vec3 tint=mix(vec3(.93),clamp(c*1.4,0.,1.),.4);
+   vec3 s=board+tint*clamp(chalk*dust,0.,1.)*.8;
+   s+=mix(vec3(.95,.85,.55),vec3(.9),.5)*max(edge,iso*.6)*fadeF*dust*.8;
+   s+=vec3(.06)*far;
+   return mix(o,s,k);
+  }
+  if(w<24.5){
+   // Markers: a few flat, saturated tones, laid in overlapping strokes that darken where they cross, white
+   // paper left for the lights, and a fine black liner.
+   vec3 paper=vec3(.99,.98,.96);
+   float n=4.,g=l*n,lq=(floor(g)+.5)/n;
+   vec3 fill=clamp(mix(vec3(lum(c)),c,1.5)*lq/max(l,.03),0.,1.);
+   float strokes=drift(vec2((q.x+q.y)*.018,(q.y-q.x)*.42));
+   fill*=1.-.12*smoothstep(.45,.7,strokes);
+   vec3 s=mix(fill,paper,smoothstep(.82,.95,l)*(1.-sky*.5));
+   s=mix(s,vec3(.04),max(edge,iso*.7)*fadeF);
+   return mix(o,s,k);
+  }
+  // Notebook doodle: blue ballpoint on ruled paper, red margin, scribbled shading.
+  vec3 paper=vec3(.98,.98,.95);
+  float row=abs(fract(q.y/26.)-.5)*26.;
+  paper=mix(paper,vec3(.62,.75,.92),(1.-smoothstep(.4,1.1,row))*.7);
+  float mx=gl_FragCoord.x*look.z-70.;
+  paper=mix(paper,vec3(.92,.45,.45),(1.-smoothstep(.5,1.4,abs(mx)))*.8);
+  if(sky>.5)return mix(o,paper,k);
+  float ink=max(LK.x*smoothstep(.4,.6,t),LK.y*smoothstep(.66,.86,t));
+  ink=max(ink,max(edge,iso*.6))*fadeF*(.7+.6*(G.b+.5));
+  return mix(o,mix(paper,vec3(.1,.17,.52),clamp(ink,0.,.95)),k);
+ }
  // Comic book: flat colour in three tones, inked edges, and halftone dots in the shade.
  float n=3.,g=l*n,lq=(floor(g)+smoothstep(.42,.58,fract(g)))/n;
  vec3 s=clamp(c*(lq+.12)/max(l,.03),0.,1.);
@@ -403,8 +489,20 @@ vec3 lookSurface0(vec3 col,float lit,float d,vec3 ray,float w){
  }
  return col;
 }
+// Thin pencil hatching for the drawn looks: about one line every six pixels, fixed to the surface.
+float fineHatch(vec2 uv,vec2 dir,float fw,float base){
+ float lv=log2(max(fw*6.,base)/base),i=floor(lv),f=fract(lv);
+ float s0=base*exp2(i),t0=dot(uv,dir)/s0,t1=t0*.5;
+ float wob=.1*(drift(uv*2.3)-.5);
+ return mix(1.-smoothstep(.05,.16,abs(fract(t0+wob)-.5)),1.-smoothstep(.05,.16,abs(fract(t1+wob)-.5)),f);
+}
+// The same on the paper, a line every sp pixels, a little wavering.
+float paperHatch(vec2 q,vec2 dir,float sp){
+ float t=dot(q,dir)/sp+.12*(drift(q*.02)-.5);
+ return 1.-smoothstep(.07,.2,abs(fract(t)-.5));
+}
 // The surface facts the later looks draw with (v2.38).
-void lookInfo(float lit,float d,vec3 ray,float wet,float veg){
+void lookInfo(vec3 col,float lit,float d,vec3 ray,float wet,float veg){
  vec3 N=facetN(loc);if(dot(N,ray)>0.)N=-N;
  float e=0.,de=0.,fy=.02*d,fg=.02*d;
  #ifdef GL_OES_standard_derivatives
@@ -418,6 +516,27 @@ void lookInfo(float lit,float d,vec3 ray,float wet,float veg){
  vec2 gq=abs(fract(loc.xz/20.+.5)-.5)*20.;
  float grid=(1.-smoothstep(fg*.7,fg*2.,min(gq.x,gq.y)))*(1.-smoothstep(150.,700.,d))*step(.75,N.y);
  LI=vec4(e,de,loc.y,sun);LJ=vec4(con,grid,wet,veg);
+ // The drawn looks (v2.39): three layers of hatching fixed to the surface, and lines where the tone steps.
+ if(look.x>18.5){
+  vec3 Nl=facetN(surf),a=abs(Nl);
+  vec2 uv=a.y>a.x&&a.y>a.z?surf.xz:a.x>a.z?surf.zy:surf.xy;
+  float fw=foot(surf);
+  // The boiling-line sketch redraws itself seven times a second.
+  if(look.x>25.5)uv+=(vec2(hash(vec2(floor(time*7.),1.)),hash(vec2(floor(time*7.),2.)))-.5)*.35;
+  float fade=1.-smoothstep(90.,260.,d);
+  // Upright surfaces carry fine hatching that follows them; flat ground and water are hatched on the
+  // paper instead (water in level strokes), so the lines never converge into a ploughed field.
+  float level=max(smoothstep(.72,.86,a.y),wet);
+  vec2 q=sq();if(look.x>25.5)q+=floor(time*7.)*vec2(13.,7.);
+  vec3 wh=vec3(fineHatch(uv,normalize(vec2(.83,.56)),fw,.05),fineHatch(uv,normalize(vec2(-.6,.8)),fw,.06),fineHatch(uv,normalize(vec2(.99,-.12)),fw,.04))*fade;
+  vec3 sh=wet>.5?vec3(paperHatch(q,vec2(0.,1.),5.),paperHatch(q,vec2(.2,.98),7.),paperHatch(q,vec2(0.,1.),3.))
+                 :vec3(paperHatch(q,normalize(vec2(.83,.56)),6.),paperHatch(q,normalize(vec2(-.6,.8)),6.5),paperHatch(q,normalize(vec2(.99,-.12)),4.5));
+  LK.xyz=mix(wh,sh,level);
+  float t=lum(col)/(1.-.8*weather.x)*4.;
+  #ifdef GL_OES_standard_derivatives
+  float fl=max(fwidth(t),.001);LK.w=(1.-smoothstep(fl*.5,fl*1.6,abs(fract(t+.5)-.5)))*(1.-smoothstep(30.,160.,d));
+  #endif
+ }
 }
 vec3 lookSurface(vec3 col,float lit,float d,vec3 ray){
  float w=look.x;
@@ -498,7 +617,7 @@ void main(){
   col+=vec3(.17,.16,.14)*smoothstep(480.,790.,loc.y)*smoothstep(.39,.72,paint.b);
   col*=.9+.1*smoothstep(0.,26.,d);
  }
- if(look.y>0.&&look.x>9.5&&mirrorPass<.5)lookInfo(lit,d,ray,step(abs(type-1.),.4),step(abs(type-2.5),.9));
+ if(look.y>0.&&look.x>9.5&&mirrorPass<.5)lookInfo(col,lit,d,ray,step(abs(type-1.),.4),step(abs(type-2.5),.9));
  // Not on grass blades (too small to carry a mark), water, spray or particles.
  if(look.y>0.&&look.x>1.5&&abs(look.x-3.)>.5&&abs(look.x-5.)>.5&&mirrorPass<.5&&(type<.5||abs(type-2.)<.5||type>8.5||abs(type-4.)<.5))col=lookSurface(col,lit,d,ray);
  // Haze pools between slopes and thins above the summits.

@@ -1,4 +1,20 @@
-# The Last Expedition (v2.38)
+# The Last Expedition (v2.39)
+
+## v2.39 — Drawn looks; no storm shake indoors
+
+**The storm shake stops indoors.** Inside Halvard's cabin, or inside your own finished shelter, the camera no longer shakes in a storm. A shelter used to take off three quarters of it.
+
+**Eight drawn looks.** They share a common base (shaders.js `lookInfo`): three layers of fine hatching and lines where the tone steps.
+- **Hatching on upright surfaces:** fixed to the surface, about one line every six pixels at any distance.
+- **Hatching on flat ground and water:** drawn on the paper instead (water in level strokes), so the lines never converge in perspective.
+- **Graphite sketch** (`sketch`): pencil on cream paper. Hatching is laid in by darkness in up to three directions, with light outlines and the paper's tooth breaking the lines.
+- **Ink pen** (`inkpen`): black ink crosshatch and stipple on white, with crisp edges.
+- **Coloured pencil** (`colpencil`): the scene's own colours laid in strokes, the paper showing through, and darker strokes in the deeper tones.
+- **Charcoal** (`charcoal`): smudged, grainy and dramatic, rubbed along the stroke, on grey toothy paper.
+- **Chalkboard** (`chalk`): chalk on a dark green board. Lights are hatched in white with pastel outlines, all of it dusty.
+- **Markers** (`marker`): a few flat, saturated tones in overlapping strokes, white paper for the lights, and a fine black liner.
+- **Notebook doodle** (`doodle`): blue ballpoint on ruled paper with a red margin.
+- **Boiling sketch** (`boil`): the graphite sketch redrawn seven times a second, like hand-drawn animation. The hatching and the paper jump each time. It is the only animated look, on purpose.
 
 ## v2.38 — Painted canvas, and ten far-out looks
 

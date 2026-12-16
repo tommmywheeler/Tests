@@ -692,7 +692,8 @@ let shakeK=0
 function render(t){
  let want=climate.snow&&climate.cond==='blizzard'?smooth(6.5,10,climate.L):0
  if(sleeping||typeof travel!=='undefined'&&travel||spectator)want=0
- else if(typeof shelterAt==='function'&&shelterAt(x,z))want*=.25
+ // Indoors it's still: inside Halvard's cabin, or in your own shelter.
+ else if(typeof shelterAt==='function'&&shelterAt(x,z)||abs(x-crown.u)<2.3&&z-crown.v>-2.7&&z-crown.v<1.6&&abs(y-crown.g)<4)want=0
  shakeK=mix(shakeK,want,.03)
  if(shakeK<.005)return renderView(t)
  let g=.45+.55*max(0,sin(t*.7)+sin(t*1.9+1)*.6)**1.5,a=shakeK*g
