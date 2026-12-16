@@ -1,4 +1,14 @@
-# The Last Expedition (v2.52)
+# The Last Expedition (v2.53)
+
+## v2.53 — Plain low-poly tools
+
+- **The fingers are gone.** The four finger blocks and the thumb that were drawn round every grip have been removed; this is what was sticking out of the hand cube. The hand is now just the skin-coloured cube coming out of the sleeve, and the turned-back cuff is gone too.
+- **Axe:** the handle is a plain cut branch in one wood colour: a few six-sided lengths with a kink, no leather wraps. The head is a block with a flat wedge of blade and a bright edge.
+- **Hammer:** the same branch handle, and the head is one iron block with a bright striking face. The leather lashing is gone.
+- **Turned in the hand:** the axe and hammer are turned about 45° on the handle, so the edge (or the striking face) points towards what you hit, rather than the flat side.
+- **Bow:** each limb is three straight lengths of one wood, with a square grip and a plain string. When drawn, the arrow is a plain shaft with a block of fletching and an iron tip.
+- **Tinderbox:** a plain tin with its lid open, the tinder inside and a flint on top.
+
 
 ## v2.52 — Rivers and lakes tidied
 

@@ -35,6 +35,7 @@ function fieldKit(now){
   let a=min(w,h)*bevel
   relief([[-w,-h+a],[-w+a,-h],[w-a,-h],[w,-h+a],[w,h-a],[w-a,h],[-w+a,h],[-w,h-a]].map(([u,v])=>[x+u,y+v]),z,d,t,rim)
  }
+ const B=(x0,y0,z0,x1,y1,z1,c)=>OBM.box(x0,y0,z0,x1,y1,z1,c)
  function stripe(x,y,z,l,r,angle,t){
   X.push();X.t(x,y,z);X.r(2,angle);plate(0,0,0,l,r,r,t,.45);X.pop()
  }
@@ -53,25 +54,27 @@ function fieldKit(now){
  // The traveller's arm (v2.32): his maroon coat sleeve, the turned-back cuff and a bare hand.
  const coat=cc('#60393f'),cuff=cc('#693f43'),skin=cc('#d79e78'),skinD=cc('#b67955')
  X.push();X.r(2,.47);X.r(0,-.94)
- shaft([[-14,0,0,4,3.7,coat],[-5.6,0,0,3.4,3.2,coat],[-5.5,0,0,3.9,3.6,cuff],[-3.6,0,0,3.8,3.5,cuff]])
+ shaft([[-14,0,0,4,3.7,coat],[-4.4,0,0,3.5,3.3,cuff]],6)
  // The hand (v2.51): one plain skin-coloured cube, coming out of the cuff. Nothing else.
- plate(0,-1.3,0,2.5,2.7,2.3,skin,.02,skin)
+ plate(0,-.7,0,2.5,2.9,2.3,skin,.02,skin)
  X.pop()
  X.r(2,(id==='bow'?BW[2]:small?.06:chop||stab?-.52:.22)+wave*.55+(chop?.1*hit:0))
  X.r(0,-.1-wave*.86+(chop?.42*lift-.95*hit:stab?-.35*hit:0)+(act?.11*sin(now*.008):0));X.r(1,-.28)
  if(id==='axe'||id==='hammer'){
-  shaft([[-1,0,0,1,1,hide],[4,0,0,.94,.87,grain],[8,-.31,0,.78,.75,timber],[13,-.1,0,.96,.89,timber],[16,0,0,.87,.73,grain]])
-  for(let i=0;i<4;i++)shaft([[2.15+i*.52,0,0,1.05,1,hide],[2.57+i*.52,0,0,1.08,1,i%2?grain:hide]])
+  // v2.53: plain low-poly tools. The handle is a cut branch: a few straight six-sided lengths with a kink,
+  // one wood colour. The axe head is a block with a wedge of blade; the hammer head one iron block.
+  // Turned 60° in the hand so the edge (or the face) meets the tree, not the flat of the head.
+  X.r(1,-.8)
+  const wood=cc('#9a6a40'),woodD=cc('#7e5432'),steel=cc('#6e686c'),bright=cc('#b8b0a6')
+  shaft([[1.2,0,0,1.05,1.05,wood],[6,.2,0,1,1,wood],[11,-.25,0,.95,.95,woodD],[16.5,0,0,.9,.9,wood]],6)
   if(id==='axe'){
-   relief([[-6.5,9.7],[-4.4,11.1],[-1,11.88],[1.66,12],[1.8,15.5],[-5.7,16.5],[-6.8,13.4]],0,.98,cc('#665f64'),cc('#a59c92'))
-   relief([[-7,9.2],[-5.78,10.18],[-6.08,13.3],[-5,16.38],[-6.3,16.86],[-7.32,13.55]],0,1.01,cc('#b4aca4'),edge)
-   plate(.04,13.79,0,1.32,2,1.26,iron,.23,cc('#968b7f'))
-   plate(.05,15.99,0,.9,.4,.73,timber)
+   B(-1.6,12.4,-1.3,1.6,16.2,1.3,steel)
+   // The blade: a wedge out to one side, flaring a little top and bottom, its edge bright.
+   relief([[-1.4,12.6],[-7,10.8],[-7,17.6],[-1.4,16]],0,.9,steel,steel,.98)
+   relief([[-7,10.8],[-8,10.5],[-8,17.9],[-7,17.6]],0,.5,bright,bright,.98)
   }else{
-   plate(0,13,0,4.5,2.06,1.93,iron,.28,cc('#b1a599'))
-   for(let s of [-1,1])plate(s*4.4,13,0,.55,1.94,1.87,cc('#938882'),.47,cc('#cabca8'))
-   for(let i=-1;i<=1;i++)stripe(i*.64,13,2.15,2.55,.37,1.24,i?hide:grain)
-   stripe(0,13,2.54,2.35,.29,-1.14,seam)
+   B(-4.2,12.6,-1.9,4.2,16.4,1.9,steel)
+   B(4.2,12.9,-1.6,4.7,16.1,1.6,bright)
   }
  }else if(id==='knife'){
   plate(0,.36,0,1.04,4.7,.74,grain,.67,timber)
@@ -82,28 +85,29 @@ function fieldKit(now){
  }else if(id==='bow'&&weapon().cross){
   xbowModel()
  }else if(id==='bow'){
-  X.push();X.r(1,BW[3]+.28)
+  // A plain bow (v2.53): each limb three straight lengths of one wood, a square grip, a string, and when
+  // drawn an arrow on the string with a block of fletching.
+  X.push();X.r(1,BW[3]+.28);X.s(.8,.8,.8)
+  const wood=cc('#8a5a34'),grip=cc('#5a3a24'),str=cc('#e8e2d2')
   for(let s of [-1,1]){
-   let pts=[[0,0],[-.2,4],[.65,9],[2.3+pull,14],[4.6+pull*2,18-pull],[4.7+pull*2,20-pull*2],[4.1+pull*2,21-pull*2]]
+   let pts=[[0,2.5],[1.8+pull*.5,9],[4.6+pull*1.6,15.5],[7.6+pull*2.6,20.5]]
    for(let i=1;i<pts.length;i++){
-    let [x,y]=pts[i-1],[u,v]=pts[i]
-    stripe((x+u)/2,s*(y+v)/2,0,hypot(x-u,y-v)/2+.24,.89-i*.089,Math.atan2(s*(v-y),u-x),i===6?hide:timber)
+    let [x0,y0]=pts[i-1],[x1,y1]=pts[i],cx=(x0+x1)/2,cy=s*(y0+y1)/2,L=hypot(x1-x0,y1-y0)/2+.3
+    X.push();X.t(cx,cy,0);X.r(2,Math.atan2(s*(y1-y0),x1-x0));B(-L,-.55+.08*i,-.55+.08*i,L,.55-.08*i,.55-.08*i,wood);X.pop()
    }
-   let a=4.65+pull*2,h=19-pull,b=4.65+pull*12
-   stripe((a+b)/2,s*h/2,0,hypot(a-b,h)/2,.068,Math.atan2(s*h,a-b),edge)
+   let a=7.6+pull*2.6,h=20.5,b=7.6+pull*13
+   X.push();X.t((a+b)/2,s*h/2,0);X.r(2,Math.atan2(s*h,a-b));B(-hypot(a-b,h)/2,-.1,-.1,hypot(a-b,h)/2,.1,.1,str);X.pop()
   }
-  plate(0,0,0,1,4,1,hide)
-  for(let i=-4;i<=4;i++)stripe(0,i*.87,1,1.04,.14,.19,seam)
-  if(pull)stripe(-4+pull*12,.89,.72,8.65,.16,0,grain)
+  B(-1,-2.8,-1,1,2.8,1,grip)
+  if(pull){let N=7.6+pull*13;B(N-17,.75,-.18,N,1.05,.18,cc('#b08850'));B(N-3.5,.45,-.45,N-.6,1.35,.45,cc('#e0d8c8'));B(N-19,.65,-.32,N-17,1.15,.32,cc('#7a7478'))}
   X.pop()
  }else if(id==='tinderbox'){
+  // A plain tin (v2.53): a box and its lid, a little open, one strike of flint on top.
   X.r(0,.56)
-  plate(0,3.92,-2.32,3.8,2.48,.42,coal,.46,edge)
-  plate(0,3.92,-1.85,3.24,1.95,.12,iron,.48)
-  plate(0,.45,0,3.75,1.04,2.52,iron,.28,edge)
-  plate(0,1.57,0,3.15,.1,2.12,coal)
-  for(let i=0;i<12;i++)stripe(sin(i*13)*1.6,1.73+.21*sin(i),cos(i*3)*1.21,1.29,.18,sin(i*4)*.39,i%2?seam:cc('#ebc78a'))
-  plate(.16,.45,2.55,.61,.54,.16,brass)
+  B(-3.6,-.4,-2.4,3.6,1.6,2.4,cc('#6e686c'))
+  X.push();X.t(0,1.6,-2.4);X.r(0,-.5);B(-3.7,0,0,3.7,.4,4.9,cc('#58525a'));X.pop()
+  B(-2.8,1.4,-1.8,2.8,1.75,1.8,cc('#c8b080'))
+  B(-.8,1.75,-.5,1,2.3,.6,cc('#3a3638'))
  }else if(id==='rod'){
   // A plain ash rod with a cork grip and a small reel, held out over the water.
   X.r(2,-.5);X.r(0,.5+(FISH.charge!=null?-.6*min(1,(performance.now()-FISH.charge)/1100):0))
@@ -118,6 +122,5 @@ function fieldKit(now){
    if(slot===6)plate(u,2,v+1.71,1.16,2.75,.27,cc('#818239'),.8)
   }
  }
- for(let i=0;i<4;i++)plate(-.34,-2.14+i*.93,1.02,1.45-.13*abs(i-2),.51,.83,cc('#83513b'),.6,grain)
- stripe(1.04,1.04,1.87,1.48,.62,-.74,cc('#9d6846'))
+ // (v2.53: the fingers and thumb that were drawn round every grip are gone; the hand is the cube.)
 }
