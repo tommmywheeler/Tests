@@ -1,4 +1,21 @@
-# The Last Expedition (v2.40)
+# The Last Expedition (v2.41)
+
+## v2.41 — You died; Ink everything II
+
+**Dying is a scene now (js/death.js).**
+- **The screen:** "You died" fades in with what killed you ("Killed by a grizzly bear", "You froze to death", "You starved", "You died of thirst"). The interface clears away.
+- **The camera:** the view falls with you and tips to the ground. Then it slowly rises and draws back, circling your body, which lies where you fell (the traveller, in blood that spreads).
+- **The animal:** whatever killed you comes in and feeds on you, the way it would on a kill. Its herd stays put, and the camera can't spook it.
+- **The world:** it carries on round you.
+- **Coming round:** after about 11 s, or a click, Space or Enter once 3 s have passed, it fades and you come round in the village.
+- **Other deaths:** exhaustion, cold, hunger and thirst get the same scene without the animal, and come round with your needs topped up as before.
+- **The Pale King:** still goes back to its search when it kills you.
+
+**Ink everything II** (`inkall2`). The original stays as it was.
+- **Colour edges:** found on all three channels, so a green against a brown of the same tone still gets its line.
+- **The ink:** lines are a deep shade of what they outline rather than flat black.
+- **Line weight:** about 2 px close by, finer and fainter with distance, and the sky is only lightly touched.
+- **Flat colour:** it steps softly instead of banding, and the sky stays smooth.
 
 ## v2.40 — Edge-detection looks (a real post pass)
 

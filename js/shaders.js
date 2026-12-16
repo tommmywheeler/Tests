@@ -806,7 +806,7 @@ void main(){
   vec3 p=kuwahara(uv,7./sc);
   p=mix(vec3(lum(p)),p,1.12);
   c=p*(1.+.05*G.g+.025*G.r);
- }else{
+ }else if(mode<6.5){
   // Ink everything: every colour change inked, as well as the shapes, over flattened colour.
   vec2 px=1./res;
   float tl=lum(texture2D(colTex,uv+vec2(-px.x,px.y)).rgb),tr=lum(texture2D(colTex,uv+px).rgb),bl=lum(texture2D(colTex,uv-px).rgb),br=lum(texture2D(colTex,uv+vec2(px.x,-px.y)).rgb);
@@ -817,6 +817,27 @@ void main(){
   float n=5.,g=l*n,lq=(floor(g)+.5)/n;
   vec3 flatc=clamp(o*lq/max(l,.03),0.,1.);
   c=mix(flatc,vec3(.06,.05,.07),max(ce*.85,e.x)*.95);
+ }
+ if(mode>6.5){
+  // Ink everything II: colour edges found on all three channels (a green against a brown of the same tone
+  // still gets its line), lines inked in a deep shade of what they outline rather than black, heavier
+  // close by and finer and fainter with distance, the sky only lightly touched; flat colour with soft steps.
+  float z=Z(D(uv)),skyK=smoothstep(.9995,1.,D(uv));
+  float r=mix(1.7,.9,smoothstep(8.,140.,z));
+  vec2 px=r/res;
+  vec3 tl=texture2D(colTex,uv+vec2(-px.x,px.y)).rgb,tr=texture2D(colTex,uv+px).rgb,bl=texture2D(colTex,uv-px).rgb,br=texture2D(colTex,uv+vec2(px.x,-px.y)).rgb;
+  vec3 cl=texture2D(colTex,uv-vec2(px.x,0.)).rgb,cr=texture2D(colTex,uv+vec2(px.x,0.)).rgb,cu=texture2D(colTex,uv+vec2(0.,px.y)).rgb,cd=texture2D(colTex,uv-vec2(0.,px.y)).rgb;
+  vec3 gx=(tr+2.*cr+br)-(tl+2.*cl+bl),gy=(tl+2.*cu+tr)-(bl+2.*cd+br);
+  float g=sqrt(dot(gx,gx)+dot(gy,gy))/(.35+lum(o));
+  float ce=smoothstep(.19,.52,g);
+  vec2 e=edgesAt(uv,mix(2.,1.,smoothstep(8.,140.,z))/sc);
+  float line=max(ce*.9,e.x);
+  line*=mix(1.,.3,skyK)*(1.-.65*smoothstep(90.,700.,z));
+  float n=5.,gg=l*n,lq=(floor(gg)+smoothstep(.3,.7,fract(gg)))/n;
+  vec3 flatc=mix(clamp(o*lq/max(l,.03),0.,1.),o,skyK*.8);
+  flatc=mix(vec3(lum(flatc)),flatc,1.1)*(1.+.025*G.r);
+  vec3 ink=mix(o*.22,vec3(.035,.03,.045),.58);
+  c=mix(flatc,ink,clamp(line,0.,1.)*.95);
  }
  gl_FragColor=vec4(mix(o,c,k),1.);
 }`

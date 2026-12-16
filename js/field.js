@@ -138,8 +138,7 @@ function vitalStep(dt){
  let loss=(!v.water?1:0)+(!v.food ? .5 : 0)+(warmth<5 ? .65 : 0)
  v.health=min(100,max(0,v.health+dt*(loss?-loss:v.food>60&&v.water>60&&warmth>35 ? .35 : 0)))
  if(!v.health){
-  Object.assign(v,{health:60,food:50,water:50});warmth=65
-  respawnVillage();notice('Exhausted · you come round in '+VILLAGE.name)
+  die(!v.water?'thirst':!v.food?'hunger':warmth<5?'cold':'exhausted',null)
  }
 }
 let lastWarmth=-1,lastSky=''

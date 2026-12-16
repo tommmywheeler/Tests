@@ -705,7 +705,8 @@ function frame(ms){
  if(active&&LANDING.on)endLanding()
  // The landing page lives: animals graze and wander, water moves, the light follows your clock.
  if(!active&&LANDING.on&&ready){let s=min(dt,.05);fieldStep(s);faunaStep(s);folkStep(s);if(ms-(LANDING.t||0)>2000){LANDING.t=ms;setHour(realHour())}else climate.hour=realHour()}
- if(active&&travel){travelStep(dt);dt=0}
+ if(active&&dying){deathStep(dt);dt=0}
+ else if(active&&travel){travelStep(dt);dt=0}
  else if(active&&sleeping){sleepStep(dt);dt=0}
  else if(active){
   let s=dt*simSpeed
@@ -713,7 +714,7 @@ function frame(ms){
   if(!spectator){workStep(dt);warmthStep(dt);vitalStep(dt);ambience(dt)}
   arrowStep(dt);bedStep(dt);berryStep(dt);folkStep(dt);storyStep(dt);legendStep(dt)
  }
- if(sleeping||travel){}
+ if(sleeping||travel||dying){}
  else if(active&&seated)sitStep(dt)
  else if(active&&spectator)watchStep(dt)
  else if(active)while(dt>.00001){let t=min(dt,.015);step(t);dt-=t}
@@ -727,7 +728,7 @@ let lastDraw=0
 let shakeK=0
 function render(t){
  let want=climate.snow&&climate.cond==='blizzard'?smooth(6.5,10,climate.L):0
- if(sleeping||typeof travel!=='undefined'&&travel||spectator)want=0
+ if(sleeping||typeof travel!=='undefined'&&travel||spectator||dying)want=0
  // Indoors it's still: inside Halvard's cabin, or in your own shelter.
  else if(typeof shelterAt==='function'&&shelterAt(x,z)||abs(x-crown.u)<2.3&&z-crown.v>-2.7&&z-crown.v<1.6&&abs(y-crown.g)<4)want=0
  shakeK=mix(shakeK,want,.03)

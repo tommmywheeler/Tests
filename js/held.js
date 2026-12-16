@@ -14,7 +14,7 @@ const viewBasis=()=>{
  return [cs,0,sn, -sn*sp,cp,cs*sp, -sn*cp,-sp,cs*cp]
 }
 function drawHand(){
- if(flight||!hudOn()||sleeping||travel||DEV.hideUI||DEV.film||(slot>=8&&!heldItem()))return
+ if(flight||!hudOn()||sleeping||travel||dying||DEV.hideUI||DEV.film||(slot>=8&&!heldItem()))return
  let now=performance.now()
  OBM.setBow(drawStart)
  let r=OBM.draw(()=>handModel(now))
@@ -111,7 +111,7 @@ function fxModel(t){
  for(let p of sparks){X.reset();X.t(p.x,p.y,p.z);X.r(1,p.t*7);let s=p.s;box(-s,-s,-s,s,s,s,p.c)}
  keeperHearth(t)
  for(let f of expedition.fires)if(hypot(f.u-x,f.v-z)<140)fireModel(f,t)
- bearFishModel();remainsModel();folkModel();sleeperModel();travellerModel();legendModel();seatModel()
+ bearFishModel();remainsModel();folkModel();sleeperModel();corpseModel();travellerModel();legendModel();seatModel()
  for(let s of expedition.shelters)if(s.prog>=1&&hypot(s.u-x,s.v-z)<100)pitModel(s)
 }
 function prepareFx(t){
@@ -156,6 +156,7 @@ function chargeStep(h,dt){
  if(!(h.angry>0))return false
  let m=h.members[0],f=FIGHTERS[h.sp.key]||[8,1]
  h.angry-=dt
+ if(dying)return false
  if(flight||hypot(m.x-x,m.z-z)>90||vitals.health<=0){h.angry=0;return false}
  h.state='Charging you'
  for(let n of h.members){
@@ -171,7 +172,7 @@ function chargeStep(h,dt){
     vitals.health=max(0,vitals.health-dmg);hurtFlash()
     // Knocked back a step.
     let k=hypot(x-n.x,z-n.z)||1,nx=x+(x-n.x)/k*1.2,nz=z+(z-n.z)/k*1.2;if(!blocked(nx,nz)){x=nx;z=nz}
-    if(vitals.health<=0){h.angry=0;notice((h.legend?'The Pale King':'The '+h.sp.n.toLowerCase())+' mauls you. You come round in '+VILLAGE.name);if(h.legend){despawnPale();LEGEND.search=LEGEND.th*.5}respawnVillage();return true}
+    if(vitals.health<=0){die('mauled',h);return true}
    }
   }
  }

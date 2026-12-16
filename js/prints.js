@@ -77,6 +77,7 @@
   onebit:{label:'One-bit',post:4},
   oilpaint:{label:'Oil paint (Kuwahara)',post:5},
   inkall:{label:'Ink everything',post:6},
+  inkall2:{label:'Ink everything II',post:7},
  }
  const names=Object.keys(finishes)
  let saved={};try{saved=JSON.parse(localStorage.getItem('tle.finish')||'{}')}catch{}
