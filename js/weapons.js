@@ -50,7 +50,7 @@ function xbowModel(){
  // Held out in front: a walnut stock along your arm, a steel prod across the front, the string and a bolt.
  const {X,cc}=OBM,k=xbowSpan(),walnut=cc('#6a4228'),walnutD=cc('#4e2f1c'),steel=cc('#9a9ca4'),steelD=cc('#6e7078'),str=cc('#e8e4d4'),fletch=cc('#c8b080')
  const B=(x0,y0,z0,x1,y1,z1,c)=>OBM.box(x0,y0,z0,x1,y1,z1,c)
- X.push();X.r(2,.5);X.r(0,-.35-(1-k)*.5);X.r(1,-1.45)
+ X.push();X.r(2,.48);X.t(-4,5.5,0);X.r(0,-1.42+(1-k)*.45)
  // The stock: butt at the hand end, running forward (+y) to the prod.
  B(-1,-6,-1.2,1,10,1.2,walnut);B(-1.3,-9,-1.6,1.3,-6,1.6,walnutD);B(-.7,10,-.9,.7,13,.9,walnutD)
  B(-.25,-2,-2.2,.25,0,-1.2,steelD) // the trigger
