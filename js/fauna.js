@@ -179,7 +179,12 @@ function faunaStep(dt){
  simT+=dt
  for(let h of herds.values()){
   if(h.none)continue
-  if(h.dead){if(performance.now()-h.members[0].dead>120000){if(!h.butchered)leaveRemains(h);dropHerd(h);h.none=true}continue}
+  if(h.dead){
+   if(performance.now()-h.members[0].dead>120000){if(!h.butchered)leaveRemains(h);dropHerd(h);h.none=true;continue}
+   // Brought down at a run, it slides on a little as it falls.
+   for(let m of h.members)if(m.dieV>.3){let ox=m.x,oz=m.z,v=m.dieV;m.dieV=max(0,v-dt*v*2.6-dt*1.5);m.x+=sin(m.yaw)*v*dt;m.z-=cos(m.yaw)*v*dt;let g=groundY(m.x,m.z);if(abs(g-m.y)>.6||waterAt(m.x,m.z)>g){m.x=ox;m.z=oz;m.dieV=0}else m.y=g}
+   continue
+  }
   if(hypot(h.members[0].x-x,h.members[0].z-z)>520)continue
   h.arrival=min(1,(h.arrival??1)+dt*.8)
   // A ford, water or bedding detour can replace a trail outside the
@@ -194,6 +199,13 @@ function faunaStep(dt){
   }
   for(let n of h.members){n.prevX=n.x;n.prevZ=n.z}
   liveHerd(h,dt)
+  // A badly hurt animal can't keep up its pace; it bleeds as it goes, and slowly mends.
+  for(let n of h.members)if(n.hp!=null&&n.hpMax){
+   let w=smooth(.45,.12,n.hp/n.hpMax)
+   if(w>0){n.x=n.prevX+(n.x-n.prevX)*(1-.45*w);n.z=n.prevZ+(n.z-n.prevZ)*(1-.45*w)
+    if(n.pace>.3&&Math.random()<dt*3*w&&hypot(n.x-x,n.z-z)<50)chips(n.x,n.y+h.sp.size*.35,n.z,1,[.5,.05,.04])}
+   n.hp=min(n.hpMax,n.hp+dt*n.hpMax/900)
+  }
   if(h.route&&h.route!==h.departure){
    let bearing=routeHeading(h.members[0],h.route.pts)
    if(!rested&&h.bearing!=null&&abs(angleGap(bearing,h.bearing))>1.95){
@@ -246,6 +258,14 @@ function obState(h,m){
  o.swish=.1*sin(t*2.2)+.48*sin(t*6.2)*max(0,sin(t*1.15))**6
  o.flick=.38*max(0,sin(t*3.7))**24
  o.anim=m.strike??-1e9
+ // The action layer (v2.34): how it dies, how hurt it is, what it's doing at a kill.
+ o.dieT=m.dead||0;o.dieS=m.dieS??0;o.dieSide=m.dieSide||1
+ o.kill=m.killT!=null&&m.killT===m.strike
+ o.hitT=m.hitT??-1e9;o.hitS=m.hitS||1
+ o.tear=h.state==='Feeding'&&m.mode==='graze'&&!o.lie
+ o.weak=!o.lie&&m.hp!=null&&m.hpMax?smooth(.45,.12,m.hp/m.hpMax):0
+ o.limp??=m.look*13%4|0
+ if(o.weak>0)o.breath*=1+2.5*o.weak
  return o
 }
 function rebuild(h,m,now){
@@ -440,4 +460,12 @@ function seek(n,h,tx,tz,speed,dt){
   else n.unreach=(n.unreach||0)+1
  }
  return r
+}
+// An animal falls dead (v2.34): how fast it was going decides whether it pitches forward and slides, or
+// buckles where it stands, toppling or going to its knees first; it falls to whichever side.
+function fallDead(m){
+ m.dieV=min(6,m.pace||0)
+ m.dieS=m.dieV>2.2?2:Math.random()<.5?0:1
+ m.dieSide=Math.random()<.5?-1:1
+ m.dead=performance.now();m.spd=0;m.mode='rest';m.wade=false;m.pace=0
 }

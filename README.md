@@ -1,4 +1,34 @@
-# The Last Expedition (v2.33)
+# The Last Expedition (v2.34)
+
+## v2.34 — Animals fight, weaken and die like animals
+
+A new layer of motion sits over every four-legged animal (obmodels.js `actPose`, `deathXf`, `legR`). It covers the whole body: a lift and lunge, a pitch about the hind feet (rearing) or forefeet (head down), a roll and a twist. The legs answer each pose.
+
+**Attacks, by family.** Each strike picks one move, so no two fights look the same.
+- **Bears:** a side-swipe that winds up and whips across, a lunging bite, a two-shove maul, or rearing up on the hind legs, forepaws reaching, then slamming down.
+- **Wolves and other dogs:** a crouch-and-leap with legs stretched out in the air, a quick snap, or a head-down shake.
+- **Big cats:** a higher pounce, a rearing rake, or a snap.
+- **Moose, elk and deer:** rear and strike down with the forehooves.
+- **Bison, musk ox and boar:** head down and gore, tossing up at the end, or buck.
+
+**Wolves at a kill.**
+- **During the chase:** the pack's leaps and bites land on the prey. It flinches and staggers, and the blows weaken it.
+- **The kill:** the killer gets it by the throat and shakes.
+- **Feeding:** the pack tears at the carcass, heads down, pulling back and worrying at it.
+
+**Hit.** Shot or struck, an animal flinches away from the blow and staggers to one side.
+
+**Dying.** Nothing flops straight onto its side any more. How it falls depends on how fast it was going, and it falls to either side. Its legs fold under it as it goes, like a resting animal folding its legs.
+- **Standing still:** either its legs buckle and it sways and topples, or it drops to its knees, then its hindquarters go and it slumps over.
+- **At a run:** it pitches onto its chest and rolls, sliding on a few metres.
+- **Afterwards:** the legs kick and jerk a few seconds, slower and weaker, until it is still.
+
+**Weak.** Below about 45% health an animal shows it more and more:
+- **Pose:** the head hangs and the body sags.
+- **Gait:** it favours one leg, which barely lifts and drags. It sways as it walks and stumbles now and then.
+- **Breathing:** heavier.
+- **Pace and blood:** it can't keep up its pace (down to about half) and leaves blood as it goes.
+- **Mending:** wounds slowly mend over about 15 minutes.
 
 ## v2.33 — You are the traveller
 

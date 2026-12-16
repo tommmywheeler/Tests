@@ -125,7 +125,7 @@ const FIGHTERS={grizzly:[30,1.1],brownbear:[28,1.1],polar:[34,1.2],blackbear:[20
  wolf:[11,.8],coyote:[7,.7],boar:[14,.9],peccary:[8,.7],bison:[22,1.4],moose:[22,1.3],muskox:[18,1.2],elk:[14,1.1],
  jaguar:[26,1],puma:[22,1],lynx:[12,.8],wolverine:[12,.7],badger:[8,.6],caiman:[24,1],hcattle:[14,1.2]}
 function killAnimal(h,m,byPlayer){
- h.members.splice(h.members.indexOf(m),1);m.dead=performance.now();m.spd=0;m.mode='rest';m.wade=false
+ h.members.splice(h.members.indexOf(m),1);fallDead(m)
  herds.set('carcass'+(++carcassN),{slot:'carcass'+carcassN,i:h.i,j:h.j,sp:h.sp,members:[m],dead:true,fear:0,arrival:1,rng:h.rng})
  if(!h.members.length){h.none=true;losses.set(h.slot,performance.now()+240000)}
  else if(byPlayer)startFear(h,PLAYERREF)
@@ -136,8 +136,10 @@ function killAnimal(h,m,byPlayer){
 function hurtAnimal(h,m,dmg,draw){
  senses(h)
  dmg=paleDamage(h,dmg,draw)
- m.hp??=hpFor(h.sp)*min(6,(m.g||1)**2)
+ m.hpMax??=hpFor(h.sp)*min(6,(m.g||1)**2)
+ m.hp??=m.hpMax
  m.hp-=dmg
+ m.hitT=performance.now();m.hitS=Math.random()<.5?-1:1
  chips(m.x,m.y+h.sp.size*.6,m.z,6,[.6,.08,.06])
  if(m.hp<=0)return killAnimal(h,m,true)
  h.wounded=true

@@ -134,7 +134,11 @@ function hunt(h,dt){
  if(charging)h.stam=max(0,h.stam-st.drain*dt)
  for(let [k,n] of h.members.entries()){
   let dd=hypot(n.x-p.x,n.z-p.z)
-  if(charging&&dd<2.7+h.sp.size&&performance.now()-(n.strike??-1e9)>950)n.strike=performance.now()
+  if(charging&&dd<2.7+h.sp.size&&performance.now()-(n.strike??-1e9)>950){
+   n.strike=performance.now()
+   // The prey takes the blow: it flinches and stumbles, and a bad one tells on it.
+   if(dd<1.8+h.sp.size*.8&&Math.random()<.6){p.hitT=n.strike+120;p.hitS=Math.random()<.5?-1:1;p.hpMax??=hpFor(prey.sp)*min(6,(p.g||1)**2);p.hp=max(p.hpMax*.15,(p.hp??p.hpMax)-p.hpMax*.12)}
+  }
   n.mode=charging?'run':'walk'
   if(!charging){seek(n,h,p.x,p.z,h.sp.walk*1.3,dt);distance=min(distance,dd);continue}
   // The pack fans out: the lead runs straight at the prey, the others come in from either side, ahead of it.
@@ -147,7 +151,9 @@ function hunt(h,dt){
   let odds=min(.85,.2+.1*h.members.length+.16*h.sp.size/max(.1,prey.sp.size)+(1-(prey.stam??1))*.35)
   if(h.rng()<odds){
    // The kill: the prey falls where it was caught, and the hunters stay and feed.
-   prey.members.splice(prey.members.indexOf(p),1);p.dead=performance.now();p.spd=0;p.mode='rest';p.wade=false
+   prey.members.splice(prey.members.indexOf(p),1);fallDead(p)
+   // The killer has it by the throat and shakes.
+   let killer=h.members.reduce((a,b)=>hypot(a.x-p.x,a.z-p.z)<=hypot(b.x-p.x,b.z-p.z)?a:b);killer.strike=killer.killT=performance.now()
    let c={slot:'carcass'+(++carcassN),i:prey.i,j:prey.j,sp:prey.sp,members:[p],dead:true,fear:0,arrival:1,rng:prey.rng}
    herds.set(c.slot,c)
    if(!prey.members.length){prey.none=true;losses.set(prey.slot,performance.now()+240000)}
