@@ -44,11 +44,12 @@ function fieldKit(now){
  let small=id==='tinderbox'||id==='log'
  X.t((id==='bow'?.285:.38)+sin(b)*.011-.13*wave-.17*pull,(small?-.284:-.307)-.012*abs(sin(b))+.002*sin(now*.002)+.075*pull+.052*wave,-.70-.08*wave)
  X.s(.025,.025,.025)
- // Wool sleeve, turned cuff and a leather mitten.
+ // The traveller's arm (v2.32): his maroon coat sleeve, the turned-back cuff and a bare hand.
+ const coat=cc('#60393f'),cuff=cc('#693f43'),skin=cc('#d79e78'),skinD=cc('#b67955')
  X.push();X.r(2,.47);X.r(0,-.94)
- shaft([[-14,0,0,4,3.7,coal],[-5,0,0,3.2,3,cc('#445153')],[-4.9,0,0,3.35,3.15,hide],[-3.2,0,0,3,2.9,grain],[-3,0,0,3,2.9,seam],[-2,0,0,2,2,hide]])
+ shaft([[-14,0,0,4,3.7,coat],[-5.6,0,0,3.4,3.2,coat],[-5.5,0,0,3.9,3.6,cuff],[-3.6,0,0,3.8,3.5,cuff],[-3.5,0,0,2.2,2.1,skinD],[-2,0,0,2,2,skin]])
  X.pop()
- plate(.65,-.75,-.48,2.05,2.25,1.54,hide,.64,grain)
+ plate(.65,-.75,-.48,1.85,2.05,1.4,skin,.64,skinD)
  X.r(2,(id==='bow'?-.48:small?.06:.22)+wave*.55)
  X.r(0,-.1-wave*.86+(act?.11*sin(now*.008):0));X.r(1,-.28)
  if(id==='axe'||id==='hammer'){

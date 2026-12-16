@@ -324,8 +324,10 @@ function sleeperModel(){
  const {X,box,cc}=OBM,s=sleeping.s,br=sin(performance.now()/900)*.015
  X.reset();X.t(s.u,s.g+.12,s.v);X.r(1,-s.a);X.t(.6,0,-.45)
  box(-.32,0,-.85,.32,.08,1,cc('#5a4a34'))
- box(-.26,.08,-.45,.26,.4+br,.95,cc('#6a3a2a'));box(-.27,.3+br,-.45,.27,.42+br,.95,cc('#8a4a32'))
- box(-.15,.08,-.78,.15,.36,-.48,cc('#d6a07c'));box(-.16,.3,-.8,.16,.4,-.5,cc('#4a3a2a'))
+ // You, the traveller, on your back under the blanket, head at the far end.
+ const M=HUMAN.traveller??=humanTris(false)
+ X.push();X.t(0,.27+br*.5,.93);X.r(0,-PI/2);for(let t of M)OBM.tri(t[0],t[1],t[2],t[3]);X.pop()
+ box(-.3,.1,-.38,.3,.42+br,.97,cc('#6a3a2a'));box(-.31,.36+br,-.38,.31,.45+br,-.3,cc('#8a4a32'))
 }
 function fadeScreen(fn){
  let d=$('fade');d.style.transition='opacity .7s';d.style.opacity=1

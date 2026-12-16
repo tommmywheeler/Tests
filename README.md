@@ -1,4 +1,11 @@
-# The Last Expedition (v2.32)
+# The Last Expedition (v2.33)
+
+## v2.33 — You are the traveller
+
+The traveller from the Birchwater shore is now the player's own body:
+- **First-person arm:** it is his maroon coat sleeve, with the turned-back cuff and a bare hand. It used to be a wool sleeve and leather mitten.
+- **Asleep in a shelter:** you are him, on your back under the blanket, instead of the old box figure.
+- **Travelling home:** you watch him walk (from v2.32).
 
 ## v2.32 — Rivers rebuilt
 

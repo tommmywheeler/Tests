@@ -168,7 +168,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.32</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.33</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -8833,8 +8833,10 @@ function sleeperModel(){
  const {X,box,cc}=OBM,s=sleeping.s,br=sin(performance.now()/900)*.015
  X.reset();X.t(s.u,s.g+.12,s.v);X.r(1,-s.a);X.t(.6,0,-.45)
  box(-.32,0,-.85,.32,.08,1,cc('#5a4a34'))
- box(-.26,.08,-.45,.26,.4+br,.95,cc('#6a3a2a'));box(-.27,.3+br,-.45,.27,.42+br,.95,cc('#8a4a32'))
- box(-.15,.08,-.78,.15,.36,-.48,cc('#d6a07c'));box(-.16,.3,-.8,.16,.4,-.5,cc('#4a3a2a'))
+ // You, the traveller, on your back under the blanket, head at the far end.
+ const M=HUMAN.traveller??=humanTris(false)
+ X.push();X.t(0,.27+br*.5,.93);X.r(0,-PI/2);for(let t of M)OBM.tri(t[0],t[1],t[2],t[3]);X.pop()
+ box(-.3,.1,-.38,.3,.42+br,.97,cc('#6a3a2a'));box(-.31,.36+br,-.38,.31,.45+br,-.3,cc('#8a4a32'))
 }
 function fadeScreen(fn){
  let d=$('fade');d.style.transition='opacity .7s';d.style.opacity=1
@@ -9190,11 +9192,12 @@ function fieldKit(now){
  let small=id==='tinderbox'||id==='log'
  X.t((id==='bow'?.285:.38)+sin(b)*.011-.13*wave-.17*pull,(small?-.284:-.307)-.012*abs(sin(b))+.002*sin(now*.002)+.075*pull+.052*wave,-.70-.08*wave)
  X.s(.025,.025,.025)
- // Wool sleeve, turned cuff and a leather mitten.
+ // The traveller's arm (v2.32): his maroon coat sleeve, the turned-back cuff and a bare hand.
+ const coat=cc('#60393f'),cuff=cc('#693f43'),skin=cc('#d79e78'),skinD=cc('#b67955')
  X.push();X.r(2,.47);X.r(0,-.94)
- shaft([[-14,0,0,4,3.7,coal],[-5,0,0,3.2,3,cc('#445153')],[-4.9,0,0,3.35,3.15,hide],[-3.2,0,0,3,2.9,grain],[-3,0,0,3,2.9,seam],[-2,0,0,2,2,hide]])
+ shaft([[-14,0,0,4,3.7,coat],[-5.6,0,0,3.4,3.2,coat],[-5.5,0,0,3.9,3.6,cuff],[-3.6,0,0,3.8,3.5,cuff],[-3.5,0,0,2.2,2.1,skinD],[-2,0,0,2,2,skin]])
  X.pop()
- plate(.65,-.75,-.48,2.05,2.25,1.54,hide,.64,grain)
+ plate(.65,-.75,-.48,1.85,2.05,1.4,skin,.64,skinD)
  X.r(2,(id==='bow'?-.48:small?.06:.22)+wave*.55)
  X.r(0,-.1-wave*.86+(act?.11*sin(now*.008):0));X.r(1,-.28)
  if(id==='axe'||id==='hammer'){
