@@ -505,6 +505,35 @@ function layLookout(p,trail=PATHS.lookout,walls=B=>glazedWalls(B)){
  p.spots.home=[u+1.75,v+2.7,0,F+.1];p.spots.fire=[fu,fv]
  p.wander=0
 }
+// Halvard's woodshed (v2.56), below the hut by the path: a lean-to roofed with split shakes, open to the
+// path, and packed with a winter's logs, stacked end-on, because up here everything he burns is carried in.
+function woodshed(u,v,p){
+ let tr=p&&PATHS.lookout,best=null,bd=1e9
+ if(tr)for(let q of tr){let d=hypot(q[0]-u,q[1]-v);if(d<bd){bd=d;best=q}}
+ let yaw=best?Math.atan2(-(best[0]-u),best[1]-v):0,c=cos(yaw),s=sin(yaw)
+ const P=(i,j,k)=>[u+i*c-k*s,g0+j,v+i*s+k*c]
+ let g0=min(groundY(u,v),...[[-1.7,-1],[1.7,-1],[-1.7,1],[1.7,1]].map(([i,k])=>groundY(u+i*c-k*s,v+i*s+k*c)))
+ const post=(i,k,h)=>beam(P(i,-.4,k),P(i,h,k),.14,.14,VC.logd)
+ // Posts: tall at the open front (+k), short at the back.
+ for(let i of [-1.7,0,1.7]){post(i,1,2.4);post(i,-1,1.5)}
+ beam(P(-1.9,2.4,1),P(1.9,2.4,1),.12,.16,VC.logd);beam(P(-1.9,1.5,-1),P(1.9,1.5,-1),.12,.16,VC.logd)
+ // The roof: a slope of shakes overhanging all round, dusted with snow.
+ quad(P(-2.1,2.65,1.4),P(2.1,2.65,1.4),P(2.1,1.6,-1.35),P(-2.1,1.6,-1.35),VC.shingle)
+ quad(P(-2.1,2.7,1.4),P(2.1,2.7,1.4),P(2.1,1.65,-1.35),P(-2.1,1.65,-1.35),rgb(0xe8ecf2))
+ // A floor of poles to keep the wood off the snow.
+ for(let k of [-.7,0,.7])beam(P(-1.6,.05,k),P(1.6,.05,k),.1,.1,VC.logd)
+ // The logs, end-on to the path, stacked to the roof.
+ let rng=random('woodshed')
+ for(let row=0;row<6;row++)for(let i=0;i<9-(row%2);i++){
+  let x0=-1.45+i*.34+(row%2)*.17,y0=.27+row*.3,lk=mul(VC.log,.82+.3*rng())
+  if(y0>1.35+(1-(x0+1.7)/3.4)*0)if(row>3&&rng()<.35)continue
+  let [a,b2,cz]=P(x0,y0,0);cub(a,b2,cz,.15,.14,.78,yaw,lk,rgb(0xc8a070))
+ }
+ // A chopping block and a few split pieces in front.
+ let [bu,bg,bv]=P(.9,0,2);cub(bu,groundY(bu,bv)+.3,bv,.3,.3,.3,yaw,VC.logd,rgb(0xc8a070))
+ for(let i=0;i<4;i++){let [su,sg,sv]=P(-.6+i*.25+rng()*.1,0,1.9+rng()*.4);cub(su,groundY(su,sv)+.08,sv,.08,.08,.3,yaw+rng(),VC.log,rgb(0xc8a070))}
+ SOLIDS.push({u,v,yaw,w:1.9,d:1.1})
+}
 function buildPlace(p){
  finish()
  let save=batches.splice(0),ob=obstacles.length
@@ -512,7 +541,7 @@ function buildPlace(p){
  if(p.kind==='village')layHollowmere(p)
  else if(p.kind==='lookout'){
   // The cabin's glass is kept apart, to be drawn last and see-through (drawGlass).
-  let panes=[];layLookout(p,PATHS.lookout,B=>glazedWalls(B,panes));finish()
+  let panes=[];layLookout(p,PATHS.lookout,B=>glazedWalls(B,panes));woodshed(127,-1428,p);finish()
   var glassFrom=batches.length;panes.forEach(f=>f());finish()
  }
  else if(p.kind==='farm')layFarm(p)

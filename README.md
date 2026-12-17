@@ -1,4 +1,17 @@
-# The Last Expedition (v2.56)
+# The Last Expedition (v2.57)
+
+## v2.57 — Halvard's woodshed, a tidier last climb, arrows that stay in
+
+- **Halvard's woodshed** stands on the snowy ledge just below the hut, at 127/-1428: the flattest spot within a few metres of 121/-1431.
+  - It's a lean-to roofed with shakes, with a dusting of snow on top, open towards the path.
+  - Inside, a floor of poles keeps six rows of logs, stacked end-on, off the snow: a winter's firewood, all carried up.
+  - Out front are a chopping block and some split pieces. The shed is solid.
+- **The last stretch of path below the hut** had two hairpins that doubled back on themselves. Both are rounded into easy curves, so it winds up instead of jinking.
+- **Arrows in animals no longer float.** There were three causes, all fixed:
+  - On a hit, the arrow was pulled back 1.5 steps, which at arrow speed is most of a metre, so it hung in the air off the hide. Now the game finds the exact point where the arrow went in and leaves it sunk 15 cm past it.
+  - The hit box is a generous cube, much bigger than the body. The arrow is now brought in onto a barrel the shape of the body.
+  - The arrow was drawn at its original, unturned offset, so it drifted off the animal whenever the animal turned. It's now drawn where it really is, turning with the animal.
+
 
 ## v2.56 — Pixel fire, plain knife, a clear crosshair, stronger wind
 

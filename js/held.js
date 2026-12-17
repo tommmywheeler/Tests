@@ -66,7 +66,19 @@ function arrowStep(dt){
    if(a.y<=g+.05||a.y<waterAt(a.x,a.z)-.2){a.y=max(a.y,g+.05);a.stuck=1;arrowLanded(a);break}
    if(solidNear(a.x,a.z,.05)&&a.y<g+6){a.stuck=1;arrowLanded(a);break}
    let hit=arrowHit(a)
-   if(hit&&hit.x!=null){a.stuck=1;a.hit=hit;a.x-=a.vx*h*1.5;a.z-=a.vz*h*1.5;a.y-=a.vy*h*1.5;a.off=[a.x-hit.x,a.y-hit.y,a.z-hit.z,hit.yaw||0];a.v0=[a.vx,a.vz];break}
+   if(hit&&hit.x!=null){a.stuck=1;a.hit=hit;{
+    // v2.56: find where it went in (the step can carry it a metre or more through the body) and leave it
+    // sunk 15 cm past that point, so it sits in the hide instead of hanging off it or out the far side.
+    let ex=a.x,ey=a.y,ez=a.z,sx=a.vx*h,sy=a.vy*h,sz=a.vz*h,lo=0,hi=1
+    for(let it=0;it<7;it++){let md=(lo+hi)/2;a.x=ex-sx*(1-md);a.y=ey-sy*(1-md);a.z=ez-sz*(1-md);if(arrowHit(a,true)===hit)hi=md;else lo=md}
+    let L=hypot(sx,sy,sz)||1,t=min(1,hi+.15/L);a.x=ex-sx*(1-t);a.y=ey-sy*(1-t);a.z=ez-sz*(1-t)
+    // The hit box is a generous cube; the body inside it is a long, narrow barrel. Bring the point in onto
+    // the barrel so it's never left in the air beside the animal.
+    let hh=[...herds.values()].find(q=>q.members&&q.members.includes(hit)),bs=(hh?hh.sp.size:1)*(hit.size||1)
+    let fx=sin(hit.yaw||0),fz=-cos(hit.yaw||0),dx=a.x-hit.x,dz=a.z-hit.z,cy=hit.y+bs*.55
+    let lf=dx*fx+dz*fz,ls=dx*fz-dz*fx,ly=a.y-cy,HL=.25+bs*.55,HW=.1+bs*.2,HH=.08+bs*.24
+    let e=Math.sqrt((lf/HL)**2+(ls/HW)**2+(ly/HH)**2)
+    if(e>.9){let k=.9/e;lf*=k;ls*=k;ly*=k;a.x=hit.x+fx*lf+fz*ls;a.z=hit.z+fz*lf-fx*ls;a.y=cy+ly}}a.off=[a.x-hit.x,a.y-hit.y,a.z-hit.z,hit.yaw||0];a.v0=[a.vx,a.vz];break}
    if(hit){a.stuck=1;a.hit=hit;break}
   }
  }
@@ -74,7 +86,7 @@ function arrowStep(dt){
  for(let p of sparks){p.t+=dt;p.vy-=6*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt}
  sparks=sparks.filter(p=>p.t<p.life)
 }
-function arrowHit(a){
+function arrowHit(a,probe){
  for(let h of herds.values()){
   if(h.none||h.dead)continue
   for(let m of h.members){
@@ -82,12 +94,14 @@ function arrowHit(a){
    if(abs(m.x-a.x)<r&&abs(m.z-a.z)<r&&abs(cy-a.y)<r+.2){
     // Every animal can take so much: a full draw drops a deer, a bear takes two or three arrows.
     // Bears, boar, bison, moose and wolves that are hit may turn on you instead of running.
+    if(probe)return m
     let dmg=(1+a.dr*3+(abs(cy+r*.4-a.y)<.25?1.5:0))*(a.mult||1)
     hurtAnimal(h,m,dmg,a.dr)
     return m
    }
   }
  }
+ if(probe)return null
  for(let f of flocks)for(let b of f.mem){
   if(hypot(b.x-a.x,b.y-a.y,b.z-a.z)<.6){f.alarm=performance.now();notice('Missed, the '+BIRDS[f.k].n.toLowerCase()+' flies off');return b}
  }
@@ -100,8 +114,9 @@ function fxModel(t){
   if(hypot(a.x-x,a.z-z)>120)continue
   let m=a.hit&&a.hit.x!=null?a.hit:null
   let px=a.x,py=a.y,pz=a.z
-  if(m&&a.off){px=m.x+a.off[0];py=m.y+a.off[1];pz=m.z+a.off[2]}
-  else if(m&&!a.off)a.off=[a.x-m.x,a.y-m.y,a.z-m.z]
+  // (v2.56: drawn where arrowStep put it, turned with the animal; this used the unturned offset, so an
+  // arrow drifted off the body whenever the animal turned.)
+  if(m&&!a.off)a.off=[a.x-m.x,a.y-m.y,a.z-m.z,m.yaw||0]
   let hv=hypot(a.vx,a.vz)
   X.reset();X.t(px,py,pz);X.r(1,Math.atan2(-a.vx,-a.vz));X.r(0,Math.atan2(a.vy,hv))
   box(-.012,-.012,-.05,.012,.012,.62,[.62,.48,.3]);box(-.02,-.02,-.12,.02,.02,-.03,[.75,.77,.8])
