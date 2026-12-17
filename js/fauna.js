@@ -161,6 +161,8 @@ function canStand(sp,u,v,y0,step,wade,relax=1){
 function steer(m,tx,tz,speed,dt,sp){
  let dx=tx-m.x,dz=tz-m.z,d=hypot(dx,dz)
  if(d<.3){m.spd=mix(m.spd,0,min(1,dt*4));return true}
+ // Keeping its distance (v2.73): the way it wants to go is bent away from animals it gives room to.
+ if(m.av&&!m.escape&&d>1.5){let ux=dx/d+m.av[0]*1.4,uz=dz/d+m.av[1]*1.4,ul=hypot(ux,uz)||1;dx=ux/ul*d;dz=uz/ul*d}
  let want=Math.atan2(dx,-dz),turn=angleGap(want,m.yaw)
  m.yaw+=clamp(abs(turn)/(dt*3.2+1e-6))*Math.sign(turn)*dt*3.2
  m.spd=mix(m.spd,speed*smooth(0,1.2,d)*(abs(turn)>1.4?.4:1),min(1,dt*3))
@@ -184,13 +186,21 @@ function steer(m,tx,tz,speed,dt,sp){
  // round it rather than into it. Only one that's been properly stuck for a few seconds (wedged between
  // stones) slips through, so nothing circles a rock for ever.
  m.ghost=max(0,(m.ghost||0)-dt)
+ // Going round something (v2.73): once a way past a stone or trunk is found it keeps to it for a moment,
+ // instead of turning straight back into the stone the next step and dithering there.
+ if(m.slideT>0){
+  m.slideT-=dt
+  let px=m.x+sin(m.slideYaw)*step,pz=m.z-cos(m.slideYaw)*step
+  if(!animalObstacle(px,pz)&&canStand(sp,px,pz,y0,step,m.wade)){m.x=px;m.z=pz;m.yaw+=angleGap(m.slideYaw,m.yaw)*min(1,dt*5);return false}
+  m.slideT=0
+ }
  if(!(m.ghost>0)&&hypot(m.x-x,m.z-z)<120&&animalObstacle(u,v)){
   m.block=(m.block||0)+dt
-  if(m.block>3){m.ghost=2.5;m.block=0}
+  if(m.block>1.6){m.ghost=2;m.block=0}
   let a=m.passSide??=(m.phase%2<1?1:-1)
   for(let turn of [.6,1.1,1.6,2.2])for(let sign of [a,-a]){
    let h=m.yaw+sign*turn,px=m.x+sin(h)*step,pz=m.z-cos(h)*step
-   if(!animalObstacle(px,pz)&&canStand(sp,px,pz,y0,step,m.wade)){m.passSide=sign;m.x=px;m.z=pz;m.yaw+=sign*min(turn,1.1)*dt*2;return false}
+   if(!animalObstacle(px,pz)&&canStand(sp,px,pz,y0,step,m.wade)){m.passSide=sign;m.x=px;m.z=pz;m.yaw+=sign*min(turn,1.1)*dt*2;m.slideYaw=h;m.slideT=.7+.5*min(1,turn);return false}
   }
   return 'blocked'
  }

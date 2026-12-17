@@ -295,6 +295,7 @@ function birdModels(t){
   if(d>170)continue
   OBM.drawBird(b)
  }
+ for(let b of DOWNED)if(hypot(b.x-cam[0],b.z-cam[2])<120)OBM.drawBird(b)
  skyModel(t)
 }
 function prepareBirds(t){

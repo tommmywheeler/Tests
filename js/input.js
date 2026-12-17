@@ -71,6 +71,13 @@ canvas.onpointerup=e=>{if(e.button===0)bowUp()}
 addEventListener('mouseup',e=>{if(e.button===0)bowUp()})
 $('start').onclick=()=>{enter(!touch)}
 $('resume').onclick=()=>enter(!touch)
+// Leave (v2.73): back to the main menu. Single player saves first; multiplayer leaves the world.
+$('leave').onclick=e=>{
+ e.stopPropagation()
+ if(typeof MP_MODE!=='undefined'&&MP_MODE&&typeof netQuit==='function'){try{saveCamp()}catch(x){};return netQuit()}
+ try{saveCamp()}catch(x){}
+ location.reload()
+}
 // Back to Hollowmere, where you arrived.
 function goHome(){if(spectator)leaveSpectator();if(typeof seated!=='undefined'&&seated)standUp();x=VILLAGE.u+9;z=VILLAGE.v+16;y=floorY(x,z);vy=0;yaw=Math.atan2(VILLAGE.u-x,-(VILLAGE.v-z));setFlight(false);refreshDetails(true);notice('Back in Hollowmere')}
 $('pause').onclick=pause

@@ -13,7 +13,8 @@
 //   see   notices you from (m)       flee  bolts when you're closer than (m)
 //   run   how far it runs before it stops to look back (m)              time  how long it can keep running (s)
 const WARY_DEF={
- deer:[75,32,190,40],reddeer:[80,34,200,40],roedeer:[65,26,160,32],marshdeer:[65,28,160,34],elk:[85,36,220,45],
+ // v2.73: the deer family tamed by about a third (they were very hard to get near to hunt).
+ deer:[55,21,140,30],reddeer:[58,23,150,30],roedeer:[48,18,120,26],marshdeer:[48,19,120,26],elk:[62,24,160,34],
  pronghorn:[110,48,300,50],guanaco:[95,42,240,45],vicuna:[100,45,260,45],horse:[80,30,200,40],reindeer:[60,26,150,36],
  moose:[55,16,90,24],bison:[55,16,70,20],muskox:[50,14,60,18],cow:[35,9,40,14],hcattle:[45,12,50,16],
  sheep:[55,22,110,26],goat:[60,24,130,30],

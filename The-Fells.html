@@ -162,15 +162,44 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 /* The quest target on the compass tape: a yellow marker with its distance. */
 #tape #qmark{position:absolute;top:7px;height:auto;width:auto;border:none;background:none;transform:translateX(-50%);font:bold 10px RSSmall,RS,monospace;color:#ffd23a;text-shadow:1px 1px 0 #000;white-space:nowrap;padding-top:8px}#tape #qmark:after{content:'';position:absolute;left:50%;top:0;transform:translateX(-50%);border:5px solid transparent;border-bottom:7px solid #ffd23a;border-top:0;filter:drop-shadow(0 1px 0 #000)}#tape #qmark:before{display:none}
 #tape #tmark{position:absolute;top:7px;height:auto;width:auto;border:none;background:none;transform:translateX(-50%);font:bold 10px RSSmall,RS,monospace;color:#9fe0ff;text-shadow:1px 1px 0 #000;white-space:nowrap;padding-top:8px}#tape #tmark:after{content:'';position:absolute;left:50%;top:0;transform:translateX(-50%);border:5px solid transparent;border-bottom:7px solid #9fe0ff;border-top:0;filter:drop-shadow(0 1px 0 #000)}#tape #tmark:before{display:none}
-.paused #title,body.paused #title #start{display:none!important}body #loading{font:18px RS,monospace!important;align-content:center;padding:0;text-align:center}body.yard>*:not(#view):not(#yardHud){visibility:hidden!important}#yardHud{position:fixed;left:50%;bottom:5%;transform:translateX(-50%);background:#241e1bd9;padding:10px 18px;border:1px solid #997951;color:#ffdf9f;font:17px RS;text-align:center;pointer-events:none}#title #mpBtn{pointer-events:auto;padding:3px 20px 5px;border-radius:30px;font:20px RSQuill,RS,serif;background:#182231b8;color:#fff4dc;border:1px solid #f4e7c288;backdrop-filter:blur(8px)}#title #mpBtn:hover{transform:translateY(-2px);background:#182231e0}
-#mpNav{width:auto!important;min-width:43px;padding:0 10px;gap:4px}#mpNav b{font-size:13px}#mpNav b:empty{display:none}
-#mp{top:50%;left:50%;transform:translate(-50%,-50%);width:min(340px,92%);z-index:20;font-family:RS,system-ui}#mp p{margin:0 0 12px}#mpClose{float:right;font-size:24px}
-#mp label{display:block;font-size:13px;color:#cad1db;margin-bottom:10px}#mp input{display:block;width:100%;margin-top:4px;background:#0d1520;border:1px solid #fff4;border-radius:8px;color:#fff;font:16px system-ui;padding:8px 10px;user-select:text}
-#mpServer{margin:0!important}.mph{font-size:13px;color:#cad1db}#mpServers{margin-top:6px;max-height:240px;overflow:auto}.mps{display:block!important;width:100%;text-align:left;background:#0d1520;border:1px solid #fff3;border-radius:10px;padding:8px 12px;margin-bottom:6px;color:#cad1db}button.mps:hover{border-color:#e9d49a;background:#16202e}.mps b{display:block;color:#fff4dc;font-weight:600}.mps i{font-style:normal;color:#9fe0a0;font-size:13px;margin-right:8px}.mps small{font-size:12px;color:#8a95a5}.mps.off{opacity:.5}.mps.dim{border-style:dashed;opacity:.7}.mprow{display:flex;gap:8px;align-items:center;margin-top:10px}.mprow span{flex:1}
-.mpb{background:#e9d49a;color:#2e2412;border-radius:10px;padding:8px 16px;font-weight:600;white-space:nowrap}.mpb:hover{filter:brightness(1.07);background:#f0dca6}#mpHost{width:100%;margin-top:4px}.mpb.small{padding:4px 10px;font-size:13px}
-#mpCode{font-size:18px;color:#ffe6ab}#mpCount{margin:10px 0 4px;color:#9fe0a0}#mpList{margin:0 0 12px;padding-left:18px;line-height:1.6}#mpLeave{background:#7a3a30;color:#fff}
+.paused #title,body.paused #title #start{display:none!important}body #loading{font:18px RS,monospace!important;align-content:center;padding:0;text-align:center}body.yard>*:not(#view):not(#yardHud){visibility:hidden!important}#yardHud{position:fixed;left:50%;bottom:5%;transform:translateX(-50%);background:#241e1bd9;padding:10px 18px;border:1px solid #997951;color:#ffdf9f;font:17px RS;text-align:center;pointer-events:none}#mpNav{width:auto!important;min-width:43px;padding:0 10px;gap:4px}#mpNav b{font-size:13px}#mpNav b:empty{display:none}
 #online{position:fixed;left:14px;top:30px;font:12px RS,monospace;color:#9fe0a0;text-shadow:1px 1px 0 #000;z-index:4;pointer-events:none}body:not(.active) #online{display:none}
 #nametags{position:fixed;inset:0;pointer-events:none;z-index:3}#nametags div{position:absolute;left:0;top:0;font:13px RS,monospace;color:#fff;background:#0008;padding:1px 6px;border-radius:4px;white-space:nowrap}
+#leave{display:none;position:fixed;left:50%;top:calc(50% + 150px);transform:translateX(-50%);z-index:10;padding:4px 26px 6px;border-radius:30px;font:22px RSQuill,RS,serif;background:#182231c0;color:#fff4dc;border:1px solid #f4e7c288;backdrop-filter:blur(8px)}#leave:hover{background:#7a3a30d8}
+body.paused:not(.packing):not(.talking) #leave{display:flex}
+#mp{position:fixed;inset:0;z-index:20;border:none;border-radius:0;padding:0;background:radial-gradient(ellipse at center,#0b111b8c,#0b111bdd 75%);backdrop-filter:blur(3px);box-shadow:none;display:grid;place-items:center;font-family:RS,system-ui;overflow:auto}
+body.mpopen #title,body.mpopen #ver{display:none!important}
+.mpwrap{width:min(600px,92vw);display:flex;flex-direction:column;gap:18px;padding:40px 0}
+.mphead{text-align:center}.mpkick{letter-spacing:5px;font-size:12px;color:#e9d49aaa}
+#mp h2{font:62px/1 RSQuill,RS,serif;color:#fff7e6;margin:6px 0 8px;text-shadow:0 3px 0 #0006}
+#mpStatus{color:#cad1db;margin:0;font-size:15px}
+.mpbar{display:flex;justify-content:space-between;align-items:end;border-bottom:1px solid #fff2;padding-bottom:6px}.mph{font-size:13px;letter-spacing:3px;color:#e9d49a;text-transform:uppercase}
+.mplink{color:#e9d49a;font:15px RS,system-ui;padding:4px 2px}.mplink:hover{color:#fff;background:none!important;text-decoration:underline}
+.mplink.back{align-self:center;margin-top:6px;font-size:17px}
+#mpServers{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.mps,.mpcard{display:flex!important;align-items:center;gap:16px;width:100%;text-align:left;background:linear-gradient(#1c2738e6,#141d2be6);border:1px solid #ffffff26;border-radius:14px;padding:16px 18px;color:#cad1db;box-shadow:0 6px 24px #0005}
+button.mps:hover{border-color:#e9d49a;transform:translateY(-1px);background:linear-gradient(#233148,#18233a)!important}
+.mpdot{width:12px;height:12px;border-radius:50%;background:#7fdc8a;box-shadow:0 0 10px #7fdc8a;flex:none}.mps.empty .mpdot{background:#e9d49a;box-shadow:none}
+.mpmain{flex:1;min-width:0}.mpmain b{display:block;font:26px RSQuill,RS,serif;color:#fff4dc}.mpmain i{font-style:normal;color:#9fe0a0;font-size:14px}.mpmain small{display:block;font-size:13px;color:#8a95a5;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mpjoin{flex:none;background:#e9d49a;color:#2e2412;border-radius:24px;padding:8px 22px;font:20px RSQuill,RS,serif}
+.mps.off .mpjoin{background:#555;color:#aaa}
+.mpname{display:flex;align-items:center;gap:12px;margin-top:10px;color:#cad1db;font-size:14px}.mpname span{flex:none;letter-spacing:2px;text-transform:uppercase;font-size:12px;color:#e9d49a}
+.mpname input{flex:1;background:#0d1520cc;border:1px solid #fff3;border-radius:10px;color:#fff;font:17px RS,system-ui;padding:10px 12px;user-select:text}
+#mpList{margin:6px 0 0;padding-left:18px;line-height:1.6;color:#dfe5ee}
+.mptip{color:#8a95a5;font-size:13px;text-align:center;margin:0}
+.mpbig{align-self:center;padding:6px 34px 8px;border-radius:30px;font:24px RSQuill,RS,serif;background:#e9d49a;color:#2e2412}.mpbig.danger{background:#7a3a30;color:#fff}.mpbig:hover{filter:brightness(1.1)}
+/* Title buttons (v2.73): a matching pair in the title lettering. Play is the main one; Multiplayer is glass,
+   with a small live count of who's in World 1. */
+#title{gap:30px!important}
+#title .tbtns{display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:auto}
+#title #start,#title #mpBtn{position:relative;left:auto!important;bottom:auto!important;transform:none;pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:12px;width:310px;height:66px;padding:0 24px 6px!important;border-radius:14px!important;font:46px RSQuill,RS,serif!important;line-height:1!important;letter-spacing:.5px;transition:transform .15s,filter .15s,background .15s,box-shadow .15s}
+#title #start{background:linear-gradient(#f1deaa,#dcc285)!important;color:#2e2412!important;border:none!important;box-shadow:inset 0 0 0 2px #f8eccb,inset 0 0 0 4px #b8975a,0 6px 0 #8a6d3a,0 14px 28px #0007!important;text-shadow:0 1px 0 #fff6}
+#title #start:hover{transform:translateY(-2px)!important;filter:brightness(1.05)}#title #start:active{transform:translateY(3px)!important;box-shadow:inset 0 0 0 2px #f8eccb,inset 0 0 0 4px #b8975a,0 2px 0 #8a6d3a,0 6px 14px #0007!important}
+#title #mpBtn{width:310px;height:58px;font-size:38px!important;background:linear-gradient(#1d2a3ccc,#111a28d9)!important;color:#fff4dc!important;border:none!important;box-shadow:inset 0 0 0 1px #f4e7c266,0 6px 0 #0a0f18,0 14px 28px #0006!important;backdrop-filter:blur(8px);text-shadow:0 2px 0 #0008}
+#title #mpBtn:hover{transform:translateY(-2px);background:linear-gradient(#26364ddd,#16223adf)!important;box-shadow:inset 0 0 0 1px #e9d49a,0 6px 0 #0a0f18,0 14px 28px #0006!important}
+#title #mpBtn .mpcount{display:inline-flex;align-items:center;gap:6px;font:16px RS,monospace;color:#9fe0a0;background:#0b111b99;border-radius:20px;padding:3px 9px 4px;text-shadow:none}
+#title #mpBtn .mpcount i{width:8px;height:8px;border-radius:50%;background:#7fdc8a;box-shadow:0 0 6px #7fdc8a}
+@media(max-width:750px){#title #start,#title #mpBtn{width:250px;height:54px;font-size:36px!important}}
 </style></head><body>
 <canvas id="view" aria-label="10 km × 10 km island exploration"></canvas>
 <div id="shading"></div>
@@ -180,7 +209,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div><div id="ver" class="ver">v2.72</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><div class="tbtns"><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div></div><div id="ver" class="ver">v2.73</div><button id="leave">Leave</button><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -213,10 +242,16 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <p>Type <kbd>/help</kbd> in the command box for cheats: <kbd>/speed 10</kbd>, <kbd>/time 16</kbd>, <kbd>/weather storm</kbd>, <kbd>/spawn deer 3</kbd>, <kbd>/spawn birds</kbd>, <kbd>/give all 30</kbd>, <kbd>/tp thunder falls</kbd>…</p>
 </section>
 <div id="pad"><i></i></div><button id="hop" aria-label="Jump or ascend">↑</button><button id="down" aria-label="Descend">↓</button>
-<section id="mp" hidden><button id="mpClose" aria-label="Close">×</button><h2>Multiplayer</h2><p id="mpStatus"></p>
-<div id="mpStart"><label>Your name<input id="mpName" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Explorer"></label>
-<div class="mprow"><span class="mph">Servers</span><button id="mpRefresh" class="mpb small">Refresh</button></div><div id="mpServers"></div></div>
-<div id="mpIn" hidden><div class="mprow"><span><b id="mpCode"></b></span></div><div id="mpCount"></div><ul id="mpList"></ul><p>Type in chat (T) to talk to everyone.</p><button id="mpLeave" class="mpb">Leave game</button></div></section>
+<section id="mp" hidden><div class="mpwrap">
+<div class="mphead"><div class="mpkick">THE LAST EXPEDITION</div><h2>Multiplayer</h2><p id="mpStatus"></p></div>
+<div id="mpStart">
+<div class="mpbar"><span class="mph">Worlds</span><button id="mpRefresh" class="mplink">Refresh</button></div>
+<div id="mpServers"></div>
+<label class="mpname"><span>Your name</span><input id="mpName" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Explorer"></label>
+</div>
+<div id="mpIn" hidden><div class="mpcard here"><div class="mpdot"></div><div class="mpmain"><b id="mpCode"></b><i id="mpCount"></i><ul id="mpList"></ul></div></div><p class="mptip">Press T to talk to everyone. Your pack, quests and health here are kept apart from single player.</p><button id="mpLeave" class="mpbig danger">Leave</button></div>
+<button id="mpClose" class="mplink back">← Back</button>
+</div></section>
 <div id="online" hidden></div>
 <div id="loading">Shaping the island…</div>
 <script>
@@ -2391,7 +2426,39 @@ function bush(x,z,r,style=0){
  tier=0
 }
 // Closed lopsided cushions with a folded, irregular upper rim.
+// Heather (v2.73): low, wide, lumpy cushions of dark olive-green, a few mounds run together, with the
+// purple flower spikes standing up off their tops, as it grows on the moors. Replaces the purple-tinted bush.
+function heatherMesh(x,z,r){
+ let rng=random('heather'+x+','+z),g0=groundY(x,z)
+ let leaf=[rgb(0x5d6c3f),rgb(0x687346),rgb(0x56613a)],bloom=[rgb(0x8d5a8c),rgb(0x9c6597),rgb(0x7c4d7e)]
+ let lobes=2+floor(rng()*3)
+ for(let l=0;l<lobes;l++){
+  let a=rng()*tau,d=l?r*(.35+.4*rng()):0,cx=x+cos(a)*d,cz=z+sin(a)*d,y=groundY(cx,cz)
+  let w=r*(.55+.3*rng()),h=r*(.38+.2*rng()),n=7,spin=rng()*tau,ring=[],mid=[]
+  for(let i=0;i<n;i++){
+   let t=spin+i*tau/n,k=w*(.85+.3*rng())
+   ring.push([cx+k*cos(t),y-.05,cz+k*sin(t)])
+   mid.push([cx+k*.72*cos(t+.2),y+h*(.62+.2*rng()),cz+k*.72*sin(t+.2)])
+  }
+  let top=[cx+(rng()-.5)*w*.2,y+h,cz+(rng()-.5)*w*.2],base=leaf[floor(rng()*3)]
+  for(let i=0;i<n;i++){
+   let j=(i+1)%n,tone=mul(base,.9+.2*rng())
+   quad(ring[i],ring[j],mid[j],mid[i],mul(tone,.72),2)
+   tri(mid[i],mid[j],top,tone,2)
+  }
+  // Flower spikes: thin purple wedges standing up from the cushion's top.
+  let spikes=3+floor(rng()*4)
+  for(let k=0;k<spikes;k++){
+   let t=rng()*tau,q=rng()*.75,bx=cx+cos(t)*w*q*.7,bz=cz+sin(t)*w*q*.7,by=y+h*(1-.45*q*q)-.02
+   let sh=h*(.35+.35*rng()),sw=.035+.03*rng(),lean=(rng()-.5)*.08,col=bloom[floor(rng()*3)]
+   let tip=[bx+lean,by+sh,bz+lean]
+   tri([bx-sw,by,bz],[bx+sw,by,bz],tip,col,2)
+   tri([bx,by,bz-sw],[bx,by,bz+sw],tip,mul(col,.82),2)
+  }
+ }
+}
 function bushMesh(x,z,r,style=0){
+ if(style===4)return heatherMesh(x,z,r*1.15)
  let rng=random('heath'+x+','+z),y=groundY(x,z),spin=tau*rng()
  let c=rgb([0x788147,0x934e38,0xad813f,0x4a6441,0x7d5a7e,0x8b8a58,0x8a8a44,0x355a2e][style])
  let top=[x+(.42*rng()-.21)*r,y+r*(.62+.55*rng()),z-.11*r],ring=[],foot=[]
@@ -3029,6 +3096,7 @@ const RIVER_FIX={
  dry:[[2606,434,26],[4755,-548,95],[4193,558,85],[-930,5840,70]], // a lump off a lake; straight grid strips by the coast
  springs:[[-143,-1077],[-2004,-1042]], // extra channels off the mountain into these river heads
  connect:[[3404,-146,3729,-429]],      // this river runs out of that lake, not the nearest one
+ extend:[[4431,-775,4585,-805]],       // v2.73: this river ran out 20 m short; carry it on into the inlet
 }
 ;(()=>{
  const {N}=atlas,n=N*N,cellA=1000/(N-1),cellM=cellA*10,unsq=m=>m<=210?m:(m-117.6)/.44
@@ -3081,10 +3149,12 @@ const RIVER_FIX={
   for(let i=0;i<min(5,L.length);i++)L[i][3]*=[.45,.6,.75,.88,.95][i]
   // Already in a lake?
   let k=kOf(S[0],S[1]);if(k>=0&&(wet(k)||wet(k+1)||wet(k-1)||wet(k+N)||wet(k-N)))continue
-  // A lake within 450 m: run out of it.
+  // A lake within 450 m: run out of it, unless it's the lake this river flows into (v2.73: that made
+  // loops near X -2300, a river running out of a lake and straight back in, level with the lake's top).
+  let E=L[L.length-1],drains=lk=>lk.edge.some(c=>hypot((c%N)*cellA-E[0],floor(c/N)*cellA-E[1])<30)
   let best=null,bd=45,want=RIVER_FIX.connect.find(([x,z])=>hypot((x+4840)/10-S[0],(z+3080)/10-S[1])<6)
   if(want){let tu=(want[2]+4840)/10,tv=(want[3]+3080)/10,bt=1e9;for(let lk of lakes)for(let c of lk.edge){let u=(c%N)*cellA,v=floor(c/N)*cellA,d=hypot(u-tu,v-tv)+.3*hypot(u-S[0],v-S[1]);if(d<bt){bt=d;best=[u,v,lk.level]}}}
-  else for(let lk of lakes){if(lk.size<20)continue;for(let c of lk.edge){let u=(c%N)*cellA,v=floor(c/N)*cellA,d=hypot(u-S[0],v-S[1]);if(d<bd){bd=d;best=[u,v,lk.level]}}}
+  else for(let lk of lakes){if(lk.size<20||drains(lk))continue;for(let c of lk.edge){let u=(c%N)*cellA,v=floor(c/N)*cellA,d=hypot(u-S[0],v-S[1]);if(d<bd){bd=d;best=[u,v,lk.level]}}}
   if(best){
    let pts=meander([best[0],best[1]],[S[0],S[1]],1,1.5),top=max(c0,best[2]),line=[]
    pts.forEach((p,i)=>{let t=i/(pts.length-1);line.push([p[0],p[1],mix(top,c0,t),mix(w0*.7,w0*.45,t)])})
@@ -3095,6 +3165,11 @@ const RIVER_FIX={
  for(let [x,z] of RIVER_FIX.springs){
   let u=(x+4840)/10,v=(z+3080)/10,h=land(u,v)
   springsAt([u,v],unsq(h-.6),.14)
+ }
+ // Rivers that stopped short of the water they were heading for, carried on to it (v2.73).
+ for(let [fx,fz,tx,tz] of RIVER_FIX.extend||[]){
+  let fu=(fx+4840)/10,fv=(fz+3080)/10,tu=(tx+4840)/10,tv=(tz+3080)/10
+  for(let L of lines){let E=L[L.length-1];if(hypot(E[0]-fu,E[1]-fv)<6){meander([E[0],E[1]],[tu,tv],1,1.2).slice(1).forEach(p=>L.push([p[0],p[1],E[2],E[3]]));break}}
  }
  atlas.rivers.length=0;atlas.rivers.push(...lines,...added,outlet)
  atlas.rivers.fixed={strips,added:added.length,dropped:0}
@@ -3116,7 +3191,7 @@ atlas.rivers.forEach((line,li)=>{
   let [a,b,c,r]=line[i-1],[u,v,l,r2]=line[i]
   a=a*10-4840;b=b*10-3080;u=u*10-4840;v=v*10-3080
   // The valley's outlet keeps its own profile until it is clear of the valley.
-  if(outlet&&min(b,v)<1340)continue
+  if(outlet&&min(b,v)<1318)continue
   let f=atlas.falls
   if(f&&hypot(a-f.x*10+4840,b-f.y*10+3080)<140)continue
   let item={a,b,dx:u-a,dz:v-b,c:squash(c),l:squash(l),r:r*10,r2:(r2??r)*10}
@@ -3255,13 +3330,14 @@ function terrainNode(x,z,step=16){
   // could come out above the lower valley ground and show as a pond perched on the slope.)
   water=local<16?mix(surfaceY(z),water,blendOut):h+mix(-4,water<hOut?water-hOut:water-h,blendOut)
  }
- if(z>1088&&z<1328&&abs(x)<340){
+ // v2.73: overlaps the outer rivers' carving (from 1318) so the river can't stand dry between them.
+ if(z>1088&&z<1372&&abs(x)<340){
   let i=outletProfile.findIndex(p=>p[1]>=z)
   if(i>0){
    let a=outletProfile[i-1],b=outletProfile[i],t=(z-a[1])/(b[1]-a[1])
    let [u,,l,r]=a.map((q,k)=>mix(q,b[k],t)),cx=mix(stream(z),u,blendOut)
    let dist=abs(x-cx)-mix(breadth(z),r,blendOut),surface=mix(surfaceY(z),l,blendOut)
-   let weight=smooth(1088,1116,z)*smooth(1328,1300,z)*smooth(65,18,dist)
+   let weight=smooth(1088,1116,z)*smooth(1372,1344,z)*smooth(65,18,dist)
    h=mix(h,surface+max(-2.6,dist*.31),weight)
    water=mix(water,min(surface,h+max(0,-dist)),weight)
   }
@@ -4896,19 +4972,45 @@ function edible(h,b){
  if(!h.hunter||h.sp.key===b.sp.key||b.hunter&&h.sp.size<=b.sp.size*1.8)return false
  return b.sp.size<=h.sp.size*(h.sp.key==='wolf'?3.5:1.55)
 }
+// How much room h gives herd b at distance d (v2.73), 0 to 1. Prey give a hunter a wide berth even when it
+// isn't after them; smaller hunters keep clear of bigger ones (wolves of bears, lynx and coyotes of wolves);
+// big animals get room; herds of one kind spread out; other kinds keep a little space.
+const BIG_BEASTS=new Set(['bison','moose','muskox','hcattle','elk','grizzly','brownbear','polar','blackbear','tapir'])
+function roomFor(h,b,d){
+ if(h.quarry===b||b.quarry===h&&h.hunter)return 0
+ let hs=h.sp.size,bs=b.sp.size,R,k
+ if(edible(b,h)){R=max(60,warySpec(h.sp).see*1.1);k=1}
+ else if(b.hunter&&!h.hunter){R=22+bs*16;k=.55}
+ else if(h.hunter&&b.hunter){if(bs<=hs*1.1&&!(boldPack(b)&&!boldPack(h)))return 0;R=40+bs*22;k=.9}
+ else if(BIG_BEASTS.has(b.sp.key)&&bs>hs*1.3){R=16+bs*10;k=.6}
+ else if(b.sp.key===h.sp.key){R=24;k=.35}
+ else{R=9+max(hs,bs)*6;k=.28}
+ return d<R?k*(1-d/R)**1.4:0
+}
 function perceive(h){
- let m=h.members[0],fear=49,range=87,victim
+ let m=h.members[0],fear=1e9,range=87,victim,ax=0,az=0,worst=0,from=null
+ // Prey sees a hunter coming from as far as it sees you (its own distance, wary.js), and bolts at that
+ // distance from one that's stalking or chasing, or at about two thirds of it from one that's only about.
+ let sight=min(115,warySpec(h.sp).see*.95)
  for(let b of herds.values()){
   if(b===h||b.none||b.dead)continue
   let n=b.members[0],d=hypot(n.x-m.x,n.z-m.z)
-  if(d>90)continue
+  if(d>125)continue
   senses(b)
   let watch=h.atBank&&d<40
-  if(edible(b,h)&&d<fear&&(sees(m,n)||watch||b.quarry===h&&d<30)){if(!(h.fear>0)||h.enemy?.player)startFear(h,n);else h.enemy=n;fear=d}
+  // Room (v2.73): a push away from b, summed over everything near.
+  let r=roomFor(h,b,d)
+  if(r>0&&d>.1){ax+=(m.x-n.x)/d*r;az+=(m.z-n.z)/d*r;if(r>worst){worst=r;from=n}}
+  let hunting=b.quarry===h||b.state==='Stalking'||b.state==='Chasing',reach=sight*(hunting?1:.62)
+  if(edible(b,h)&&d<reach&&d<fear&&(sees(m,n)||watch||b.quarry===h&&d<30)){if(!(h.fear>0)||h.enemy?.player)startFear(h,n);else h.enemy=n;fear=d}
   // A hunter at the water still sees a chance: prey come down to drink close by is worth taking, if it's
   // at all hungry.
   if(!h.cool&&(h.food<.52||b.atBank&&h.food<.8&&d<45)&&edible(h,b)&&d<range&&sees(m,n)&&waterBetween(m,n)){victim=b;range=d}
  }
+ let al=hypot(ax,az);if(al>1){ax/=al;az/=al}
+ for(let n of h.members)n.av=al>.03?[ax,az]:null
+ // Standing about with something it should keep clear of close by: it moves off a short way.
+ if(worst>.6&&from&&!(h.fear>0)&&!h.quarry&&!h.angry&&h.sp.tm==='flee')startFear(h,from,.2)
  // Grazers stop and stare at you first; come closer (or run at them) and they bolt. Crouching gets you nearer.
  // Every kind takes to you in its own way (wary.js).
  wary(h)
@@ -5571,6 +5673,8 @@ function canStand(sp,u,v,y0,step,wade,relax=1){
 function steer(m,tx,tz,speed,dt,sp){
  let dx=tx-m.x,dz=tz-m.z,d=hypot(dx,dz)
  if(d<.3){m.spd=mix(m.spd,0,min(1,dt*4));return true}
+ // Keeping its distance (v2.73): the way it wants to go is bent away from animals it gives room to.
+ if(m.av&&!m.escape&&d>1.5){let ux=dx/d+m.av[0]*1.4,uz=dz/d+m.av[1]*1.4,ul=hypot(ux,uz)||1;dx=ux/ul*d;dz=uz/ul*d}
  let want=Math.atan2(dx,-dz),turn=angleGap(want,m.yaw)
  m.yaw+=clamp(abs(turn)/(dt*3.2+1e-6))*Math.sign(turn)*dt*3.2
  m.spd=mix(m.spd,speed*smooth(0,1.2,d)*(abs(turn)>1.4?.4:1),min(1,dt*3))
@@ -5594,13 +5698,21 @@ function steer(m,tx,tz,speed,dt,sp){
  // round it rather than into it. Only one that's been properly stuck for a few seconds (wedged between
  // stones) slips through, so nothing circles a rock for ever.
  m.ghost=max(0,(m.ghost||0)-dt)
+ // Going round something (v2.73): once a way past a stone or trunk is found it keeps to it for a moment,
+ // instead of turning straight back into the stone the next step and dithering there.
+ if(m.slideT>0){
+  m.slideT-=dt
+  let px=m.x+sin(m.slideYaw)*step,pz=m.z-cos(m.slideYaw)*step
+  if(!animalObstacle(px,pz)&&canStand(sp,px,pz,y0,step,m.wade)){m.x=px;m.z=pz;m.yaw+=angleGap(m.slideYaw,m.yaw)*min(1,dt*5);return false}
+  m.slideT=0
+ }
  if(!(m.ghost>0)&&hypot(m.x-x,m.z-z)<120&&animalObstacle(u,v)){
   m.block=(m.block||0)+dt
-  if(m.block>3){m.ghost=2.5;m.block=0}
+  if(m.block>1.6){m.ghost=2;m.block=0}
   let a=m.passSide??=(m.phase%2<1?1:-1)
   for(let turn of [.6,1.1,1.6,2.2])for(let sign of [a,-a]){
    let h=m.yaw+sign*turn,px=m.x+sin(h)*step,pz=m.z-cos(h)*step
-   if(!animalObstacle(px,pz)&&canStand(sp,px,pz,y0,step,m.wade)){m.passSide=sign;m.x=px;m.z=pz;m.yaw+=sign*min(turn,1.1)*dt*2;return false}
+   if(!animalObstacle(px,pz)&&canStand(sp,px,pz,y0,step,m.wade)){m.passSide=sign;m.x=px;m.z=pz;m.yaw+=sign*min(turn,1.1)*dt*2;m.slideYaw=h;m.slideT=.7+.5*min(1,turn);return false}
   }
   return 'blocked'
  }
@@ -6234,6 +6346,7 @@ function birdModels(t){
   if(d>170)continue
   OBM.drawBird(b)
  }
+ for(let b of DOWNED)if(hypot(b.x-cam[0],b.z-cam[2])<120)OBM.drawBird(b)
  skyModel(t)
 }
 function prepareBirds(t){
@@ -11011,7 +11124,8 @@ function arrowStep(dt){
    let g=groundY(a.x,a.z)
    if(a.y<=g+.05||a.y<waterAt(a.x,a.z)-.2){a.y=max(a.y,g+.05);a.stuck=1;arrowLanded(a);break}
    if(solidNear(a.x,a.z,.05)&&a.y<g+6){a.stuck=1;arrowLanded(a);break}
-   let hit=arrowHit(a)
+   // Other players' arrows (v2.73) fly and stick the same, but never hurt anything: the shooter's own game does that.
+   let hit=arrowHit(a,a.ghost)
    if(hit&&hit.x!=null){a.stuck=1;a.hit=hit;{
     // v2.56: find where it went in (the step can carry it a metre or more through the body) and leave it
     // sunk 15 cm past that point, so it sits in the hide instead of hanging off it or out the far side.
@@ -11028,9 +11142,33 @@ function arrowStep(dt){
    if(hit){a.stuck=1;a.hit=hit;break}
   }
  }
- arrows=arrows.filter(a=>a.age<90)
+ // Arrows stay where they land, or in what they hit, for a minute (v2.73), then they're gone.
+ arrows=arrows.filter(a=>a.age<60)
+ downedStep(dt)
  for(let p of sparks){p.t+=dt;p.vy-=6*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt}
  sparks=sparks.filter(p=>p.t<p.life)
+}
+// Birds you've shot, on the ground: picked up with F for meat (and feathers from the game birds).
+const DOWNED=[]
+function downedStep(dt){
+ let now=gameHours()
+ for(let i=DOWNED.length-1;i>=0;i--){
+  let d=DOWNED[i]
+  if(now-d.t>8){DOWNED.splice(i,1);continue}
+  let g=max(groundY(d.x,d.z),waterAt(d.x,d.z))+.04
+  if(d.y>g){d.vy-=9.8*dt;d.x+=d.vx*dt;d.z+=d.vz*dt;d.y+=d.vy*dt;d.yaw+=dt*4;if(d.y<=g){d.y=g;d.vy=0;d.vx=d.vz=0}}
+  else d.y=g
+ }
+}
+function lookDowned(){
+ let best=null,bd=2.8
+ for(let d of DOWNED){let dx=d.x-x,dz=d.z-z,dd=hypot(dx,dz);if(dd<bd&&(dd<1.2||(sin(yaw)*dx-cos(yaw)*dz)/dd>.5)&&d.vy===0){bd=dd;best=d}}
+ return best
+}
+function pickDowned(d){
+ let big=/duck|heron|gull|jabiru|eagle|condor|geese/.test(d.k),n=big?2:1,k=invAdd('small_meat',n)
+ DOWNED.splice(DOWNED.indexOf(d),1)
+ notice(k?'+ '+k+' small game meat':'Your pack is full');saveCamp()
 }
 function arrowHit(a,probe){
  for(let h of herds.values()){
@@ -11048,8 +11186,19 @@ function arrowHit(a,probe){
   }
  }
  if(probe)return null
+ // Birds can be shot (v2.73): a hit brings the bird down; the rest of the flock takes off. It falls to the
+ // ground (or floats), and F picks it up. The arrow goes with it.
  for(let f of flocks)for(let b of f.mem){
-  if(hypot(b.x-a.x,b.y-a.y,b.z-a.z)<.6){f.alarm=performance.now();notice('Missed, the '+BIRDS[f.k].n.toLowerCase()+' flies off');return b}
+  let r=.38+(b.fl?.sz||.5)*.5
+  if(hypot(b.x-a.x,b.y-a.y,b.z-a.z)<r){
+   f.alarm=performance.now();f.mem.splice(f.mem.indexOf(b),1)
+   DOWNED.push({k:f.k,x:b.x,y:b.y,z:b.z,yaw:b.yaw,ph:b.ph,lie:true,vy:min(0,a.vy*.15),vx:a.vx*.08,vz:a.vz*.08,t:gameHours(),fl:Object.assign({},b.fl,{st:'perch'})})
+   if(DOWNED.length>20)DOWNED.shift()
+   notice('You bring down the '+BIRDS[f.k].n.toLowerCase())
+   a.age=1e9
+   if(typeof netShotBird==='function')netShotBird(f,b)
+   return {bird:true}
+  }
  }
  return null
 }
@@ -11284,6 +11433,7 @@ function interact(){
  {let n=nearNPC();if(n)return talkTo(n)}
  {let t=campTarget();if(t)return campUse(t)}
  {let c=nearClue();if(c)return examineClue(c)}
+ {let d=lookDowned();if(d)return pickDowned(d)}
  let c=lookCarcass()
  // Butchering: the knife comes out by itself.
  if(c){if(slot!==2){selectSlot(2);swingAt=performance.now()}return harvest(c)}
@@ -11325,6 +11475,7 @@ function prompts(){
  else{let n=nearNPC();if(n)out.push(['F','Talk to '+n.name])}
  let camp=campTarget();if(camp)out.push(campPrompt(camp))
  {let c=nearClue();if(c)out.push(['F',story().clues[c]?'Look again':'Examine'])}
+ {let d=lookDowned();if(d)out.push(['F','Pick up the '+BIRDS[d.k].n.toLowerCase()])}
  let carc=lookCarcass(),bp=!carc&&lookBerries()
  if(bp)out.push(['F','Pick '+bp.name.toLowerCase()])
  if(carc)out.push([slot===2?'Click':'F','Butcher the '+carc.sp.n.toLowerCase()])
@@ -12432,6 +12583,13 @@ canvas.onpointerup=e=>{if(e.button===0)bowUp()}
 addEventListener('mouseup',e=>{if(e.button===0)bowUp()})
 $('start').onclick=()=>{enter(!touch)}
 $('resume').onclick=()=>enter(!touch)
+// Leave (v2.73): back to the main menu. Single player saves first; multiplayer leaves the world.
+$('leave').onclick=e=>{
+ e.stopPropagation()
+ if(typeof MP_MODE!=='undefined'&&MP_MODE&&typeof netQuit==='function'){try{saveCamp()}catch(x){};return netQuit()}
+ try{saveCamp()}catch(x){}
+ location.reload()
+}
 // Back to Hollowmere, where you arrived.
 function goHome(){if(spectator)leaveSpectator();if(typeof seated!=='undefined'&&seated)standUp();x=VILLAGE.u+9;z=VILLAGE.v+16;y=floorY(x,z);vy=0;yaw=Math.atan2(VILLAGE.u-x,-(VILLAGE.v-z));setFlight(false);refreshDetails(true);notice('Back in Hollowmere')}
 $('pause').onclick=pause
@@ -13757,7 +13915,8 @@ function xbowModel(){
 //   see   notices you from (m)       flee  bolts when you're closer than (m)
 //   run   how far it runs before it stops to look back (m)              time  how long it can keep running (s)
 const WARY_DEF={
- deer:[75,32,190,40],reddeer:[80,34,200,40],roedeer:[65,26,160,32],marshdeer:[65,28,160,34],elk:[85,36,220,45],
+ // v2.73: the deer family tamed by about a third (they were very hard to get near to hunt).
+ deer:[55,21,140,30],reddeer:[58,23,150,30],roedeer:[48,18,120,26],marshdeer:[48,19,120,26],elk:[62,24,160,34],
  pronghorn:[110,48,300,50],guanaco:[95,42,240,45],vicuna:[100,45,260,45],horse:[80,30,200,40],reindeer:[60,26,150,36],
  moose:[55,16,90,24],bison:[55,16,70,20],muskox:[50,14,60,18],cow:[35,9,40,14],hcattle:[45,12,50,16],
  sheep:[55,22,110,26],goat:[60,24,130,30],
@@ -14368,8 +14527,10 @@ COMMANDS.test=['','Visit the architecture study. Escape returns.',()=>{
  const names=['off','inkall2']
  let saved={};try{saved=JSON.parse(localStorage.getItem('tle.finish')||'{}')}catch{}
  if(saved.v!==48)saved={name:'inkall2',amount:15,line:saved.line}
- let current=names.includes(saved.name)?saved.name:'inkall2',amount=Number.isFinite(saved.amount)?saved.amount:15
- LOOK.line=Number.isFinite(saved.line)?saved.line:.6
+ // v2.73: the look is fixed, Ink everything II at 15% with 60% line width; the pause menu's Visuals bar and
+ // J are gone (the /filter command still works for testing, but isn't kept).
+ let current='inkall2',amount=15
+ LOOK.line=.6
  function apply(){
   const f=finishes[current],k=amount/100
   if(f.make&&k){
@@ -14395,11 +14556,11 @@ COMMANDS.test=['','Visit the architecture study. Escape returns.',()=>{
   if(!name)return say('Filters: '+names.map(n=>n+(n===current?' (on'+(n==='off'?'':', '+amount+'%')+')':'')).join(' · ')+'. J cycles; /filter gouache 60; /filter off')
   set(name.toLowerCase(),level===undefined?amount||100:Number(level))
  }]
- window.addEventListener('keydown',e=>{
+ if(false)window.addEventListener('keydown',e=>{
   if(e.code==='KeyJ'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&active&&$('chat').hidden&&$('pack').hidden&&$('talk').hidden)next()
  })
  let sync=()=>{}
- if(DOM){
+ if(DOM&&false){
  // The pause menu's Visuals panel. Hold Compare to see the original rendering.
  const panel=document.createElement('div');panel.id='looks'
  panel.innerHTML='<span>Visuals</span><select id="lookPick"></select><input id="lookAmt" type="range" min="0" max="100" step="1"><b id="lookVal"></b><button id="lookCmp" title="Hold to see the original">Hold to compare</button><label id="lineRow">Line width <input id="lineAmt" type="range" min="20" max="200" step="5"><b id="lineVal"></b></label>'
@@ -14770,6 +14931,8 @@ function netChat(text){
 function netTick(){
  if(!NET.on||x==null)return
  netSend({t:'s',hr:+climate.hour.toFixed(3),v:netVer(),...netMe()})
+ // Arrows I've just loosed (v2.73), so others see them fly and land.
+ for(let a of arrows)if(!a.sent&&!a.ghost&&a.age<.5){a.sent=1;netSend({t:'x',x_:{arrow:[+a.x.toFixed(2),+a.y.toFixed(2),+a.z.toFixed(2),+a.vx.toFixed(2),+a.vy.toFixed(2),+a.vz.toFixed(2),a.dr||1,a.bolt?1:0]}})}
  let now=performance.now()
  for(let [id,p] of NET.players)if(now-(p.seen||now)>8000){NET.players.delete(id);netTags();netUI()}
 }
@@ -14953,7 +15116,7 @@ function netWorker(){
 // or a finished butchering from another player goes to the keeper, which does it and answers.
 const netKeeper=()=>!NET.keeper||NET.keeper===NET.id
 const netMirror=()=>MP_MODE&&NET.on&&NET.welcomed&&!!NET.keeper&&NET.keeper!==NET.id
-const NET_GONE=new Set()
+const NET_GONE=new Set(),NET_ANIMALS=new Map()
 let NET_FOCUS=null
 function netRef(p){return p.ref??={get x(){return p.u},get z(){return p.v},get y(){return p.y},player:true,net:p.id}}
 // The player whose turn it is to be noticed: the nearest to this herd.
@@ -14980,7 +15143,7 @@ function netAnimalsSend(){
   let m0=h.members[0],r=drawRange(h.sp)+40
   if(![...NET.players.values()].some(p=>p.tx!=null&&abs(m0.x-p.u)<r&&abs(m0.z-p.v)<r))continue
   list.push([h.slot,h.sp.key,h.fear>0||h.quarry||h.stare>0?1:0,h.state||'',h.dead?1:0,
-   h.members.map(m=>[+m.x.toFixed(2),+m.z.toFixed(2),+m.yaw.toFixed(2),m.mode||'',+(m.size||1).toFixed(3),+(m.g||1).toFixed(3),m.dead?1:0,age(m.strike),age(m.hitT),m.hp!=null&&m.hpMax?+(m.hp/m.hpMax).toFixed(2):1,m.dieS||0,m.dieSide||1])])
+   h.members.map(m=>[+m.x.toFixed(2),+m.z.toFixed(2),+m.yaw.toFixed(2),m.mode||'',+(m.size||1).toFixed(3),+(m.g||1).toFixed(3),m.dead?1:0,age(m.strike),age(m.hitT),m.hp!=null&&m.hpMax?+(m.hp/m.hpMax).toFixed(2):1,m.dieS||0,m.dieSide||1,m.nid??=netRid().slice(0,7)])])
  }
  netSend({t:'a',h:list})
 }
@@ -14996,13 +15159,25 @@ function netAnimalsGot(d){
    herds.set(slot,h)
   }
   h.netSeen=now;h.netHide=false;h.fear=alert;h.state=state;h.dead=!!dead
-  while(h.members.length>ms.length){let m=h.members.pop();if(m.gb)gl.deleteBuffer(m.gb.buf)}
+  // Each animal is matched by its own id (v2.73), not its place in the herd: when one is killed the keeper
+  // moves it into a carcass herd, and here the same animal moves with it and falls where it stood, instead
+  // of the others shifting places and a second copy appearing.
+  let list=[],old=h.members
   ms.forEach((a,i)=>{
-   let m=h.members[i]
-   if(!m){m={x:a[0],z:a[1],y:groundY(a[0],a[1]),yaw:a[2],spd:0,phase:i*1.3,size:a[4],g:a[5],mode:a[3],timer:0,offset:[0,0],look:i*1.7,pitch:0};h.members.push(m)}
+   let id=a[12],m=id&&NET_ANIMALS.get(id)
+   if(!m){m=old.find(o=>!o.nid&&!list.includes(o))}
+   if(!m){m={x:a[0],z:a[1],y:groundY(a[0],a[1]),yaw:a[2],spd:0,phase:i*1.3,size:a[4],g:a[5],mode:a[3],timer:0,offset:[0,0],look:i*1.7,pitch:0}}
+   if(id){m.nid=id;NET_ANIMALS.set(id,m)}
+   if(m.netHerd&&m.netHerd!==h){let o=m.netHerd.members,k=o.indexOf(m);if(k>=0)o.splice(k,1)}
+   m.netHerd=h;list.push(m)
+  })
+  for(let m of old)if(!list.includes(m)&&m.netHerd===h&&m.gb&&!m.nid){gl.deleteBuffer(m.gb.buf);m.gb=null}
+  h.members=list
+  ms.forEach((a,i)=>{
+   let m=list[i]
    ;(m.nb??=[]).push([now,a[0],0,a[1],a[2]]);if(m.nb.length>10)m.nb.shift()
    m.ntx=a[0];m.mode=a[3];m.g=a[5]
-   if(a[6]&&!m.dead){m.dieS=a[10];m.dieSide=a[11];m.dead=now;m.spd=0;m.pace=0}
+   if(a[6]&&!m.dead){m.dieS=a[10];m.dieSide=a[11];m.dead=now;m.spd=0;m.pace=0;m.nb=[[now,m.x,0,m.z,m.yaw]]}
    if(a[7]>=0&&now-(m.strike||-1e9)>a[7]+200)m.strike=now-a[7]
    if(a[8]>=0&&now-(m.hitT||-1e9)>a[8]+200){m.hitT=now-a[8];m.hitS=Math.random()<.5?-1:1}
    m.hpMax=1;m.hp=a[9]
@@ -15048,6 +15223,7 @@ function netAnimalAct(d){
   let h=herds.get(x_.gone);if(h&&!h.none){if(typeof leaveRemains==='function')leaveRemains(h);dropHerd(h);h.none=true}
   return
  }
+ if(x_.arrow){let [ax,ay,az,vx,vy,vz,dr,bolt]=x_.arrow;arrows.push({x:ax,y:ay,z:az,vx,vy,vz,dr,bolt:!!bolt,stuck:0,age:0,ghost:true,sent:1});if(arrows.length>60)arrows.shift();return}
  if(x_.to&&x_.to===NET.id){
   for(let n of x_.notes||[])notice(n)
   if(x_.killed&&typeof questKill==='function')questKill(x_.killed)
@@ -15106,27 +15282,28 @@ function netUI(){
  let n=netCount(),on=NET.on
  let others=on?0:(NET.list||[]).reduce((a,s)=>a+s.count,0)
  let label=on?'Multiplayer · '+n+' online':others?'Multiplayer · '+others+' online':'Multiplayer'
- if($('mpBtn'))$('mpBtn').textContent=label
+ // The title's Multiplayer button shows who is in World 1 as a small live count (v2.73).
+ if($('mpBtn')){let c=on?n:others;$('mpBtn').innerHTML='Multiplayer'+(c?'<span class="mpcount"><i></i>'+c+' online</span>':'')}
  if($('mpNav')){$('mpNav').querySelector('b').textContent=on?n:'';$('mpNav').title=label}
  if($('online')){$('online').hidden=!MP_MODE;$('online').textContent=on?n+' online · '+WORLD_NAME:NET.joining?'Joining '+WORLD_NAME+'…':'Offline · reconnecting'}
  if(!$('mp'))return
- $('mpStatus').textContent=NET.status||'Click '+WORLD_NAME+' to play together. Up to '+NET_MAX+' players. It has its own save, apart from single player.'
+ $('mpStatus').textContent=NET.status||(MP_MODE?'You are playing in '+WORLD_NAME+'.':'Play together with up to '+(NET_MAX-1)+' friends in one shared world.')
  $('mpStart').hidden=MP_MODE;$('mpIn').hidden=!MP_MODE
  $('mpCode').textContent=WORLD_NAME
- $('mpCount').textContent=n+' online'
+ $('mpCount').textContent=(n||1)+' of '+NET_MAX+' online'
  let ul=$('mpList');ul.textContent=''
  for(let a of [NET.name+' (you)'+(NET.keeper===NET.id?' · keeper':''),...[...NET.players.values()].map(p=>p.n+(NET.keeper===p.id?' · keeper':''))]){let li=document.createElement('li');li.textContent=a;ul.append?ul.append(li):ul.appendChild(li)}
  let box=$('mpServers');box.textContent=''
  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])
- let sv=(NET.list||[])[0]
- let info=sv?(sv.count?sv.count+'/'+NET_MAX+' online':'0 online · be the first in'):NET.scanning?'checking…':'click to play'
- let b=document.createElement(sv&&sv.count>=NET_MAX?'div':'button');b.className='mps'
- b.innerHTML='<b>'+WORLD_NAME+'</b><i>'+info+'</i><small>'+esc((sv?.players||[]).join(', '))+'</small>'
+ let sv=(NET.list||[])[0],full=sv&&sv.count>=NET_MAX
+ let info=sv?(sv.count?sv.count+' of '+NET_MAX+' online':'Nobody here yet. Be the first in'):NET.scanning?'Checking who is online…':'Open to everyone'
+ let b=document.createElement(full?'div':'button');b.className='mps'+(sv&&!sv.count?' empty':'')+(full?' off':'')
+ b.innerHTML='<div class="mpdot"></div><div class="mpmain"><b>'+WORLD_NAME+'</b><i>'+info+'</i><small>'+esc((sv?.players||[]).join(' · ')||'Shared shelters, fires, trees and animals')+'</small></div><span class="mpjoin">'+(full?'Full':'Join')+'</span>'
  if(b.tagName==='BUTTON')b.onclick=()=>netGo()
  box.append?box.append(b):box.appendChild(b)
 }
 function netOpen(){
- $('mp').hidden=false
+ $('mp').hidden=false;document.body.classList.add('mpopen')
  try{$('mpName').value||=localStorage.getItem('mpName')||''}catch(e){}
  if(document.pointerLockElement)document.exitPointerLock()
  netUI();if(!MP_MODE)netScan()
@@ -15136,10 +15313,9 @@ function netOpen(){
  $('mpName').addEventListener('keydown',e=>e.stopPropagation())
  $('mpBtn').onclick=e=>{e.stopPropagation();netOpen()}
  $('mpNav').onclick=e=>{e.stopPropagation();netOpen()}
- $('mpClose').onclick=()=>$('mp').hidden=true
+ $('mpClose').onclick=()=>{$('mp').hidden=true;document.body.classList.remove('mpopen')}
  $('mpRefresh').onclick=()=>netScan()
  $('mpLeave').onclick=()=>netQuit()
- if($('mpLeave'))$('mpLeave').textContent='Leave (back to single player)'
  netUI()
  if(typeof location==='undefined'||location.protocol!=='https:'&&!MP_MODE)return
  // Multiplayer mode: once the island is ready, connect and go straight into the game.

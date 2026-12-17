@@ -118,6 +118,8 @@ function netChat(text){
 function netTick(){
  if(!NET.on||x==null)return
  netSend({t:'s',hr:+climate.hour.toFixed(3),v:netVer(),...netMe()})
+ // Arrows I've just loosed (v2.73), so others see them fly and land.
+ for(let a of arrows)if(!a.sent&&!a.ghost&&a.age<.5){a.sent=1;netSend({t:'x',x_:{arrow:[+a.x.toFixed(2),+a.y.toFixed(2),+a.z.toFixed(2),+a.vx.toFixed(2),+a.vy.toFixed(2),+a.vz.toFixed(2),a.dr||1,a.bolt?1:0]}})}
  let now=performance.now()
  for(let [id,p] of NET.players)if(now-(p.seen||now)>8000){NET.players.delete(id);netTags();netUI()}
 }
@@ -301,7 +303,7 @@ function netWorker(){
 // or a finished butchering from another player goes to the keeper, which does it and answers.
 const netKeeper=()=>!NET.keeper||NET.keeper===NET.id
 const netMirror=()=>MP_MODE&&NET.on&&NET.welcomed&&!!NET.keeper&&NET.keeper!==NET.id
-const NET_GONE=new Set()
+const NET_GONE=new Set(),NET_ANIMALS=new Map()
 let NET_FOCUS=null
 function netRef(p){return p.ref??={get x(){return p.u},get z(){return p.v},get y(){return p.y},player:true,net:p.id}}
 // The player whose turn it is to be noticed: the nearest to this herd.
@@ -328,7 +330,7 @@ function netAnimalsSend(){
   let m0=h.members[0],r=drawRange(h.sp)+40
   if(![...NET.players.values()].some(p=>p.tx!=null&&abs(m0.x-p.u)<r&&abs(m0.z-p.v)<r))continue
   list.push([h.slot,h.sp.key,h.fear>0||h.quarry||h.stare>0?1:0,h.state||'',h.dead?1:0,
-   h.members.map(m=>[+m.x.toFixed(2),+m.z.toFixed(2),+m.yaw.toFixed(2),m.mode||'',+(m.size||1).toFixed(3),+(m.g||1).toFixed(3),m.dead?1:0,age(m.strike),age(m.hitT),m.hp!=null&&m.hpMax?+(m.hp/m.hpMax).toFixed(2):1,m.dieS||0,m.dieSide||1])])
+   h.members.map(m=>[+m.x.toFixed(2),+m.z.toFixed(2),+m.yaw.toFixed(2),m.mode||'',+(m.size||1).toFixed(3),+(m.g||1).toFixed(3),m.dead?1:0,age(m.strike),age(m.hitT),m.hp!=null&&m.hpMax?+(m.hp/m.hpMax).toFixed(2):1,m.dieS||0,m.dieSide||1,m.nid??=netRid().slice(0,7)])])
  }
  netSend({t:'a',h:list})
 }
@@ -344,13 +346,25 @@ function netAnimalsGot(d){
    herds.set(slot,h)
   }
   h.netSeen=now;h.netHide=false;h.fear=alert;h.state=state;h.dead=!!dead
-  while(h.members.length>ms.length){let m=h.members.pop();if(m.gb)gl.deleteBuffer(m.gb.buf)}
+  // Each animal is matched by its own id (v2.73), not its place in the herd: when one is killed the keeper
+  // moves it into a carcass herd, and here the same animal moves with it and falls where it stood, instead
+  // of the others shifting places and a second copy appearing.
+  let list=[],old=h.members
   ms.forEach((a,i)=>{
-   let m=h.members[i]
-   if(!m){m={x:a[0],z:a[1],y:groundY(a[0],a[1]),yaw:a[2],spd:0,phase:i*1.3,size:a[4],g:a[5],mode:a[3],timer:0,offset:[0,0],look:i*1.7,pitch:0};h.members.push(m)}
+   let id=a[12],m=id&&NET_ANIMALS.get(id)
+   if(!m){m=old.find(o=>!o.nid&&!list.includes(o))}
+   if(!m){m={x:a[0],z:a[1],y:groundY(a[0],a[1]),yaw:a[2],spd:0,phase:i*1.3,size:a[4],g:a[5],mode:a[3],timer:0,offset:[0,0],look:i*1.7,pitch:0}}
+   if(id){m.nid=id;NET_ANIMALS.set(id,m)}
+   if(m.netHerd&&m.netHerd!==h){let o=m.netHerd.members,k=o.indexOf(m);if(k>=0)o.splice(k,1)}
+   m.netHerd=h;list.push(m)
+  })
+  for(let m of old)if(!list.includes(m)&&m.netHerd===h&&m.gb&&!m.nid){gl.deleteBuffer(m.gb.buf);m.gb=null}
+  h.members=list
+  ms.forEach((a,i)=>{
+   let m=list[i]
    ;(m.nb??=[]).push([now,a[0],0,a[1],a[2]]);if(m.nb.length>10)m.nb.shift()
    m.ntx=a[0];m.mode=a[3];m.g=a[5]
-   if(a[6]&&!m.dead){m.dieS=a[10];m.dieSide=a[11];m.dead=now;m.spd=0;m.pace=0}
+   if(a[6]&&!m.dead){m.dieS=a[10];m.dieSide=a[11];m.dead=now;m.spd=0;m.pace=0;m.nb=[[now,m.x,0,m.z,m.yaw]]}
    if(a[7]>=0&&now-(m.strike||-1e9)>a[7]+200)m.strike=now-a[7]
    if(a[8]>=0&&now-(m.hitT||-1e9)>a[8]+200){m.hitT=now-a[8];m.hitS=Math.random()<.5?-1:1}
    m.hpMax=1;m.hp=a[9]
@@ -396,6 +410,7 @@ function netAnimalAct(d){
   let h=herds.get(x_.gone);if(h&&!h.none){if(typeof leaveRemains==='function')leaveRemains(h);dropHerd(h);h.none=true}
   return
  }
+ if(x_.arrow){let [ax,ay,az,vx,vy,vz,dr,bolt]=x_.arrow;arrows.push({x:ax,y:ay,z:az,vx,vy,vz,dr,bolt:!!bolt,stuck:0,age:0,ghost:true,sent:1});if(arrows.length>60)arrows.shift();return}
  if(x_.to&&x_.to===NET.id){
   for(let n of x_.notes||[])notice(n)
   if(x_.killed&&typeof questKill==='function')questKill(x_.killed)
@@ -454,27 +469,28 @@ function netUI(){
  let n=netCount(),on=NET.on
  let others=on?0:(NET.list||[]).reduce((a,s)=>a+s.count,0)
  let label=on?'Multiplayer · '+n+' online':others?'Multiplayer · '+others+' online':'Multiplayer'
- if($('mpBtn'))$('mpBtn').textContent=label
+ // The title's Multiplayer button shows who is in World 1 as a small live count (v2.73).
+ if($('mpBtn')){let c=on?n:others;$('mpBtn').innerHTML='Multiplayer'+(c?'<span class="mpcount"><i></i>'+c+' online</span>':'')}
  if($('mpNav')){$('mpNav').querySelector('b').textContent=on?n:'';$('mpNav').title=label}
  if($('online')){$('online').hidden=!MP_MODE;$('online').textContent=on?n+' online · '+WORLD_NAME:NET.joining?'Joining '+WORLD_NAME+'…':'Offline · reconnecting'}
  if(!$('mp'))return
- $('mpStatus').textContent=NET.status||'Click '+WORLD_NAME+' to play together. Up to '+NET_MAX+' players. It has its own save, apart from single player.'
+ $('mpStatus').textContent=NET.status||(MP_MODE?'You are playing in '+WORLD_NAME+'.':'Play together with up to '+(NET_MAX-1)+' friends in one shared world.')
  $('mpStart').hidden=MP_MODE;$('mpIn').hidden=!MP_MODE
  $('mpCode').textContent=WORLD_NAME
- $('mpCount').textContent=n+' online'
+ $('mpCount').textContent=(n||1)+' of '+NET_MAX+' online'
  let ul=$('mpList');ul.textContent=''
  for(let a of [NET.name+' (you)'+(NET.keeper===NET.id?' · keeper':''),...[...NET.players.values()].map(p=>p.n+(NET.keeper===p.id?' · keeper':''))]){let li=document.createElement('li');li.textContent=a;ul.append?ul.append(li):ul.appendChild(li)}
  let box=$('mpServers');box.textContent=''
  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])
- let sv=(NET.list||[])[0]
- let info=sv?(sv.count?sv.count+'/'+NET_MAX+' online':'0 online · be the first in'):NET.scanning?'checking…':'click to play'
- let b=document.createElement(sv&&sv.count>=NET_MAX?'div':'button');b.className='mps'
- b.innerHTML='<b>'+WORLD_NAME+'</b><i>'+info+'</i><small>'+esc((sv?.players||[]).join(', '))+'</small>'
+ let sv=(NET.list||[])[0],full=sv&&sv.count>=NET_MAX
+ let info=sv?(sv.count?sv.count+' of '+NET_MAX+' online':'Nobody here yet. Be the first in'):NET.scanning?'Checking who is online…':'Open to everyone'
+ let b=document.createElement(full?'div':'button');b.className='mps'+(sv&&!sv.count?' empty':'')+(full?' off':'')
+ b.innerHTML='<div class="mpdot"></div><div class="mpmain"><b>'+WORLD_NAME+'</b><i>'+info+'</i><small>'+esc((sv?.players||[]).join(' · ')||'Shared shelters, fires, trees and animals')+'</small></div><span class="mpjoin">'+(full?'Full':'Join')+'</span>'
  if(b.tagName==='BUTTON')b.onclick=()=>netGo()
  box.append?box.append(b):box.appendChild(b)
 }
 function netOpen(){
- $('mp').hidden=false
+ $('mp').hidden=false;document.body.classList.add('mpopen')
  try{$('mpName').value||=localStorage.getItem('mpName')||''}catch(e){}
  if(document.pointerLockElement)document.exitPointerLock()
  netUI();if(!MP_MODE)netScan()
@@ -484,10 +500,9 @@ function netOpen(){
  $('mpName').addEventListener('keydown',e=>e.stopPropagation())
  $('mpBtn').onclick=e=>{e.stopPropagation();netOpen()}
  $('mpNav').onclick=e=>{e.stopPropagation();netOpen()}
- $('mpClose').onclick=()=>$('mp').hidden=true
+ $('mpClose').onclick=()=>{$('mp').hidden=true;document.body.classList.remove('mpopen')}
  $('mpRefresh').onclick=()=>netScan()
  $('mpLeave').onclick=()=>netQuit()
- if($('mpLeave'))$('mpLeave').textContent='Leave (back to single player)'
  netUI()
  if(typeof location==='undefined'||location.protocol!=='https:'&&!MP_MODE)return
  // Multiplayer mode: once the island is ready, connect and go straight into the game.

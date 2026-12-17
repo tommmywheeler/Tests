@@ -79,19 +79,45 @@ function edible(h,b){
  if(!h.hunter||h.sp.key===b.sp.key||b.hunter&&h.sp.size<=b.sp.size*1.8)return false
  return b.sp.size<=h.sp.size*(h.sp.key==='wolf'?3.5:1.55)
 }
+// How much room h gives herd b at distance d (v2.73), 0 to 1. Prey give a hunter a wide berth even when it
+// isn't after them; smaller hunters keep clear of bigger ones (wolves of bears, lynx and coyotes of wolves);
+// big animals get room; herds of one kind spread out; other kinds keep a little space.
+const BIG_BEASTS=new Set(['bison','moose','muskox','hcattle','elk','grizzly','brownbear','polar','blackbear','tapir'])
+function roomFor(h,b,d){
+ if(h.quarry===b||b.quarry===h&&h.hunter)return 0
+ let hs=h.sp.size,bs=b.sp.size,R,k
+ if(edible(b,h)){R=max(60,warySpec(h.sp).see*1.1);k=1}
+ else if(b.hunter&&!h.hunter){R=22+bs*16;k=.55}
+ else if(h.hunter&&b.hunter){if(bs<=hs*1.1&&!(boldPack(b)&&!boldPack(h)))return 0;R=40+bs*22;k=.9}
+ else if(BIG_BEASTS.has(b.sp.key)&&bs>hs*1.3){R=16+bs*10;k=.6}
+ else if(b.sp.key===h.sp.key){R=24;k=.35}
+ else{R=9+max(hs,bs)*6;k=.28}
+ return d<R?k*(1-d/R)**1.4:0
+}
 function perceive(h){
- let m=h.members[0],fear=49,range=87,victim
+ let m=h.members[0],fear=1e9,range=87,victim,ax=0,az=0,worst=0,from=null
+ // Prey sees a hunter coming from as far as it sees you (its own distance, wary.js), and bolts at that
+ // distance from one that's stalking or chasing, or at about two thirds of it from one that's only about.
+ let sight=min(115,warySpec(h.sp).see*.95)
  for(let b of herds.values()){
   if(b===h||b.none||b.dead)continue
   let n=b.members[0],d=hypot(n.x-m.x,n.z-m.z)
-  if(d>90)continue
+  if(d>125)continue
   senses(b)
   let watch=h.atBank&&d<40
-  if(edible(b,h)&&d<fear&&(sees(m,n)||watch||b.quarry===h&&d<30)){if(!(h.fear>0)||h.enemy?.player)startFear(h,n);else h.enemy=n;fear=d}
+  // Room (v2.73): a push away from b, summed over everything near.
+  let r=roomFor(h,b,d)
+  if(r>0&&d>.1){ax+=(m.x-n.x)/d*r;az+=(m.z-n.z)/d*r;if(r>worst){worst=r;from=n}}
+  let hunting=b.quarry===h||b.state==='Stalking'||b.state==='Chasing',reach=sight*(hunting?1:.62)
+  if(edible(b,h)&&d<reach&&d<fear&&(sees(m,n)||watch||b.quarry===h&&d<30)){if(!(h.fear>0)||h.enemy?.player)startFear(h,n);else h.enemy=n;fear=d}
   // A hunter at the water still sees a chance: prey come down to drink close by is worth taking, if it's
   // at all hungry.
   if(!h.cool&&(h.food<.52||b.atBank&&h.food<.8&&d<45)&&edible(h,b)&&d<range&&sees(m,n)&&waterBetween(m,n)){victim=b;range=d}
  }
+ let al=hypot(ax,az);if(al>1){ax/=al;az/=al}
+ for(let n of h.members)n.av=al>.03?[ax,az]:null
+ // Standing about with something it should keep clear of close by: it moves off a short way.
+ if(worst>.6&&from&&!(h.fear>0)&&!h.quarry&&!h.angry&&h.sp.tm==='flee')startFear(h,from,.2)
  // Grazers stop and stare at you first; come closer (or run at them) and they bolt. Crouching gets you nearer.
  // Every kind takes to you in its own way (wary.js).
  wary(h)

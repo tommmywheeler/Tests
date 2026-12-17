@@ -84,8 +84,10 @@
  const names=['off','inkall2']
  let saved={};try{saved=JSON.parse(localStorage.getItem('tle.finish')||'{}')}catch{}
  if(saved.v!==48)saved={name:'inkall2',amount:15,line:saved.line}
- let current=names.includes(saved.name)?saved.name:'inkall2',amount=Number.isFinite(saved.amount)?saved.amount:15
- LOOK.line=Number.isFinite(saved.line)?saved.line:.6
+ // v2.73: the look is fixed, Ink everything II at 15% with 60% line width; the pause menu's Visuals bar and
+ // J are gone (the /filter command still works for testing, but isn't kept).
+ let current='inkall2',amount=15
+ LOOK.line=.6
  function apply(){
   const f=finishes[current],k=amount/100
   if(f.make&&k){
@@ -111,11 +113,11 @@
   if(!name)return say('Filters: '+names.map(n=>n+(n===current?' (on'+(n==='off'?'':', '+amount+'%')+')':'')).join(' · ')+'. J cycles; /filter gouache 60; /filter off')
   set(name.toLowerCase(),level===undefined?amount||100:Number(level))
  }]
- window.addEventListener('keydown',e=>{
+ if(false)window.addEventListener('keydown',e=>{
   if(e.code==='KeyJ'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&active&&$('chat').hidden&&$('pack').hidden&&$('talk').hidden)next()
  })
  let sync=()=>{}
- if(DOM){
+ if(DOM&&false){
  // The pause menu's Visuals panel. Hold Compare to see the original rendering.
  const panel=document.createElement('div');panel.id='looks'
  panel.innerHTML='<span>Visuals</span><select id="lookPick"></select><input id="lookAmt" type="range" min="0" max="100" step="1"><b id="lookVal"></b><button id="lookCmp" title="Hold to see the original">Hold to compare</button><label id="lineRow">Line width <input id="lineAmt" type="range" min="20" max="200" step="5"><b id="lineVal"></b></label>'

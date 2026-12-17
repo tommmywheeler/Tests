@@ -31,6 +31,7 @@ function interact(){
  {let n=nearNPC();if(n)return talkTo(n)}
  {let t=campTarget();if(t)return campUse(t)}
  {let c=nearClue();if(c)return examineClue(c)}
+ {let d=lookDowned();if(d)return pickDowned(d)}
  let c=lookCarcass()
  // Butchering: the knife comes out by itself.
  if(c){if(slot!==2){selectSlot(2);swingAt=performance.now()}return harvest(c)}
@@ -72,6 +73,7 @@ function prompts(){
  else{let n=nearNPC();if(n)out.push(['F','Talk to '+n.name])}
  let camp=campTarget();if(camp)out.push(campPrompt(camp))
  {let c=nearClue();if(c)out.push(['F',story().clues[c]?'Look again':'Examine'])}
+ {let d=lookDowned();if(d)out.push(['F','Pick up the '+BIRDS[d.k].n.toLowerCase()])}
  let carc=lookCarcass(),bp=!carc&&lookBerries()
  if(bp)out.push(['F','Pick '+bp.name.toLowerCase()])
  if(carc)out.push([slot===2?'Click':'F','Butcher the '+carc.sp.n.toLowerCase()])

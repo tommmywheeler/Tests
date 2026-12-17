@@ -162,15 +162,44 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 /* The quest target on the compass tape: a yellow marker with its distance. */
 #tape #qmark{position:absolute;top:7px;height:auto;width:auto;border:none;background:none;transform:translateX(-50%);font:bold 10px RSSmall,RS,monospace;color:#ffd23a;text-shadow:1px 1px 0 #000;white-space:nowrap;padding-top:8px}#tape #qmark:after{content:'';position:absolute;left:50%;top:0;transform:translateX(-50%);border:5px solid transparent;border-bottom:7px solid #ffd23a;border-top:0;filter:drop-shadow(0 1px 0 #000)}#tape #qmark:before{display:none}
 #tape #tmark{position:absolute;top:7px;height:auto;width:auto;border:none;background:none;transform:translateX(-50%);font:bold 10px RSSmall,RS,monospace;color:#9fe0ff;text-shadow:1px 1px 0 #000;white-space:nowrap;padding-top:8px}#tape #tmark:after{content:'';position:absolute;left:50%;top:0;transform:translateX(-50%);border:5px solid transparent;border-bottom:7px solid #9fe0ff;border-top:0;filter:drop-shadow(0 1px 0 #000)}#tape #tmark:before{display:none}
-.paused #title,body.paused #title #start{display:none!important}body #loading{font:18px RS,monospace!important;align-content:center;padding:0;text-align:center}body.yard>*:not(#view):not(#yardHud){visibility:hidden!important}#yardHud{position:fixed;left:50%;bottom:5%;transform:translateX(-50%);background:#241e1bd9;padding:10px 18px;border:1px solid #997951;color:#ffdf9f;font:17px RS;text-align:center;pointer-events:none}#title #mpBtn{pointer-events:auto;padding:3px 20px 5px;border-radius:30px;font:20px RSQuill,RS,serif;background:#182231b8;color:#fff4dc;border:1px solid #f4e7c288;backdrop-filter:blur(8px)}#title #mpBtn:hover{transform:translateY(-2px);background:#182231e0}
-#mpNav{width:auto!important;min-width:43px;padding:0 10px;gap:4px}#mpNav b{font-size:13px}#mpNav b:empty{display:none}
-#mp{top:50%;left:50%;transform:translate(-50%,-50%);width:min(340px,92%);z-index:20;font-family:RS,system-ui}#mp p{margin:0 0 12px}#mpClose{float:right;font-size:24px}
-#mp label{display:block;font-size:13px;color:#cad1db;margin-bottom:10px}#mp input{display:block;width:100%;margin-top:4px;background:#0d1520;border:1px solid #fff4;border-radius:8px;color:#fff;font:16px system-ui;padding:8px 10px;user-select:text}
-#mpServer{margin:0!important}.mph{font-size:13px;color:#cad1db}#mpServers{margin-top:6px;max-height:240px;overflow:auto}.mps{display:block!important;width:100%;text-align:left;background:#0d1520;border:1px solid #fff3;border-radius:10px;padding:8px 12px;margin-bottom:6px;color:#cad1db}button.mps:hover{border-color:#e9d49a;background:#16202e}.mps b{display:block;color:#fff4dc;font-weight:600}.mps i{font-style:normal;color:#9fe0a0;font-size:13px;margin-right:8px}.mps small{font-size:12px;color:#8a95a5}.mps.off{opacity:.5}.mps.dim{border-style:dashed;opacity:.7}.mprow{display:flex;gap:8px;align-items:center;margin-top:10px}.mprow span{flex:1}
-.mpb{background:#e9d49a;color:#2e2412;border-radius:10px;padding:8px 16px;font-weight:600;white-space:nowrap}.mpb:hover{filter:brightness(1.07);background:#f0dca6}#mpHost{width:100%;margin-top:4px}.mpb.small{padding:4px 10px;font-size:13px}
-#mpCode{font-size:18px;color:#ffe6ab}#mpCount{margin:10px 0 4px;color:#9fe0a0}#mpList{margin:0 0 12px;padding-left:18px;line-height:1.6}#mpLeave{background:#7a3a30;color:#fff}
+.paused #title,body.paused #title #start{display:none!important}body #loading{font:18px RS,monospace!important;align-content:center;padding:0;text-align:center}body.yard>*:not(#view):not(#yardHud){visibility:hidden!important}#yardHud{position:fixed;left:50%;bottom:5%;transform:translateX(-50%);background:#241e1bd9;padding:10px 18px;border:1px solid #997951;color:#ffdf9f;font:17px RS;text-align:center;pointer-events:none}#mpNav{width:auto!important;min-width:43px;padding:0 10px;gap:4px}#mpNav b{font-size:13px}#mpNav b:empty{display:none}
 #online{position:fixed;left:14px;top:30px;font:12px RS,monospace;color:#9fe0a0;text-shadow:1px 1px 0 #000;z-index:4;pointer-events:none}body:not(.active) #online{display:none}
 #nametags{position:fixed;inset:0;pointer-events:none;z-index:3}#nametags div{position:absolute;left:0;top:0;font:13px RS,monospace;color:#fff;background:#0008;padding:1px 6px;border-radius:4px;white-space:nowrap}
+#leave{display:none;position:fixed;left:50%;top:calc(50% + 150px);transform:translateX(-50%);z-index:10;padding:4px 26px 6px;border-radius:30px;font:22px RSQuill,RS,serif;background:#182231c0;color:#fff4dc;border:1px solid #f4e7c288;backdrop-filter:blur(8px)}#leave:hover{background:#7a3a30d8}
+body.paused:not(.packing):not(.talking) #leave{display:flex}
+#mp{position:fixed;inset:0;z-index:20;border:none;border-radius:0;padding:0;background:radial-gradient(ellipse at center,#0b111b8c,#0b111bdd 75%);backdrop-filter:blur(3px);box-shadow:none;display:grid;place-items:center;font-family:RS,system-ui;overflow:auto}
+body.mpopen #title,body.mpopen #ver{display:none!important}
+.mpwrap{width:min(600px,92vw);display:flex;flex-direction:column;gap:18px;padding:40px 0}
+.mphead{text-align:center}.mpkick{letter-spacing:5px;font-size:12px;color:#e9d49aaa}
+#mp h2{font:62px/1 RSQuill,RS,serif;color:#fff7e6;margin:6px 0 8px;text-shadow:0 3px 0 #0006}
+#mpStatus{color:#cad1db;margin:0;font-size:15px}
+.mpbar{display:flex;justify-content:space-between;align-items:end;border-bottom:1px solid #fff2;padding-bottom:6px}.mph{font-size:13px;letter-spacing:3px;color:#e9d49a;text-transform:uppercase}
+.mplink{color:#e9d49a;font:15px RS,system-ui;padding:4px 2px}.mplink:hover{color:#fff;background:none!important;text-decoration:underline}
+.mplink.back{align-self:center;margin-top:6px;font-size:17px}
+#mpServers{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.mps,.mpcard{display:flex!important;align-items:center;gap:16px;width:100%;text-align:left;background:linear-gradient(#1c2738e6,#141d2be6);border:1px solid #ffffff26;border-radius:14px;padding:16px 18px;color:#cad1db;box-shadow:0 6px 24px #0005}
+button.mps:hover{border-color:#e9d49a;transform:translateY(-1px);background:linear-gradient(#233148,#18233a)!important}
+.mpdot{width:12px;height:12px;border-radius:50%;background:#7fdc8a;box-shadow:0 0 10px #7fdc8a;flex:none}.mps.empty .mpdot{background:#e9d49a;box-shadow:none}
+.mpmain{flex:1;min-width:0}.mpmain b{display:block;font:26px RSQuill,RS,serif;color:#fff4dc}.mpmain i{font-style:normal;color:#9fe0a0;font-size:14px}.mpmain small{display:block;font-size:13px;color:#8a95a5;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mpjoin{flex:none;background:#e9d49a;color:#2e2412;border-radius:24px;padding:8px 22px;font:20px RSQuill,RS,serif}
+.mps.off .mpjoin{background:#555;color:#aaa}
+.mpname{display:flex;align-items:center;gap:12px;margin-top:10px;color:#cad1db;font-size:14px}.mpname span{flex:none;letter-spacing:2px;text-transform:uppercase;font-size:12px;color:#e9d49a}
+.mpname input{flex:1;background:#0d1520cc;border:1px solid #fff3;border-radius:10px;color:#fff;font:17px RS,system-ui;padding:10px 12px;user-select:text}
+#mpList{margin:6px 0 0;padding-left:18px;line-height:1.6;color:#dfe5ee}
+.mptip{color:#8a95a5;font-size:13px;text-align:center;margin:0}
+.mpbig{align-self:center;padding:6px 34px 8px;border-radius:30px;font:24px RSQuill,RS,serif;background:#e9d49a;color:#2e2412}.mpbig.danger{background:#7a3a30;color:#fff}.mpbig:hover{filter:brightness(1.1)}
+/* Title buttons (v2.73): a matching pair in the title lettering. Play is the main one; Multiplayer is glass,
+   with a small live count of who's in World 1. */
+#title{gap:30px!important}
+#title .tbtns{display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:auto}
+#title #start,#title #mpBtn{position:relative;left:auto!important;bottom:auto!important;transform:none;pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:12px;width:310px;height:66px;padding:0 24px 6px!important;border-radius:14px!important;font:46px RSQuill,RS,serif!important;line-height:1!important;letter-spacing:.5px;transition:transform .15s,filter .15s,background .15s,box-shadow .15s}
+#title #start{background:linear-gradient(#f1deaa,#dcc285)!important;color:#2e2412!important;border:none!important;box-shadow:inset 0 0 0 2px #f8eccb,inset 0 0 0 4px #b8975a,0 6px 0 #8a6d3a,0 14px 28px #0007!important;text-shadow:0 1px 0 #fff6}
+#title #start:hover{transform:translateY(-2px)!important;filter:brightness(1.05)}#title #start:active{transform:translateY(3px)!important;box-shadow:inset 0 0 0 2px #f8eccb,inset 0 0 0 4px #b8975a,0 2px 0 #8a6d3a,0 6px 14px #0007!important}
+#title #mpBtn{width:310px;height:58px;font-size:38px!important;background:linear-gradient(#1d2a3ccc,#111a28d9)!important;color:#fff4dc!important;border:none!important;box-shadow:inset 0 0 0 1px #f4e7c266,0 6px 0 #0a0f18,0 14px 28px #0006!important;backdrop-filter:blur(8px);text-shadow:0 2px 0 #0008}
+#title #mpBtn:hover{transform:translateY(-2px);background:linear-gradient(#26364ddd,#16223adf)!important;box-shadow:inset 0 0 0 1px #e9d49a,0 6px 0 #0a0f18,0 14px 28px #0006!important}
+#title #mpBtn .mpcount{display:inline-flex;align-items:center;gap:6px;font:16px RS,monospace;color:#9fe0a0;background:#0b111b99;border-radius:20px;padding:3px 9px 4px;text-shadow:none}
+#title #mpBtn .mpcount i{width:8px;height:8px;border-radius:50%;background:#7fdc8a;box-shadow:0 0 6px #7fdc8a}
+@media(max-width:750px){#title #start,#title #mpBtn{width:250px;height:54px;font-size:36px!important}}
 </style></head><body>
 <canvas id="view" aria-label="10 km × 10 km island exploration"></canvas>
 <div id="shading"></div>
@@ -180,7 +209,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div><div id="ver" class="ver">v2.72</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><div class="tbtns"><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div></div><div id="ver" class="ver">v2.73</div><button id="leave">Leave</button><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -213,64 +242,70 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <p>Type <kbd>/help</kbd> in the command box for cheats: <kbd>/speed 10</kbd>, <kbd>/time 16</kbd>, <kbd>/weather storm</kbd>, <kbd>/spawn deer 3</kbd>, <kbd>/spawn birds</kbd>, <kbd>/give all 30</kbd>, <kbd>/tp thunder falls</kbd>…</p>
 </section>
 <div id="pad"><i></i></div><button id="hop" aria-label="Jump or ascend">↑</button><button id="down" aria-label="Descend">↓</button>
-<section id="mp" hidden><button id="mpClose" aria-label="Close">×</button><h2>Multiplayer</h2><p id="mpStatus"></p>
-<div id="mpStart"><label>Your name<input id="mpName" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Explorer"></label>
-<div class="mprow"><span class="mph">Servers</span><button id="mpRefresh" class="mpb small">Refresh</button></div><div id="mpServers"></div></div>
-<div id="mpIn" hidden><div class="mprow"><span><b id="mpCode"></b></span></div><div id="mpCount"></div><ul id="mpList"></ul><p>Type in chat (T) to talk to everyone.</p><button id="mpLeave" class="mpb">Leave game</button></div></section>
+<section id="mp" hidden><div class="mpwrap">
+<div class="mphead"><div class="mpkick">THE LAST EXPEDITION</div><h2>Multiplayer</h2><p id="mpStatus"></p></div>
+<div id="mpStart">
+<div class="mpbar"><span class="mph">Worlds</span><button id="mpRefresh" class="mplink">Refresh</button></div>
+<div id="mpServers"></div>
+<label class="mpname"><span>Your name</span><input id="mpName" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Explorer"></label>
+</div>
+<div id="mpIn" hidden><div class="mpcard here"><div class="mpdot"></div><div class="mpmain"><b id="mpCode"></b><i id="mpCount"></i><ul id="mpList"></ul></div></div><p class="mptip">Press T to talk to everyone. Your pack, quests and health here are kept apart from single player.</p><button id="mpLeave" class="mpbig danger">Leave</button></div>
+<button id="mpClose" class="mplink back">← Back</button>
+</div></section>
 <div id="online" hidden></div>
 <div id="loading">Shaping the island…</div>
-<script src="js/world.js?v=2.72"></script>
-<script src="js/scene.js?v=2.72"></script>
-<script src="js/shaders.js?v=2.72"></script>
-<script src="js/trees.js?v=2.72"></script>
-<script src="js/falls.js?v=2.72"></script>
-<script src="js/dressing.js?v=2.72"></script>
-<script src="js/summitpath.js?v=2.72"></script>
-<script src="js/continent.js?v=2.72"></script>
-<script src="js/terrain.js?v=2.72"></script>
-<script src="js/trails.js?v=2.72"></script>
-<script src="js/obmodels.js?v=2.72"></script>
-<script src="js/ecology.js?v=2.72"></script>
-<script src="js/fauna.js?v=2.72"></script>
-<script src="js/birds.js?v=2.72"></script>
-<script src="js/fish.js?v=2.72"></script>
-<script src="js/beds.js?v=2.72"></script>
-<script src="js/forage.js?v=2.72"></script>
-<script src="js/seals.js?v=2.72"></script>
-<script src="js/places.js?v=2.72"></script>
-<script src="js/village.js?v=2.72"></script>
-<script src="js/humans.js?v=2.72"></script>
-<script src="js/story.js?v=2.72"></script>
-<script src="js/legend.js?v=2.72"></script>
-<script src="js/minimap.js?v=2.72"></script>
-<script src="js/paths.js?v=2.72"></script>
-<script src="js/jungle.js?v=2.72"></script>
-<script src="js/flora.js?v=2.72"></script>
-<script src="js/bigfalls.js?v=2.72"></script>
-<script src="js/dev.js?v=2.72"></script>
-<script src="js/camp.js?v=2.72"></script>
-<script src="js/weather.js?v=2.72"></script>
-<script src="js/build.js?v=2.72"></script>
-<script src="js/travel.js?v=2.72"></script>
-<script src="js/kit.js?v=2.72"></script>
-<script src="js/held.js?v=2.72"></script>
-<script src="js/death.js?v=2.72"></script>
-<script src="js/field.js?v=2.72"></script>
-<script src="js/spectate.js?v=2.72"></script>
-<script src="js/engine.js?v=2.72"></script>
-<script src="js/input.js?v=2.72"></script>
-<script src="js/console.js?v=2.72"></script>
-<script src="js/loot.js?v=2.72"></script>
-<script src="js/sign.js?v=2.72"></script>
-<script src="js/trap.js?v=2.72"></script>
-<script src="js/trade.js?v=2.72"></script>
-<script src="js/fishing.js?v=2.72"></script>
-<script src="js/living.js?v=2.72"></script>
-<script src="js/weapons.js?v=2.72"></script>
-<script src="js/wary.js?v=2.72"></script>
-<script src="js/yard.js?v=2.72"></script>
-<script src="js/prints.js?v=2.72"></script>
-<script src="js/storydev.js?v=2.72"></script>
-<script src="js/avatar.js?v=2.72"></script>
-<script src="js/net.js?v=2.72"></script>
+<script src="js/world.js?v=2.73"></script>
+<script src="js/scene.js?v=2.73"></script>
+<script src="js/shaders.js?v=2.73"></script>
+<script src="js/trees.js?v=2.73"></script>
+<script src="js/falls.js?v=2.73"></script>
+<script src="js/dressing.js?v=2.73"></script>
+<script src="js/summitpath.js?v=2.73"></script>
+<script src="js/continent.js?v=2.73"></script>
+<script src="js/terrain.js?v=2.73"></script>
+<script src="js/trails.js?v=2.73"></script>
+<script src="js/obmodels.js?v=2.73"></script>
+<script src="js/ecology.js?v=2.73"></script>
+<script src="js/fauna.js?v=2.73"></script>
+<script src="js/birds.js?v=2.73"></script>
+<script src="js/fish.js?v=2.73"></script>
+<script src="js/beds.js?v=2.73"></script>
+<script src="js/forage.js?v=2.73"></script>
+<script src="js/seals.js?v=2.73"></script>
+<script src="js/places.js?v=2.73"></script>
+<script src="js/village.js?v=2.73"></script>
+<script src="js/humans.js?v=2.73"></script>
+<script src="js/story.js?v=2.73"></script>
+<script src="js/legend.js?v=2.73"></script>
+<script src="js/minimap.js?v=2.73"></script>
+<script src="js/paths.js?v=2.73"></script>
+<script src="js/jungle.js?v=2.73"></script>
+<script src="js/flora.js?v=2.73"></script>
+<script src="js/bigfalls.js?v=2.73"></script>
+<script src="js/dev.js?v=2.73"></script>
+<script src="js/camp.js?v=2.73"></script>
+<script src="js/weather.js?v=2.73"></script>
+<script src="js/build.js?v=2.73"></script>
+<script src="js/travel.js?v=2.73"></script>
+<script src="js/kit.js?v=2.73"></script>
+<script src="js/held.js?v=2.73"></script>
+<script src="js/death.js?v=2.73"></script>
+<script src="js/field.js?v=2.73"></script>
+<script src="js/spectate.js?v=2.73"></script>
+<script src="js/engine.js?v=2.73"></script>
+<script src="js/input.js?v=2.73"></script>
+<script src="js/console.js?v=2.73"></script>
+<script src="js/loot.js?v=2.73"></script>
+<script src="js/sign.js?v=2.73"></script>
+<script src="js/trap.js?v=2.73"></script>
+<script src="js/trade.js?v=2.73"></script>
+<script src="js/fishing.js?v=2.73"></script>
+<script src="js/living.js?v=2.73"></script>
+<script src="js/weapons.js?v=2.73"></script>
+<script src="js/wary.js?v=2.73"></script>
+<script src="js/yard.js?v=2.73"></script>
+<script src="js/prints.js?v=2.73"></script>
+<script src="js/storydev.js?v=2.73"></script>
+<script src="js/avatar.js?v=2.73"></script>
+<script src="js/net.js?v=2.73"></script>
 </body></html>

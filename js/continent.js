@@ -168,6 +168,7 @@ const RIVER_FIX={
  dry:[[2606,434,26],[4755,-548,95],[4193,558,85],[-930,5840,70]], // a lump off a lake; straight grid strips by the coast
  springs:[[-143,-1077],[-2004,-1042]], // extra channels off the mountain into these river heads
  connect:[[3404,-146,3729,-429]],      // this river runs out of that lake, not the nearest one
+ extend:[[4431,-775,4585,-805]],       // v2.73: this river ran out 20 m short; carry it on into the inlet
 }
 ;(()=>{
  const {N}=atlas,n=N*N,cellA=1000/(N-1),cellM=cellA*10,unsq=m=>m<=210?m:(m-117.6)/.44
@@ -220,10 +221,12 @@ const RIVER_FIX={
   for(let i=0;i<min(5,L.length);i++)L[i][3]*=[.45,.6,.75,.88,.95][i]
   // Already in a lake?
   let k=kOf(S[0],S[1]);if(k>=0&&(wet(k)||wet(k+1)||wet(k-1)||wet(k+N)||wet(k-N)))continue
-  // A lake within 450 m: run out of it.
+  // A lake within 450 m: run out of it, unless it's the lake this river flows into (v2.73: that made
+  // loops near X -2300, a river running out of a lake and straight back in, level with the lake's top).
+  let E=L[L.length-1],drains=lk=>lk.edge.some(c=>hypot((c%N)*cellA-E[0],floor(c/N)*cellA-E[1])<30)
   let best=null,bd=45,want=RIVER_FIX.connect.find(([x,z])=>hypot((x+4840)/10-S[0],(z+3080)/10-S[1])<6)
   if(want){let tu=(want[2]+4840)/10,tv=(want[3]+3080)/10,bt=1e9;for(let lk of lakes)for(let c of lk.edge){let u=(c%N)*cellA,v=floor(c/N)*cellA,d=hypot(u-tu,v-tv)+.3*hypot(u-S[0],v-S[1]);if(d<bt){bt=d;best=[u,v,lk.level]}}}
-  else for(let lk of lakes){if(lk.size<20)continue;for(let c of lk.edge){let u=(c%N)*cellA,v=floor(c/N)*cellA,d=hypot(u-S[0],v-S[1]);if(d<bd){bd=d;best=[u,v,lk.level]}}}
+  else for(let lk of lakes){if(lk.size<20||drains(lk))continue;for(let c of lk.edge){let u=(c%N)*cellA,v=floor(c/N)*cellA,d=hypot(u-S[0],v-S[1]);if(d<bd){bd=d;best=[u,v,lk.level]}}}
   if(best){
    let pts=meander([best[0],best[1]],[S[0],S[1]],1,1.5),top=max(c0,best[2]),line=[]
    pts.forEach((p,i)=>{let t=i/(pts.length-1);line.push([p[0],p[1],mix(top,c0,t),mix(w0*.7,w0*.45,t)])})
@@ -234,6 +237,11 @@ const RIVER_FIX={
  for(let [x,z] of RIVER_FIX.springs){
   let u=(x+4840)/10,v=(z+3080)/10,h=land(u,v)
   springsAt([u,v],unsq(h-.6),.14)
+ }
+ // Rivers that stopped short of the water they were heading for, carried on to it (v2.73).
+ for(let [fx,fz,tx,tz] of RIVER_FIX.extend||[]){
+  let fu=(fx+4840)/10,fv=(fz+3080)/10,tu=(tx+4840)/10,tv=(tz+3080)/10
+  for(let L of lines){let E=L[L.length-1];if(hypot(E[0]-fu,E[1]-fv)<6){meander([E[0],E[1]],[tu,tv],1,1.2).slice(1).forEach(p=>L.push([p[0],p[1],E[2],E[3]]));break}}
  }
  atlas.rivers.length=0;atlas.rivers.push(...lines,...added,outlet)
  atlas.rivers.fixed={strips,added:added.length,dropped:0}
@@ -255,7 +263,7 @@ atlas.rivers.forEach((line,li)=>{
   let [a,b,c,r]=line[i-1],[u,v,l,r2]=line[i]
   a=a*10-4840;b=b*10-3080;u=u*10-4840;v=v*10-3080
   // The valley's outlet keeps its own profile until it is clear of the valley.
-  if(outlet&&min(b,v)<1340)continue
+  if(outlet&&min(b,v)<1318)continue
   let f=atlas.falls
   if(f&&hypot(a-f.x*10+4840,b-f.y*10+3080)<140)continue
   let item={a,b,dx:u-a,dz:v-b,c:squash(c),l:squash(l),r:r*10,r2:(r2??r)*10}
@@ -394,13 +402,14 @@ function terrainNode(x,z,step=16){
   // could come out above the lower valley ground and show as a pond perched on the slope.)
   water=local<16?mix(surfaceY(z),water,blendOut):h+mix(-4,water<hOut?water-hOut:water-h,blendOut)
  }
- if(z>1088&&z<1328&&abs(x)<340){
+ // v2.73: overlaps the outer rivers' carving (from 1318) so the river can't stand dry between them.
+ if(z>1088&&z<1372&&abs(x)<340){
   let i=outletProfile.findIndex(p=>p[1]>=z)
   if(i>0){
    let a=outletProfile[i-1],b=outletProfile[i],t=(z-a[1])/(b[1]-a[1])
    let [u,,l,r]=a.map((q,k)=>mix(q,b[k],t)),cx=mix(stream(z),u,blendOut)
    let dist=abs(x-cx)-mix(breadth(z),r,blendOut),surface=mix(surfaceY(z),l,blendOut)
-   let weight=smooth(1088,1116,z)*smooth(1328,1300,z)*smooth(65,18,dist)
+   let weight=smooth(1088,1116,z)*smooth(1372,1344,z)*smooth(65,18,dist)
    h=mix(h,surface+max(-2.6,dist*.31),weight)
    water=mix(water,min(surface,h+max(0,-dist)),weight)
   }

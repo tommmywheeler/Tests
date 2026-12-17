@@ -1,4 +1,28 @@
-# The Last Expedition (v2.72)
+# The Last Expedition (v2.73)
+
+## v2.73 — Animals keep their distance, birds can be shot, a proper multiplayer menu
+- Animals give each other room, as wild animals do: prey sees hunters from its own sighting distance
+  (deer ~70 m) and bolts from one that's stalking, keeps clear of one that isn't; smaller hunters keep
+  away from bigger ones (wolves from bears, lynx and coyotes from wolves); big beasts get room; herds of
+  one kind spread out. A grazer moves off if something it should avoid comes close.
+- Animals stuck on rocks: once they find a way round a stone they keep to it for a moment instead of
+  turning back into it; the last-resort squeeze-past comes sooner.
+- Birds can be shot: a hit brings the bird down, it falls and lies there, F picks it up for meat.
+- Arrows: other players see yours fly and stick (theirs never do damage on your screen); any arrow is
+  gone after a minute.
+- Multiplayer deaths: each animal keeps one identity across games, so when one dies the same animal
+  falls where it stood on every screen (no herd members jumping, no second copy).
+- Esc now has a Leave button: back to the main menu (single player saves first; multiplayer leaves).
+- The Visuals bar is gone from Esc; the look is fixed at Ink everything II, 15%, 60% lines.
+- The Multiplayer menu is a full screen of its own: world cards with who's online, your name, Back.
+- Moorland heather: low lumpy cushions with purple flower spikes, instead of a purple-tinted bush.
+- Rivers: no more loops near X −2300 (a river ran out of the lake it flows into); the river at
+  X 111 Z 1319 no longer stands dry where two carving systems met; the river at X 4453 Z −774 runs on
+  into its lake.
+- Animal tracks a third as common (v2.72 change, every 7.5–12 m).
+- Deer, red deer, roe deer, marsh deer and elk are about a third less skittish (easier to stalk).
+- Title screen: Play and Multiplayer are a matching pair in the title lettering; Multiplayer shows a
+  live count of who's in World 1.
 
 ## v2.72 — Polished players, animals that keep moving, fewer tracks
 - Animals froze for everyone when the keeper's tab was in the background (browsers nearly stop hidden

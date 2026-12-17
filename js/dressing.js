@@ -49,7 +49,39 @@ function bush(x,z,r,style=0){
  tier=0
 }
 // Closed lopsided cushions with a folded, irregular upper rim.
+// Heather (v2.73): low, wide, lumpy cushions of dark olive-green, a few mounds run together, with the
+// purple flower spikes standing up off their tops, as it grows on the moors. Replaces the purple-tinted bush.
+function heatherMesh(x,z,r){
+ let rng=random('heather'+x+','+z),g0=groundY(x,z)
+ let leaf=[rgb(0x5d6c3f),rgb(0x687346),rgb(0x56613a)],bloom=[rgb(0x8d5a8c),rgb(0x9c6597),rgb(0x7c4d7e)]
+ let lobes=2+floor(rng()*3)
+ for(let l=0;l<lobes;l++){
+  let a=rng()*tau,d=l?r*(.35+.4*rng()):0,cx=x+cos(a)*d,cz=z+sin(a)*d,y=groundY(cx,cz)
+  let w=r*(.55+.3*rng()),h=r*(.38+.2*rng()),n=7,spin=rng()*tau,ring=[],mid=[]
+  for(let i=0;i<n;i++){
+   let t=spin+i*tau/n,k=w*(.85+.3*rng())
+   ring.push([cx+k*cos(t),y-.05,cz+k*sin(t)])
+   mid.push([cx+k*.72*cos(t+.2),y+h*(.62+.2*rng()),cz+k*.72*sin(t+.2)])
+  }
+  let top=[cx+(rng()-.5)*w*.2,y+h,cz+(rng()-.5)*w*.2],base=leaf[floor(rng()*3)]
+  for(let i=0;i<n;i++){
+   let j=(i+1)%n,tone=mul(base,.9+.2*rng())
+   quad(ring[i],ring[j],mid[j],mid[i],mul(tone,.72),2)
+   tri(mid[i],mid[j],top,tone,2)
+  }
+  // Flower spikes: thin purple wedges standing up from the cushion's top.
+  let spikes=3+floor(rng()*4)
+  for(let k=0;k<spikes;k++){
+   let t=rng()*tau,q=rng()*.75,bx=cx+cos(t)*w*q*.7,bz=cz+sin(t)*w*q*.7,by=y+h*(1-.45*q*q)-.02
+   let sh=h*(.35+.35*rng()),sw=.035+.03*rng(),lean=(rng()-.5)*.08,col=bloom[floor(rng()*3)]
+   let tip=[bx+lean,by+sh,bz+lean]
+   tri([bx-sw,by,bz],[bx+sw,by,bz],tip,col,2)
+   tri([bx,by,bz-sw],[bx,by,bz+sw],tip,mul(col,.82),2)
+  }
+ }
+}
 function bushMesh(x,z,r,style=0){
+ if(style===4)return heatherMesh(x,z,r*1.15)
  let rng=random('heath'+x+','+z),y=groundY(x,z),spin=tau*rng()
  let c=rgb([0x788147,0x934e38,0xad813f,0x4a6441,0x7d5a7e,0x8b8a58,0x8a8a44,0x355a2e][style])
  let top=[x+(.42*rng()-.21)*r,y+r*(.62+.55*rng()),z-.11*r],ring=[],foot=[]

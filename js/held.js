@@ -65,7 +65,8 @@ function arrowStep(dt){
    let g=groundY(a.x,a.z)
    if(a.y<=g+.05||a.y<waterAt(a.x,a.z)-.2){a.y=max(a.y,g+.05);a.stuck=1;arrowLanded(a);break}
    if(solidNear(a.x,a.z,.05)&&a.y<g+6){a.stuck=1;arrowLanded(a);break}
-   let hit=arrowHit(a)
+   // Other players' arrows (v2.73) fly and stick the same, but never hurt anything: the shooter's own game does that.
+   let hit=arrowHit(a,a.ghost)
    if(hit&&hit.x!=null){a.stuck=1;a.hit=hit;{
     // v2.56: find where it went in (the step can carry it a metre or more through the body) and leave it
     // sunk 15 cm past that point, so it sits in the hide instead of hanging off it or out the far side.
@@ -82,9 +83,33 @@ function arrowStep(dt){
    if(hit){a.stuck=1;a.hit=hit;break}
   }
  }
- arrows=arrows.filter(a=>a.age<90)
+ // Arrows stay where they land, or in what they hit, for a minute (v2.73), then they're gone.
+ arrows=arrows.filter(a=>a.age<60)
+ downedStep(dt)
  for(let p of sparks){p.t+=dt;p.vy-=6*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt}
  sparks=sparks.filter(p=>p.t<p.life)
+}
+// Birds you've shot, on the ground: picked up with F for meat (and feathers from the game birds).
+const DOWNED=[]
+function downedStep(dt){
+ let now=gameHours()
+ for(let i=DOWNED.length-1;i>=0;i--){
+  let d=DOWNED[i]
+  if(now-d.t>8){DOWNED.splice(i,1);continue}
+  let g=max(groundY(d.x,d.z),waterAt(d.x,d.z))+.04
+  if(d.y>g){d.vy-=9.8*dt;d.x+=d.vx*dt;d.z+=d.vz*dt;d.y+=d.vy*dt;d.yaw+=dt*4;if(d.y<=g){d.y=g;d.vy=0;d.vx=d.vz=0}}
+  else d.y=g
+ }
+}
+function lookDowned(){
+ let best=null,bd=2.8
+ for(let d of DOWNED){let dx=d.x-x,dz=d.z-z,dd=hypot(dx,dz);if(dd<bd&&(dd<1.2||(sin(yaw)*dx-cos(yaw)*dz)/dd>.5)&&d.vy===0){bd=dd;best=d}}
+ return best
+}
+function pickDowned(d){
+ let big=/duck|heron|gull|jabiru|eagle|condor|geese/.test(d.k),n=big?2:1,k=invAdd('small_meat',n)
+ DOWNED.splice(DOWNED.indexOf(d),1)
+ notice(k?'+ '+k+' small game meat':'Your pack is full');saveCamp()
 }
 function arrowHit(a,probe){
  for(let h of herds.values()){
@@ -102,8 +127,19 @@ function arrowHit(a,probe){
   }
  }
  if(probe)return null
+ // Birds can be shot (v2.73): a hit brings the bird down; the rest of the flock takes off. It falls to the
+ // ground (or floats), and F picks it up. The arrow goes with it.
  for(let f of flocks)for(let b of f.mem){
-  if(hypot(b.x-a.x,b.y-a.y,b.z-a.z)<.6){f.alarm=performance.now();notice('Missed, the '+BIRDS[f.k].n.toLowerCase()+' flies off');return b}
+  let r=.38+(b.fl?.sz||.5)*.5
+  if(hypot(b.x-a.x,b.y-a.y,b.z-a.z)<r){
+   f.alarm=performance.now();f.mem.splice(f.mem.indexOf(b),1)
+   DOWNED.push({k:f.k,x:b.x,y:b.y,z:b.z,yaw:b.yaw,ph:b.ph,lie:true,vy:min(0,a.vy*.15),vx:a.vx*.08,vz:a.vz*.08,t:gameHours(),fl:Object.assign({},b.fl,{st:'perch'})})
+   if(DOWNED.length>20)DOWNED.shift()
+   notice('You bring down the '+BIRDS[f.k].n.toLowerCase())
+   a.age=1e9
+   if(typeof netShotBird==='function')netShotBird(f,b)
+   return {bird:true}
+  }
  }
  return null
 }
