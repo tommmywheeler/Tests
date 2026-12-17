@@ -1,4 +1,11 @@
-# The Last Expedition (v2.60)
+# The Last Expedition (v2.61)
+
+## v2.61 — Server list, steady paw tracks, softer cold
+- Multiplayer menu now lists the open servers (name, players, how many online); click one to join. No codes.
+- Create server from the same menu, with your own name for it. Servers live while their creator has the game open (6 slots).
+- Players on a different version are told to reload, so everyone's map matches.
+- Tracks: one print every 2.5–4 m along an animal's route, a steady line to follow, instead of the odd cluster.
+- The frosty edge when you're cold is about half as strong.
 
 ## v2.60 — Multiplayer, stage 1
 - New **Multiplayer** button on the title screen (and a people icon by the pause buttons) with the number online.

@@ -165,7 +165,7 @@ function fieldHud(){
  let p=(zoomed?[['R','10× · let go to zoom out']]:prompts()).map(([k,t])=>(k?'<kbd>'+k+'</kbd>':'')+t).join('<i></i>')
  if(p!==lastPrompt){$('intent').innerHTML=p;$('intent').hidden=!p;lastPrompt=p}
  document.body.classList.toggle('cold',warmth<30)
- $('frost').style.opacity=warmth<30?(1-warmth/30)*.8:0
+ $('frost').style.opacity=warmth<30?(1-warmth/30)*.45:0
  $('flash').style.opacity=climate.flash*.55
 }
 // --- sounds: OB's recordings, by place and by what's happening -------------------------------------

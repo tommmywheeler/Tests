@@ -34,12 +34,14 @@ function addSign(k,sp,u,v,yaw,t,slot,n=1){
  return s
 }
 // The trail a herd made getting to where it appeared: back the way it came, ageing as it goes.
+// Tracks (v2.61): one print every few metres, a steady line you can follow, not the odd cluster.
+const printGap=sp=>clamp(sp.size*2.2,2.5,4)
 function backfillSign(h){
  let m=h.members[0],sp=h.sp,rng=random('trail'+h.slot)
- let stride=clamp(sp.size*4.5,5,8),reach=sp.size<.5?140:sp.size<1?260:380
+ let stride=printGap(sp),reach=sp.size<.5?90:sp.size<1?130:170
  let hours=sp.size<.5?6:12,a=m.yaw+PI+(rng()-.5)*.6,u=m.x,v=m.z,now=gameHours(),g=groundY(u,v)
  let pts=[]
- for(let d=stride*3;d<reach;d+=stride*14){
+ for(let d=stride*2;d<reach;d+=stride){
   let ok=false
   for(let tries=0;tries<4&&!ok;tries++){
    let b=a+(tries?(tries%2?1:-1)*.7*Math.ceil(tries/2):0),nu=u+sin(b)*stride,nv=v-cos(b)*stride,ng=groundY(nu,nv)
@@ -53,10 +55,10 @@ function backfillSign(h){
  for(let i=0;i<pts.length;i++){
   let [u,v,d]=pts[i],[pu,pv]=i?pts[i-1]:[m.x,m.z]
   let age=d/reach*hours*(.8+.4*rng())+.15
-  addSign('prints',sp,u,v,Math.atan2(pu-u,-(pv-v)),now-age,h.slot,min(3,h.members.length))
-  if(rng()<.03)addSign('scat',sp,u+.6,v+.4,0,now-age,h.slot)
+  addSign('prints',sp,u,v,Math.atan2(pu-u,-(pv-v)),now-age,h.slot,1)
+  if(rng()<.006)addSign('scat',sp,u+.6,v+.4,0,now-age,h.slot)
  }
- if(pts.length>8&&h.members.length>1&&sp.tm==='flee'&&rng()<.6){let [u,v,d]=pts[pts.length-1];addSign('bed',sp,u,v,rng()*tau,now-d/reach*hours-2,h.slot,h.members.length)}
+ if(pts.length>30&&h.members.length>1&&sp.tm==='flee'&&rng()<.6){let [u,v,d]=pts[pts.length-1];addSign('bed',sp,u,v,rng()*tau,now-d/reach*hours-2,h.slot,h.members.length)}
 }
 // Fresh sign as animals move, bed down, feed and bleed.
 function signStep(dt){
@@ -65,12 +67,11 @@ function signStep(dt){
   if(h.none||h.dead||!h.members.length||signless(h.sp))continue
   let m=h.members[0]
   if(!h.signAt){h.signAt=[m.x,m.z];if(hypot(m.x-x,m.z-z)>25)backfillSign(h);continue}
-  let stride=clamp(h.sp.size*4.5,5,8),d=hypot(m.x-h.signAt[0],m.z-h.signAt[1])
-  if(d>stride*3){h.signAt=[m.x,m.z];continue}
+  let stride=printGap(h.sp),d=hypot(m.x-h.signAt[0],m.z-h.signAt[1])
+  if(d>stride*5){h.signAt=[m.x,m.z];continue}
   if(d>stride&&!m.wade){
-   // One stride in ten leaves a mark you'd notice (v2.49).
-   if(h.rng()<.1)addSign('prints',h.sp,m.x,m.z,Math.atan2(m.x-h.signAt[0],-(m.z-h.signAt[1])),now,h.slot,min(3,h.members.length))
-   if(h.rng()<.012)addSign('scat',h.sp,m.x+.5,m.z+.3,0,now,h.slot)
+   addSign('prints',h.sp,m.x,m.z,Math.atan2(m.x-h.signAt[0],-(m.z-h.signAt[1])),now,h.slot,1)
+   if(h.rng()<.005)addSign('scat',h.sp,m.x+.5,m.z+.3,0,now,h.slot)
    h.signAt=[m.x,m.z]
   }
   if(h.rest>0&&h.bed&&!h.route&&h.bedSigned!==h.bed){h.bedSigned=h.bed;addSign('bed',h.sp,h.bed.u,h.bed.v,h.rng()*tau,now,h.slot,h.members.length)}
@@ -168,10 +169,11 @@ function signImpressions(s,age){
  // Prints: two strides of the gait, for one animal or a little group walking together.
  let w=kind==='bear'?.16*sz:kind==='hoof'?.05+.04*sz:.045+.03*sz,step=.42+.38*sz,spread=.12+.1*sz
  let c=col(.62)
- for(let a=0;a<s.n;a++){
-  let off=a?(a%2?1:-1)*(.9+.6*sz)*Math.ceil(a/2):0,lag=a*.7
-  for(let i=0;i<2;i++){
-   let f=(i-.5)*step*.5-lag,r=off+(i%2?spread:-spread)
+ // One print per mark (v2.61), the left or right foot as it falls.
+ for(let a=0;a<1;a++){
+  let off=0,lag=0
+  for(let i=abs(s.seed)%2;i<=abs(s.seed)%2;i++){
+   let f=0,r=i%2?spread:-spread
    if(kind==='hoof'){dot(f,r-w*.45,w*.38,w*.9,c);dot(f,r+w*.45,w*.38,w*.9,c)}
    else if(kind==='canid'||kind==='cat'||kind==='pad'){dot(f,r,w*.7,w*.6,c);let toes=kind==='cat'?4:4;for(let t=0;t<toes;t++){let ta=(t-(toes-1)/2)*.55;dot(f+w*1.05*cos(ta),r+w*.95*sin(ta),w*.28,w*(kind==='canid'?.36:.3),c)}}
    else if(kind==='bear'){let hind=i%2;dot(f,r,w*.75,w*(hind?1.15:.7),c);for(let t=0;t<5;t++){let ta=(t-2)*.38;dot(f+w*(hind?1.35:1.05)*cos(ta),r+w*1.15*sin(ta),w*.18,w*.2,c)}}
