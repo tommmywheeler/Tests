@@ -1,4 +1,7 @@
-# The Last Expedition (v2.74)
+# The Last Expedition (v2.75)
+
+## v2.75 — Title buttons the same size
+- Play and Multiplayer are the same width, height and lettering.
 
 ## v2.74 — Rounded title buttons again
 - Play and Multiplayer are back to the original rounded pills, stacked and centred; Multiplayer keeps a
