@@ -1,4 +1,7 @@
-# The Last Expedition (v2.67)
+# The Last Expedition (v2.68)
+
+## v2.68 — Chat sits above the hotbar
+- The chat lines now stack above the health bars and hotbar instead of over their left end.
 
 ## v2.67 — Minecraft-style chat
 - Chat no longer pauses the game: the world keeps going, you stop walking and the mouse is free to type.
