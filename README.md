@@ -1,4 +1,14 @@
-# The Last Expedition (v2.58)
+# The Last Expedition (v2.59)
+
+## v2.59 — Animals no longer stuck in the water
+
+- **The cause:** an animal that ended up in water past its depth had every step refused, because each step it tried led to water deeper than it allows itself to wade. So it stood there for ever. A wolf was reproduced stuck in 0.8 m of water for over 2 minutes.
+- **The fix:**
+  - When it's out of its depth, any step that isn't deeper is allowed.
+  - If it's in the water and gets nowhere (under 2.5 m in 2.5 s), it gives up whatever it was after and wades for the nearest dry ground, and keeps going until it's out.
+  - A deliberate river crossing keeps moving, so it isn't affected.
+- **In testing:** wolves dropped into water 0.8–2.1 m deep got out, most in 7–11 s, and none stayed stuck.
+
 
 ## v2.58 — The last climb walkable, less white in the snow
 
