@@ -180,7 +180,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div><div id="ver" class="ver">v2.71</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div><div id="ver" class="ver">v2.72</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -12299,17 +12299,16 @@ function endLanding(){
 }
 let previous=0
 const mpLive=()=>typeof MP_MODE!=='undefined'&&MP_MODE&&ready&&!LANDING.on
-// The drawing loop stops while the tab is in the background, so in multiplayer a timer keeps the world going
-// then (browsers run it about once a second): otherwise a keeper in another tab would freeze everyone's animals.
-let mpBgAt=0
-if(typeof MP_MODE!=='undefined'&&MP_MODE)setInterval(()=>{
- let now=performance.now(),gap=now-mpBgAt;mpBgAt=now
- if(typeof document==='undefined'||!document.hidden||!mpLive()||dying||sleeping||travel)return
- let s=min(1.5,gap*.001)*simSpeed
+// The drawing loop stops while the tab is in the background, so in multiplayer net.js wakes the game from
+// a worker thread (which browsers don't slow down) and runs the world here: otherwise a keeper in another
+// tab would freeze everyone's animals.
+function mpWorldStep(gap){
+ if(!mpLive()||dying||sleeping||travel)return
+ let d=min(.25,gap),s=d*simSpeed
  while(s>1e-5){let t=min(s,.05);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);s-=t}
- if(!spectator){warmthStep(min(1.5,gap*.001));vitalStep(min(1.5,gap*.001))}
- folkStep(min(1.5,gap*.001));storyStep(min(1.5,gap*.001))
-},250)
+ if(!spectator){warmthStep(d);vitalStep(d)}
+ arrowStep(d);folkStep(d);storyStep(d)
+}
 function frame(ms){
  if(typeof yardFrame==="function"&&yardFrame(ms)){previous=ms;requestAnimationFrame(frame);return}
  let dt=min(.10,(ms-previous)*.001);previous=ms
@@ -12895,8 +12894,8 @@ function addSign(k,sp,u,v,yaw,t,slot,n=1){
  return s
 }
 // The trail a herd made getting to where it appeared: back the way it came, ageing as it goes.
-// Tracks (v2.61): one print every few metres, a steady line you can follow, not the odd cluster.
-const printGap=sp=>clamp(sp.size*2.2,2.5,4)
+// Tracks (v2.61): one print every few metres, a steady line you can follow (v2.72: a third as many, every 7.5–12 m).
+const printGap=sp=>clamp(sp.size*6.6,7.5,12)
 function backfillSign(h){
  let m=h.members[0],sp=h.sp,rng=random('trail'+h.slot)
  let stride=printGap(sp),reach=sp.size<.5?90:sp.size<1?130:170
@@ -14482,6 +14481,174 @@ COMMANDS.quest=['[quest] [step]','Developer: lists the main quests, or jumps the
 })()
 </script>
 <script>
+// ===== avatar.js =====
+// ===== avatar.js =====
+// Other players in multiplayer (v2.72): the traveller model, posed by a skeleton of its own. Each arm
+// bends at the shoulder and the elbow, each leg at the hip and the knee, and the body leans from the hips.
+// What's in your hand is a proper model that moves with your hand: an axe with its blade on the striking
+// side, a hammer with a head, a knife, a fishing rod, a tinderbox; the bow is held in the left hand and
+// its string comes back with the right. One-handed work is one-handed: chopping, hammering and stabbing
+// swing the right arm only.
+//
+// Rest pose (the model as built): standing, arms hanging, facing +z. Joint codes: 1/-1 legs, 2/-2 arms
+// (-2 is the right arm), 0 body. Tools use -3 (right hand) and 3 (left hand); 7 is the middle of the
+// bowstring, which the draw pulls back. Angles: negative pitches a limb forward and up.
+const AVATAR={}
+const AV_SH=[1.26,0],AV_EL=[1.04,-.01],AV_HIP=[.74,0],AV_KNEE=[.44,0]
+const AV_HAND=[-.368,.774,.083],AV_NECK=[1.42,.01]
+function avatarTools(out,held){
+ const T=(a,b,c,col,j)=>out.push([a,b,c,col,j])
+ // An axis-aligned box from its centre and half sizes.
+ const box=(cx,cy,cz,w,h,d,col,j)=>{
+  let p=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(([a,b,c])=>[cx+a*w,cy+b*h,cz+c*d])
+  for(let [a,b,c,d] of [[0,1,2,3],[5,4,7,6],[4,0,3,7],[1,5,6,2],[3,2,6,7],[4,5,1,0]]){
+   let k=[.92,.8,.86,.86,1,.7][[[0,1,2,3],[5,4,7,6],[4,0,3,7],[1,5,6,2],[3,2,6,7],[4,5,1,0]].findIndex(f=>f[0]===a&&f[1]===b)]
+   let cc=col.map(v=>v*k);T(p[a],p[b],p[c],cc,j);T(p[a],p[c],p[d],cc,j)
+  }
+ }
+ const [hx,hy,hz]=AV_HAND,wood=[.5,.34,.2],dark=[.36,.24,.15],iron=[.56,.57,.6],steel=[.72,.74,.78]
+ // Held in the fist, pointing forward: when the arm comes up, the tool stands up.
+ if(held==='axe'){
+  box(hx,hy,hz+.2,.02,.02,.3,wood,-3)
+  box(hx,hy-.06,hz+.45,.012,.07,.045,iron,-3)
+  box(hx,hy-.135,hz+.45,.008,.012,.06,steel,-3)
+ }else if(held==='hammer'){
+  box(hx,hy,hz+.17,.019,.019,.25,wood,-3)
+  box(hx,hy,hz+.4,.045,.085,.045,iron,-3)
+  box(hx,hy-.09,hz+.4,.05,.012,.05,steel,-3)
+ }else if(held==='knife'){
+  // Gripped as an extension of the fist, so a thrust drives the blade forward.
+  box(hx,hy-.04,hz+.01,.02,.06,.02,dark,-3)
+  box(hx,hy-.105,hz+.01,.03,.008,.03,iron,-3)
+  box(hx,hy-.21,hz+.012,.006,.1,.022,steel,-3)
+ }else if(held==='rod'){
+  box(hx,hy,hz+.5,.012,.012,.6,wood,-3)
+ }else if(held==='tinderbox'){
+  box(hx,hy,hz+.06,.045,.03,.06,[.42,.36,.3],-3)
+ }else if(held==='bow'){
+  // In the left hand. Raised, the stave stands up and bows away from you; its string comes back to the right hand.
+  let lx=-hx,n=4,pts=[]
+  for(let i=-n;i<=n;i++){let t=i/n;pts.push([lx,hy+.11*t*t,hz+.58*t])}
+  for(let i=0;i<pts.length-1;i++){let [a,b]=[pts[i],pts[i+1]],c=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];box(c[0],c[1],c[2],.016,.016+(abs(i-n+.5)<1?.006:0),abs(b[2]-a[2])/2+.004,i===n-1||i===n?dark:wood,3)}
+  let top=pts[0],bot=pts[pts.length-1],mid=[lx,hy+.11,hz]
+  for(let [p,q] of [[top,mid],[mid,bot]]){
+   let s=[.9,.88,.8],w=.004
+   // Joint 7: only the string's middle point (level with the hand) moves with the draw.
+   T([p[0]-w,p[1],p[2]],[p[0]+w,p[1],p[2]],[q[0]+w,q[1],q[2]],s,7);T([p[0]-w,p[1],p[2]],[q[0]+w,q[1],q[2]],[q[0]-w,q[1],q[2]],s,7)
+  }
+ }
+}
+function avatarMesh(coat,held){
+ let key=coat+'/'+(held||'')
+ if(AVATAR[key])return AVATAR[key]
+ let out=humanVariant({coat}).map(t=>[t[0],t[1],t[2],t[3],t[4]])
+ avatarTools(out,held)
+ return AVATAR[key]=out
+}
+// Rotate (y,z) about a pivot in the side view.
+function avRot(p,py,pz,a){let dy=p[1]-py,dz=p[2]-pz,c=cos(a),s=sin(a);p[1]=py+dy*c-dz*s;p[2]=pz+dy*s+dz*c}
+// Where a vertex goes for pose P. j is the joint; r is true for points below the elbow or the knee.
+function avatarPoint(v,j,P){
+ let p=[v[0],v[1],v[2]]
+ let arm=j===2||j===-2||j===3||j===-3||j===7,leg=j===1||j===-1
+ if(arm){
+  let right=j<0,sh=right?P.shR:P.shL,el=right?P.elR:P.elL,rl=right?P.rollR||0:P.rollL||0
+  let fore=j===3||j===-3||j===7||p[1]<AV_EL[0]
+  // The bowstring's middle comes back towards the drawing hand.
+  if(j===7&&P.draw&&abs(v[2]-AV_HAND[2])<.02)p[1]+=P.draw*.42
+  if(fore)avRot(p,AV_EL[0],AV_EL[1],el)
+  avRot(p,AV_SH[0],AV_SH[1],sh)
+  // Bring the hand in towards the middle (a roll about the shoulder).
+  if(rl){let sx=right?-.227:.227,dx=p[0]-sx,dy=p[1]-AV_SH[0],c=cos(rl),s=sin(rl)*(right?-1:1);p[0]=sx+dx*c-dy*s;p[1]=AV_SH[0]+dx*s+dy*c}
+ }
+ // The head looks where the player looks (v2.72): up and down with their view, and turned to the side
+ // when the body hasn't caught up yet.
+ if(j===0&&v[1]>AV_NECK[0]){
+  if(P.headYaw){let c=cos(P.headYaw),s_=sin(P.headYaw),dx=p[0],dz=p[2]-AV_NECK[1];p[0]=dx*c+dz*s_;p[2]=AV_NECK[1]-dx*s_+dz*c}
+  if(P.headPitch)avRot(p,AV_NECK[0],AV_NECK[1],P.headPitch)
+ }
+ if(leg){
+  let right=j<0,hip=right?P.hipR:P.hipL,kn=right?P.kneeR:P.kneeL
+  if(p[1]<AV_KNEE[0])avRot(p,AV_KNEE[0],AV_KNEE[1],kn)
+  avRot(p,AV_HIP[0],AV_HIP[1],hip)
+ }else if(P.lean)avRot(p,AV_HIP[0],AV_HIP[1],P.lean)
+ p[1]-=P.drop||0
+ if(P.lie){avRot(p,0,0,-PI/2*P.lie);p[1]+=.14*P.lie}
+ return p
+}
+// The pose for a player's state at time t (seconds). s: {walk 0–1, run 0–1, crouch, sit, lie, held,
+// swing 0–1 (progress of a swing, or -1), draw 0–1 (bow), aim 0–1 (bow up)}.
+function avatarPose(s,t){
+ let P={shL:0,shR:0,elL:-.08,elR:-.08,hipL:0,hipR:0,kneeL:0,kneeR:0,lean:0,drop:0,lie:s.lie||0,draw:0}
+ let ph=s.ph||0,w=s.walk||0,r=s.run||0,c=s.crouch||0,st=s.sit||0
+ // Legs: a walk, a longer run with high knees, a crouch, sitting.
+ let stride=.42*w+.82*r,knee=.55*w+1.25*r
+ P.hipL=-stride*sin(ph);P.hipR=stride*sin(ph)
+ P.kneeL=knee*max(0,sin(ph+1.4))+.08*w;P.kneeR=knee*max(0,sin(ph+1.4+PI))+.08*w
+ P.drop=.03*(w+r*1.6)*abs(cos(ph))+.02*r
+ P.lean=.05*w+.24*r
+ // Arms swing against the legs; running bends the elbows.
+ let armS=.36*w+.85*r
+ P.shL=armS*sin(ph)-.05;P.shR=-armS*sin(ph)-.05
+ P.elL=-.15-.12*w-1.1*r;P.elR=-.15-.12*w-1.1*r
+ // A gentle breath when still.
+ if(w+r<.05){P.shL+=.03*sin(t*1.7);P.shR+=.03*sin(t*1.7+.6)}
+ if(c>0){
+  P.hipL=mix(P.hipL*.5,P.hipL*.5-1.05,c);P.hipR=mix(P.hipR*.5,P.hipR*.5-1.05,c)
+  P.kneeL=mix(P.kneeL,1.75+P.kneeL*.3,c);P.kneeR=mix(P.kneeR,1.75+P.kneeR*.3,c)
+  P.drop=mix(P.drop,.3,c);P.lean=mix(P.lean,.38,c)
+  P.shL-=.25*c;P.shR-=.25*c
+ }
+ if(st>0){
+  // On a seat log: thighs level, shins down, hands on the knees.
+  P.hipL=mix(P.hipL,-PI/2,st);P.hipR=mix(P.hipR,-PI/2,st);P.kneeL=mix(P.kneeL,PI/2,st);P.kneeR=mix(P.kneeR,PI/2,st)
+  P.drop=mix(P.drop,.3,st);P.lean=mix(P.lean,.08,st)
+  P.shL=mix(P.shL,-.55,st);P.shR=mix(P.shR,-.55,st);P.elL=mix(P.elL,-.5,st);P.elR=mix(P.elR,-.5,st)
+ }
+ // Holding something in the right hand: forearm forward, the tool up and ready.
+ let tool=s.held&&s.held!=='bow'&&s.held!=='log',free=1-st-s.lie
+ if(tool&&free>0){P.elR=mix(P.elR,-.75,free*(1-r*.5));P.shR=mix(P.shR,-.12,free*(1-r*.6))}
+ // A swing with the right arm only: up overhead, down hard in front, then back.
+ if(s.swing>=0&&s.swing<1&&free>0){
+  let u=s.swing,sh,el,lean=0
+  if(s.held==='knife'){
+   // A stab: draw the hand back, then drive it forward.
+   if(u<.35){let k=smooth(0,.35,u);sh=mix(-.3,-.9,k);el=mix(-.75,-1.9,k)}
+   else if(u<.55){let k=smooth(.35,.55,u);sh=mix(-.9,-1.45,k);el=mix(-1.9,-.05,k);lean=.12*k}
+   else{let k=smooth(.55,1,u);sh=mix(-1.45,-.12,k);el=mix(-.05,-.75,k);lean=.12*(1-k)}
+  }else{
+   let up=s.held==='hammer'?-2.35:-2.85,hit=s.held==='hammer'?-.95:-.7
+   if(u<.38){let k=smooth(0,.38,u);sh=mix(-.12,up,k);el=mix(-.75,-.55,k);lean=-.06*k}
+   else if(u<.55){let k=smooth(.38,.55,u);sh=mix(up,hit,k);el=mix(-.55,-.05,k);lean=mix(-.06,.18,k)}
+   else{let k=smooth(.55,1,u);sh=mix(hit,-.12,k);el=mix(-.05,-.75,k);lean=.18*(1-k)}
+  }
+  P.shR=mix(P.shR,sh,free);P.elR=mix(P.elR,el,free);P.lean+=lean*free
+  // The other hand braces, a little forward.
+  P.shL=mix(P.shL,-.35,free);P.elL=mix(P.elL,-.45,free)
+ }
+ // The bow: left arm straight out, the right draws to the cheek.
+ if(s.held==='bow'&&free>0){
+  let a=s.aim||0
+  P.shL=mix(P.shL,-.35,free*(1-a));P.elL=mix(P.elL,-.3,free*(1-a))
+  if(a>0){
+   P.shL=mix(P.shL,-PI/2+.06,a*free);P.elL=mix(P.elL,0,a*free);P.rollL=.28*a
+   P.shR=mix(P.shR,-PI/2+.1,a*free);P.elR=mix(P.elR,-(.35+1.95*(s.draw||0)),a*free);P.rollR=.28*a
+   P.draw=(s.draw||0)*a;P.lean=mix(P.lean,-.04,a)
+  }
+ }
+ P.headPitch=clamp(-(s.look||0),-.75,.85)*(1-(s.lie||0));P.headYaw=(s.headYaw||0)*(1-(s.lie||0))
+ if(s.lie){P.hipL=P.hipR=P.kneeL=P.kneeR=0;P.shL=P.shR=-.05;P.elL=P.elR=-.1;P.lean=0;P.drop=0}
+ return P
+}
+// Draw one player: p carries u, v, y, yaw and the eased state.
+function avatarDraw(p,t){
+ let {X,tri}=OBM,M=avatarMesh(p.coat,p.held)
+ let P=avatarPose(p,t)
+ X.reset();X.t(p.u,p.y??groundY(p.u,p.v),p.v);X.r(1,PI-(p.bodyYaw??p.yaw))
+ for(let q of M){let j=q[4];tri(avatarPoint(q[0],j,P),avatarPoint(q[1],j,P),avatarPoint(q[2],j,P),q[3])}
+}
+</script>
+<script>
 // ===== net.js =====
 // ===== net.js =====
 // Multiplayer (v2.60; World 1 v2.63; its own server v2.66). Up to 5 players share World 1.
@@ -14539,7 +14706,7 @@ function netEnter(){
  NET.joining=true;NET.welcomed=false;netStatus('Joining '+WORLD_NAME+'…')
  let ws=new WebSocket('wss://'+NET_HOST+'/world/'+WORLD_KEY+'?id='+encodeURIComponent(NET.id)+'&name='+encodeURIComponent(NET.name)+'&ver='+encodeURIComponent(netVer()))
  NET.ws=ws
- ws.onopen=()=>{netHookAnimals();NET.on=true;NET.joining=false;NET.server=WORLD_NAME;NET.tick??=setInterval(netTick,1000/NET_HZ);NET.syncT??=setInterval(netSync,1000);NET.animT??=setInterval(netAnimalsSend,250);netUI()}
+ ws.onopen=()=>{netHookAnimals();netWorker();NET.on=true;NET.joining=false;NET.server=WORLD_NAME;NET.tick??=setInterval(netTick,1000/NET_HZ);NET.syncT??=setInterval(netSync,1000);NET.animT??=setInterval(netAnimalsSend,250);netUI()}
  ws.onmessage=e=>{if(NET.ws!==ws)return;let d;try{d=JSON.parse(e.data)}catch(x){return};netGot(d)}
  ws.onclose=ev=>{
   if(NET.ws!==ws)return
@@ -14566,13 +14733,15 @@ function netGot(d){
  if(d.t!=='s')return
  let p=NET.players.get(d.id)
  if(!p){
-  p={id:d.id,n:String(d.n||'Explorer').slice(0,16),u:d.x,v:d.z,y:d.y,yaw:d.a,t:0,look:{coat:netColour(d.id)}}
+  p={id:d.id,n:String(d.n||'Explorer').slice(0,16),u:d.x,v:d.z,y:d.y,yaw:d.a,t:0,ph:0,coat:netColour(d.id)}
   NET.players.set(d.id,p);netUI()
  }
  p.n=String(d.n||p.n).slice(0,16);p.tx=d.x;p.ty=d.y;p.tz=d.z;p.tyaw=d.a;p.moving=d.m;p.seen=performance.now()
  if(d.v&&d.v!==netVer()&&p.ver!==d.v){p.ver=d.v;say('Multiplayer: '+p.n+' is on '+d.v+', you are on '+netVer()+'. Whoever is older should reload the page, or things won\'t match.')}
- p.crouch=!!d.c;p.sit=!!d.st;p.held=d.h||null;p.bow=d.b||0;if(d.w)p.swingT=performance.now()
- let tool=p.held==='axe'||p.held==='hammer'?'axe':null;if(p.look.tool!=tool){p.look={coat:p.look.coat};if(tool)p.look.tool=tool}
+ p.crouchOn=!!d.c;p.sitOn=!!d.st;p.lieOn=!!d.sl;p.held=d.h||null;p.bowOn=d.b||0
+ if(d.w&&d.w!==p.sw){if(p.sw!=null)p.swingAt=performance.now()+NET_DELAY;p.sw=d.w}
+ // Kept for smooth playback: each player is shown a little in the past, between two updates.
+ (p.buf??=[]).push([performance.now(),d.x,d.y,d.z,d.a,d.p||0]);if(p.buf.length>12)p.buf.shift()
  // Everyone follows the keeper's clock.
  if(d.hr!=null&&d.id===NET.keeper){let off=((d.hr-climate.hour+36)%24)-12;if(abs(off)>.08)climate.hour=d.hr}
 }
@@ -14582,11 +14751,13 @@ function netGot(d){
 function netMe(){
  let moved=NET.lx!=null?hypot(x-NET.lx,z-NET.lz)*NET_HZ:0;NET.lx=x;NET.lz=z
  let m=moved<.6?0:moved>5.2?2:1
- let d={n:NET.name,x:+x.toFixed(2),y:+y.toFixed(2),z:+z.toFixed(2),a:+yaw.toFixed(3),m}
+ let d={n:NET.name,x:+x.toFixed(2),y:+y.toFixed(2),z:+z.toFixed(2),a:+yaw.toFixed(3),p:+pitch.toFixed(2),m}
  if(typeof crouching==='function'&&crouching())d.c=1
- if(typeof seated!=='undefined'&&seated||typeof sleeping!=='undefined'&&sleeping)d.st=1
+ if(typeof seated!=='undefined'&&seated)d.st=1
+ if(typeof sleeping!=='undefined'&&sleeping)d.sl=1
  let held=typeof heldItem==='function'?heldItem():null;if(held)d.h=held
- if(typeof swingAt!=='undefined'&&performance.now()-swingAt<500)d.w=1
+ // Each swing is counted, so it plays once on other screens however many updates it spans.
+ if(NET.swingN)d.w=NET.swingN
  if(typeof drawStart!=='undefined'&&drawStart)d.b=+min(1,(performance.now()-drawStart)/850).toFixed(2)
  return d
 }
@@ -14678,30 +14849,55 @@ function netWelcome(d){
  NET.welcomed=true;saveCamp()
  netStatus('You are in '+WORLD_NAME+'.');say('Multiplayer: in '+WORLD_NAME+(d.players?.length?' with '+d.players.map(p=>p.n).join(', '):''))
 }
+// Players and animals are shown NET_DELAY ms in the past, between the two updates either side of that
+// moment, so they glide instead of jumping from update to update.
+const NET_DELAY=230
+function netSample(buf,rt){
+ if(!buf||!buf.length)return null
+ if(rt<=buf[0][0])return buf[0]
+ for(let i=buf.length-1;i>=0;i--)if(buf[i][0]<=rt){
+  let a=buf[i],b=buf[i+1];if(!b)return a
+  let k=(rt-a[0])/max(1,b[0]-a[0]),da=((b[4]-a[4]+PI*3)%(PI*2))-PI
+  return [rt,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k,a[3]+(b[3]-a[3])*k,a[4]+da*k,(a[5]||0)+((b[5]||0)-(a[5]||0))*k]
+ }
+ return buf[buf.length-1]
+}
 function netStep(dt){
  if(!netOn()||x==null)return
- let k=min(1,dt*10)
+ let now=performance.now(),rt=now-NET_DELAY
  for(let p of NET.players.values()){
-  if(p.tx==null)continue
-  if(hypot(p.tx-p.u,p.tz-p.v)>30){p.u=p.tx;p.v=p.tz;p.y=p.ty}
-  p.u+=(p.tx-p.u)*k;p.v+=(p.tz-p.v)*k;p.y+=(p.ty-p.y)*k
-  let da=((p.tyaw-p.yaw+PI*3)%(PI*2))-PI;p.yaw+=da*k
-  // Walking, running (a longer, quicker stride), crouching, sitting, swinging a tool, drawing a bow.
-  const ease=(v,to,r=6)=>(v||0)+(to-(v||0))*min(1,dt*r)
-  let still=p.sit||p.bow>0
-  p.walkK=ease(p.walkK,still?0:p.moving===2?1.35:p.moving?1:0)
-  p.crouchK=ease(p.crouchK,p.crouch&&!p.sit?1:0)
-  p.sitK=ease(p.sitK,p.sit?1:0,4)
-  p.aimK=ease(p.aimK,p.held==='bow'&&p.bow>0?1:0,8)
-  p.workK=ease(p.workK,performance.now()-(p.swingT||-1e9)<550?1:0,10)
-  p.t+=dt*(p.moving===2?1.7:p.workK>.3?2.4:1)
+  let q=netSample(p.buf,rt);if(!q)continue
+  let ox=p.u,oz=p.v
+  p.u=q[1];p.y=q[2];p.v=q[3];p.yaw=q[4];p.look=q[5]||0;p.tx=p.u;p.tz=p.v
+  // The body turns after the head: the head can be up to 60° round before the body follows (at once when walking).
+  p.bodyYaw??=p.yaw
+  let off=((p.yaw-p.bodyYaw+PI*3)%(PI*2))-PI,moving=p.spd>.5
+  if(abs(off)>1.05)p.bodyYaw+=off-Math.sign(off)*1.05
+  p.bodyYaw+=(((p.yaw-p.bodyYaw+PI*3)%(PI*2))-PI)*min(1,dt*(moving?10:1.2))
+  p.headYaw=((p.yaw-p.bodyYaw+PI*3)%(PI*2))-PI
+  // Gait from how far the figure actually moved: walk, then run past about 5 m/s.
+  let sp=ox==null?0:hypot(p.u-ox,p.v-oz)/max(dt,.001)
+  p.spd=mix(p.spd||0,min(sp,12),1-Math.exp(-dt*6))
+  const ease=(v,to,r=7)=>(v||0)+(to-(v||0))*min(1,dt*r)
+  let busy=p.sitOn||p.lieOn
+  p.run=ease(p.run,!busy&&p.spd>4.8?1:0,5)
+  p.walk=ease(p.walk,!busy&&p.spd>.5?1-p.run:0,6)
+  p.crouch=ease(p.crouch,p.crouchOn&&!busy?1:0)
+  p.sit=ease(p.sit,p.sitOn?1:0,4);p.lie=ease(p.lie,p.lieOn?1:0,3)
+  p.aim=ease(p.aim,p.held==='bow'&&p.bowOn>0?1:0,9);p.draw=ease(p.draw,p.bowOn,10)
+  // One stride (two steps) per ~1.5 m walking, ~2.4 m running.
+  p.ph=(p.ph||0)+tau*hypot(p.u-ox,p.v-oz)/(p.run>.5?2.4:1.5)
+  let dur=p.held==='knife'?.42:p.held==='hammer'?.48:.62
+  p.swing=p.swingAt&&now>=p.swingAt&&now-p.swingAt<dur*1000?(now-p.swingAt)/(dur*1000):-1
+  p.t+=dt
  }
  netTags()
 }
-// The other players, drawn as the traveller in their own coat colour.
+// The other players: the traveller in their own coat colour, posed by avatar.js.
 function netModel(){
  if(!NET.players.size)return
- for(let p of NET.players.values())if(p.tx!=null&&abs(p.u-x)<400&&abs(p.v-z)<400)humanDraw(p)
+ let t=performance.now()/1000
+ for(let p of NET.players.values())if(p.u!=null&&abs(p.u-x)<400&&abs(p.v-z)<400)avatarDraw(p,t)
 }
 // Name tags over their heads.
 function netTags(){
@@ -14725,6 +14921,29 @@ function netTags(){
 }
 
 
+
+// A hidden tab barely runs (no drawing, timers slowed to once a second and then once a minute). A worker
+// thread isn't slowed like that, so it wakes the game 10 times a second while the tab is hidden: the
+// world goes on, and the keeper keeps running and sending the animals for everyone.
+function netWorker(){
+ if(NET.worker||typeof Worker==='undefined')return
+ try{
+  let src='setInterval(()=>postMessage(0),100)'
+  NET.worker=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})))
+  let last=performance.now(),sendAt=0,animAt=0,syncAt=0
+  NET.worker.onmessage=()=>{
+   let now=performance.now(),gap=(now-last)/1000;last=now
+   if(!document.hidden||!NET.on)return
+   try{
+    if(typeof mpWorldStep==='function')mpWorldStep(gap)
+    netStep(min(.25,gap))
+    if(now-sendAt>1000/NET_HZ){sendAt=now;netTick()}
+    if(now-animAt>240){animAt=now;netAnimalsSend()}
+    if(now-syncAt>1000){syncAt=now;netSync()}
+   }catch(e){console.error(e)}
+  }
+ }catch(e){}
+}
 // --- Shared animals (v2.69) ------------------------------------------------------------------------------
 // Herds come from the map seed cell by cell, so every game already has the same animals in the same
 // places; only what they do drifts apart. So the keeper's game runs them for everyone: it keeps herds
@@ -14781,7 +15000,8 @@ function netAnimalsGot(d){
   ms.forEach((a,i)=>{
    let m=h.members[i]
    if(!m){m={x:a[0],z:a[1],y:groundY(a[0],a[1]),yaw:a[2],spd:0,phase:i*1.3,size:a[4],g:a[5],mode:a[3],timer:0,offset:[0,0],look:i*1.7,pitch:0};h.members.push(m)}
-   m.ntx=a[0];m.ntz=a[1];m.ntyaw=a[2];m.mode=a[3];m.g=a[5]
+   ;(m.nb??=[]).push([now,a[0],0,a[1],a[2]]);if(m.nb.length>10)m.nb.shift()
+   m.ntx=a[0];m.mode=a[3];m.g=a[5]
    if(a[6]&&!m.dead){m.dieS=a[10];m.dieSide=a[11];m.dead=now;m.spd=0;m.pace=0}
    if(a[7]>=0&&now-(m.strike||-1e9)>a[7]+200)m.strike=now-a[7]
    if(a[8]>=0&&now-(m.hitT||-1e9)>a[8]+200){m.hitT=now-a[8];m.hitS=Math.random()<.5?-1:1}
@@ -14800,11 +15020,11 @@ function netFaunaMirror(dt){
   if(now-(h.netSeen||0)>4000){h.netHide=true;continue}
   let sp=h.sp
   for(let m of h.members){
-   if(m.ntx==null)continue
-   let px=m.x,pz=m.z,k=min(1,dt*7)
-   if(hypot(m.ntx-m.x,m.ntz-m.z)>25){m.x=m.ntx;m.z=m.ntz;px=m.x;pz=m.z}
-   m.x+=(m.ntx-m.x)*k;m.z+=(m.ntz-m.z)*k
-   let da=((m.ntyaw-m.yaw+PI*3)%(PI*2))-PI;m.yaw+=da*min(1,dt*8)
+   // Shown a little in the past, between the keeper's two updates either side (they come 4 a second).
+   let q=netSample(m.nb,now-NET_DELAY-90);if(!q)continue
+   let px=m.x,pz=m.z
+   m.x=q[1];m.z=q[3];m.yaw=q[4]
+   if(hypot(m.x-px,m.z-pz)>25){px=m.x;pz=m.z}
    m.y=groundY(m.x,m.z)
    if(m.dead)continue
    let L=sp.L*m.size*.5,fx=sin(m.yaw)*L,fz=-cos(m.yaw)*L
@@ -14856,6 +15076,7 @@ let NET_HURT=null,NET_SPAWN=null,NET_HARVEST=null,NET_FAUNA=null,NET_WARY=null
 function netHookAnimals(){
  if(NET_FAUNA)return
  NET_FAUNA=faunaStep;NET_HURT=hurtAnimal;NET_SPAWN=devSpawn;NET_HARVEST=harvest;NET_WARY=wary
+ let swing0=swingTool;swingTool=function(){NET.swingN=(NET.swingN||0)+1;return swing0()}
  faunaStep=function(dt){return netMirror()?netFaunaMirror(dt):NET_FAUNA(dt)}
  hurtAnimal=function(h,m,dmg,draw){
   if(!netMirror())return NET_HURT(h,m,dmg,draw)

@@ -1,4 +1,18 @@
-# The Last Expedition (v2.71)
+# The Last Expedition (v2.72)
+
+## v2.72 — Polished players, animals that keep moving, fewer tracks
+- Animals froze for everyone when the keeper's tab was in the background (browsers nearly stop hidden
+  tabs). A worker thread now wakes the game 10 times a second while hidden, so the keeper keeps running
+  the full animal behaviour and sending it out.
+- Other players have their own skeleton (js/avatar.js): shoulders, elbows, hips, knees, a leaning body.
+  Walk, run (lean, bent arms, long stride), crouch, sit on the seat log (hands on knees), lie down to sleep.
+- Proper tools in the right hand: axe (blade on the striking side), hammer with a head, knife, rod,
+  tinderbox; the bow in the left hand with its string drawn back by the right.
+- One-armed work: chopping and hammering wind up overhead and strike with the right arm only, the knife
+  draws back and stabs; each swing plays exactly once (swings are counted, not flagged).
+- Heads follow where players look, up and down and up to 60° to the side before the body turns.
+- Players and animals are shown a fraction of a second in the past and glide between updates.
+- Animal tracks: a third as many (one print every 7.5–12 m).
 
 ## v2.71 — The world doesn't stop when you pause in multiplayer
 - In multiplayer, Esc and the pack no longer freeze the game: animals, fires, the clock, other players,

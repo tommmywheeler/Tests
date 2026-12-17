@@ -34,8 +34,8 @@ function addSign(k,sp,u,v,yaw,t,slot,n=1){
  return s
 }
 // The trail a herd made getting to where it appeared: back the way it came, ageing as it goes.
-// Tracks (v2.61): one print every few metres, a steady line you can follow, not the odd cluster.
-const printGap=sp=>clamp(sp.size*2.2,2.5,4)
+// Tracks (v2.61): one print every few metres, a steady line you can follow (v2.72: a third as many, every 7.5–12 m).
+const printGap=sp=>clamp(sp.size*6.6,7.5,12)
 function backfillSign(h){
  let m=h.members[0],sp=h.sp,rng=random('trail'+h.slot)
  let stride=printGap(sp),reach=sp.size<.5?90:sp.size<1?130:170

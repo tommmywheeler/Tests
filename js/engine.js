@@ -720,17 +720,16 @@ function endLanding(){
 }
 let previous=0
 const mpLive=()=>typeof MP_MODE!=='undefined'&&MP_MODE&&ready&&!LANDING.on
-// The drawing loop stops while the tab is in the background, so in multiplayer a timer keeps the world going
-// then (browsers run it about once a second): otherwise a keeper in another tab would freeze everyone's animals.
-let mpBgAt=0
-if(typeof MP_MODE!=='undefined'&&MP_MODE)setInterval(()=>{
- let now=performance.now(),gap=now-mpBgAt;mpBgAt=now
- if(typeof document==='undefined'||!document.hidden||!mpLive()||dying||sleeping||travel)return
- let s=min(1.5,gap*.001)*simSpeed
+// The drawing loop stops while the tab is in the background, so in multiplayer net.js wakes the game from
+// a worker thread (which browsers don't slow down) and runs the world here: otherwise a keeper in another
+// tab would freeze everyone's animals.
+function mpWorldStep(gap){
+ if(!mpLive()||dying||sleeping||travel)return
+ let d=min(.25,gap),s=d*simSpeed
  while(s>1e-5){let t=min(s,.05);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);s-=t}
- if(!spectator){warmthStep(min(1.5,gap*.001));vitalStep(min(1.5,gap*.001))}
- folkStep(min(1.5,gap*.001));storyStep(min(1.5,gap*.001))
-},250)
+ if(!spectator){warmthStep(d);vitalStep(d)}
+ arrowStep(d);folkStep(d);storyStep(d)
+}
 function frame(ms){
  if(typeof yardFrame==="function"&&yardFrame(ms)){previous=ms;requestAnimationFrame(frame);return}
  let dt=min(.10,(ms-previous)*.001);previous=ms
