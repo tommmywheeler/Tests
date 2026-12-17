@@ -48,7 +48,8 @@ function turn(dx,dy){
  }
  yaw+=dx*.0025/magnification;pitch=max(-1.49,min(1.49,pitch-dy*.0025/magnification))}
 document.onpointerlockchange=()=>{
- if(!document.pointerLockElement){
+ // Opening the chat frees the mouse without pausing (v2.67).
+ if(!document.pointerLockElement&&!(typeof CHAT!=='undefined'&&CHAT.open)){
   // Browsers may consume Escape when releasing the mouse: that pauses, and leaves everything else as it was.
   pause()
  }

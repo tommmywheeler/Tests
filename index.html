@@ -132,11 +132,13 @@ body.paused:not(.packing):not(.talking) #resume{display:flex}
 body.paused #view{filter:brightness(.78)}
 /* The spectating readout is gone; the command box is small, bottom right, in the label font. */
 #watching{display:none!important}
-#chat{left:auto!important;right:18px;bottom:18px!important;width:min(340px,80vw)!important}
-#chat input{font:13px RSSmall,RS,monospace!important;padding:5px 9px!important;border-radius:6px!important;border:1px solid #fff4!important;background:#0b111b70!important}
-#chatHint{font-size:12px!important;text-align:right}
-#chatlog{left:auto!important;right:18px;bottom:62px!important;width:min(300px,24vw)!important;font:13px RSSmall,RS,monospace!important;display:flex;flex-direction:column;align-items:flex-end}
-#chatlog div{background:#0b111b55!important;padding:2px 7px!important}
+#chat{left:10px!important;right:10px!important;bottom:10px!important;width:auto!important;z-index:9}
+#chat input{font:20px RS,monospace!important;padding:6px 10px!important;border-radius:0!important;border:none!important;background:#000a!important;color:#fff;width:100%}
+#chatHint{font:15px RS,monospace}
+#chatlog{left:10px!important;right:auto!important;bottom:58px!important;width:min(640px,46vw)!important;font:19px RS,monospace!important;line-height:1.25;display:flex;flex-direction:column;align-items:stretch;max-height:calc(10 * 1.25em + 20px);overflow:hidden;justify-content:flex-end}
+#chatlog div{background:#0008!important;padding:1px 8px!important;margin:0!important;border-radius:0!important;width:auto!important;color:#fff;transition:opacity .9s;text-shadow:2px 2px 0 #3f3f3f}
+#chatlog div.old{opacity:0}
+body.chatting #chatlog{max-height:calc(20 * 1.25em + 20px)}body.chatting #chatlog div.old{opacity:1}
 /* ===== v2.12 interface ===== */
 /* Landing page: a live view, the name big and centred, a Play button, the version small at the top left. */
 #title{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:26px;text-align:center;pointer-events:none}
@@ -178,7 +180,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div><div id="ver" class="ver">v2.66</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div><div id="ver" class="ver">v2.67</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -217,57 +219,57 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <div id="mpIn" hidden><div class="mprow"><span><b id="mpCode"></b></span></div><div id="mpCount"></div><ul id="mpList"></ul><p>Type in chat (T) to talk to everyone.</p><button id="mpLeave" class="mpb">Leave game</button></div></section>
 <div id="online" hidden></div>
 <div id="loading">Shaping the island…</div>
-<script src="js/world.js?v=2.66"></script>
-<script src="js/scene.js?v=2.66"></script>
-<script src="js/shaders.js?v=2.66"></script>
-<script src="js/trees.js?v=2.66"></script>
-<script src="js/falls.js?v=2.66"></script>
-<script src="js/dressing.js?v=2.66"></script>
-<script src="js/summitpath.js?v=2.66"></script>
-<script src="js/continent.js?v=2.66"></script>
-<script src="js/terrain.js?v=2.66"></script>
-<script src="js/trails.js?v=2.66"></script>
-<script src="js/obmodels.js?v=2.66"></script>
-<script src="js/ecology.js?v=2.66"></script>
-<script src="js/fauna.js?v=2.66"></script>
-<script src="js/birds.js?v=2.66"></script>
-<script src="js/fish.js?v=2.66"></script>
-<script src="js/beds.js?v=2.66"></script>
-<script src="js/forage.js?v=2.66"></script>
-<script src="js/seals.js?v=2.66"></script>
-<script src="js/places.js?v=2.66"></script>
-<script src="js/village.js?v=2.66"></script>
-<script src="js/humans.js?v=2.66"></script>
-<script src="js/story.js?v=2.66"></script>
-<script src="js/legend.js?v=2.66"></script>
-<script src="js/minimap.js?v=2.66"></script>
-<script src="js/paths.js?v=2.66"></script>
-<script src="js/jungle.js?v=2.66"></script>
-<script src="js/flora.js?v=2.66"></script>
-<script src="js/bigfalls.js?v=2.66"></script>
-<script src="js/dev.js?v=2.66"></script>
-<script src="js/camp.js?v=2.66"></script>
-<script src="js/weather.js?v=2.66"></script>
-<script src="js/build.js?v=2.66"></script>
-<script src="js/travel.js?v=2.66"></script>
-<script src="js/kit.js?v=2.66"></script>
-<script src="js/held.js?v=2.66"></script>
-<script src="js/death.js?v=2.66"></script>
-<script src="js/field.js?v=2.66"></script>
-<script src="js/spectate.js?v=2.66"></script>
-<script src="js/engine.js?v=2.66"></script>
-<script src="js/input.js?v=2.66"></script>
-<script src="js/console.js?v=2.66"></script>
-<script src="js/loot.js?v=2.66"></script>
-<script src="js/sign.js?v=2.66"></script>
-<script src="js/trap.js?v=2.66"></script>
-<script src="js/trade.js?v=2.66"></script>
-<script src="js/fishing.js?v=2.66"></script>
-<script src="js/living.js?v=2.66"></script>
-<script src="js/weapons.js?v=2.66"></script>
-<script src="js/wary.js?v=2.66"></script>
-<script src="js/yard.js?v=2.66"></script>
-<script src="js/prints.js?v=2.66"></script>
-<script src="js/storydev.js?v=2.66"></script>
-<script src="js/net.js?v=2.66"></script>
+<script src="js/world.js?v=2.67"></script>
+<script src="js/scene.js?v=2.67"></script>
+<script src="js/shaders.js?v=2.67"></script>
+<script src="js/trees.js?v=2.67"></script>
+<script src="js/falls.js?v=2.67"></script>
+<script src="js/dressing.js?v=2.67"></script>
+<script src="js/summitpath.js?v=2.67"></script>
+<script src="js/continent.js?v=2.67"></script>
+<script src="js/terrain.js?v=2.67"></script>
+<script src="js/trails.js?v=2.67"></script>
+<script src="js/obmodels.js?v=2.67"></script>
+<script src="js/ecology.js?v=2.67"></script>
+<script src="js/fauna.js?v=2.67"></script>
+<script src="js/birds.js?v=2.67"></script>
+<script src="js/fish.js?v=2.67"></script>
+<script src="js/beds.js?v=2.67"></script>
+<script src="js/forage.js?v=2.67"></script>
+<script src="js/seals.js?v=2.67"></script>
+<script src="js/places.js?v=2.67"></script>
+<script src="js/village.js?v=2.67"></script>
+<script src="js/humans.js?v=2.67"></script>
+<script src="js/story.js?v=2.67"></script>
+<script src="js/legend.js?v=2.67"></script>
+<script src="js/minimap.js?v=2.67"></script>
+<script src="js/paths.js?v=2.67"></script>
+<script src="js/jungle.js?v=2.67"></script>
+<script src="js/flora.js?v=2.67"></script>
+<script src="js/bigfalls.js?v=2.67"></script>
+<script src="js/dev.js?v=2.67"></script>
+<script src="js/camp.js?v=2.67"></script>
+<script src="js/weather.js?v=2.67"></script>
+<script src="js/build.js?v=2.67"></script>
+<script src="js/travel.js?v=2.67"></script>
+<script src="js/kit.js?v=2.67"></script>
+<script src="js/held.js?v=2.67"></script>
+<script src="js/death.js?v=2.67"></script>
+<script src="js/field.js?v=2.67"></script>
+<script src="js/spectate.js?v=2.67"></script>
+<script src="js/engine.js?v=2.67"></script>
+<script src="js/input.js?v=2.67"></script>
+<script src="js/console.js?v=2.67"></script>
+<script src="js/loot.js?v=2.67"></script>
+<script src="js/sign.js?v=2.67"></script>
+<script src="js/trap.js?v=2.67"></script>
+<script src="js/trade.js?v=2.67"></script>
+<script src="js/fishing.js?v=2.67"></script>
+<script src="js/living.js?v=2.67"></script>
+<script src="js/weapons.js?v=2.67"></script>
+<script src="js/wary.js?v=2.67"></script>
+<script src="js/yard.js?v=2.67"></script>
+<script src="js/prints.js?v=2.67"></script>
+<script src="js/storydev.js?v=2.67"></script>
+<script src="js/net.js?v=2.67"></script>
 </body></html>

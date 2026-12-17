@@ -1,4 +1,10 @@
-# The Last Expedition (v2.66)
+# The Last Expedition (v2.67)
+
+## v2.67 — Minecraft-style chat
+- Chat no longer pauses the game: the world keeps going, you stop walking and the mouse is free to type.
+- Bigger and like Minecraft's: lines stack at the bottom left on dark strips and each fades after 10 s;
+  with chat open the last 20 show; the input is a full-width bar along the bottom.
+- Multiplayer: each tab is its own player (two tabs in one browser no longer kick each other).
 
 ## v2.66 — A real world server
 - World 1 runs on its own server: a Cloudflare Worker + Durable Object (server/world.js), at

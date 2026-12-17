@@ -132,11 +132,13 @@ body.paused:not(.packing):not(.talking) #resume{display:flex}
 body.paused #view{filter:brightness(.78)}
 /* The spectating readout is gone; the command box is small, bottom right, in the label font. */
 #watching{display:none!important}
-#chat{left:auto!important;right:18px;bottom:18px!important;width:min(340px,80vw)!important}
-#chat input{font:13px RSSmall,RS,monospace!important;padding:5px 9px!important;border-radius:6px!important;border:1px solid #fff4!important;background:#0b111b70!important}
-#chatHint{font-size:12px!important;text-align:right}
-#chatlog{left:auto!important;right:18px;bottom:62px!important;width:min(300px,24vw)!important;font:13px RSSmall,RS,monospace!important;display:flex;flex-direction:column;align-items:flex-end}
-#chatlog div{background:#0b111b55!important;padding:2px 7px!important}
+#chat{left:10px!important;right:10px!important;bottom:10px!important;width:auto!important;z-index:9}
+#chat input{font:20px RS,monospace!important;padding:6px 10px!important;border-radius:0!important;border:none!important;background:#000a!important;color:#fff;width:100%}
+#chatHint{font:15px RS,monospace}
+#chatlog{left:10px!important;right:auto!important;bottom:58px!important;width:min(640px,46vw)!important;font:19px RS,monospace!important;line-height:1.25;display:flex;flex-direction:column;align-items:stretch;max-height:calc(10 * 1.25em + 20px);overflow:hidden;justify-content:flex-end}
+#chatlog div{background:#0008!important;padding:1px 8px!important;margin:0!important;border-radius:0!important;width:auto!important;color:#fff;transition:opacity .9s;text-shadow:2px 2px 0 #3f3f3f}
+#chatlog div.old{opacity:0}
+body.chatting #chatlog{max-height:calc(20 * 1.25em + 20px)}body.chatting #chatlog div.old{opacity:1}
 /* ===== v2.12 interface ===== */
 /* Landing page: a live view, the name big and centred, a Play button, the version small at the top left. */
 #title{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:26px;text-align:center;pointer-events:none}
@@ -178,7 +180,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div><div id="ver" class="ver">v2.66</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div><div id="ver" class="ver">v2.67</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -12382,7 +12384,8 @@ function turn(dx,dy){
  }
  yaw+=dx*.0025/magnification;pitch=max(-1.49,min(1.49,pitch-dy*.0025/magnification))}
 document.onpointerlockchange=()=>{
- if(!document.pointerLockElement){
+ // Opening the chat frees the mouse without pausing (v2.67).
+ if(!document.pointerLockElement&&!(typeof CHAT!=='undefined'&&CHAT.open)){
   // Browsers may consume Escape when releasing the mouse: that pauses, and leaves everything else as it was.
   pause()
  }
@@ -12613,12 +12616,15 @@ const COMMANDS={
 }
 const ALIAS={t:'time',w:'weather',teleport:'tp',s:'spawn',kill:'despawn',h:'help','?':'help',goto:'tp',where:'pos',settime:'time'}
 let speedK=1,cmdHistory=[],cmdAt=0
+const CHAT={open:false}
 function clock(){let c=climate;return String(floor(c.hour)).padStart(2,'0')+':'+String(floor(c.hour*60)%60).padStart(2,'0')}
+// Chat like Minecraft's (v2.67): lines stack at the bottom left and each fades on its own after 10 s;
+// with the chat open, the last 20 show. The log keeps the last 50.
 function say(text){
  let log=$('chatlog'),line=document.createElement('div')
- line.textContent=text;log.append(line)
- while(log.children.length>8)log.firstChild.remove()
- log.hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>{if($('chat').hidden)log.hidden=true},9000)
+ line.textContent=text;log.append(line);log.hidden=false
+ while(log.children.length>50)log.firstChild.remove()
+ setTimeout(()=>line.classList.add('old'),10000)
 }
 function runCommand(text){
  text=text.trim();if(!text)return
@@ -12631,18 +12637,20 @@ function runCommand(text){
  if(!c)return say('Unknown command /'+k+'. Type /help')
  try{c[2](a)}catch(e){console.error(e);say('That didn\'t work: '+e.message)}
 }
+// Typing doesn't pause the game (v2.67): the world goes on, you just stop walking and the mouse is free.
 function openChat(prefix=''){
  if(!ready)return
  let wasActive=active
- keys.clear();if(document.pointerLockElement)document.exitPointerLock()
- active=false;document.body.classList.remove('active')
+ keys.clear();CHAT.open=true
+ if(document.pointerLockElement)document.exitPointerLock()
+ document.body.classList.add('chatting')
  $('chat').hidden=false;$('chatlog').hidden=false
  let i=$('chatIn');i.value=prefix;i.focus();i.dataset.was=wasActive?1:''
 }
 function closeChat(){
+ CHAT.open=false;document.body.classList.remove('chatting')
  $('chat').hidden=true;$('chatIn').blur()
- if($('chatIn').dataset.was)enter(!touch)
- say.t=setTimeout(()=>$('chatlog').hidden=true,6000)
+ if($('chatIn').dataset.was){if(active){if(!touch)try{canvas.requestPointerLock()?.catch(()=>{})}catch(e){}}else enter(!touch)}
 }
 $('chatIn').onkeydown=e=>{
  e.stopPropagation()
@@ -14498,7 +14506,8 @@ function netQuit(){
 function netEnter(){
  if(NET.ws||!MP_MODE)return
  netName()
- try{NET.id=localStorage.getItem('mpId')||netRid();localStorage.setItem('mpId',NET.id)}catch(e){NET.id||=netRid()}
+ // One id per tab (sessionStorage), so two tabs are two players; a reconnect keeps it.
+ try{NET.id=sessionStorage.getItem('mpId')||netRid();sessionStorage.setItem('mpId',NET.id)}catch(e){NET.id||=netRid()}
  NET.joining=true;NET.welcomed=false;netStatus('Joining '+WORLD_NAME+'…')
  let ws=new WebSocket('wss://'+NET_HOST+'/world/'+WORLD_KEY+'?id='+encodeURIComponent(NET.id)+'&name='+encodeURIComponent(NET.name)+'&ver='+encodeURIComponent(netVer()))
  NET.ws=ws

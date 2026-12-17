@@ -77,12 +77,15 @@ const COMMANDS={
 }
 const ALIAS={t:'time',w:'weather',teleport:'tp',s:'spawn',kill:'despawn',h:'help','?':'help',goto:'tp',where:'pos',settime:'time'}
 let speedK=1,cmdHistory=[],cmdAt=0
+const CHAT={open:false}
 function clock(){let c=climate;return String(floor(c.hour)).padStart(2,'0')+':'+String(floor(c.hour*60)%60).padStart(2,'0')}
+// Chat like Minecraft's (v2.67): lines stack at the bottom left and each fades on its own after 10 s;
+// with the chat open, the last 20 show. The log keeps the last 50.
 function say(text){
  let log=$('chatlog'),line=document.createElement('div')
- line.textContent=text;log.append(line)
- while(log.children.length>8)log.firstChild.remove()
- log.hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>{if($('chat').hidden)log.hidden=true},9000)
+ line.textContent=text;log.append(line);log.hidden=false
+ while(log.children.length>50)log.firstChild.remove()
+ setTimeout(()=>line.classList.add('old'),10000)
 }
 function runCommand(text){
  text=text.trim();if(!text)return
@@ -95,18 +98,20 @@ function runCommand(text){
  if(!c)return say('Unknown command /'+k+'. Type /help')
  try{c[2](a)}catch(e){console.error(e);say('That didn\'t work: '+e.message)}
 }
+// Typing doesn't pause the game (v2.67): the world goes on, you just stop walking and the mouse is free.
 function openChat(prefix=''){
  if(!ready)return
  let wasActive=active
- keys.clear();if(document.pointerLockElement)document.exitPointerLock()
- active=false;document.body.classList.remove('active')
+ keys.clear();CHAT.open=true
+ if(document.pointerLockElement)document.exitPointerLock()
+ document.body.classList.add('chatting')
  $('chat').hidden=false;$('chatlog').hidden=false
  let i=$('chatIn');i.value=prefix;i.focus();i.dataset.was=wasActive?1:''
 }
 function closeChat(){
+ CHAT.open=false;document.body.classList.remove('chatting')
  $('chat').hidden=true;$('chatIn').blur()
- if($('chatIn').dataset.was)enter(!touch)
- say.t=setTimeout(()=>$('chatlog').hidden=true,6000)
+ if($('chatIn').dataset.was){if(active){if(!touch)try{canvas.requestPointerLock()?.catch(()=>{})}catch(e){}}else enter(!touch)}
 }
 $('chatIn').onkeydown=e=>{
  e.stopPropagation()

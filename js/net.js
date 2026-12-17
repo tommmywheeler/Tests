@@ -47,7 +47,8 @@ function netQuit(){
 function netEnter(){
  if(NET.ws||!MP_MODE)return
  netName()
- try{NET.id=localStorage.getItem('mpId')||netRid();localStorage.setItem('mpId',NET.id)}catch(e){NET.id||=netRid()}
+ // One id per tab (sessionStorage), so two tabs are two players; a reconnect keeps it.
+ try{NET.id=sessionStorage.getItem('mpId')||netRid();sessionStorage.setItem('mpId',NET.id)}catch(e){NET.id||=netRid()}
  NET.joining=true;NET.welcomed=false;netStatus('Joining '+WORLD_NAME+'…')
  let ws=new WebSocket('wss://'+NET_HOST+'/world/'+WORLD_KEY+'?id='+encodeURIComponent(NET.id)+'&name='+encodeURIComponent(NET.name)+'&ver='+encodeURIComponent(netVer()))
  NET.ws=ws
