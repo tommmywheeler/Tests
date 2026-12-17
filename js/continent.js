@@ -532,15 +532,16 @@ function* growStand(i,j){
  return {i,j,cx,cz,solid,cy:isFinite(low)?(low+high)*.5:0,ry:isFinite(low)?(high-low)*.5+46:1,rx:79,rz:79,parts:batches.splice(0).map(uploadDetail)}
 }
 function streamStands(force){
- let a=floor(x/128),b=floor(z/128),pending=[]
- for(let [key,t] of stands)if(hypot(t.i-a,t.j-b)>6.8){
+ // View distance (settings.js) sets how far the forests are drawn: 5.9 cells at Normal.
+ let a=floor(x/128),b=floor(z/128),pending=[],VR=5.9*(typeof SETTINGS!=='undefined'?SETTINGS.view:1),VI=Math.ceil(VR)
+ for(let [key,t] of stands)if(hypot(t.i-a,t.j-b)>VR+.9){
   unloadWood(t)
   for(let part of t.parts)gl.deleteBuffer(part.buf)
   stands.delete(key)
  }
- for(let i=a-6;i<=a+6;i++)for(let j=b-6;j<=b+6;j++){
+ for(let i=a-VI;i<=a+VI;i++)for(let j=b-VI;j<=b+VI;j++){
   let d=hypot(i-a,j-b),key=i*512+j
-  if(d<5.9&&!stands.has(key)&&max(abs(i+.5),abs(j+.5))>7.5&&trailsReady(i*128,j*128,i*128+128,j*128+128))pending.push({d,key,i,j})
+  if(d<VR&&!stands.has(key)&&max(abs(i+.5),abs(j+.5))>7.5&&trailsReady(i*128,j*128,i*128+128,j*128+128))pending.push({d,key,i,j})
  }
  pending.sort((a,b)=>a.d-b.d)
  // Finish the current stand before changing jobs so wood IDs never leak.

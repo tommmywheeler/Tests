@@ -60,7 +60,7 @@ const COMMANDS={
  walkspeed:['<x>','Your own walking speed',a=>{speedK=max(.1,min(20,parseFloat(a[0])||1));say('Walking speed ×'+speedK)}],
  give:['<logs|matured|hardwood|all> [n]','Add timber to your hotbar',a=>{
   let k=(a[0]||'all').toLowerCase(),n=parseInt(a[1])||20,idx={logs:0,normal:0,log:0,matured:1,mature:1,hardwood:2,hard:2}[k]
-  if(k==='all'){for(let i=0;i<3;i++)expedition.logs[i]+=n}else if(idx!=null)expedition.logs[idx]+=n;else return say('Usage: /give logs 20 · /give hardwood 10 · /give all 30')
+  if(k==='all'||idx!=null)expedition.logs[0]+=n;else return say('Usage: /give logs 20 · /give hardwood 10 · /give all 30')
   saveCamp();say('Added '+n+' '+(k==='all'?'of each kind of log':k+' logs'))}],
  build:['<lean-to|bivouac|cabin>','Put up a finished shelter in front of you',a=>{
   let t={'lean-to':0,leanto:0,lean:0,bivouac:1,cabin:2,'log':2,lodge:2}[(a[0]||'lean-to').toLowerCase()]??0

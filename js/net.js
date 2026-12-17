@@ -176,7 +176,7 @@ function netApply(e,quiet){
  if(!L)return
  let arr=L.get(),at=arr.findIndex(o=>o.nid===rest)
  if(d==null){
-  if(at>=0){let o=arr[at];if(o.gb)try{gl.deleteBuffer(o.gb.buf)}catch(x){};arr.splice(at,1)}
+  if(at>=0){let o=arr[at];if(o.gb)try{gl.deleteBuffer(o.gb.buf)}catch(x){};arr.splice(at,1);if(p==="sh"&&o.prog>=1&&o.dur<45&&typeof collapseShelter==='function')collapseShelter(o)}
   NET_SENT.delete(e.k)
  }else{
   let o=arr[at]

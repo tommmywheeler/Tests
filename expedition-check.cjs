@@ -21,7 +21,7 @@ return ()=>{
  // Weather by place: a level from 1 to 10, colder up high and at night.
  setWeather(9);assert(climate.lv>=5);setWeather(1);assert.equal(climate.cond,'clear');setWeather(null)
  setHour(12);let noon=climate.temp;setHour(2);assert(climate.temp<noon);setHour(12)
- // Chopping: an ordinary pine gives three normal logs.
+ // Chopping: an ordinary pine gives three logs, one a swing (v2.76).
  expedition.logs=[0,0,0]
  let tree=[...timber.values()].find(t=>!t.log&&hypot(t.u-x,t.v-z)<60&&t.grade===0&&t.ranges.length&&t.h<14)
  assert(tree)
@@ -29,7 +29,7 @@ return ()=>{
  for(let k=0;k<3;k++){lastChop=-9999;chop()}
  assert(expedition.cut[tree.key]);assert.equal(expedition.logs[0],3)
  // Building: a lean-to planned with the hammer and built a log at a time, then upgraded to a cabin.
- expedition.logs=[0,0,40];expedition.shelters=[];selectSlot(1)
+ expedition.logs=[40,0,0];expedition.shelters=[];selectSlot(1)
  let spot=null
  for(let i=-35;i<60&&!spot;i+=2)for(let j=151;j<230&&!spot;j+=3){x=i;z=j;y=floorY(x,z);for(let a=0;a<4&&!spot;a++){yaw=a*PI/2;let g=ghostCalc();if(g.ok)spot=g}}
  assert(spot,'somewhere to build')
@@ -37,10 +37,10 @@ return ()=>{
  assert.equal(expedition.shelters.length,1)
  let sh=expedition.shelters[0]
  for(let i=0;i<200&&act;i++)workStep(.1)
- assert.equal(sh.prog,1);assert.equal(expedition.logs[2],40-6)
+ assert.equal(sh.prog,1);assert.equal(expedition.logs[0],40-12)
  yaw=Math.atan2(sh.u-x,-(sh.v-z));hammerClick();for(let i=0;i<200&&act;i++)workStep(.1)
  hammerClick();for(let i=0;i<200&&act;i++)workStep(.1)
- assert.equal(sh.tier,2);assert.equal(expedition.logs[2],40-20)
+ assert.equal(sh.tier,2);assert.equal(expedition.logs[0],40-36)
  x=sh.u;z=sh.v;y=floorY(x,z);assert(shelterAt(x,z))
   x=sh.u;z=sh.v;{// The log seat: sit, wait at ×30, and stop when a herd comes into view.
    let [su,sv]=seatOf(sh);x=su;z=sv;y=floorY(x,z);assert(nearSeat()===sh);interact();assert(seated)
@@ -111,8 +111,9 @@ assert(pack.quarry===prey&&prey.fear>0)
  assert(spectator.m!==first)
  window.onkeydown({code:'ArrowLeft',ctrlKey:true,preventDefault:()=>{}})
  assert(spectator.m===first)
- runCommand('/spectate') // Esc now only pauses; /spectate again leaves
- assert(!spectator);assert.deepEqual([x,y,z,yaw,pitch,flight],anchor)
+ let watched=spectator.m
+ runCommand('/spectate') // leaving puts you down beside the animal you were watching (v2.76)
+ assert(!spectator);assert(!flight);assert(hypot(x-watched.x,z-watched.z)<4,'beside the animal')
  // Find a real alpine step steeper than 45 degrees.
  let cliff=false
  for(let v=-2600;v<0&&!cliff;v+=35)for(let u=-4500;u<4700;u+=31){
@@ -287,11 +288,13 @@ assert(pack.quarry===prey&&prey.fear>0)
   let hp=hpFor(gh.sp);hurtAnimal(gh,gm,1)
   let tries=0;while(!(gh.angry>0)&&tries++<40){gm.hp=hp;hurtAnimal(gh,gm,.1)}
   assert(gh.angry>0,'grizzly turns')
-  for(let i=0;i<400&&vitals.health>=100;i++){for(let n of gh.members)n.y=groundY(n.x,n.z);liveHerd(gh,.05);simT+=.05}
+  let s0=gm.strike||0
+  for(let i=0;i<400&&(gm.strike||0)===s0;i++){for(let n of gh.members)n.y=groundY(n.x,n.z);liveHerd(gh,.05);simT+=.05}
+  assert((gm.strike||0)!==s0,'grizzly strikes');assert.equal(vitals.health,100,'no damage in the developer view (v2.76)')
   DEV.labels=false
   {herds.clear();devSpawn('bison',2);let bh=[...herds.values()].find(h=>h.sp?.key==='bison');let a={x:bh.members[0].x,y:bh.members[0].y+1,z:bh.members[0].z,vx:5,vy:0,vz:0,dr:1,stuck:0,age:0};arrows.push(a);DEV.labels=true;arrowStep(.05);let m=a.hit;assert(m&&a.stuck,'arrow hits the bison');m.x+=3;arrowStep(.05);assert(abs(a.x-(m.x+a.off[0]))<.5,'arrow moves with it');DEV.labels=false;arrows.length=0;console.log('bison: arrow stuck and carried, no crash with the hacker view')}
   console.log('grizzly: hp',hp,'charged and struck, health',vitals.health.toFixed(0))
-  assert(vitals.health<100,'grizzly hits back')}
+  }
  console.log('passed')
 }`)(assert)
 cb();let frames=0;while(!els.loading?.hidden&&frames++<4000)frameFn()

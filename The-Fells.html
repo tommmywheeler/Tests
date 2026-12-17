@@ -165,8 +165,16 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 .paused #title,body.paused #title #start{display:none!important}body #loading{font:18px RS,monospace!important;align-content:center;padding:0;text-align:center}body.yard>*:not(#view):not(#yardHud){visibility:hidden!important}#yardHud{position:fixed;left:50%;bottom:5%;transform:translateX(-50%);background:#241e1bd9;padding:10px 18px;border:1px solid #997951;color:#ffdf9f;font:17px RS;text-align:center;pointer-events:none}#mpNav{width:auto!important;min-width:43px;padding:0 10px;gap:4px}#mpNav b{font-size:13px}#mpNav b:empty{display:none}
 #online{position:fixed;left:14px;top:30px;font:12px RS,monospace;color:#9fe0a0;text-shadow:1px 1px 0 #000;z-index:4;pointer-events:none}body:not(.active) #online{display:none}
 #nametags{position:fixed;inset:0;pointer-events:none;z-index:3}#nametags div{position:absolute;left:0;top:0;font:13px RS,monospace;color:#fff;background:#0008;padding:1px 6px;border-radius:4px;white-space:nowrap}
-#leave{display:none;position:fixed;left:50%;top:calc(50% + 150px);transform:translateX(-50%);z-index:10;padding:4px 26px 6px;border-radius:30px;font:22px RSQuill,RS,serif;background:#182231c0;color:#fff4dc;border:1px solid #f4e7c288;backdrop-filter:blur(8px)}#leave:hover{background:#7a3a30d8}
-body.paused:not(.packing):not(.talking) #leave{display:flex}
+#escbar{display:none;position:fixed;left:50%;top:calc(50% + 150px);transform:translateX(-50%);z-index:10;gap:12px}
+#escbar button{padding:4px 26px 6px;border-radius:30px;font:22px RSQuill,RS,serif;background:#182231c0;color:#fff4dc;border:1px solid #f4e7c288;backdrop-filter:blur(8px)}
+#escbar button:hover{background:#26364dd8}#escbar #leave:hover{background:#7a3a30d8}
+body.paused:not(.packing):not(.talking) #escbar{display:flex}
+#settings{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;width:min(440px,92vw);background:linear-gradient(#1c2738f2,#141d2bf2);border:1px solid #ffffff26;border-radius:16px;padding:22px 26px;box-shadow:0 20px 60px #000a;font-family:RS,system-ui;color:#dfe5ee;display:flex;flex-direction:column;gap:14px}
+#settings[hidden]{display:none}#settings h2{font:40px RSQuill,RS,serif;color:#fff4dc;margin:0 0 4px;text-align:center}
+#settings label{display:grid;grid-template-columns:150px 1fr 70px;align-items:center;gap:12px;font-size:15px}#settings label b{font-weight:500;color:#e9d49a;text-align:right;font-size:14px}
+#settings label.chk{grid-template-columns:150px auto}#settings input[type=range]{accent-color:#e9d49a;width:100%}#settings input[type=checkbox]{accent-color:#e9d49a;width:20px;height:20px}
+#setClose{align-self:center;margin-top:6px;padding:4px 30px 6px;border-radius:30px;font:24px RSQuill,RS,serif;background:#e9d49a;color:#2e2412}
+.active #altitude{visibility:hidden}
 #mp{position:fixed;inset:0;z-index:20;border:none;border-radius:0;padding:0;background:radial-gradient(ellipse at center,#0b111b8c,#0b111bdd 75%);backdrop-filter:blur(3px);box-shadow:none;display:grid;place-items:center;font-family:RS,system-ui;overflow:auto}
 body.mpopen #title,body.mpopen #ver{display:none!important}
 .mpwrap{width:min(600px,92vw);display:flex;flex-direction:column;gap:18px;padding:40px 0}
@@ -198,6 +206,25 @@ button.mps:hover{border-color:#e9d49a;transform:translateY(-1px);background:line
 #title #mpBtn:hover{transform:translateY(-2px);background:#182231e0}
 #title #mpBtn .mpcount{display:inline-flex;align-items:center;gap:5px;font:14px RS,monospace;color:#9fe0a0}
 #title #mpBtn .mpcount i{width:7px;height:7px;border-radius:50%;background:#7fdc8a;box-shadow:0 0 5px #7fdc8a}
+/* The numbered actions (v2.76): big, just under the crosshair, the obvious one first. */
+#acts{position:fixed;left:50%;top:calc(50% + 40px);transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;font:20px RS,system-ui;color:#fff;text-shadow:0 2px 0 #000a}
+#acts[hidden]{display:none}
+#acts div{display:flex;align-items:center;gap:10px;background:#0d1520b0;border:1px solid #ffffff1c;border-radius:10px;padding:6px 14px 6px 6px;backdrop-filter:blur(6px);animation:actin .14s ease-out both}
+#acts div:first-child{background:#1d2a3cd8;border-color:#e9d49a77;font-size:22px}
+#acts kbd{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:7px;background:#e9d49a;color:#2e2412;font:18px RS,monospace;box-shadow:0 2px 0 #8a6d3a;text-shadow:none}
+#acts div:not(:first-child) kbd{background:#cfd6e0;box-shadow:0 2px 0 #7b8594}
+@keyframes actin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+body:not(.active) #acts{display:none!important}
+/* Pick-ups (v2.76) */
+#gotbox{position:fixed;right:24px;bottom:170px;z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
+.got{display:flex;align-items:center;gap:10px;background:#0d1520c8;border:1px solid #ffffff22;border-radius:12px;padding:5px 14px 5px 6px;font:17px RS,system-ui;color:#fff;text-shadow:0 2px 0 #000a;backdrop-filter:blur(6px);animation:gotin .25s cubic-bezier(.2,1.4,.4,1) both;transition:opacity .4s,transform .4s}
+.got .gpic{width:38px;height:38px;display:grid;place-items:center;background:#ffffff12;border-radius:8px}.got .gpic img,.got .gpic svg{width:32px;height:32px;image-rendering:pixelated}
+.got b{color:#e9d49a;font-weight:600;font-size:18px;margin-left:4px}
+.got.bump b{animation:gotbump .3s ease-out}.got.out{opacity:0;transform:translateX(30px)}
+@keyframes gotin{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes gotbump{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+body:not(.active) #gotbox{display:none}
+#warmglow{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity 1.6s;background:radial-gradient(ellipse at center,transparent 50%,#ff9a3c40 78%,#ff7a2a8c);mix-blend-mode:screen}
 </style></head><body>
 <canvas id="view" aria-label="10 km × 10 km island exploration"></canvas>
 <div id="shading"></div>
@@ -207,18 +234,18 @@ button.mps:hover{border-color:#e9d49a;transform:translateY(-1px);background:line
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><div class="tbtns"><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div></div><div id="ver" class="ver">v2.75</div><button id="leave">Leave</button><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><div class="tbtns"><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div></div><div id="ver" class="ver">v2.76</div><div id="escbar"><button id="settingsBtn">Settings</button><button id="leave">Leave</button></div><section id="settings" hidden><h2>Settings</h2><label><span>View distance</span><input id="setView" type="range" min="0" max="4" step="1"><b id="setViewV"></b></label><label><span>Mouse sensitivity</span><input id="setSens" type="range" min=".3" max="2.5" step=".05"><b id="setSensV"></b></label><label><span>Field of view</span><input id="setFov" type="range" min=".85" max="1.25" step=".05"><b id="setFovV"></b></label><label><span>Volume</span><input id="setVol" type="range" min="0" max="1" step=".05"><b id="setVolV"></b></label><label class="chk"><span>Invert mouse Y</span><input id="setInv" type="checkbox"></label><button id="setClose">Done</button></section><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
 <button id="guide" title="Controls (H)" aria-label="Show controls"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M9 15h6"/></svg></button>
 <button id="full" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
 <button id="mpNav" aria-label="Multiplayer" title="Multiplayer"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c3 0 5 2 5 5"/></svg><b></b></button><button id="pause" aria-label="Pause">Ⅱ</button></nav></header>
-<div id="frost"></div><div id="flash"></div><div id="fade"></div><div id="sleepcap" hidden></div><div id="watching" hidden></div><div id="chatlog" hidden></div><div id="chat" hidden><input id="chatIn" autocomplete="off" spellcheck="false" placeholder="Type a command, e.g. /time 16 · /help"><div id="chatHint"></div></div><div id="task" hidden></div><section id="talk" hidden><h2 id="talkName"></h2><p id="talkText"></p><div id="talkButtons"></div></section><div id="hurt"></div><div id="notice" hidden></div><div id="animal" hidden></div><div id="aim"></div>
+<div id="warmglow"></div><div id="acts" hidden></div><div id="frost"></div><div id="flash"></div><div id="fade"></div><div id="sleepcap" hidden></div><div id="watching" hidden></div><div id="chatlog" hidden></div><div id="chat" hidden><input id="chatIn" autocomplete="off" spellcheck="false" placeholder="Type a command, e.g. /time 16 · /help"><div id="chatHint"></div></div><div id="task" hidden></div><section id="talk" hidden><h2 id="talkName"></h2><p id="talkText"></p><div id="talkButtons"></div></section><div id="hurt"></div><div id="notice" hidden></div><div id="animal" hidden></div><div id="aim"></div>
 <div id="forecast"></div><div id="clock"></div><footer>
 <button class="height" id="position" title="Copy coordinates"><span id="altitude"></span></button>
 </footer>
-<div id="field"><div id="intent"></div><div id="commands"><button id="action">Use</button><button id="plans">Interact</button><button id="sleep">Sleep</button></div><section id="pack" hidden><button id="packClose" aria-label="Close">×</button><h2>Pack</h2><div id="packGrid"></div><div id="packTip"></div><div id="packInfo"></div></section><div id="needs"><span id="health">Health</span><span id="food">Hunger</span><span id="water">Water</span></div><div id="belt"></div><div id="warm" hidden></div></div>
+<div id="field"><div id="gotbox"></div><div id="intent"></div><div id="commands"><button id="action">Use</button><button id="plans">Interact</button><button id="sleep">Sleep</button></div><section id="pack" hidden><button id="packClose" aria-label="Close">×</button><h2>Pack</h2><div id="packGrid"></div><div id="packTip"></div><div id="packInfo"></div></section><div id="needs"><span id="health">Health</span><span id="food">Hunger</span><span id="water">Water</span></div><div id="belt"></div><div id="warm" hidden></div></div>
 
 <section id="places" hidden><h2>Viewpoints</h2><button data-spot="0">Birchwater</button>
 <button data-spot="1">Twin Falls</button>
@@ -3458,15 +3485,16 @@ function* growStand(i,j){
  return {i,j,cx,cz,solid,cy:isFinite(low)?(low+high)*.5:0,ry:isFinite(low)?(high-low)*.5+46:1,rx:79,rz:79,parts:batches.splice(0).map(uploadDetail)}
 }
 function streamStands(force){
- let a=floor(x/128),b=floor(z/128),pending=[]
- for(let [key,t] of stands)if(hypot(t.i-a,t.j-b)>6.8){
+ // View distance (settings.js) sets how far the forests are drawn: 5.9 cells at Normal.
+ let a=floor(x/128),b=floor(z/128),pending=[],VR=5.9*(typeof SETTINGS!=='undefined'?SETTINGS.view:1),VI=Math.ceil(VR)
+ for(let [key,t] of stands)if(hypot(t.i-a,t.j-b)>VR+.9){
   unloadWood(t)
   for(let part of t.parts)gl.deleteBuffer(part.buf)
   stands.delete(key)
  }
- for(let i=a-6;i<=a+6;i++)for(let j=b-6;j<=b+6;j++){
+ for(let i=a-VI;i<=a+VI;i++)for(let j=b-VI;j<=b+VI;j++){
   let d=hypot(i-a,j-b),key=i*512+j
-  if(d<5.9&&!stands.has(key)&&max(abs(i+.5),abs(j+.5))>7.5&&trailsReady(i*128,j*128,i*128+128,j*128+128))pending.push({d,key,i,j})
+  if(d<VR&&!stands.has(key)&&max(abs(i+.5),abs(j+.5))>7.5&&trailsReady(i*128,j*128,i*128+128,j*128+128))pending.push({d,key,i,j})
  }
  pending.sort((a,b)=>a.d-b.d)
  // Finish the current stand before changing jobs so wood IDs never leak.
@@ -5734,9 +5762,37 @@ function steer(m,tx,tz,speed,dt,sp){
  }
  return d<1.2
 }
+// Bodies don't pass through each other (v2.76): any two animals that overlap are pushed apart, the bigger
+// one moving less. Only animals near a player are checked; a 4 m grid keeps it cheap.
+function faunaSeparate(){
+ let grid=new Map(),list=[]
+ for(let h of herds.values()){
+  if(h.none||h.netHide)continue
+  for(let m of h.members){
+   if(m.dead||faunaFar(m,220))continue
+   let r=max(.22,.5*h.sp.size*(m.size||1)),k=floor(m.x/4)+','+floor(m.z/4)
+   list.push([m,r]);let g=grid.get(k);if(!g)grid.set(k,g=[]);g.push(list.length-1)
+  }
+ }
+ for(let i=0;i<list.length;i++){
+  let [m,r]=list[i],cx=floor(m.x/4),cz=floor(m.z/4)
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
+   let g=grid.get((cx+a)+','+(cz+b));if(!g)continue
+   for(let j of g){
+    if(j<=i)continue
+    let [n,s_]=list[j],dx=n.x-m.x,dz=n.z-m.z,d=hypot(dx,dz),want=r+s_
+    if(d>=want)continue
+    if(d<1e-4){dx=.01;dz=0;d=.01}
+    let o=want-d,wm=s_*s_/(r*r+s_*s_),wn=1-wm
+    m.x-=dx/d*o*wm;m.z-=dz/d*o*wm;n.x+=dx/d*o*wn;n.z+=dz/d*o*wn
+   }
+  }
+ }
+}
 function faunaStep(dt){
  if(!faunaOn||!ready)return
  simT+=dt
+ faunaSeparate()
  if(typeof signStep==='function')signStep(dt)
  for(let h of herds.values()){
   if(h.none)continue
@@ -6705,7 +6761,7 @@ function lookBerries(){
 function pickBerries(p){
  let k=invAdd('berries',3)
  if(!k)return notice('Your pack is full')
- eatBerries(p,.25);swingTool();notice('+ '+k+' '+p.name.toLowerCase());saveCamp()
+ eatBerries(p,.25);swingTool();saveCamp()
 }
 // --- bears --------------------------------------------------------------------------------------------
 // A rocky stretch to fish: shallow river water over stones, close to the bank.
@@ -7004,7 +7060,17 @@ function house(u,v,yaw,w,d,wallH,roof,seed,style='timber',sampleGround=groundY){
  const timber=VC.beam,glass=rgb(0xffbe63),snowy=seed.startsWith('frostgate'),port=seed.startsWith('gullhaven')
  let accent=port?rgb(0x38616a):rgb([0x81362a,0x456256,0x3e5262,0x99652e][floor(rng()*4)])
  if(style==='timber')wall=mul(wall,.8+rng()*.19)
- B(0,wallH/2,0,w,wallH/2,d,wall)
+ // Houses you can walk into (v2.76): four walls with a doorway in the front, a plank floor; anything too
+ // small to stand in (sheds) stays a solid block.
+ const room=w>=2.5&&d>=2.2&&wallH>=2.6,T=.14,DW=.62,DH=2.15
+ if(!room)B(0,wallH/2,0,w,wallH/2,d,wall)
+ else{
+  B(0,wallH/2,-d+T,w,wallH/2,T,wall)
+  for(let t of [-1,1]){B(t*(w-T),wallH/2,0,T,wallH/2,d,wall);B(t*(w+DW)/2,wallH/2,d-T,(w-DW)/2,wallH/2,T,wall)}
+  B(0,(wallH+DH)/2,d-T,DW,(wallH-DH)/2,T,wall)
+  B(0,.03,0,w-T*2,.03,d-T*2,rgb(0x8a6a48))
+  for(let i=-w+.5;i<w-.3;i+=.62)B(i,.062,0,.012,.004,d-T*2,rgb(0x6a5036))
+ }
  let rh=d*(stilt?1.24:port?.82:1.03+rng()*.31),e=d+(stilt?.94:.54),W=w+.46,H=wallH+rh
  let col=snowy?rgb(0xd4d6e1):port||style==='stone'?VC.slate:stilt?VC.palm:roof
  for(let s of [-1,1]){
@@ -7050,13 +7116,21 @@ function house(u,v,yaw,w,d,wallH,roof,seed,style='timber',sampleGround=groundY){
   beam(R(-W,1),R(W,1),.19,.2,timber)
  }
  B(0,H,0,W+.17,.13,.124,VC.logd)
+ let ci=0
  if(!stilt){
-  let ci=w*(rng()>.5?.57:-.57)
+  ci=w*(rng()>.5?.57:-.57)
   B(ci,H-.42,-d*.37,.36,rh*.56+.27,.37,VC.stone2)
   B(ci,H+rh*.56-.2,-d*.37,.435,.11,.45,VC.stone)
  }
- B(0,1.09,d+.1,.71,1.1,.135,timber)
- villageLeaf((x,y,z,...args)=>B(x,y,d+.223+z,...args),rng,glass)
+ if(!room){
+  B(0,1.09,d+.1,.71,1.1,.135,timber)
+  villageLeaf((x,y,z,...args)=>B(x,y,d+.223+z,...args),rng,glass)
+ }else{
+  // The door stands open, swung in against the wall; a frame round the doorway.
+  B(-DW-.04,1.09,d-T*2-.66,.05,1.06,.6,VC.door)
+  for(let t of [-1,1])B(t*(DW+.06),DH/2,d,.07,DH/2,.2,timber)
+  B(0,DH+.06,d,DW+.13,.07,.2,timber)
+ }
  for(let i of [-.82,.82])beam(P(i,1.88,d),P(i,2.31,d+.77),.09,.09,timber)
  quad(P(-1,2.58,d),P(1,2.58,d),P(1,2.31,d+.86),P(-1,2.31,d+.86),col)
  B(0,2.3,d+.86,1.03,.072,.074,timber)
@@ -7068,8 +7142,119 @@ function house(u,v,yaw,w,d,wallH,roof,seed,style='timber',sampleGround=groundY){
   B(1.35,1.94,d+1,.062,.46,.38,dye)
   for(let t of [-1,1])for(let q of [-1,1])beam(P(1.35+t*.07,1.94,d+1+q*.24),P(1.35+t*.07,2.25,d+1),.052,.05,glass)
  }
- let door=P(0,0,d+(stilt?2.7:1.3))
- return {solid:{u,v,yaw,w:w+.2,d:d+(stilt?.8:.2)},door:[door[0],door[2],yaw]}
+ let door=P(0,0,d+(stilt?2.7:1.3)),R=null
+ if(room)R=houseInside({P,B,u,v,yaw,w,d,wallH,base,lo,ci,stilt,style,rng,accent,glass,timber,T,DW,sampleGround})
+ return {solid:{u,v,yaw,w:w+.2,d:d+(stilt?.8:.2),room:R},door:[door[0],door[2],yaw]}
+}
+// Inside a house (v2.76). The hearth under the chimney; in a bigger house a loft at the far end from it,
+// reached by a staircase along the back wall, with a bed up there; a table with stools, a shelf of jars,
+// a rug, a lantern; windows that glow from inside. Returns what walking about inside needs: walls, door,
+// floor heights, the stairs, the loft, and what's in the way.
+function houseInside(o){
+ let {P,B,w,d,wallH,base,lo,ci,stilt,rng,accent,glass,timber,T,DW}=o
+ let wood=rgb(0x7a5838),dark=rgb(0x4e3622),cloth=mul(accent,1.1),stone=VC.stone2,items=[]
+ const block=(i,k,hw,hd,top=1)=>items.push([i,k,hw,hd,top])
+ let ls=ci>0?-1:1
+ // Hearth under the chimney, on the back wall.
+ if(!stilt){
+  let hx=ci,hz=-d+T*2+.42
+  B(hx,.5,hz,.78,.5,.42,stone);B(hx,.3,hz+.18,.42,.2,.26,rgb(0x2a1e18));B(hx,.2,hz+.25,.3,.08,.16,glass)
+  B(hx,1.06,hz+.05,.92,.06,.5,stone)
+  block(hx,hz,.85,.5)
+ }
+ // A loft and its stairs, where there's room to stand under the roof.
+ let loft=null,stairs=null
+ if(w>=3.6&&d>=2.8&&wallH>=3.2){
+  let H=min(wallH-.9,2.4),L=min(2.4,w*.42),n=Math.ceil(H/.24),rise=H/n,tread=.3,x0=w-T*2-L,zb=-d+T*2,zw=.9
+  loft={ls,L,H}
+  B(ls*(w-T*2-L/2),H-.06,0,L/2,.06,d-T*2,rgb(0x8a6a48))
+  // the rail along the loft's open edge, open where the stairs arrive
+  for(let k=-d+T*2+zw+.15;k<=d-T*2;k+=.7)beam(P(ls*x0,H,k),P(ls*x0,H+.95,k),.05,.05,timber)
+  beam(P(ls*x0,H+.95,-d+T*2+zw+.15),P(ls*x0,H+.95,d-T*2-.1),.06,.06,timber)
+  // posts under the loft
+  for(let k of [-d*.5,d*.5])beam(P(ls*x0,0,k),P(ls*x0,H-.1,k),.1,.1,dark)
+  // the stairs: step i (1…n) rises to i·rise, the top one beside the loft
+  // step i (1…n) rises to i·rise; the top one meets the loft's edge, the bottom one is furthest into the room
+  for(let i=1;i<=n;i++){let xi=x0-((n-i)*tread+tread/2);B(ls*xi,i*rise/2,zb+zw/2,tread/2,i*rise/2,zw/2,mul(wood,.92+.1*(i%2)))}
+  stairs={ls,x0,n,rise,tread,zb,zw}
+  // a bed in the loft: frame, straw mattress, blanket, pillow
+  let bx=ls*(w-T*2-L/2),bz=d*.15
+  B(bx,H+.18,bz,.5,.12,1,dark);B(bx,H+.33,bz,.46,.06,.96,rgb(0xcab48a));B(bx,H+.38,bz+.15,.47,.03,.72,cloth);B(bx,H+.4,bz-.78,.32,.06,.16,rgb(0xe8e0d0))
+ }else{
+  // No loft: the bed downstairs, in the far corner from the hearth.
+  let bx=ls*(w-T*2-.55),bz=-d+T*2+1.05
+  B(bx,.2,bz,.5,.12,1,dark);B(bx,.35,bz,.46,.06,.96,rgb(0xcab48a));B(bx,.4,bz+.15,.47,.03,.72,cloth);B(bx,.42,bz-.78,.32,.06,.16,rgb(0xe8e0d0))
+  block(bx,bz,.55,1.05)
+ }
+ // The table and two stools, on the hearth's side of the room, towards the front.
+ let tx=-ls*min(w*.42,w-T*2-1.1),tz=d*.18
+ B(tx,.76,tz,.62,.04,.42,wood);for(let i of [-1,1])for(let k of [-1,1])B(tx+i*.52,.37,tz+k*.32,.04,.37,.04,dark)
+ B(tx-.15,.82,tz,.06,.05,.06,rgb(0x8a8478));B(tx+.2,.81,tz-.1,.09,.03,.09,rgb(0xd8c8a8))
+ block(tx,tz,.68,.48)
+ for(let k of [-1,1]){B(tx,.24,tz+k*.75,.18,.24,.18,wood)}
+ // A shelf of jars on the side wall, and a barrel.
+ let sx=-ls*(w-T*2-.14)
+ B(sx,1.55,-d*.1,.13,.025,.7,wood);for(let j=0;j<4;j++)B(sx,1.66,-d*.1-.5+j*.33,.06,.09,.06,mul(rgb([0x6e8a6a,0xb88a4a,0x8a5a4a,0x7a7a9a][j]),.9))
+ B(sx+ls*.25,.45,d-T*2-.5,.3,.45,.3,mul(wood,.85));block(sx+ls*.25,d-T*2-.5,.35,.35)
+ // A rug, and a lantern hanging from the tie-beam.
+ B(0,.07,d*.15,min(1.2,w*.3),.008,min(.8,d*.3),mul(accent,.75))
+ beam(P(0,wallH-.05,0),P(0,wallH-.6,0),.015,.015,dark);B(0,wallH-.7,0,.1,.12,.1,glass)
+ // Windows that glow from inside.
+ for(let s of [-1,1])for(let i of [-w*.65,w*.65])B(i,wallH*.59,s*(d-T*2-.01),.41,.52,.008,glass)
+ // Steps up to the door.
+ // Steps up to the door: step i of n tops out at base − i·drop/(n+1). Stilt houses have their own log steps.
+ let steps
+ if(stilt)steps={n:5,drop:1.92,deep:.32,start:d+.75}
+ else{
+  let fp=P(0,0,d+.9),gF=o.sampleGround(fp[0],fp[2]),drop=base-gF,ns=max(0,Math.ceil(drop/.24)-1)
+  steps={n:ns,drop,deep:.32,start:d+.16}
+  for(let i=1;i<=ns;i++){let top=-i*drop/(ns+1),bot=-drop-.3;B(0,(top+bot)/2,d+.16+(i-.5)*.32,DW+.2,(top-bot)/2,.16,mul(VC.stone,.95+.08*(i%2)))}
+ }
+ if(loft)for(let k of [-d*.5,d*.5])block(ls*(w-T*2-loft.L),k,.13,.13)
+ return {u:o.u,v:o.v,yaw:o.yaw,w,d,wallH,base,T,DW,items,loft,stairs,steps,stilt}
+}
+// Walking about inside: the floor under you (with the stairs, the loft once you're up, the front steps)...
+function houseFloor(u,v){
+ let best=-Infinity
+ for(let p of PLACES){
+  if(!p.ready||!p.solid||abs(u-p.u)>p.keep+30||abs(v-p.v)>p.keep+30)continue
+  for(let b of p.solid){
+   let R=b.room;if(!R)continue
+   let dx=u-R.u,dz=v-R.v,c=cos(R.yaw),s=sin(R.yaw),lx=dx*c+dz*s,lz=-dx*s+dz*c
+   if(abs(lx)>R.w+.3||lz<-R.d-.3||lz>R.d+3)continue
+   let f=-Infinity
+   if(abs(lx)<R.w-R.T&&abs(lz)<R.d-R.T*.5)f=R.base+.06
+   else if(abs(lx)<R.DW&&lz>=R.d-R.T*.5&&lz<R.d+.2)f=R.base+.06
+   else if(R.stilt&&abs(lx)<R.DW+.3&&lz>=R.d+.2&&lz<R.steps.start)f=R.base
+   else if(abs(lx)<R.DW+.2&&lz>=R.steps.start&&R.steps.n){let i=floor((lz-R.steps.start)/R.steps.deep)+1;if(i<=R.steps.n)f=R.base-i*R.steps.drop/(R.steps.n+1)}
+   let S=R.stairs
+   if(S&&f>-Infinity&&lz>S.zb&&lz<S.zb+S.zw){let ax=lx*S.ls,i=S.n-floor((S.x0-ax)/S.tread);if(ax<=S.x0&&i>=1&&i<=S.n)f=max(f,R.base+i*S.rise)}
+   let L=R.loft
+   if(L&&f>-Infinity&&lx*L.ls>R.w-R.T*2-L.L-.02&&y>R.base+L.H-.75)f=R.base+L.H
+   best=max(best,f)
+  }
+ }
+ return best
+}
+// …and what's in the way: the walls (the doorway open), the furniture, the stair's sides and the loft's rail.
+function roomBlocked(R,u,v){
+ let dx=u-R.u,dz=v-R.v,c=cos(R.yaw),s=sin(R.yaw),lx=dx*c+dz*s,lz=-dx*s+dz*c,ax=abs(lx)
+ if(ax>R.w+.3||abs(lz)>R.d+.3)return false
+ let pad=.22,wt=R.T*2
+ if(ax>R.w-wt-pad&&ax<R.w+.3)return true
+ if(lz<-R.d+wt+pad)return true
+ if(lz>R.d-wt-pad&&lz<R.d+.3&&ax>R.DW-.24)return true
+ let up=y>R.base+1.2
+ if(!up)for(let [i,k,hw,hd] of R.items)if(abs(lx-i)<hw+pad&&abs(lz-k)<hd+pad)return true
+ let S=R.stairs,L=R.loft
+ if(S){
+  let sx=lx*S.ls
+  // the stairs' open side: you can't step up onto a high step from beside it
+  if(lz>S.zb&&lz<S.zb+S.zw+pad&&sx<=S.x0){let i=S.n-floor((S.x0-sx)/S.tread);if(i>=1&&R.base+i*S.rise-y>.43&&lz>S.zb+S.zw-.05)return true}
+  // up in the loft: the rail, except where the stairs come up
+  if(L&&up&&abs(sx-S.x0)<.18&&lz>S.zb+S.zw+.1)return true
+ }
+ return false
 }
 function stall(u,v,yaw,seed,g=groundY(u,v)){
  let rng=random('stall'+seed),c=cos(yaw),s=sin(yaw)
@@ -7431,7 +7616,7 @@ function villageBlocked(u,v){
  for(let p of PLACES){
   if(p.kind==="lookout"){if(keeperBlocked(u-p.u,v-p.v))return true;continue}
   if(!p.ready||abs(u-p.u)>p.keep+20&&p.kind!=='lookout'||abs(v-p.v)>max(p.keep,20)+20)continue
-  for(let b of p.solid){let dx=u-b.u,dz=v-b.v,c=cos(b.yaw),s=sin(b.yaw),lx=dx*c+dz*s,lz=-dx*s+dz*c;if(abs(lx)<b.w+.25&&abs(lz)<b.d+.25)return true}
+  for(let b of p.solid){if(b.room){if(roomBlocked(b.room,u,v))return true;continue}let dx=u-b.u,dz=v-b.v,c=cos(b.yaw),s=sin(b.yaw),lx=dx*c+dz*s,lz=-dx*s+dz*c;if(abs(lx)<b.w+.25&&abs(lz)<b.d+.25)return true}
  }
  return false
 }
@@ -9981,6 +10166,8 @@ function lookWood(){
  }
  return best
 }
+// How many logs a tree gives: a fallen log 2, a tree 3, a big or old one 4.
+const treeLogs=t=>t.log?2:t.h>=14||t.grade?4:3
 // Each swing of the axe takes a chip out; a tree comes down after a few, falling away from you.
 const FALLING=[]
 function chop(){
@@ -9991,8 +10178,10 @@ function chop(){
  if(!t)return
  sfx('chop',.45,.9+Math.random()*.25)
  chips(t.u-sin(yaw)*.3,groundY(t.u,t.v)+(t.log?.3:1),t.v+cos(yaw)*.3,6)
- let hits=(t.log?2:3)+t.grade
- if(++t.hits<hits)return
+ // One log a swing (v2.76): each blow that lands gives a log, and the last one brings the tree down.
+ t.hits=(t.hits||0)+1
+ expedition.logs[0]++;gotLoot('logs',1)
+ if(t.hits<treeLogs(t)){saveCamp();return}
  fellTree(t,yaw,true)
 }
 // A tree comes down: yours (logs to your pile) or the lumberjack's (the logs are his).
@@ -10003,9 +10192,6 @@ function fellTree(t,dir,byPlayer){
  }
  expedition.cut[t.key]=[t.u,t.v,t.log,t.grade]
  if(byPlayer){
-  let n=t.log?2:t.h>=14||t.grade?4:3
-  expedition.logs[t.grade]+=n
-  notice('+'+n+' '+woodNames[t.grade].toLowerCase()+' logs')
  }
  let near=hypot(t.u-x,t.v-z)<400
  if(!t.log&&near){let gb=treeMesh(t);if(gb)FALLING.push({u:t.u,v:t.v,g:groundY(t.u,t.v),h:min(16,t.h||8),dir,t0:performance.now(),gb});sfx('treefall',.5*(byPlayer?1:max(0,1-hypot(t.u-x,t.v-z)/250)))}
@@ -10230,21 +10416,25 @@ function roofOver(u,v){return typeof shelterAt==='function'&&!!shelterAt(u,v)}
 // until you come back. Every shelter starts as a lean-to and is upgraded where it stands: a bivouac, then a
 // log cabin, each from the same kind of wood. Better wood lasts longer; storms wear shelters down and a
 // repair takes one log. In front of each one is a fire patch. Sleep in a shelter at night to wake at dawn.
+// One kind of log (v2.76): a lean-to takes 12, and each upgrade 12 more.
 const SHELTERS=[
- {n:'Lean-to',cost:6,ob:0,heat:5,cold:-8},
- {n:'Bivouac',cost:12,ob:2,heat:9,cold:-25},
- {n:'Log cabin',cost:20,ob:4,heat:15,cold:-55}]
-const WOODLOG=['logs','mature_logs','hardwood_logs'],WOODDUR=[150,240,380],PITOFF=[2.3,2.4,2.8]
+ {n:'Lean-to',cost:12,ob:0,heat:5,cold:-8},
+ {n:'Bivouac',cost:24,ob:2,heat:9,cold:-25},
+ {n:'Log cabin',cost:36,ob:4,heat:15,cold:-55}]
+const WOODLOG=['logs','logs','logs'],WOODDUR=[240,240,240],PITOFF=[2.3,2.4,2.8]
 const upCost=(from,to)=>SHELTERS[to].cost-SHELTERS[from].cost
 const BUILD={on:false,rot:0,ghost:null,gb:null,gkey:''}
 let act=null
+// Old saves (v2.76): the three log piles become one, and every shelter is plain wood.
+if(expedition.logs&&(expedition.logs[1]||expedition.logs[2])){expedition.logs=[expedition.logs[0]+expedition.logs[1]+expedition.logs[2],0,0]}
 if(!expedition.shelters){
  // Shelters from the earlier save format carry over, finished.
  expedition.shelters=(expedition.camps||[]).map(c=>({u:c.u,v:c.v,g:c.g,a:c.a+PI,tier:min(2,c.level||0),wood:min(2,c.level||0),prog:1,dur:WOODDUR[min(2,c.level||0)]}))
  delete expedition.camps
 }
+for(let s of expedition.shelters)if(s.wood){s.wood=0;s.dur=min(s.dur,WOODDUR[0])}
 expedition.fires=expedition.fires||[]
-function woodFor(n){for(let k=2;k>=0;k--)if(expedition.logs[k]>=n)return k;return -1}
+function woodFor(n){return expedition.logs[0]>=n?0:-1}
 const toLocal=(s,px,pz)=>{let dx=px-s.u,dz=pz-s.v;return [dx*cos(s.a)+dz*sin(s.a),-dx*sin(s.a)+dz*cos(s.a)]}
 const toWorld=(s,lx,lz)=>[s.u+lx*cos(s.a)-lz*sin(s.a),s.v+lx*sin(s.a)+lz*cos(s.a)]
 const kindOf=s=>s.tier
@@ -10261,8 +10451,8 @@ function ghostCalc(){
  if(ok&&hi-lo>1.5){ok=false;why='too steep here'}
  if(ok)for(let s of expedition.shelters)if(hypot(s.u-fx,s.v-fz)<5){ok=false;why='too close to another shelter';break}
  if(ok&&solidNear(fx,fz,1.9)){ok=false;why='trees or rocks in the way'}
- let wood=woodFor(SHELTERS[0].cost)
- if(ok&&wood<0){ok=false;why='needs '+SHELTERS[0].cost+' logs of one kind'}
+ let wood=expedition.logs[0]>=SHELTERS[0].cost?0:-1
+ if(ok&&wood<0){ok=false;why='needs '+SHELTERS[0].cost+' logs'}
  return {u:fx,v:fz,g:isFinite(lo)?(lo+hi)/2:y,a,tier:0,wood:max(0,wood),ok,why}
 }
 // Trunks, stones and roosts close to a spot.
@@ -10381,25 +10571,25 @@ function hammerClick(){
  BUILD.on=false;BUILD.ghost=null
  let sh={u:g.u,v:g.v,g:g.g,a:g.a,tier:0,wood:g.wood,prog:0,step:0,dur:WOODDUR[g.wood]}
  expedition.shelters.push(sh);clearScrub(sh.u,sh.v)
- notice('You set out a lean-to frame in '+woodNames[g.wood].toLowerCase()+' logs')
+ notice('You set out a lean-to frame')
  startWork(sh,'build')
 }
 function startWork(s,k){
  if(k==='up'){
   let to=s.tier+1,n=upCost(s.tier,to)
-  if(expedition.logs[s.wood]<n)return notice('Upgrading to a '+SHELTERS[to].n.toLowerCase()+' needs '+n+' '+woodNames[s.wood].toLowerCase()+' logs')
+  if(expedition.logs[s.wood]<n)return notice('Upgrading to a '+SHELTERS[to].n.toLowerCase()+' needs '+n+' logs')
   act={k,s,to,step:0,steps:n,timer:1.2}
   notice('You start upgrading to a '+SHELTERS[to].n.toLowerCase())
  }else{
   let steps=SHELTERS[s.tier].cost,step=Math.round(s.prog*steps)
-  if(!expedition.logs[s.wood])return notice('You need '+woodNames[s.wood].toLowerCase()+' logs to carry on')
+  if(!expedition.logs[s.wood])return notice('You need logs to carry on')
   act={k,s,step,steps,timer:1.2}
  }
 }
 function repair(s){
  let max_=WOODDUR[s.wood]
  if(s.dur>=max_-1)return notice('It\'s in good repair')
- if(!expedition.logs[s.wood])return notice('Repairs need '+woodNames[s.wood].toLowerCase()+' logs, the wood it was built from')
+ if(!expedition.logs[s.wood])return notice('Repairs need a log')
  expedition.logs[s.wood]--;s.dur=min(max_,s.dur+50);swingTool();chips(s.u,s.g+1,s.v,6)
  notice('You patch up the shelter ('+Math.round(s.dur)+'/'+max_+')');saveCamp()
 }
@@ -10409,7 +10599,7 @@ function workStep(dt){
  if(hypot(s.u-x,s.v-z)>4.6||flight){notice(a.k==='up'?'You leave the upgrade half done':'The frame stands half-built. Come back to finish it');act=null;return}
  if((a.timer-=dt)>0)return
  a.timer=1.6
- if(!expedition.logs[s.wood]){notice('You\'ve run out of '+woodNames[s.wood].toLowerCase()+' logs. The frame stands half-built');act=null;return}
+ if(!expedition.logs[s.wood]){notice('You\'ve run out of logs. The frame stands half-built');act=null;return}
  expedition.logs[s.wood]--;a.step++;swingTool();chips(s.u+(Math.random()-.5)*2,s.g+.6+Math.random(),s.v+(Math.random()-.5)*2,7)
  if(typeof knock==='function')knock()
  if(a.k==='up'){
@@ -10432,9 +10622,37 @@ function shelterWear(dt){
   s.dur-=1.2*hours*per*fire
   if(s.dur<=0){
    expedition.shelters.splice(i,1);if(s.gb)gl.deleteBuffer(s.gb.buf);shadowWant=true
+   collapseShelter(s)
    notice('A '+SHELTERS[s.tier].n.toLowerCase()+' has collapsed in the weather');saveCamp()
   }
  }
+}
+// A shelter worn to nothing falls in (v2.76): it shudders, lurches, then topples over sideways and sinks,
+// with splinters, dust and a crash, and is gone.
+const COLLAPSING=[]
+function collapseShelter(s){
+ if(hypot(s.u-x,s.v-z)>300)return
+ let f=bake(OBM.shelter({tier:SHELTERS[s.tier].ob,prog:1,log:WOODLOG[s.wood||0]}),{u:0,v:0,g:0,a:s.a},-.02)
+ let gb={buf:gl.createBuffer(),length:f.length/4}
+ gl.bindBuffer(gl.ARRAY_BUFFER,gb.buf);gl.bufferData(gl.ARRAY_BUFFER,f,gl.STATIC_DRAW)
+ COLLAPSING.push({gb,u:s.u,v:s.v,g:s.g,dir:s.a+(Math.random()<.5?PI/2:-PI/2)+(Math.random()-.5)*.6,t0:performance.now(),big:s.tier,chip:0})
+ sfx('treefall',.7*max(.2,1-hypot(s.u-x,s.v-z)/200),.8)
+}
+function drawCollapse(){
+ if(!COLLAPSING.length)return
+ let now=performance.now()
+ gl.uniform1f(geo.objOn,1)
+ for(let i=COLLAPSING.length-1;i>=0;i--){
+  let c=COLLAPSING[i],k=(now-c.t0)/1000
+  if(k>4){gl.deleteBuffer(c.gb.buf);COLLAPSING.splice(i,1);continue}
+  // A shudder, then over it goes, faster and faster, and down into the ground.
+  let a=k<.45?.035*sin(k*70):min(1.38,(k-.45)**2*2.4)+(k>1.3?-.04*sin(min(1,(k-1.3)/.4)*PI):0)
+  let sink=max(0,k-.7)*(k>2.4?1.6:.55)
+  if(k<1.8&&now-c.chip>110){c.chip=now;chips(c.u+(Math.random()-.5)*2.5,c.g+.4+Math.random()*1.4,c.v+(Math.random()-.5)*2.5,k>1.1?10:4,[.55,.45,.35])}
+  gl.uniformMatrix3fv(geo.objRot,false,tipMatrix(c.dir,a));gl.uniform3f(geo.objPos,c.u,c.g-sink,c.v)
+  submit(c.gb)
+ }
+ gl.uniform1f(geo.objOn,0)
 }
 // --- fires ---------------------------------------------------------------------------------------
 const FIRET=[300,480,720]
@@ -11064,7 +11282,7 @@ const TOOLS=['axe','hammer','knife','bow','tinderbox']
 let carcassN=0,swingAt=-1e9,drawStart=null,arrows=[],sparks=[],handGB=null,fxGB=null
 function swingTool(){swingAt=performance.now()}
 function chips(u,v_,w,n,col=[.54,.42,.25]){for(let i=0;i<n;i++)sparks.push({x:u,y:v_,z:w,vx:(Math.random()-.5)*3,vy:1+Math.random()*2.5,vz:(Math.random()-.5)*3,t:0,life:.7+Math.random()*.5,c:col,s:.014+Math.random()*.018})}
-function heldItem(){return slot<5?TOOLS[slot]:slot<8?'log':slot===8&&ownsRod()?'rod':null}
+function heldItem(){return slot<5?TOOLS[slot]:slot===5?'log':slot===8&&ownsRod()?'rod':null}
 function handModel(now){fieldKit(now)}
 const viewBasis=()=>{
  let sn=sin(yaw),cs=cos(yaw),sp=sin(pitch),cp=cos(pitch)
@@ -11166,7 +11384,7 @@ function lookDowned(){
 function pickDowned(d){
  let big=/duck|heron|gull|jabiru|eagle|condor|geese/.test(d.k),n=big?2:1,k=invAdd('small_meat',n)
  DOWNED.splice(DOWNED.indexOf(d),1)
- notice(k?'+ '+k+' small game meat':'Your pack is full');saveCamp()
+ if(!k)notice('Your pack is full');saveCamp()
 }
 function arrowHit(a,probe){
  for(let h of herds.values()){
@@ -11282,7 +11500,8 @@ function chargeStep(h,dt){
    if(simT>(n.swipe??0)){
     n.swipe=simT+f[1]*(.8+.4*Math.random());n.strike=performance.now()
     let dmg=(h.legend?45:f[0]*min(2.2,n.g||1))*(n===m?1:.6)*(crouching()?.8:1)
-    vitals.health=max(0,vitals.health-dmg);hurtFlash()
+    // The developer view takes no damage (v2.76).
+    if(!DEV.labels){vitals.health=max(0,vitals.health-dmg);hurtFlash()}
     // Knocked back a step.
     let k=hypot(x-n.x,z-n.z)||1,nx=x+(x-n.x)/k*1.2,nz=z+(z-n.z)/k*1.2;if(!blocked(nx,nz)){x=nx;z=nz}
     if(vitals.health<=0){die('mauled',h);return true}
@@ -11403,8 +11622,8 @@ function corpseModel(){
 // you can take at once as a prompt with its own key, the clock, weather and temperature, and a warmth
 // meter. Warmth falls in the cold, the wind and the wet, and comes back by a fire or under a roof.
 const SLOTS=[['Axe','tools/axe'],['Hammer','tools/hammer'],['Knife','tools/knife'],['Bow','tools/bow'],['Tinderbox','tools/tinderbox'],
- ['Logs','tools/logs'],['Matured logs','tools/mature-logs'],['Hardwood logs','tools/hardwood-logs'],['',''],['','']]
-const woodNames=['Normal','Matured','Hardwood']
+ ['Logs','tools/logs'],['',''],['',''],['',''],['','']] // one kind of log since v2.76
+const woodNames=['','',''] // one kind of log since v2.76
 let slot=0,warmth=expedition.warmth??100,lastBar='',lastPrompt='',lastAnimal='',walkSpeed=0
 function selectSlot(i){
  if(i===slot)return
@@ -11423,66 +11642,85 @@ function useSlot(){
  swingTool()
 }
 // E: whatever you're looking at.
+// --- actions (v2.76): what you can do with what you're looking at, the obvious one first -------------
+// Each has a label and what it does. F or 1 does the first, 2–5 the others; they're shown big, just under
+// the crosshair. Mouse actions for what's in your hand (chop, build, shoot) stay as a small hint below.
+function actions(){
+ let out=[]
+ const add=(label,run)=>{if(out.length<5)out.push([label,run])}
+ if(!active||flight&&!DEV.labels)return out
+ if(act)return out
+ if(seated){
+  add(seated.ff?'Stop fast forwarding':'Fast forward the night',()=>toggleWait())
+  add('Stand up',()=>standUp())
+  return out
+ }
+ if(atKeeperDoor())add(doorOpen?'Close the door':'Open the door',()=>swingKeeperDoor())
+ {let n=nearNPC();if(n)add('Talk to '+n.name,()=>talkTo(n))}
+ let camp=campTarget()
+ if(camp){
+  let night=climate.hour>=19||climate.hour<5.5,o=camp.o
+  if(camp.kind==='fire')add('Add a log to the fire ('+(o.t>=60?Math.round(o.t/60)+' min':Math.round(o.t)+' s')+' left)',()=>feedFire(o))
+  else if(camp.kind==='pit')add('Light the fire · 1 log',()=>lightFire(camp.u,camp.v))
+  else if(camp.kind==='seat')add('Sit on the log',()=>sitDown(o))
+  else{
+   // At night sleep comes first; by day, the fire.
+   let [pu,pv]=pitPos(o),f=expedition.fires.find(q=>hypot(q.u-pu,q.v-pv)<1)
+   const sleep=()=>add(night?'Sleep until dawn':'Sleep (from 19:00)',()=>sleepHere(o))
+   const fire=()=>f?add('Add a log to the fire',()=>feedFire(f)):add('Light the fire · 1 log',()=>lightFire(pu,pv))
+   if(night){sleep();fire()}else{fire();add('Sit on the log',()=>sitDown(o));sleep()}
+   if(night)add('Sit on the log',()=>sitDown(o))
+   if(o.prog>=1&&o.dur<WOODDUR[o.wood]-1)add('Repair · 1 log ('+Math.round(o.dur)+'/'+WOODDUR[o.wood]+')',()=>repair(o))
+  }
+ }
+ {let c=nearClue();if(c)add(story().clues[c]?'Look again':'Examine',()=>examineClue(c))}
+ {let d=lookDowned();if(d)add('Pick up the '+BIRDS[d.k].n.toLowerCase(),()=>pickDowned(d))}
+ let carc=lookCarcass()
+ if(carc)add('Butcher the '+carc.sp.n.toLowerCase(),()=>{if(slot!==2){selectSlot(2);swingAt=performance.now()}harvest(carc)})
+ {let t=!carc&&lookTrap();if(t)add(trapPrompt(t),()=>useTrap(t))}
+ {let sg=!carc&&lookSign();if(sg)add(signLabel(sg),()=>readSign(sg))}
+ {let bp=!carc&&lookBerries();if(bp)add('Pick '+bp.name.toLowerCase(),()=>pickBerries(bp))}
+ {let f=!camp&&lookFire();if(f)add('Add a log ('+(f.t>=60?Math.round(f.t/60)+' min':Math.round(f.t)+' s')+' left)',()=>feedFire(f))}
+ if(!carc&&canDrink())add('Drink',()=>{vitals.water=100;saveCamp();notice('Drank fresh water')})
+ return out
+}
+// The number keys 1–5 do an action while any are offered (otherwise they still pick from the hotbar).
+function doAction(i){let a=actions()[i];if(!a)return false;a[1]();return true}
 function interact(){
  if(!active)return
- if(seated)return standUp()
- // Looking at the lookout's door, F is the door, even with Halvard close by.
- if(atKeeperDoor())return swingKeeperDoor()
- {let n=nearNPC();if(n)return talkTo(n)}
- {let t=campTarget();if(t)return campUse(t)}
- {let c=nearClue();if(c)return examineClue(c)}
- {let d=lookDowned();if(d)return pickDowned(d)}
- let c=lookCarcass()
- // Butchering: the knife comes out by itself.
- if(c){if(slot!==2){selectSlot(2);swingAt=performance.now()}return harvest(c)}
- {let t=lookTrap();if(t)return useTrap(t)}
- {let s=lookSign();if(s)return readSign(s)}
- let bp=lookBerries()
- if(bp)return pickBerries(bp)
- let f=lookFire()
- if(f)return feedFire(f)
+ if(doAction(0))return
  let s=lookShelter()
  if(s&&s.prog<1)return notice('Hold the hammer and click to carry on building')
- if(canDrink()){vitals.water=100;saveCamp();return notice('Drank fresh water')}
  if(lookWood())return notice('Hold the axe (1) and click to chop')
  notice('Nothing to use here')
 }
 // --- prompts: every action at once, each with its own key -----------------------------------------
+let lastActs=null
 function prompts(){
  let out=[]
  if(flight)return out
  if(act)return [['','Building… '+Math.round(act.step/act.steps*100)+'%  ·  stay close']]
  let s=lookShelter(),f=lookFire()
- if(slot===0){let t=lookWood();if(t)out.push(['Click','Chop '+(t.log?'fallen log':woodNames[t.grade].toLowerCase()+' tree')+(t.hits?' ('+t.hits+'/'+((t.log?2:3)+t.grade)+')':'')])}
+ if(slot===0){let t=lookWood();if(t)out.push(['Click','Chop '+(t.log?'the fallen log':'the tree')+' · '+(treeLogs(t)-(t.hits||0))+' logs left'])}
  if(slot===1){
   if(BUILD.on){
    let g=BUILD.ghost
-   if(g)out.push(g.ok?['Click','Build a lean-to · '+SHELTERS[0].cost+' '+woodNames[g.wood].toLowerCase()+' logs']:['','<span class="bad">Can\'t build: '+g.why+'</span>'])
+   if(g)out.push(g.ok?['Click','Build a lean-to · '+SHELTERS[0].cost+' logs']:['','<span class="bad">Can\'t build: '+g.why+'</span>'])
    out.push(['V','Rotate'],['Right-click','Cancel'])
   }else if(s){
    if(s.prog<1)out.push(['Click','Carry on building ('+Math.round(s.prog*100)+'%)'])
    else{
-    if(s.tier<2)out.push(['Click','Upgrade to '+SHELTERS[s.tier+1].n.toLowerCase()+' · '+upCost(s.tier,s.tier+1)+' '+woodNames[s.wood].toLowerCase()+' logs'])
+    if(s.tier<2)out.push(['Click','Upgrade to '+SHELTERS[s.tier+1].n.toLowerCase()+' · '+upCost(s.tier,s.tier+1)+' logs'])
     if(s.dur<WOODDUR[s.wood]-1)out.push([s.tier<2?'G':'Click','Repair · 1 log ('+Math.round(s.dur)+'/'+WOODDUR[s.wood]+')'])
    }
   }else out.push(['Click','Plan a shelter'])
  }
- // On the log seat: the fast-forward control, in the same line as every other prompt.
- if(seated){let hr=climate.hour,t=String(floor(hr)).padStart(2,'0')+':'+String(floor(hr%1*60)).padStart(2,'0');return seated.ff?[['Space','Stop  ·  ▶▶ Fast forwarding ×'+WAITX+'  ·  '+t],['F','Stand up']]:[['Space','Fast forward ×'+WAITX],['F','Stand up']]}
- if(atKeeperDoor())out.push(['F',doorOpen?'Close the door':'Open the door'])
- else{let n=nearNPC();if(n)out.push(['F','Talk to '+n.name])}
- let camp=campTarget();if(camp)out.push(campPrompt(camp))
- {let c=nearClue();if(c)out.push(['F',story().clues[c]?'Look again':'Examine'])}
- {let d=lookDowned();if(d)out.push(['F','Pick up the '+BIRDS[d.k].n.toLowerCase()])}
- let carc=lookCarcass(),bp=!carc&&lookBerries()
- if(bp)out.push(['F','Pick '+bp.name.toLowerCase()])
- if(carc)out.push([slot===2?'Click':'F','Butcher the '+carc.sp.n.toLowerCase()])
- else{let tp=lookTrap(),sg=!tp&&lookSign();if(tp)out.push(['F',trapPrompt(tp)]);else if(sg)out.push(['F',signLabel(sg)])}
+ if(seated)return out
+ let camp=null,carc=lookCarcass()
+ if(carc&&slot===2)out.push(['Click','Butcher the '+carc.sp.n.toLowerCase()])
  if(slot===3)out.push(weapon().cross?(XBOW.spanned?['Click','Loose a bolt']:['','Spanning the crossbow…']):['Hold','Draw · release to shoot'])
  if(slot===8&&ownsRod())out.push(...rodPrompt())
- if(slot===4&&!f)out.push(['Click','Light a fire · 1 log'])
- if(f&&!camp)out.push(['F','Add a log ('+(f.t>=60?Math.round(f.t/60)+' min':Math.round(f.t)+' s')+' left)'])
- if(!f&&!camp&&!carc&&canDrink())out.push(['F','Drink'])
+ if(slot===4&&!f&&!campTarget())out.push(['Click','Light a fire here · 1 log'])
  return out
 }
 // --- warmth ----------------------------------------------------------------------------------------
@@ -11528,6 +11766,8 @@ function canDrink(){
  return false
 }
 function vitalStep(dt){
+ // The developer view: never hungry, thirsty, cold or hurt (v2.76).
+ if(DEV.labels){vitals.health=vitals.food=vitals.water=100;warmth=max(warmth,100);return}
  if(flight)return
  let v=vitals,effort=running()&&keys.has('KeyW')?2:1
  v.food=max(0,v.food-dt*.049*effort)
@@ -11540,6 +11780,7 @@ function vitalStep(dt){
 }
 let lastWarmth=-1,lastSky=''
 function fieldHud(){
+ if(typeof settingsAudio==='function')settingsAudio()
  for(let k of ['health','food','water']){
   let el=$(k),value=Math.ceil(vitals[k])
   if(el.amount!==value){el.amount=value;el.style.setProperty('--value',value+'%');el.textContent=({health:'Health',food:'Hunger',water:'Water'})[k]+' '+value}
@@ -11556,7 +11797,7 @@ function fieldHud(){
  if(lastBar!==bar){
   lastBar=bar
   $('belt').innerHTML=SLOTS.map(([n,p],i)=>'<button title="'+n+'" data-slot="'+i+'" aria-pressed="'+(i===slot)+'"><small>'+((i+1)%10)+'</small>'+icon(p)+
-   (i>=5&&i<8?'<strong>'+expedition.logs[i-5]+'</strong>':'')+'</button>').join('')
+   (i===5?'<strong>'+expedition.logs[0]+'</strong>':'')+'</button>').join('')
  }
  if(lastWarmth!==w){
   lastWarmth=w
@@ -11566,8 +11807,15 @@ function fieldHud(){
  // Always on offer for now: O walks you home along the footpaths as a timelapse.
  let p=(zoomed?[['R','10× · let go to zoom out']]:prompts()).map(([k,t])=>(k?'<kbd>'+k+'</kbd>':'')+t).join('<i></i>')
  if(p!==lastPrompt){$('intent').innerHTML=p;$('intent').hidden=!p;lastPrompt=p}
+ // The numbered actions, big, just under the crosshair.
+ let A=zoomed||!active?[]:actions(),ah=A.map((a,i)=>'<div><kbd>'+(i+1)+'</kbd><span>'+a[0]+'</span></div>').join('')
+ if(ah!==lastActs){$('acts').innerHTML=ah;$('acts').hidden=!ah;lastActs=ah}
  document.body.classList.toggle('cold',warmth<30)
  $('frost').style.opacity=warmth<30?(1-warmth/30)*.45:0
+ // Warming up by a fire or in a shelter (v2.76): a soft amber glow round the edges, stronger the more heat
+ // you're getting and the colder you were; it fades as you reach full warmth.
+ {let heat=(climate.fireHeat||0)+(climate.shelterHeat||0),gl_=heat>0&&warmth<99.5&&active?min(.42,(.1+.016*heat)*(.35+.65*(1-warmth/100))):0
+  if(fieldHud.glow!==gl_.toFixed(2)){fieldHud.glow=gl_.toFixed(2);$('warmglow').style.opacity=gl_}}
  $('flash').style.opacity=climate.flash*.55
 }
 // --- sounds: OB's recordings, by place and by what's happening -------------------------------------
@@ -11679,10 +11927,18 @@ function summitBeacon(c){
 let spectator=null
 function leaveSpectator(){
  if(!spectator)return
- let s=spectator.saved
+ let s=spectator.saved,m=spectator.m
  spectator=null
- setFlight(s.flight)
  ;({x,y,z,yaw,pitch,vy,grounded,eyeHeight,bob,takeoff,zoomed,magnification}=s)
+ // You step off where the animal is (v2.76), a couple of metres to its side and facing it, not back where
+ // you started watching. Flying carries on only in the developer view.
+ if(m){
+  let best=null
+  for(let a of [PI/2,-PI/2,PI,0,PI*.75,-PI*.75]){let h=m.yaw+a,u=m.x+sin(h)*2.6,v=m.z-cos(h)*2.6;if(dryGround(u,v)&&!blocked(u,v)){best=[u,v];break}}
+  if(best){x=best[0];z=best[1]}else{x=m.x;z=m.z}
+  y=floorY(x,z);vy=0;grounded=true;yaw=Math.atan2(m.x-x,-(m.z-z));pitch=-.1
+ }
+ setFlight(!!(s.flight&&DEV.labels))
  keys.clear();$('watching').hidden=true
  refreshDetails(true)
 }
@@ -11804,10 +12060,12 @@ function placeViewpoints(){
 }
 placeViewpoints()
 let magnification=1,zoomed=false
-function cameraFocal(w,h){return min(1.64,1.23*w/h+.47)*(1-.09*sprintFov)*magnification}
+function cameraFocal(w,h){return min(1.64,1.23*w/h+.47)*(1-.09*sprintFov)*magnification/(typeof SETTINGS!=='undefined'?SETTINGS.fov:1)}
 function resetLens(){zoomed=false;magnification=1}
 let takeoff=0
 function setFlight(on){
+ // Flying is only for the developer view (v2.76).
+ if(on&&typeof DEV!=='undefined'&&!DEV.labels&&!spectator)on=false
  if(on!==flight){
   takeoff=on?Math.max(0,floorY(x,z)+36-y):0
   if(on&&takeoff>20)pitch=z< -300?-.32:-.16
@@ -12036,7 +12294,7 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
    for(let part of tile.parts)submit(part)
   }
  }
- if(!shadow){drawBirds();drawFish();drawFx();drawFalling();drawFauna(planes,mirror,level)
+ if(!shadow){drawBirds();drawFish();drawFx();drawFalling();drawCollapse();drawFauna(planes,mirror,level)
   // Night vision sees animals through trees and everything else: draw them again over the top.
   if(DEV.nv&&!mirror){gl.disable(gl.DEPTH_TEST);drawFauna(planes,mirror,level);drawBirds();gl.enable(gl.DEPTH_TEST)};if(!mirror){drawGhost();drawPrecip()}if(!mirror){drawTrails(planes,mirror,level);drawPaths(planes,mirror,level)}}
  if(liquid.length){
@@ -12311,7 +12569,7 @@ function renderView(t){
 }
 const collisions=new Map(),cell=(x,z)=>floor(x/16)*512+floor(z/16)
 function playerFloor(u,v){
- let top=max(floorY(u,v),keeperFloor(u,v))
+ let top=max(floorY(u,v),keeperFloor(u,v),houseFloor(u,v))
  for(let o of collisions.get(cell(u,v))||[])if(o.rings)top=max(top,rockTop(o,u,v))
  for(let o of BEDS.solid)if(o.rings)top=max(top,rockTop(o,u,v))
  if(outside(u,v)){
@@ -12413,7 +12671,7 @@ let steepWarned=0
 function slopeLimit(nx,nz){
  let run=hypot(nx-x,nz-z);if(run<1e-5)return [nx,nz]
  // The lookout's steps and deck are built to be climbed, whatever the mountain does underneath.
- if(keeperFloor(nx,nz)>-Infinity)return [nx,nz]
+ if(keeperFloor(nx,nz)>-Infinity||houseFloor(nx,nz)>-Infinity)return [nx,nz]
  let probe=max(run,.6),dx=(nx-x)/run,dz=(nz-z)/run
  let grade=(groundY(x+dx*probe,z+dz*probe)-groundY(x,z))/probe
  if(grade<=.55)return [nx,nz]
@@ -12556,7 +12814,7 @@ function turn(dx,dy){
   spectator.orbit+=dx*.0025/magnification
   spectator.tilt=max(-.08,min(1.25,spectator.tilt+dy*.0025/magnification));return
  }
- yaw+=dx*.0025/magnification;pitch=max(-1.49,min(1.49,pitch-dy*.0025/magnification))}
+ let k=.0025*SETTINGS.sens/magnification;yaw+=dx*k;pitch=max(-1.49,min(1.49,pitch-dy*k*(SETTINGS.invert?-1:1)))}
 document.onpointerlockchange=()=>{
  // Opening the chat frees the mouse without pausing (v2.67).
  if(!document.pointerLockElement&&!(typeof CHAT!=='undefined'&&CHAT.open)){
@@ -12615,6 +12873,8 @@ window.onkeydown=e=>{
   return
  }
  if(!ready||e.repeat)return
+ // Esc while spectating steps you off beside the animal (v2.76).
+ if(spectator&&k==='Escape'){leaveSpectator();return}
  if(spectator&&!['KeyT','Slash','Enter','KeyR','KeyM','Backquote'].includes(k))return
  if(sleeping)return
  // Walking home: O again stops where you are; Esc still pauses.
@@ -12628,6 +12888,7 @@ window.onkeydown=e=>{
  }
  if(k==='Escape'){if(!$('talk').hidden){closeTalk();return}if(!$('pack').hidden){toggleInventory();return}pause();closePanels();return}
  if(!$('pack').hidden&&k!=='KeyE'&&k!=='KeyI'&&k!=='Tab')return
+ if(k==='Escape'&&$('settings')&&!$('settings').hidden){$('settings').hidden=true;return}
  if(k==='KeyT'||k==='Slash'||k==='Enter'){e.preventDefault();openChat(k==='Slash'?'/':'');return}
  // E opens the pack, F uses what you look at, and R is held to zoom.
  if(k==='KeyE'||k==='KeyI'||k==='Tab'){e.preventDefault();toggleInventory();return}
@@ -12642,6 +12903,8 @@ window.onkeydown=e=>{
  if(k==='KeyN'){findWildlife();return}
  // Digits pick from the hotbar, crouching or not. (Shift+digit used to jump to a viewpoint, which sent
  // anyone who crouched while changing tool back to the start.)
+ // 1–5 do the numbered actions while any are on screen (v2.76); otherwise digits pick from the hotbar.
+ if(/^Digit[1-5]$/.test(k)&&typeof actions==='function'&&actions().length>=+k.slice(-1)){doAction(+k.slice(-1)-1);return}
  if(/^Digit[0-9]$/.test(k)){selectSlot((+k.slice(-1)+9)%10);return}
  if(!['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ControlLeft','KeyC','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))return
  if(k==='KeyW'){let now=performance.now();if(now-lastW<320)sprinting=true;lastW=now}
@@ -12780,7 +13043,7 @@ const COMMANDS={
  walkspeed:['<x>','Your own walking speed',a=>{speedK=max(.1,min(20,parseFloat(a[0])||1));say('Walking speed ×'+speedK)}],
  give:['<logs|matured|hardwood|all> [n]','Add timber to your hotbar',a=>{
   let k=(a[0]||'all').toLowerCase(),n=parseInt(a[1])||20,idx={logs:0,normal:0,log:0,matured:1,mature:1,hardwood:2,hard:2}[k]
-  if(k==='all'){for(let i=0;i<3;i++)expedition.logs[i]+=n}else if(idx!=null)expedition.logs[idx]+=n;else return say('Usage: /give logs 20 · /give hardwood 10 · /give all 30')
+  if(k==='all'||idx!=null)expedition.logs[0]+=n;else return say('Usage: /give logs 20 · /give hardwood 10 · /give all 30')
   saveCamp();say('Added '+n+' '+(k==='all'?'of each kind of log':k+' logs'))}],
  build:['<lean-to|bivouac|cabin>','Put up a finished shelter in front of you',a=>{
   let t={'lean-to':0,leanto:0,lean:0,bivouac:1,cabin:2,'log':2,lodge:2}[(a[0]||'lean-to').toLowerCase()]??0
@@ -12958,7 +13221,7 @@ function drawInventory(){
  if(!invDirty||$('pack').hidden)return
  invDirty=false
  let cells=expedition.inv.map((s,i)=>s?'<button data-i="'+i+'" title="'+ITEMS[s.id].n+'"><img src="'+LOOT_FILES[ITEMS[s.id].icon]+'" alt=""><b>'+s.n+'</b></button>':'<button data-i="'+i+'" class="empty"></button>').join('')
- let logs=expedition.logs.map((n,k)=>n?'<span>'+n+' '+woodNames[k].toLowerCase()+' logs</span>':'').join('')
+ let logs=expedition.logs[0]?'<span>'+expedition.logs[0]+' logs</span>':''
  $('packGrid').innerHTML=cells
  $('packInfo').innerHTML=(logs||'<span>No logs</span>')+'<span>'+expedition.inv.filter(Boolean).length+' / '+PACK_SLOTS+' slots</span>'
 }
@@ -13011,6 +13274,26 @@ function remainsModel(){
   for(let j=0;j<3;j++){X.reset();let a=rng()*tau,d=r.s*(.6+rng()*.6),u=r.u+cos(a)*d,v=r.v+sin(a)*d;X.t(u,groundY(u,v)+.04,v);X.r(1,rng()*3);box(-.025,0,-.2*k,.025,.04,.2*k,b);box(-.05,0,.17*k,.05,.05,.24*k,b)}
  }
 }
+// Pick-ups (v2.76): what you've just got slides in at the right, above the hotbar, with its picture, name
+// and how many; more of the same adds to its count and gives it a little bump; each fades after a few
+// seconds. Everything that goes into the pack shows here, and logs too.
+const GOT=new Map()
+function gotLoot(id,n){try{gotLoot_(id,n)}catch(e){}}
+function gotLoot_(id,n){
+ if(!n||typeof document==='undefined'||!$('gotbox'))return
+ let g=GOT.get(id),name=id==='logs'?'Logs':ITEMS[id]?.n||id
+ let pic=id==='logs'?icon('tools/logs'):ITEMS[id]?'<img src="'+LOOT_FILES[ITEMS[id].icon]+'" alt="">':''
+ if(!g){
+  let el=document.createElement('div');el.className='got'
+  el.innerHTML='<span class="gpic">'+pic+'</span><span class="gname">'+name+'</span><b></b>'
+  $('gotbox').append(el);g={el,n:0};GOT.set(id,g)
+ }
+ g.n+=n;g.el.querySelector('b').textContent='+'+g.n
+ g.el.classList.remove('bump');void g.el.offsetWidth;g.el.classList.add('bump')
+ clearTimeout(g.t);g.t=setTimeout(()=>{g.el.classList.add('out');setTimeout(()=>{g.el.remove();GOT.delete(id)},400)},3200)
+ while($('gotbox').children.length>5){let f=$('gotbox').firstChild;for(let [k,v] of GOT)if(v.el===f)GOT.delete(k);f.remove()}
+}
+{let add0=invAdd;invAdd=function(id,n=1){let k=add0(id,n);if(k)gotLoot(id,k);return k}}
 </script>
 <script>
 // ===== sign.js =====
@@ -14640,6 +14923,50 @@ COMMANDS.quest=['[quest] [step]','Developer: lists the main quests, or jumps the
 })()
 </script>
 <script>
+// ===== settings.js =====
+// ===== settings.js =====
+// Settings (v2.76), on the Esc screen and kept between visits: view distance (how far the forests are
+// drawn: the biggest thing for speed), mouse sensitivity, field of view, invert mouse Y, and volume.
+const SETTINGS={view:1,sens:1,fov:1,invert:false,vol:.8}
+try{Object.assign(SETTINGS,JSON.parse(localStorage.getItem('fells.settings')||'{}'))}catch(e){}
+const VIEW_STEPS=[[.6,'Short'],[.8,'Medium'],[1,'Normal'],[1.25,'Far'],[1.5,'Very far']]
+function saveSettings(){try{localStorage.setItem('fells.settings',JSON.stringify(SETTINGS))}catch(e){}}
+// All sound goes through one volume control: the game's audio context is given a master gain in place of
+// its speakers.
+function settingsAudio(){
+ if(typeof audio==='undefined'||!audio)return
+ if(!audio.__master){
+  let g=audio.createGain();g.connect(audio.destination)
+  try{Object.defineProperty(audio,'destination',{value:g,configurable:true})}catch(e){}
+  audio.__master=g
+ }
+ audio.__master.gain.value=SETTINGS.vol
+}
+function settingsUI(){
+ if(typeof document==='undefined'||!$('settings'))return
+ let v=VIEW_STEPS.reduce((b,s)=>abs(s[0]-SETTINGS.view)<abs(b[0]-SETTINGS.view)?s:b)
+ $('setView').value=VIEW_STEPS.indexOf(v);$('setViewV').textContent=v[1]
+ $('setSens').value=SETTINGS.sens;$('setSensV').textContent=Math.round(SETTINGS.sens*100)+'%'
+ $('setFov').value=SETTINGS.fov;$('setFovV').textContent=SETTINGS.fov<.95?'Narrow':SETTINGS.fov>1.15?'Wide':SETTINGS.fov>1.05?'Wider':'Normal'
+ $('setVol').value=SETTINGS.vol;$('setVolV').textContent=Math.round(SETTINGS.vol*100)+'%'
+ $('setInv').checked=!!SETTINGS.invert
+}
+;(()=>{
+ if(typeof document==='undefined'||!$('settings'))return
+ const on=(id,f)=>$(id).addEventListener('input',e=>{f(e.target);saveSettings();settingsUI();settingsAudio()})
+ on('setView',t=>{SETTINGS.view=VIEW_STEPS[+t.value][0];if(typeof refreshDetails==='function')setTimeout(()=>refreshDetails(true),50)})
+ on('setSens',t=>SETTINGS.sens=+t.value)
+ on('setFov',t=>SETTINGS.fov=+t.value)
+ on('setVol',t=>SETTINGS.vol=+t.value)
+ $('setInv').addEventListener('change',e=>{SETTINGS.invert=e.target.checked;saveSettings()})
+ for(let el of $('settings').querySelectorAll('input'))el.addEventListener('keydown',e=>e.stopPropagation())
+ $('settingsBtn').onclick=e=>{e.stopPropagation();$('settings').hidden=false;settingsUI()}
+ $('setClose').onclick=e=>{e.stopPropagation();$('settings').hidden=true}
+ $('settings').onclick=e=>e.stopPropagation()
+ settingsUI()
+})()
+</script>
+<script>
 // ===== avatar.js =====
 // ===== avatar.js =====
 // Other players in multiplayer (v2.72): the traveller model, posed by a skeleton of its own. Each arm
@@ -14987,7 +15314,7 @@ function netApply(e,quiet){
  if(!L)return
  let arr=L.get(),at=arr.findIndex(o=>o.nid===rest)
  if(d==null){
-  if(at>=0){let o=arr[at];if(o.gb)try{gl.deleteBuffer(o.gb.buf)}catch(x){};arr.splice(at,1)}
+  if(at>=0){let o=arr[at];if(o.gb)try{gl.deleteBuffer(o.gb.buf)}catch(x){};arr.splice(at,1);if(p==="sh"&&o.prog>=1&&o.dur<45&&typeof collapseShelter==='function')collapseShelter(o)}
   NET_SENT.delete(e.k)
  }else{
   let o=arr[at]

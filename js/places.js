@@ -134,7 +134,17 @@ function house(u,v,yaw,w,d,wallH,roof,seed,style='timber',sampleGround=groundY){
  const timber=VC.beam,glass=rgb(0xffbe63),snowy=seed.startsWith('frostgate'),port=seed.startsWith('gullhaven')
  let accent=port?rgb(0x38616a):rgb([0x81362a,0x456256,0x3e5262,0x99652e][floor(rng()*4)])
  if(style==='timber')wall=mul(wall,.8+rng()*.19)
- B(0,wallH/2,0,w,wallH/2,d,wall)
+ // Houses you can walk into (v2.76): four walls with a doorway in the front, a plank floor; anything too
+ // small to stand in (sheds) stays a solid block.
+ const room=w>=2.5&&d>=2.2&&wallH>=2.6,T=.14,DW=.62,DH=2.15
+ if(!room)B(0,wallH/2,0,w,wallH/2,d,wall)
+ else{
+  B(0,wallH/2,-d+T,w,wallH/2,T,wall)
+  for(let t of [-1,1]){B(t*(w-T),wallH/2,0,T,wallH/2,d,wall);B(t*(w+DW)/2,wallH/2,d-T,(w-DW)/2,wallH/2,T,wall)}
+  B(0,(wallH+DH)/2,d-T,DW,(wallH-DH)/2,T,wall)
+  B(0,.03,0,w-T*2,.03,d-T*2,rgb(0x8a6a48))
+  for(let i=-w+.5;i<w-.3;i+=.62)B(i,.062,0,.012,.004,d-T*2,rgb(0x6a5036))
+ }
  let rh=d*(stilt?1.24:port?.82:1.03+rng()*.31),e=d+(stilt?.94:.54),W=w+.46,H=wallH+rh
  let col=snowy?rgb(0xd4d6e1):port||style==='stone'?VC.slate:stilt?VC.palm:roof
  for(let s of [-1,1]){
@@ -180,13 +190,21 @@ function house(u,v,yaw,w,d,wallH,roof,seed,style='timber',sampleGround=groundY){
   beam(R(-W,1),R(W,1),.19,.2,timber)
  }
  B(0,H,0,W+.17,.13,.124,VC.logd)
+ let ci=0
  if(!stilt){
-  let ci=w*(rng()>.5?.57:-.57)
+  ci=w*(rng()>.5?.57:-.57)
   B(ci,H-.42,-d*.37,.36,rh*.56+.27,.37,VC.stone2)
   B(ci,H+rh*.56-.2,-d*.37,.435,.11,.45,VC.stone)
  }
- B(0,1.09,d+.1,.71,1.1,.135,timber)
- villageLeaf((x,y,z,...args)=>B(x,y,d+.223+z,...args),rng,glass)
+ if(!room){
+  B(0,1.09,d+.1,.71,1.1,.135,timber)
+  villageLeaf((x,y,z,...args)=>B(x,y,d+.223+z,...args),rng,glass)
+ }else{
+  // The door stands open, swung in against the wall; a frame round the doorway.
+  B(-DW-.04,1.09,d-T*2-.66,.05,1.06,.6,VC.door)
+  for(let t of [-1,1])B(t*(DW+.06),DH/2,d,.07,DH/2,.2,timber)
+  B(0,DH+.06,d,DW+.13,.07,.2,timber)
+ }
  for(let i of [-.82,.82])beam(P(i,1.88,d),P(i,2.31,d+.77),.09,.09,timber)
  quad(P(-1,2.58,d),P(1,2.58,d),P(1,2.31,d+.86),P(-1,2.31,d+.86),col)
  B(0,2.3,d+.86,1.03,.072,.074,timber)
@@ -198,8 +216,119 @@ function house(u,v,yaw,w,d,wallH,roof,seed,style='timber',sampleGround=groundY){
   B(1.35,1.94,d+1,.062,.46,.38,dye)
   for(let t of [-1,1])for(let q of [-1,1])beam(P(1.35+t*.07,1.94,d+1+q*.24),P(1.35+t*.07,2.25,d+1),.052,.05,glass)
  }
- let door=P(0,0,d+(stilt?2.7:1.3))
- return {solid:{u,v,yaw,w:w+.2,d:d+(stilt?.8:.2)},door:[door[0],door[2],yaw]}
+ let door=P(0,0,d+(stilt?2.7:1.3)),R=null
+ if(room)R=houseInside({P,B,u,v,yaw,w,d,wallH,base,lo,ci,stilt,style,rng,accent,glass,timber,T,DW,sampleGround})
+ return {solid:{u,v,yaw,w:w+.2,d:d+(stilt?.8:.2),room:R},door:[door[0],door[2],yaw]}
+}
+// Inside a house (v2.76). The hearth under the chimney; in a bigger house a loft at the far end from it,
+// reached by a staircase along the back wall, with a bed up there; a table with stools, a shelf of jars,
+// a rug, a lantern; windows that glow from inside. Returns what walking about inside needs: walls, door,
+// floor heights, the stairs, the loft, and what's in the way.
+function houseInside(o){
+ let {P,B,w,d,wallH,base,lo,ci,stilt,rng,accent,glass,timber,T,DW}=o
+ let wood=rgb(0x7a5838),dark=rgb(0x4e3622),cloth=mul(accent,1.1),stone=VC.stone2,items=[]
+ const block=(i,k,hw,hd,top=1)=>items.push([i,k,hw,hd,top])
+ let ls=ci>0?-1:1
+ // Hearth under the chimney, on the back wall.
+ if(!stilt){
+  let hx=ci,hz=-d+T*2+.42
+  B(hx,.5,hz,.78,.5,.42,stone);B(hx,.3,hz+.18,.42,.2,.26,rgb(0x2a1e18));B(hx,.2,hz+.25,.3,.08,.16,glass)
+  B(hx,1.06,hz+.05,.92,.06,.5,stone)
+  block(hx,hz,.85,.5)
+ }
+ // A loft and its stairs, where there's room to stand under the roof.
+ let loft=null,stairs=null
+ if(w>=3.6&&d>=2.8&&wallH>=3.2){
+  let H=min(wallH-.9,2.4),L=min(2.4,w*.42),n=Math.ceil(H/.24),rise=H/n,tread=.3,x0=w-T*2-L,zb=-d+T*2,zw=.9
+  loft={ls,L,H}
+  B(ls*(w-T*2-L/2),H-.06,0,L/2,.06,d-T*2,rgb(0x8a6a48))
+  // the rail along the loft's open edge, open where the stairs arrive
+  for(let k=-d+T*2+zw+.15;k<=d-T*2;k+=.7)beam(P(ls*x0,H,k),P(ls*x0,H+.95,k),.05,.05,timber)
+  beam(P(ls*x0,H+.95,-d+T*2+zw+.15),P(ls*x0,H+.95,d-T*2-.1),.06,.06,timber)
+  // posts under the loft
+  for(let k of [-d*.5,d*.5])beam(P(ls*x0,0,k),P(ls*x0,H-.1,k),.1,.1,dark)
+  // the stairs: step i (1…n) rises to i·rise, the top one beside the loft
+  // step i (1…n) rises to i·rise; the top one meets the loft's edge, the bottom one is furthest into the room
+  for(let i=1;i<=n;i++){let xi=x0-((n-i)*tread+tread/2);B(ls*xi,i*rise/2,zb+zw/2,tread/2,i*rise/2,zw/2,mul(wood,.92+.1*(i%2)))}
+  stairs={ls,x0,n,rise,tread,zb,zw}
+  // a bed in the loft: frame, straw mattress, blanket, pillow
+  let bx=ls*(w-T*2-L/2),bz=d*.15
+  B(bx,H+.18,bz,.5,.12,1,dark);B(bx,H+.33,bz,.46,.06,.96,rgb(0xcab48a));B(bx,H+.38,bz+.15,.47,.03,.72,cloth);B(bx,H+.4,bz-.78,.32,.06,.16,rgb(0xe8e0d0))
+ }else{
+  // No loft: the bed downstairs, in the far corner from the hearth.
+  let bx=ls*(w-T*2-.55),bz=-d+T*2+1.05
+  B(bx,.2,bz,.5,.12,1,dark);B(bx,.35,bz,.46,.06,.96,rgb(0xcab48a));B(bx,.4,bz+.15,.47,.03,.72,cloth);B(bx,.42,bz-.78,.32,.06,.16,rgb(0xe8e0d0))
+  block(bx,bz,.55,1.05)
+ }
+ // The table and two stools, on the hearth's side of the room, towards the front.
+ let tx=-ls*min(w*.42,w-T*2-1.1),tz=d*.18
+ B(tx,.76,tz,.62,.04,.42,wood);for(let i of [-1,1])for(let k of [-1,1])B(tx+i*.52,.37,tz+k*.32,.04,.37,.04,dark)
+ B(tx-.15,.82,tz,.06,.05,.06,rgb(0x8a8478));B(tx+.2,.81,tz-.1,.09,.03,.09,rgb(0xd8c8a8))
+ block(tx,tz,.68,.48)
+ for(let k of [-1,1]){B(tx,.24,tz+k*.75,.18,.24,.18,wood)}
+ // A shelf of jars on the side wall, and a barrel.
+ let sx=-ls*(w-T*2-.14)
+ B(sx,1.55,-d*.1,.13,.025,.7,wood);for(let j=0;j<4;j++)B(sx,1.66,-d*.1-.5+j*.33,.06,.09,.06,mul(rgb([0x6e8a6a,0xb88a4a,0x8a5a4a,0x7a7a9a][j]),.9))
+ B(sx+ls*.25,.45,d-T*2-.5,.3,.45,.3,mul(wood,.85));block(sx+ls*.25,d-T*2-.5,.35,.35)
+ // A rug, and a lantern hanging from the tie-beam.
+ B(0,.07,d*.15,min(1.2,w*.3),.008,min(.8,d*.3),mul(accent,.75))
+ beam(P(0,wallH-.05,0),P(0,wallH-.6,0),.015,.015,dark);B(0,wallH-.7,0,.1,.12,.1,glass)
+ // Windows that glow from inside.
+ for(let s of [-1,1])for(let i of [-w*.65,w*.65])B(i,wallH*.59,s*(d-T*2-.01),.41,.52,.008,glass)
+ // Steps up to the door.
+ // Steps up to the door: step i of n tops out at base − i·drop/(n+1). Stilt houses have their own log steps.
+ let steps
+ if(stilt)steps={n:5,drop:1.92,deep:.32,start:d+.75}
+ else{
+  let fp=P(0,0,d+.9),gF=o.sampleGround(fp[0],fp[2]),drop=base-gF,ns=max(0,Math.ceil(drop/.24)-1)
+  steps={n:ns,drop,deep:.32,start:d+.16}
+  for(let i=1;i<=ns;i++){let top=-i*drop/(ns+1),bot=-drop-.3;B(0,(top+bot)/2,d+.16+(i-.5)*.32,DW+.2,(top-bot)/2,.16,mul(VC.stone,.95+.08*(i%2)))}
+ }
+ if(loft)for(let k of [-d*.5,d*.5])block(ls*(w-T*2-loft.L),k,.13,.13)
+ return {u:o.u,v:o.v,yaw:o.yaw,w,d,wallH,base,T,DW,items,loft,stairs,steps,stilt}
+}
+// Walking about inside: the floor under you (with the stairs, the loft once you're up, the front steps)...
+function houseFloor(u,v){
+ let best=-Infinity
+ for(let p of PLACES){
+  if(!p.ready||!p.solid||abs(u-p.u)>p.keep+30||abs(v-p.v)>p.keep+30)continue
+  for(let b of p.solid){
+   let R=b.room;if(!R)continue
+   let dx=u-R.u,dz=v-R.v,c=cos(R.yaw),s=sin(R.yaw),lx=dx*c+dz*s,lz=-dx*s+dz*c
+   if(abs(lx)>R.w+.3||lz<-R.d-.3||lz>R.d+3)continue
+   let f=-Infinity
+   if(abs(lx)<R.w-R.T&&abs(lz)<R.d-R.T*.5)f=R.base+.06
+   else if(abs(lx)<R.DW&&lz>=R.d-R.T*.5&&lz<R.d+.2)f=R.base+.06
+   else if(R.stilt&&abs(lx)<R.DW+.3&&lz>=R.d+.2&&lz<R.steps.start)f=R.base
+   else if(abs(lx)<R.DW+.2&&lz>=R.steps.start&&R.steps.n){let i=floor((lz-R.steps.start)/R.steps.deep)+1;if(i<=R.steps.n)f=R.base-i*R.steps.drop/(R.steps.n+1)}
+   let S=R.stairs
+   if(S&&f>-Infinity&&lz>S.zb&&lz<S.zb+S.zw){let ax=lx*S.ls,i=S.n-floor((S.x0-ax)/S.tread);if(ax<=S.x0&&i>=1&&i<=S.n)f=max(f,R.base+i*S.rise)}
+   let L=R.loft
+   if(L&&f>-Infinity&&lx*L.ls>R.w-R.T*2-L.L-.02&&y>R.base+L.H-.75)f=R.base+L.H
+   best=max(best,f)
+  }
+ }
+ return best
+}
+// …and what's in the way: the walls (the doorway open), the furniture, the stair's sides and the loft's rail.
+function roomBlocked(R,u,v){
+ let dx=u-R.u,dz=v-R.v,c=cos(R.yaw),s=sin(R.yaw),lx=dx*c+dz*s,lz=-dx*s+dz*c,ax=abs(lx)
+ if(ax>R.w+.3||abs(lz)>R.d+.3)return false
+ let pad=.22,wt=R.T*2
+ if(ax>R.w-wt-pad&&ax<R.w+.3)return true
+ if(lz<-R.d+wt+pad)return true
+ if(lz>R.d-wt-pad&&lz<R.d+.3&&ax>R.DW-.24)return true
+ let up=y>R.base+1.2
+ if(!up)for(let [i,k,hw,hd] of R.items)if(abs(lx-i)<hw+pad&&abs(lz-k)<hd+pad)return true
+ let S=R.stairs,L=R.loft
+ if(S){
+  let sx=lx*S.ls
+  // the stairs' open side: you can't step up onto a high step from beside it
+  if(lz>S.zb&&lz<S.zb+S.zw+pad&&sx<=S.x0){let i=S.n-floor((S.x0-sx)/S.tread);if(i>=1&&R.base+i*S.rise-y>.43&&lz>S.zb+S.zw-.05)return true}
+  // up in the loft: the rail, except where the stairs come up
+  if(L&&up&&abs(sx-S.x0)<.18&&lz>S.zb+S.zw+.1)return true
+ }
+ return false
 }
 function stall(u,v,yaw,seed,g=groundY(u,v)){
  let rng=random('stall'+seed),c=cos(yaw),s=sin(yaw)
@@ -561,7 +690,7 @@ function villageBlocked(u,v){
  for(let p of PLACES){
   if(p.kind==="lookout"){if(keeperBlocked(u-p.u,v-p.v))return true;continue}
   if(!p.ready||abs(u-p.u)>p.keep+20&&p.kind!=='lookout'||abs(v-p.v)>max(p.keep,20)+20)continue
-  for(let b of p.solid){let dx=u-b.u,dz=v-b.v,c=cos(b.yaw),s=sin(b.yaw),lx=dx*c+dz*s,lz=-dx*s+dz*c;if(abs(lx)<b.w+.25&&abs(lz)<b.d+.25)return true}
+  for(let b of p.solid){if(b.room){if(roomBlocked(b.room,u,v))return true;continue}let dx=u-b.u,dz=v-b.v,c=cos(b.yaw),s=sin(b.yaw),lx=dx*c+dz*s,lz=-dx*s+dz*c;if(abs(lx)<b.w+.25&&abs(lz)<b.d+.25)return true}
  }
  return false
 }

@@ -103,7 +103,7 @@ function drawInventory(){
  if(!invDirty||$('pack').hidden)return
  invDirty=false
  let cells=expedition.inv.map((s,i)=>s?'<button data-i="'+i+'" title="'+ITEMS[s.id].n+'"><img src="'+LOOT_FILES[ITEMS[s.id].icon]+'" alt=""><b>'+s.n+'</b></button>':'<button data-i="'+i+'" class="empty"></button>').join('')
- let logs=expedition.logs.map((n,k)=>n?'<span>'+n+' '+woodNames[k].toLowerCase()+' logs</span>':'').join('')
+ let logs=expedition.logs[0]?'<span>'+expedition.logs[0]+' logs</span>':''
  $('packGrid').innerHTML=cells
  $('packInfo').innerHTML=(logs||'<span>No logs</span>')+'<span>'+expedition.inv.filter(Boolean).length+' / '+PACK_SLOTS+' slots</span>'
 }
@@ -156,3 +156,23 @@ function remainsModel(){
   for(let j=0;j<3;j++){X.reset();let a=rng()*tau,d=r.s*(.6+rng()*.6),u=r.u+cos(a)*d,v=r.v+sin(a)*d;X.t(u,groundY(u,v)+.04,v);X.r(1,rng()*3);box(-.025,0,-.2*k,.025,.04,.2*k,b);box(-.05,0,.17*k,.05,.05,.24*k,b)}
  }
 }
+// Pick-ups (v2.76): what you've just got slides in at the right, above the hotbar, with its picture, name
+// and how many; more of the same adds to its count and gives it a little bump; each fades after a few
+// seconds. Everything that goes into the pack shows here, and logs too.
+const GOT=new Map()
+function gotLoot(id,n){try{gotLoot_(id,n)}catch(e){}}
+function gotLoot_(id,n){
+ if(!n||typeof document==='undefined'||!$('gotbox'))return
+ let g=GOT.get(id),name=id==='logs'?'Logs':ITEMS[id]?.n||id
+ let pic=id==='logs'?icon('tools/logs'):ITEMS[id]?'<img src="'+LOOT_FILES[ITEMS[id].icon]+'" alt="">':''
+ if(!g){
+  let el=document.createElement('div');el.className='got'
+  el.innerHTML='<span class="gpic">'+pic+'</span><span class="gname">'+name+'</span><b></b>'
+  $('gotbox').append(el);g={el,n:0};GOT.set(id,g)
+ }
+ g.n+=n;g.el.querySelector('b').textContent='+'+g.n
+ g.el.classList.remove('bump');void g.el.offsetWidth;g.el.classList.add('bump')
+ clearTimeout(g.t);g.t=setTimeout(()=>{g.el.classList.add('out');setTimeout(()=>{g.el.remove();GOT.delete(id)},400)},3200)
+ while($('gotbox').children.length>5){let f=$('gotbox').firstChild;for(let [k,v] of GOT)if(v.el===f)GOT.delete(k);f.remove()}
+}
+{let add0=invAdd;invAdd=function(id,n=1){let k=add0(id,n);if(k)gotLoot(id,k);return k}}

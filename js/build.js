@@ -5,21 +5,25 @@
 // until you come back. Every shelter starts as a lean-to and is upgraded where it stands: a bivouac, then a
 // log cabin, each from the same kind of wood. Better wood lasts longer; storms wear shelters down and a
 // repair takes one log. In front of each one is a fire patch. Sleep in a shelter at night to wake at dawn.
+// One kind of log (v2.76): a lean-to takes 12, and each upgrade 12 more.
 const SHELTERS=[
- {n:'Lean-to',cost:6,ob:0,heat:5,cold:-8},
- {n:'Bivouac',cost:12,ob:2,heat:9,cold:-25},
- {n:'Log cabin',cost:20,ob:4,heat:15,cold:-55}]
-const WOODLOG=['logs','mature_logs','hardwood_logs'],WOODDUR=[150,240,380],PITOFF=[2.3,2.4,2.8]
+ {n:'Lean-to',cost:12,ob:0,heat:5,cold:-8},
+ {n:'Bivouac',cost:24,ob:2,heat:9,cold:-25},
+ {n:'Log cabin',cost:36,ob:4,heat:15,cold:-55}]
+const WOODLOG=['logs','logs','logs'],WOODDUR=[240,240,240],PITOFF=[2.3,2.4,2.8]
 const upCost=(from,to)=>SHELTERS[to].cost-SHELTERS[from].cost
 const BUILD={on:false,rot:0,ghost:null,gb:null,gkey:''}
 let act=null
+// Old saves (v2.76): the three log piles become one, and every shelter is plain wood.
+if(expedition.logs&&(expedition.logs[1]||expedition.logs[2])){expedition.logs=[expedition.logs[0]+expedition.logs[1]+expedition.logs[2],0,0]}
 if(!expedition.shelters){
  // Shelters from the earlier save format carry over, finished.
  expedition.shelters=(expedition.camps||[]).map(c=>({u:c.u,v:c.v,g:c.g,a:c.a+PI,tier:min(2,c.level||0),wood:min(2,c.level||0),prog:1,dur:WOODDUR[min(2,c.level||0)]}))
  delete expedition.camps
 }
+for(let s of expedition.shelters)if(s.wood){s.wood=0;s.dur=min(s.dur,WOODDUR[0])}
 expedition.fires=expedition.fires||[]
-function woodFor(n){for(let k=2;k>=0;k--)if(expedition.logs[k]>=n)return k;return -1}
+function woodFor(n){return expedition.logs[0]>=n?0:-1}
 const toLocal=(s,px,pz)=>{let dx=px-s.u,dz=pz-s.v;return [dx*cos(s.a)+dz*sin(s.a),-dx*sin(s.a)+dz*cos(s.a)]}
 const toWorld=(s,lx,lz)=>[s.u+lx*cos(s.a)-lz*sin(s.a),s.v+lx*sin(s.a)+lz*cos(s.a)]
 const kindOf=s=>s.tier
@@ -36,8 +40,8 @@ function ghostCalc(){
  if(ok&&hi-lo>1.5){ok=false;why='too steep here'}
  if(ok)for(let s of expedition.shelters)if(hypot(s.u-fx,s.v-fz)<5){ok=false;why='too close to another shelter';break}
  if(ok&&solidNear(fx,fz,1.9)){ok=false;why='trees or rocks in the way'}
- let wood=woodFor(SHELTERS[0].cost)
- if(ok&&wood<0){ok=false;why='needs '+SHELTERS[0].cost+' logs of one kind'}
+ let wood=expedition.logs[0]>=SHELTERS[0].cost?0:-1
+ if(ok&&wood<0){ok=false;why='needs '+SHELTERS[0].cost+' logs'}
  return {u:fx,v:fz,g:isFinite(lo)?(lo+hi)/2:y,a,tier:0,wood:max(0,wood),ok,why}
 }
 // Trunks, stones and roosts close to a spot.
@@ -156,25 +160,25 @@ function hammerClick(){
  BUILD.on=false;BUILD.ghost=null
  let sh={u:g.u,v:g.v,g:g.g,a:g.a,tier:0,wood:g.wood,prog:0,step:0,dur:WOODDUR[g.wood]}
  expedition.shelters.push(sh);clearScrub(sh.u,sh.v)
- notice('You set out a lean-to frame in '+woodNames[g.wood].toLowerCase()+' logs')
+ notice('You set out a lean-to frame')
  startWork(sh,'build')
 }
 function startWork(s,k){
  if(k==='up'){
   let to=s.tier+1,n=upCost(s.tier,to)
-  if(expedition.logs[s.wood]<n)return notice('Upgrading to a '+SHELTERS[to].n.toLowerCase()+' needs '+n+' '+woodNames[s.wood].toLowerCase()+' logs')
+  if(expedition.logs[s.wood]<n)return notice('Upgrading to a '+SHELTERS[to].n.toLowerCase()+' needs '+n+' logs')
   act={k,s,to,step:0,steps:n,timer:1.2}
   notice('You start upgrading to a '+SHELTERS[to].n.toLowerCase())
  }else{
   let steps=SHELTERS[s.tier].cost,step=Math.round(s.prog*steps)
-  if(!expedition.logs[s.wood])return notice('You need '+woodNames[s.wood].toLowerCase()+' logs to carry on')
+  if(!expedition.logs[s.wood])return notice('You need logs to carry on')
   act={k,s,step,steps,timer:1.2}
  }
 }
 function repair(s){
  let max_=WOODDUR[s.wood]
  if(s.dur>=max_-1)return notice('It\'s in good repair')
- if(!expedition.logs[s.wood])return notice('Repairs need '+woodNames[s.wood].toLowerCase()+' logs, the wood it was built from')
+ if(!expedition.logs[s.wood])return notice('Repairs need a log')
  expedition.logs[s.wood]--;s.dur=min(max_,s.dur+50);swingTool();chips(s.u,s.g+1,s.v,6)
  notice('You patch up the shelter ('+Math.round(s.dur)+'/'+max_+')');saveCamp()
 }
@@ -184,7 +188,7 @@ function workStep(dt){
  if(hypot(s.u-x,s.v-z)>4.6||flight){notice(a.k==='up'?'You leave the upgrade half done':'The frame stands half-built. Come back to finish it');act=null;return}
  if((a.timer-=dt)>0)return
  a.timer=1.6
- if(!expedition.logs[s.wood]){notice('You\'ve run out of '+woodNames[s.wood].toLowerCase()+' logs. The frame stands half-built');act=null;return}
+ if(!expedition.logs[s.wood]){notice('You\'ve run out of logs. The frame stands half-built');act=null;return}
  expedition.logs[s.wood]--;a.step++;swingTool();chips(s.u+(Math.random()-.5)*2,s.g+.6+Math.random(),s.v+(Math.random()-.5)*2,7)
  if(typeof knock==='function')knock()
  if(a.k==='up'){
@@ -207,9 +211,37 @@ function shelterWear(dt){
   s.dur-=1.2*hours*per*fire
   if(s.dur<=0){
    expedition.shelters.splice(i,1);if(s.gb)gl.deleteBuffer(s.gb.buf);shadowWant=true
+   collapseShelter(s)
    notice('A '+SHELTERS[s.tier].n.toLowerCase()+' has collapsed in the weather');saveCamp()
   }
  }
+}
+// A shelter worn to nothing falls in (v2.76): it shudders, lurches, then topples over sideways and sinks,
+// with splinters, dust and a crash, and is gone.
+const COLLAPSING=[]
+function collapseShelter(s){
+ if(hypot(s.u-x,s.v-z)>300)return
+ let f=bake(OBM.shelter({tier:SHELTERS[s.tier].ob,prog:1,log:WOODLOG[s.wood||0]}),{u:0,v:0,g:0,a:s.a},-.02)
+ let gb={buf:gl.createBuffer(),length:f.length/4}
+ gl.bindBuffer(gl.ARRAY_BUFFER,gb.buf);gl.bufferData(gl.ARRAY_BUFFER,f,gl.STATIC_DRAW)
+ COLLAPSING.push({gb,u:s.u,v:s.v,g:s.g,dir:s.a+(Math.random()<.5?PI/2:-PI/2)+(Math.random()-.5)*.6,t0:performance.now(),big:s.tier,chip:0})
+ sfx('treefall',.7*max(.2,1-hypot(s.u-x,s.v-z)/200),.8)
+}
+function drawCollapse(){
+ if(!COLLAPSING.length)return
+ let now=performance.now()
+ gl.uniform1f(geo.objOn,1)
+ for(let i=COLLAPSING.length-1;i>=0;i--){
+  let c=COLLAPSING[i],k=(now-c.t0)/1000
+  if(k>4){gl.deleteBuffer(c.gb.buf);COLLAPSING.splice(i,1);continue}
+  // A shudder, then over it goes, faster and faster, and down into the ground.
+  let a=k<.45?.035*sin(k*70):min(1.38,(k-.45)**2*2.4)+(k>1.3?-.04*sin(min(1,(k-1.3)/.4)*PI):0)
+  let sink=max(0,k-.7)*(k>2.4?1.6:.55)
+  if(k<1.8&&now-c.chip>110){c.chip=now;chips(c.u+(Math.random()-.5)*2.5,c.g+.4+Math.random()*1.4,c.v+(Math.random()-.5)*2.5,k>1.1?10:4,[.55,.45,.35])}
+  gl.uniformMatrix3fv(geo.objRot,false,tipMatrix(c.dir,a));gl.uniform3f(geo.objPos,c.u,c.g-sink,c.v)
+  submit(c.gb)
+ }
+ gl.uniform1f(geo.objOn,0)
 }
 // --- fires ---------------------------------------------------------------------------------------
 const FIRET=[300,480,720]

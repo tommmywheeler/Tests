@@ -82,6 +82,8 @@ function lookWood(){
  }
  return best
 }
+// How many logs a tree gives: a fallen log 2, a tree 3, a big or old one 4.
+const treeLogs=t=>t.log?2:t.h>=14||t.grade?4:3
 // Each swing of the axe takes a chip out; a tree comes down after a few, falling away from you.
 const FALLING=[]
 function chop(){
@@ -92,8 +94,10 @@ function chop(){
  if(!t)return
  sfx('chop',.45,.9+Math.random()*.25)
  chips(t.u-sin(yaw)*.3,groundY(t.u,t.v)+(t.log?.3:1),t.v+cos(yaw)*.3,6)
- let hits=(t.log?2:3)+t.grade
- if(++t.hits<hits)return
+ // One log a swing (v2.76): each blow that lands gives a log, and the last one brings the tree down.
+ t.hits=(t.hits||0)+1
+ expedition.logs[0]++;gotLoot('logs',1)
+ if(t.hits<treeLogs(t)){saveCamp();return}
  fellTree(t,yaw,true)
 }
 // A tree comes down: yours (logs to your pile) or the lumberjack's (the logs are his).
@@ -104,9 +108,6 @@ function fellTree(t,dir,byPlayer){
  }
  expedition.cut[t.key]=[t.u,t.v,t.log,t.grade]
  if(byPlayer){
-  let n=t.log?2:t.h>=14||t.grade?4:3
-  expedition.logs[t.grade]+=n
-  notice('+'+n+' '+woodNames[t.grade].toLowerCase()+' logs')
  }
  let near=hypot(t.u-x,t.v-z)<400
  if(!t.log&&near){let gb=treeMesh(t);if(gb)FALLING.push({u:t.u,v:t.v,g:groundY(t.u,t.v),h:min(16,t.h||8),dir,t0:performance.now(),gb});sfx('treefall',.5*(byPlayer?1:max(0,1-hypot(t.u-x,t.v-z)/250)))}

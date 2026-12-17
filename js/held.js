@@ -7,7 +7,7 @@ const TOOLS=['axe','hammer','knife','bow','tinderbox']
 let carcassN=0,swingAt=-1e9,drawStart=null,arrows=[],sparks=[],handGB=null,fxGB=null
 function swingTool(){swingAt=performance.now()}
 function chips(u,v_,w,n,col=[.54,.42,.25]){for(let i=0;i<n;i++)sparks.push({x:u,y:v_,z:w,vx:(Math.random()-.5)*3,vy:1+Math.random()*2.5,vz:(Math.random()-.5)*3,t:0,life:.7+Math.random()*.5,c:col,s:.014+Math.random()*.018})}
-function heldItem(){return slot<5?TOOLS[slot]:slot<8?'log':slot===8&&ownsRod()?'rod':null}
+function heldItem(){return slot<5?TOOLS[slot]:slot===5?'log':slot===8&&ownsRod()?'rod':null}
 function handModel(now){fieldKit(now)}
 const viewBasis=()=>{
  let sn=sin(yaw),cs=cos(yaw),sp=sin(pitch),cp=cos(pitch)
@@ -109,7 +109,7 @@ function lookDowned(){
 function pickDowned(d){
  let big=/duck|heron|gull|jabiru|eagle|condor|geese/.test(d.k),n=big?2:1,k=invAdd('small_meat',n)
  DOWNED.splice(DOWNED.indexOf(d),1)
- notice(k?'+ '+k+' small game meat':'Your pack is full');saveCamp()
+ if(!k)notice('Your pack is full');saveCamp()
 }
 function arrowHit(a,probe){
  for(let h of herds.values()){
@@ -225,7 +225,8 @@ function chargeStep(h,dt){
    if(simT>(n.swipe??0)){
     n.swipe=simT+f[1]*(.8+.4*Math.random());n.strike=performance.now()
     let dmg=(h.legend?45:f[0]*min(2.2,n.g||1))*(n===m?1:.6)*(crouching()?.8:1)
-    vitals.health=max(0,vitals.health-dmg);hurtFlash()
+    // The developer view takes no damage (v2.76).
+    if(!DEV.labels){vitals.health=max(0,vitals.health-dmg);hurtFlash()}
     // Knocked back a step.
     let k=hypot(x-n.x,z-n.z)||1,nx=x+(x-n.x)/k*1.2,nz=z+(z-n.z)/k*1.2;if(!blocked(nx,nz)){x=nx;z=nz}
     if(vitals.health<=0){die('mauled',h);return true}

@@ -46,7 +46,7 @@ function turn(dx,dy){
   spectator.orbit+=dx*.0025/magnification
   spectator.tilt=max(-.08,min(1.25,spectator.tilt+dy*.0025/magnification));return
  }
- yaw+=dx*.0025/magnification;pitch=max(-1.49,min(1.49,pitch-dy*.0025/magnification))}
+ let k=.0025*SETTINGS.sens/magnification;yaw+=dx*k;pitch=max(-1.49,min(1.49,pitch-dy*k*(SETTINGS.invert?-1:1)))}
 document.onpointerlockchange=()=>{
  // Opening the chat frees the mouse without pausing (v2.67).
  if(!document.pointerLockElement&&!(typeof CHAT!=='undefined'&&CHAT.open)){
@@ -105,6 +105,8 @@ window.onkeydown=e=>{
   return
  }
  if(!ready||e.repeat)return
+ // Esc while spectating steps you off beside the animal (v2.76).
+ if(spectator&&k==='Escape'){leaveSpectator();return}
  if(spectator&&!['KeyT','Slash','Enter','KeyR','KeyM','Backquote'].includes(k))return
  if(sleeping)return
  // Walking home: O again stops where you are; Esc still pauses.
@@ -118,6 +120,7 @@ window.onkeydown=e=>{
  }
  if(k==='Escape'){if(!$('talk').hidden){closeTalk();return}if(!$('pack').hidden){toggleInventory();return}pause();closePanels();return}
  if(!$('pack').hidden&&k!=='KeyE'&&k!=='KeyI'&&k!=='Tab')return
+ if(k==='Escape'&&$('settings')&&!$('settings').hidden){$('settings').hidden=true;return}
  if(k==='KeyT'||k==='Slash'||k==='Enter'){e.preventDefault();openChat(k==='Slash'?'/':'');return}
  // E opens the pack, F uses what you look at, and R is held to zoom.
  if(k==='KeyE'||k==='KeyI'||k==='Tab'){e.preventDefault();toggleInventory();return}
@@ -132,6 +135,8 @@ window.onkeydown=e=>{
  if(k==='KeyN'){findWildlife();return}
  // Digits pick from the hotbar, crouching or not. (Shift+digit used to jump to a viewpoint, which sent
  // anyone who crouched while changing tool back to the start.)
+ // 1–5 do the numbered actions while any are on screen (v2.76); otherwise digits pick from the hotbar.
+ if(/^Digit[1-5]$/.test(k)&&typeof actions==='function'&&actions().length>=+k.slice(-1)){doAction(+k.slice(-1)-1);return}
  if(/^Digit[0-9]$/.test(k)){selectSlot((+k.slice(-1)+9)%10);return}
  if(!['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ControlLeft','KeyC','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))return
  if(k==='KeyW'){let now=performance.now();if(now-lastW<320)sprinting=true;lastW=now}

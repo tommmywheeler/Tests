@@ -3,10 +3,18 @@
 let spectator=null
 function leaveSpectator(){
  if(!spectator)return
- let s=spectator.saved
+ let s=spectator.saved,m=spectator.m
  spectator=null
- setFlight(s.flight)
  ;({x,y,z,yaw,pitch,vy,grounded,eyeHeight,bob,takeoff,zoomed,magnification}=s)
+ // You step off where the animal is (v2.76), a couple of metres to its side and facing it, not back where
+ // you started watching. Flying carries on only in the developer view.
+ if(m){
+  let best=null
+  for(let a of [PI/2,-PI/2,PI,0,PI*.75,-PI*.75]){let h=m.yaw+a,u=m.x+sin(h)*2.6,v=m.z-cos(h)*2.6;if(dryGround(u,v)&&!blocked(u,v)){best=[u,v];break}}
+  if(best){x=best[0];z=best[1]}else{x=m.x;z=m.z}
+  y=floorY(x,z);vy=0;grounded=true;yaw=Math.atan2(m.x-x,-(m.z-z));pitch=-.1
+ }
+ setFlight(!!(s.flight&&DEV.labels))
  keys.clear();$('watching').hidden=true
  refreshDetails(true)
 }

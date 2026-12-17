@@ -3,8 +3,8 @@
 // you can take at once as a prompt with its own key, the clock, weather and temperature, and a warmth
 // meter. Warmth falls in the cold, the wind and the wet, and comes back by a fire or under a roof.
 const SLOTS=[['Axe','tools/axe'],['Hammer','tools/hammer'],['Knife','tools/knife'],['Bow','tools/bow'],['Tinderbox','tools/tinderbox'],
- ['Logs','tools/logs'],['Matured logs','tools/mature-logs'],['Hardwood logs','tools/hardwood-logs'],['',''],['','']]
-const woodNames=['Normal','Matured','Hardwood']
+ ['Logs','tools/logs'],['',''],['',''],['',''],['','']] // one kind of log since v2.76
+const woodNames=['','',''] // one kind of log since v2.76
 let slot=0,warmth=expedition.warmth??100,lastBar='',lastPrompt='',lastAnimal='',walkSpeed=0
 function selectSlot(i){
  if(i===slot)return
@@ -23,66 +23,85 @@ function useSlot(){
  swingTool()
 }
 // E: whatever you're looking at.
+// --- actions (v2.76): what you can do with what you're looking at, the obvious one first -------------
+// Each has a label and what it does. F or 1 does the first, 2–5 the others; they're shown big, just under
+// the crosshair. Mouse actions for what's in your hand (chop, build, shoot) stay as a small hint below.
+function actions(){
+ let out=[]
+ const add=(label,run)=>{if(out.length<5)out.push([label,run])}
+ if(!active||flight&&!DEV.labels)return out
+ if(act)return out
+ if(seated){
+  add(seated.ff?'Stop fast forwarding':'Fast forward the night',()=>toggleWait())
+  add('Stand up',()=>standUp())
+  return out
+ }
+ if(atKeeperDoor())add(doorOpen?'Close the door':'Open the door',()=>swingKeeperDoor())
+ {let n=nearNPC();if(n)add('Talk to '+n.name,()=>talkTo(n))}
+ let camp=campTarget()
+ if(camp){
+  let night=climate.hour>=19||climate.hour<5.5,o=camp.o
+  if(camp.kind==='fire')add('Add a log to the fire ('+(o.t>=60?Math.round(o.t/60)+' min':Math.round(o.t)+' s')+' left)',()=>feedFire(o))
+  else if(camp.kind==='pit')add('Light the fire · 1 log',()=>lightFire(camp.u,camp.v))
+  else if(camp.kind==='seat')add('Sit on the log',()=>sitDown(o))
+  else{
+   // At night sleep comes first; by day, the fire.
+   let [pu,pv]=pitPos(o),f=expedition.fires.find(q=>hypot(q.u-pu,q.v-pv)<1)
+   const sleep=()=>add(night?'Sleep until dawn':'Sleep (from 19:00)',()=>sleepHere(o))
+   const fire=()=>f?add('Add a log to the fire',()=>feedFire(f)):add('Light the fire · 1 log',()=>lightFire(pu,pv))
+   if(night){sleep();fire()}else{fire();add('Sit on the log',()=>sitDown(o));sleep()}
+   if(night)add('Sit on the log',()=>sitDown(o))
+   if(o.prog>=1&&o.dur<WOODDUR[o.wood]-1)add('Repair · 1 log ('+Math.round(o.dur)+'/'+WOODDUR[o.wood]+')',()=>repair(o))
+  }
+ }
+ {let c=nearClue();if(c)add(story().clues[c]?'Look again':'Examine',()=>examineClue(c))}
+ {let d=lookDowned();if(d)add('Pick up the '+BIRDS[d.k].n.toLowerCase(),()=>pickDowned(d))}
+ let carc=lookCarcass()
+ if(carc)add('Butcher the '+carc.sp.n.toLowerCase(),()=>{if(slot!==2){selectSlot(2);swingAt=performance.now()}harvest(carc)})
+ {let t=!carc&&lookTrap();if(t)add(trapPrompt(t),()=>useTrap(t))}
+ {let sg=!carc&&lookSign();if(sg)add(signLabel(sg),()=>readSign(sg))}
+ {let bp=!carc&&lookBerries();if(bp)add('Pick '+bp.name.toLowerCase(),()=>pickBerries(bp))}
+ {let f=!camp&&lookFire();if(f)add('Add a log ('+(f.t>=60?Math.round(f.t/60)+' min':Math.round(f.t)+' s')+' left)',()=>feedFire(f))}
+ if(!carc&&canDrink())add('Drink',()=>{vitals.water=100;saveCamp();notice('Drank fresh water')})
+ return out
+}
+// The number keys 1–5 do an action while any are offered (otherwise they still pick from the hotbar).
+function doAction(i){let a=actions()[i];if(!a)return false;a[1]();return true}
 function interact(){
  if(!active)return
- if(seated)return standUp()
- // Looking at the lookout's door, F is the door, even with Halvard close by.
- if(atKeeperDoor())return swingKeeperDoor()
- {let n=nearNPC();if(n)return talkTo(n)}
- {let t=campTarget();if(t)return campUse(t)}
- {let c=nearClue();if(c)return examineClue(c)}
- {let d=lookDowned();if(d)return pickDowned(d)}
- let c=lookCarcass()
- // Butchering: the knife comes out by itself.
- if(c){if(slot!==2){selectSlot(2);swingAt=performance.now()}return harvest(c)}
- {let t=lookTrap();if(t)return useTrap(t)}
- {let s=lookSign();if(s)return readSign(s)}
- let bp=lookBerries()
- if(bp)return pickBerries(bp)
- let f=lookFire()
- if(f)return feedFire(f)
+ if(doAction(0))return
  let s=lookShelter()
  if(s&&s.prog<1)return notice('Hold the hammer and click to carry on building')
- if(canDrink()){vitals.water=100;saveCamp();return notice('Drank fresh water')}
  if(lookWood())return notice('Hold the axe (1) and click to chop')
  notice('Nothing to use here')
 }
 // --- prompts: every action at once, each with its own key -----------------------------------------
+let lastActs=null
 function prompts(){
  let out=[]
  if(flight)return out
  if(act)return [['','Building… '+Math.round(act.step/act.steps*100)+'%  ·  stay close']]
  let s=lookShelter(),f=lookFire()
- if(slot===0){let t=lookWood();if(t)out.push(['Click','Chop '+(t.log?'fallen log':woodNames[t.grade].toLowerCase()+' tree')+(t.hits?' ('+t.hits+'/'+((t.log?2:3)+t.grade)+')':'')])}
+ if(slot===0){let t=lookWood();if(t)out.push(['Click','Chop '+(t.log?'the fallen log':'the tree')+' · '+(treeLogs(t)-(t.hits||0))+' logs left'])}
  if(slot===1){
   if(BUILD.on){
    let g=BUILD.ghost
-   if(g)out.push(g.ok?['Click','Build a lean-to · '+SHELTERS[0].cost+' '+woodNames[g.wood].toLowerCase()+' logs']:['','<span class="bad">Can\'t build: '+g.why+'</span>'])
+   if(g)out.push(g.ok?['Click','Build a lean-to · '+SHELTERS[0].cost+' logs']:['','<span class="bad">Can\'t build: '+g.why+'</span>'])
    out.push(['V','Rotate'],['Right-click','Cancel'])
   }else if(s){
    if(s.prog<1)out.push(['Click','Carry on building ('+Math.round(s.prog*100)+'%)'])
    else{
-    if(s.tier<2)out.push(['Click','Upgrade to '+SHELTERS[s.tier+1].n.toLowerCase()+' · '+upCost(s.tier,s.tier+1)+' '+woodNames[s.wood].toLowerCase()+' logs'])
+    if(s.tier<2)out.push(['Click','Upgrade to '+SHELTERS[s.tier+1].n.toLowerCase()+' · '+upCost(s.tier,s.tier+1)+' logs'])
     if(s.dur<WOODDUR[s.wood]-1)out.push([s.tier<2?'G':'Click','Repair · 1 log ('+Math.round(s.dur)+'/'+WOODDUR[s.wood]+')'])
    }
   }else out.push(['Click','Plan a shelter'])
  }
- // On the log seat: the fast-forward control, in the same line as every other prompt.
- if(seated){let hr=climate.hour,t=String(floor(hr)).padStart(2,'0')+':'+String(floor(hr%1*60)).padStart(2,'0');return seated.ff?[['Space','Stop  ·  ▶▶ Fast forwarding ×'+WAITX+'  ·  '+t],['F','Stand up']]:[['Space','Fast forward ×'+WAITX],['F','Stand up']]}
- if(atKeeperDoor())out.push(['F',doorOpen?'Close the door':'Open the door'])
- else{let n=nearNPC();if(n)out.push(['F','Talk to '+n.name])}
- let camp=campTarget();if(camp)out.push(campPrompt(camp))
- {let c=nearClue();if(c)out.push(['F',story().clues[c]?'Look again':'Examine'])}
- {let d=lookDowned();if(d)out.push(['F','Pick up the '+BIRDS[d.k].n.toLowerCase()])}
- let carc=lookCarcass(),bp=!carc&&lookBerries()
- if(bp)out.push(['F','Pick '+bp.name.toLowerCase()])
- if(carc)out.push([slot===2?'Click':'F','Butcher the '+carc.sp.n.toLowerCase()])
- else{let tp=lookTrap(),sg=!tp&&lookSign();if(tp)out.push(['F',trapPrompt(tp)]);else if(sg)out.push(['F',signLabel(sg)])}
+ if(seated)return out
+ let camp=null,carc=lookCarcass()
+ if(carc&&slot===2)out.push(['Click','Butcher the '+carc.sp.n.toLowerCase()])
  if(slot===3)out.push(weapon().cross?(XBOW.spanned?['Click','Loose a bolt']:['','Spanning the crossbow…']):['Hold','Draw · release to shoot'])
  if(slot===8&&ownsRod())out.push(...rodPrompt())
- if(slot===4&&!f)out.push(['Click','Light a fire · 1 log'])
- if(f&&!camp)out.push(['F','Add a log ('+(f.t>=60?Math.round(f.t/60)+' min':Math.round(f.t)+' s')+' left)'])
- if(!f&&!camp&&!carc&&canDrink())out.push(['F','Drink'])
+ if(slot===4&&!f&&!campTarget())out.push(['Click','Light a fire here · 1 log'])
  return out
 }
 // --- warmth ----------------------------------------------------------------------------------------
@@ -128,6 +147,8 @@ function canDrink(){
  return false
 }
 function vitalStep(dt){
+ // The developer view: never hungry, thirsty, cold or hurt (v2.76).
+ if(DEV.labels){vitals.health=vitals.food=vitals.water=100;warmth=max(warmth,100);return}
  if(flight)return
  let v=vitals,effort=running()&&keys.has('KeyW')?2:1
  v.food=max(0,v.food-dt*.049*effort)
@@ -140,6 +161,7 @@ function vitalStep(dt){
 }
 let lastWarmth=-1,lastSky=''
 function fieldHud(){
+ if(typeof settingsAudio==='function')settingsAudio()
  for(let k of ['health','food','water']){
   let el=$(k),value=Math.ceil(vitals[k])
   if(el.amount!==value){el.amount=value;el.style.setProperty('--value',value+'%');el.textContent=({health:'Health',food:'Hunger',water:'Water'})[k]+' '+value}
@@ -156,7 +178,7 @@ function fieldHud(){
  if(lastBar!==bar){
   lastBar=bar
   $('belt').innerHTML=SLOTS.map(([n,p],i)=>'<button title="'+n+'" data-slot="'+i+'" aria-pressed="'+(i===slot)+'"><small>'+((i+1)%10)+'</small>'+icon(p)+
-   (i>=5&&i<8?'<strong>'+expedition.logs[i-5]+'</strong>':'')+'</button>').join('')
+   (i===5?'<strong>'+expedition.logs[0]+'</strong>':'')+'</button>').join('')
  }
  if(lastWarmth!==w){
   lastWarmth=w
@@ -166,8 +188,15 @@ function fieldHud(){
  // Always on offer for now: O walks you home along the footpaths as a timelapse.
  let p=(zoomed?[['R','10× · let go to zoom out']]:prompts()).map(([k,t])=>(k?'<kbd>'+k+'</kbd>':'')+t).join('<i></i>')
  if(p!==lastPrompt){$('intent').innerHTML=p;$('intent').hidden=!p;lastPrompt=p}
+ // The numbered actions, big, just under the crosshair.
+ let A=zoomed||!active?[]:actions(),ah=A.map((a,i)=>'<div><kbd>'+(i+1)+'</kbd><span>'+a[0]+'</span></div>').join('')
+ if(ah!==lastActs){$('acts').innerHTML=ah;$('acts').hidden=!ah;lastActs=ah}
  document.body.classList.toggle('cold',warmth<30)
  $('frost').style.opacity=warmth<30?(1-warmth/30)*.45:0
+ // Warming up by a fire or in a shelter (v2.76): a soft amber glow round the edges, stronger the more heat
+ // you're getting and the colder you were; it fades as you reach full warmth.
+ {let heat=(climate.fireHeat||0)+(climate.shelterHeat||0),gl_=heat>0&&warmth<99.5&&active?min(.42,(.1+.016*heat)*(.35+.65*(1-warmth/100))):0
+  if(fieldHud.glow!==gl_.toFixed(2)){fieldHud.glow=gl_.toFixed(2);$('warmglow').style.opacity=gl_}}
  $('flash').style.opacity=climate.flash*.55
 }
 // --- sounds: OB's recordings, by place and by what's happening -------------------------------------

@@ -224,9 +224,37 @@ function steer(m,tx,tz,speed,dt,sp){
  }
  return d<1.2
 }
+// Bodies don't pass through each other (v2.76): any two animals that overlap are pushed apart, the bigger
+// one moving less. Only animals near a player are checked; a 4 m grid keeps it cheap.
+function faunaSeparate(){
+ let grid=new Map(),list=[]
+ for(let h of herds.values()){
+  if(h.none||h.netHide)continue
+  for(let m of h.members){
+   if(m.dead||faunaFar(m,220))continue
+   let r=max(.22,.5*h.sp.size*(m.size||1)),k=floor(m.x/4)+','+floor(m.z/4)
+   list.push([m,r]);let g=grid.get(k);if(!g)grid.set(k,g=[]);g.push(list.length-1)
+  }
+ }
+ for(let i=0;i<list.length;i++){
+  let [m,r]=list[i],cx=floor(m.x/4),cz=floor(m.z/4)
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
+   let g=grid.get((cx+a)+','+(cz+b));if(!g)continue
+   for(let j of g){
+    if(j<=i)continue
+    let [n,s_]=list[j],dx=n.x-m.x,dz=n.z-m.z,d=hypot(dx,dz),want=r+s_
+    if(d>=want)continue
+    if(d<1e-4){dx=.01;dz=0;d=.01}
+    let o=want-d,wm=s_*s_/(r*r+s_*s_),wn=1-wm
+    m.x-=dx/d*o*wm;m.z-=dz/d*o*wm;n.x+=dx/d*o*wn;n.z+=dz/d*o*wn
+   }
+  }
+ }
+}
 function faunaStep(dt){
  if(!faunaOn||!ready)return
  simT+=dt
+ faunaSeparate()
  if(typeof signStep==='function')signStep(dt)
  for(let h of herds.values()){
   if(h.none)continue

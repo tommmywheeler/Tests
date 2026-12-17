@@ -76,10 +76,12 @@ function placeViewpoints(){
 }
 placeViewpoints()
 let magnification=1,zoomed=false
-function cameraFocal(w,h){return min(1.64,1.23*w/h+.47)*(1-.09*sprintFov)*magnification}
+function cameraFocal(w,h){return min(1.64,1.23*w/h+.47)*(1-.09*sprintFov)*magnification/(typeof SETTINGS!=='undefined'?SETTINGS.fov:1)}
 function resetLens(){zoomed=false;magnification=1}
 let takeoff=0
 function setFlight(on){
+ // Flying is only for the developer view (v2.76).
+ if(on&&typeof DEV!=='undefined'&&!DEV.labels&&!spectator)on=false
  if(on!==flight){
   takeoff=on?Math.max(0,floorY(x,z)+36-y):0
   if(on&&takeoff>20)pitch=z< -300?-.32:-.16
@@ -308,7 +310,7 @@ function drawWorld(shadow=false,planes=null,mirror=false,level=0){
    for(let part of tile.parts)submit(part)
   }
  }
- if(!shadow){drawBirds();drawFish();drawFx();drawFalling();drawFauna(planes,mirror,level)
+ if(!shadow){drawBirds();drawFish();drawFx();drawFalling();drawCollapse();drawFauna(planes,mirror,level)
   // Night vision sees animals through trees and everything else: draw them again over the top.
   if(DEV.nv&&!mirror){gl.disable(gl.DEPTH_TEST);drawFauna(planes,mirror,level);drawBirds();gl.enable(gl.DEPTH_TEST)};if(!mirror){drawGhost();drawPrecip()}if(!mirror){drawTrails(planes,mirror,level);drawPaths(planes,mirror,level)}}
  if(liquid.length){
@@ -583,7 +585,7 @@ function renderView(t){
 }
 const collisions=new Map(),cell=(x,z)=>floor(x/16)*512+floor(z/16)
 function playerFloor(u,v){
- let top=max(floorY(u,v),keeperFloor(u,v))
+ let top=max(floorY(u,v),keeperFloor(u,v),houseFloor(u,v))
  for(let o of collisions.get(cell(u,v))||[])if(o.rings)top=max(top,rockTop(o,u,v))
  for(let o of BEDS.solid)if(o.rings)top=max(top,rockTop(o,u,v))
  if(outside(u,v)){
@@ -685,7 +687,7 @@ let steepWarned=0
 function slopeLimit(nx,nz){
  let run=hypot(nx-x,nz-z);if(run<1e-5)return [nx,nz]
  // The lookout's steps and deck are built to be climbed, whatever the mountain does underneath.
- if(keeperFloor(nx,nz)>-Infinity)return [nx,nz]
+ if(keeperFloor(nx,nz)>-Infinity||houseFloor(nx,nz)>-Infinity)return [nx,nz]
  let probe=max(run,.6),dx=(nx-x)/run,dz=(nz-z)/run
  let grade=(groundY(x+dx*probe,z+dz*probe)-groundY(x,z))/probe
  if(grade<=.55)return [nx,nz]

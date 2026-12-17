@@ -91,7 +91,7 @@ function lookBerries(){
 function pickBerries(p){
  let k=invAdd('berries',3)
  if(!k)return notice('Your pack is full')
- eatBerries(p,.25);swingTool();notice('+ '+k+' '+p.name.toLowerCase());saveCamp()
+ eatBerries(p,.25);swingTool();saveCamp()
 }
 // --- bears --------------------------------------------------------------------------------------------
 // A rocky stretch to fish: shallow river water over stones, close to the bank.

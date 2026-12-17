@@ -1,4 +1,22 @@
-# The Last Expedition (v2.75)
+# The Last Expedition (v2.76)
+
+## v2.76 — Polish pass: houses you can walk into, numbered actions, settings
+- Houses: walk in through an open doorway (stone steps up to it). Inside: plank floor, the hearth under the
+  chimney, a table and stools, a shelf of jars, a barrel, a rug, a hanging lantern, windows that glow; in
+  the bigger houses a staircase along the back wall to a railed loft with a bed (else the bed is
+  downstairs). Walls, furniture, stairs and the loft all have proper floors and collision. 15 in Hollowmere.
+- Actions: what you can do with what you're looking at is listed big, just under the crosshair, numbered
+  1–5; press the number (or F for the first). The obvious one comes first: at a shelter by day the fire,
+  at night sleep; at a fire, add a log; at the pit, light it. Number keys pick the hotbar otherwise.
+- Pick-ups: each item slides in at the right with its picture, name and count, bumps as more arrive.
+- One kind of log. Each swing of the axe gives a log (3–4 a tree); a lean-to is 12 logs, each upgrade 12.
+- Shelters worn to nothing fall in: shudder, lurch, topple sideways and sink, with splinters and a crash.
+- Animals can't pass through each other (bodies push apart, the bigger moving less).
+- A soft warm glow round the screen while you warm up by a fire or in a shelter.
+- Esc: Settings (view distance, mouse sensitivity, field of view, invert Y, volume, all saved) and Leave.
+  Coordinates now only show on the Esc screen.
+- Spectating: Esc steps you off beside the animal you were watching.
+- Developer view: flying only there; no damage, hunger, thirst or cold there.
 
 ## v2.75 — Title buttons the same size
 - Play and Multiplayer are the same width, height and lettering.
