@@ -1,4 +1,13 @@
-# The Last Expedition (v2.65)
+# The Last Expedition (v2.66)
+
+## v2.66 — A real world server
+- World 1 runs on its own server: a Cloudflare Worker + Durable Object (server/world.js), at
+  lastexp-world.lastexpedition.workers.dev. It stores every shelter, fire, felled tree, trap and picked
+  bush, sends each change to everyone, and gives the whole world to anyone who joins. It persists.
+- Clicking World 1 opens the game straight away, in multiplayer mode (?mp=1). Multiplayer has its own
+  save: your single-player shelters and trees no longer appear there, and Leave returns to single player.
+- The server names a world keeper (longest in); everyone follows the keeper's clock.
+- /join, /leave, and /wipeworld (developer view) to reset World 1 for everyone.
 
 ## v2.65 — Always load the newest code
 - Every script link now carries the version (js/net.js?v=2.65), so a browser can't mix a new page with

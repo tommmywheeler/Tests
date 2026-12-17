@@ -3,9 +3,15 @@
 let woodTag=0,woodId=0
 const timber=new Map(),woodBins=new Map(),woodKeys=new Map(),woodFree=[]
 const woodKey=(u,v)=>Math.round(u*100)+','+Math.round(v*100)
-const saveKey='fells.expedition.'+seed
+// Multiplayer (v2.66): the page opened with ?mp=1 plays World 1 from a save of its own, so nothing from
+// your single-player world comes along. Your own things (pack, logs, quests, health) are kept in it; the
+// world's changes (shelters, fires, felled trees, traps, berries) come from the server, so they start
+// empty here and fill in when the server sends the world.
+const MP_MODE=typeof location!=='undefined'&&/[?&]mp=1\b/.test(location.search)
+const saveKey=(MP_MODE?'fells.mp.world1.':'fells.expedition.')+seed
 let expedition={logs:[0,0,0],cut:{},camps:[],day:1}
 try{let state=JSON.parse(localStorage.getItem(saveKey));if(state?.logs)expedition=state}catch{}
+if(MP_MODE){expedition.cut={};expedition.shelters=[];expedition.fires=[];expedition.traps=[];expedition.berries={};delete expedition.camps}
 // GPU buffers are never part of a save (v2.0–2.1 saves could hold empty copies of them).
 for(let s of expedition.shelters||[]){delete s.gb;delete s.gkey}
 function saveCamp(){

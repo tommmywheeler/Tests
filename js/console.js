@@ -8,9 +8,10 @@ const COMMANDS={
   if(spectator)$('chatIn').dataset.was='1'
  }],
  heal:['','Dev: health, hunger, water and warmth back to full',()=>{fullHeal();say('Healed: everything at 100')}],
- join:['','Multiplayer: join World 1',()=>netEnter()],
- leave:['','Multiplayer: leave the game',()=>netLeave()],
- online:['','Multiplayer: who is in the game',()=>say(netOn()?netCount()+' online on '+NET.server+': '+[NET.name,...[...NET.players.values()].map(p=>p.n)].join(', '):'Not on a server. Open Multiplayer or type /host')],
+ join:['','Multiplayer: play in World 1',()=>MP_MODE?say('You are in '+WORLD_NAME):netGo()],
+ leave:['','Multiplayer: back to single player',()=>MP_MODE?netQuit():say('You are in single player')],
+ wipeworld:['','Developer view: reset World 1 for everyone (shelters, fires, felled trees)',()=>{if(!DEV.labels)return say('That one is for the developer view: type /dev first');if(!NET.on)return say('Join World 1 first');netSend({t:'wipe'})}],
+ online:['','Multiplayer: who is in the game',()=>say(netOn()?netCount()+' online on '+NET.server+': '+[NET.name,...[...NET.players.values()].map(p=>p.n)].join(', '):'Not in multiplayer. Open Multiplayer or type /join')],
  help:['','List the commands',()=>say(Object.entries(COMMANDS).map(([k,[a,d]])=>'/'+k+(a?' '+a:'')+'  ·  '+d).join('\n'))],
  time:['<hour> | dawn | noon | dusk | night','Set the time of day',a=>{
   let w={dawn:6,morning:8,noon:12,day:12,afternoon:15,dusk:19,evening:20,night:23,midnight:0}[a[0]]
