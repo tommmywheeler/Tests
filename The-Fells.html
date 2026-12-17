@@ -188,18 +188,15 @@ button.mps:hover{border-color:#e9d49a;transform:translateY(-1px);background:line
 #mpList{margin:6px 0 0;padding-left:18px;line-height:1.6;color:#dfe5ee}
 .mptip{color:#8a95a5;font-size:13px;text-align:center;margin:0}
 .mpbig{align-self:center;padding:6px 34px 8px;border-radius:30px;font:24px RSQuill,RS,serif;background:#e9d49a;color:#2e2412}.mpbig.danger{background:#7a3a30;color:#fff}.mpbig:hover{filter:brightness(1.1)}
-/* Title buttons (v2.73): a matching pair in the title lettering. Play is the main one; Multiplayer is glass,
-   with a small live count of who's in World 1. */
-#title{gap:30px!important}
-#title .tbtns{display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:auto}
-#title #start,#title #mpBtn{position:relative;left:auto!important;bottom:auto!important;transform:none;pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:12px;width:310px;height:66px;padding:0 24px 6px!important;border-radius:14px!important;font:46px RSQuill,RS,serif!important;line-height:1!important;letter-spacing:.5px;transition:transform .15s,filter .15s,background .15s,box-shadow .15s}
-#title #start{background:linear-gradient(#f1deaa,#dcc285)!important;color:#2e2412!important;border:none!important;box-shadow:inset 0 0 0 2px #f8eccb,inset 0 0 0 4px #b8975a,0 6px 0 #8a6d3a,0 14px 28px #0007!important;text-shadow:0 1px 0 #fff6}
-#title #start:hover{transform:translateY(-2px)!important;filter:brightness(1.05)}#title #start:active{transform:translateY(3px)!important;box-shadow:inset 0 0 0 2px #f8eccb,inset 0 0 0 4px #b8975a,0 2px 0 #8a6d3a,0 6px 14px #0007!important}
-#title #mpBtn{width:310px;height:58px;font-size:38px!important;background:linear-gradient(#1d2a3ccc,#111a28d9)!important;color:#fff4dc!important;border:none!important;box-shadow:inset 0 0 0 1px #f4e7c266,0 6px 0 #0a0f18,0 14px 28px #0006!important;backdrop-filter:blur(8px);text-shadow:0 2px 0 #0008}
-#title #mpBtn:hover{transform:translateY(-2px);background:linear-gradient(#26364ddd,#16223adf)!important;box-shadow:inset 0 0 0 1px #e9d49a,0 6px 0 #0a0f18,0 14px 28px #0006!important}
-#title #mpBtn .mpcount{display:inline-flex;align-items:center;gap:6px;font:16px RS,monospace;color:#9fe0a0;background:#0b111b99;border-radius:20px;padding:3px 9px 4px;text-shadow:none}
-#title #mpBtn .mpcount i{width:8px;height:8px;border-radius:50%;background:#7fdc8a;box-shadow:0 0 6px #7fdc8a}
-@media(max-width:750px){#title #start,#title #mpBtn{width:250px;height:54px;font-size:36px!important}}
+/* Title buttons: the original rounded pills (v2.73 keeps them, stacked and centred), with a small live
+   count of who's in World 1 inside the Multiplayer one. */
+#title .tbtns{display:flex;flex-direction:column;align-items:center;gap:14px;pointer-events:auto}
+#title #start{position:static!important;left:auto!important;transform:none;pointer-events:auto;height:auto;padding:4px 26px 6px!important;border-radius:30px!important;font:28px RSQuill,RS,serif!important;line-height:1.15!important;background:#e9d49a!important;color:#2e2412!important;border:1px solid #f4e7c2!important;box-shadow:0 5px 20px #1a142855!important}
+#title #start:hover{transform:translateY(-2px)!important;filter:brightness(1.06)}
+#title #mpBtn{display:flex;align-items:center;gap:10px;pointer-events:auto;padding:3px 20px 5px;border-radius:30px;font:20px RSQuill,RS,serif;background:#182231b8;color:#fff4dc;border:1px solid #f4e7c288;backdrop-filter:blur(8px)}
+#title #mpBtn:hover{transform:translateY(-2px);background:#182231e0}
+#title #mpBtn .mpcount{display:inline-flex;align-items:center;gap:5px;font:13px RS,monospace;color:#9fe0a0}
+#title #mpBtn .mpcount i{width:7px;height:7px;border-radius:50%;background:#7fdc8a;box-shadow:0 0 5px #7fdc8a}
 </style></head><body>
 <canvas id="view" aria-label="10 km × 10 km island exploration"></canvas>
 <div id="shading"></div>
@@ -209,7 +206,7 @@ button.mps:hover{border-color:#e9d49a;transform:translateY(-1px);background:line
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><div class="tbtns"><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div></div><div id="ver" class="ver">v2.73</div><button id="leave">Leave</button><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><div class="tbtns"><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div></div><div id="ver" class="ver">v2.74</div><button id="leave">Leave</button><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>

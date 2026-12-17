@@ -1,4 +1,8 @@
-# The Last Expedition (v2.73)
+# The Last Expedition (v2.74)
+
+## v2.74 — Rounded title buttons again
+- Play and Multiplayer are back to the original rounded pills, stacked and centred; Multiplayer keeps a
+  small live count of who's in World 1.
 
 ## v2.73 — Animals keep their distance, birds can be shot, a proper multiplayer menu
 - Animals give each other room, as wild animals do: prey sees hunters from its own sighting distance
