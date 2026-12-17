@@ -37,23 +37,30 @@ async function netScan(){
  if(NET.scanning)return
  NET.scanning=true;netUI()
  try{await netLoad()}catch(e){NET.scanning=false;NET.list=null;return netStatus(e.message)}
- let found=[],done=0,left=NET_SLOTS,finish
+ let found=[],done=0,finish
  let over=new Promise(r=>finish=r)
  let probe=new Peer()
  const one=i=>{if(found[i]===undefined)found[i]=null;if(++done>=NET_SLOTS)finish()}
  probe.on('error',e=>{let m=/srv(\d+)/.exec(e.message||'');if(m)one(+m[1]-1);else if(e.type!=='peer-unavailable'){for(let i=0;i<NET_SLOTS;i++)if(found[i]===undefined)one(i)}})
+ let gone=new Set()
+ probe.on('error',e=>{let m=/srv(\d+)/.exec(e.message||'');if(!m)return;let i=+m[1]-1;gone.add(i);if(found[i]?.pending){found[i]=null;NET.list=found.filter(Boolean);netUI()}})
  probe.on('open',()=>{
   for(let i=0;i<NET_SLOTS;i++){
    if(NET.host&&NET.code===String(i+1)){found[i]={slot:i+1,...netInfo(),mine:true};one(i);continue}
    let c=probe.connect(NET_PREFIX+(i+1),{reliable:true})
    c.on('open',()=>c.send({t:'ping'}))
-   c.on('data',d=>{if(d&&d.t==='info'){found[i]={slot:i+1,name:String(d.name||'Server '+(i+1)).slice(0,24),count:d.count|0,max:d.max|0||NET_MAX,ver:d.ver,players:(d.players||[]).slice(0,5)};c.close();one(i)}})
+   // A server goes on the list the moment it answers (a WebRTC link can take several seconds).
+   c.on('data',d=>{if(d&&d.t==='info'){found[i]={slot:i+1,name:String(d.name||'Server '+(i+1)).slice(0,24),count:d.count|0,max:d.max|0||NET_MAX,ver:d.ver,players:(d.players||[]).slice(0,5)};c.close();NET.list=found.filter(Boolean);netUI();one(i)}})
   }
+  // The cloud says at once when a slot is empty, so a slot it hasn't refused after a few seconds
+  // has a server on it: list it now as connecting, and let its name and players fill in.
+  setTimeout(()=>{for(let i=0;i<NET_SLOTS;i++)if(!gone.has(i)&&found[i]===undefined)found[i]={slot:i+1,name:'Server '+(i+1),count:0,max:NET_MAX,players:[],pending:true};NET.list=found.filter(Boolean);netUI()},3000)
  })
- setTimeout(finish,6000)
+ setTimeout(finish,15000)
  await over
  try{probe.destroy()}catch(e){}
- NET.list=found.filter(Boolean);NET.scanning=false
+ NET.list=found.filter(Boolean);NET.scanning=false;NET.scanAt=performance.now()
+ for(let sv of NET.list)if(sv.pending)sv.slow=true
  netUI()
 }
 // Create a server in the first free slot (the cloud refuses a slot that is taken).
@@ -231,20 +238,22 @@ function netUI(){
  let box=$('mpServers');box.textContent=''
  const row=(html,fn,cls)=>{let b=document.createElement(fn?'button':'div');b.className='mps'+(cls?' '+cls:'');b.innerHTML=html;if(fn)b.onclick=fn;box.append?box.append(b):box.appendChild(b)}
  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])
- if(NET.scanning)row('<span>Looking for servers…</span>')
- else if(!NET.list)row('<span>Press Refresh to look for servers.</span>')
- else if(!NET.list.length)row('<span>No servers are open right now. Create one below.</span>')
- else for(let sv of NET.list){
+ let list=NET.list||[]
+ if(!list.length&&!NET.scanning)row(NET.list?'<span>No servers are open right now. Create one below.</span>':'<span>Press Refresh to look for servers.</span>')
+ for(let sv of list){
   let old=sv.ver&&sv.ver!==netVer(),full=sv.count>=sv.max
-  row('<b>'+esc(sv.name)+'</b><i>'+sv.count+'/'+sv.max+' online'+(old?' · '+esc(sv.ver):'')+'</i><small>'+esc((sv.players||[]).join(', '))+'</small>',
+  row('<b>'+esc(sv.name)+'</b><i>'+(sv.pending?sv.slow?'not answering yet · click to try':'connecting…':sv.count+'/'+sv.max+' online')+(old?' · '+esc(sv.ver):'')+'</i><small>'+esc((sv.players||[]).join(', '))+'</small>',
    old||full||sv.mine?null:()=>netJoin(sv.slot),old||full?'off':'')
  }
+ if(NET.scanning)row('<span>Looking for servers…</span>','','dim')
 }
 function netOpen(){
  $('mp').hidden=false
  try{$('mpName').value||=localStorage.getItem('mpName')||''}catch(e){}
  if(document.pointerLockElement)document.exitPointerLock()
  netUI();if(!netOn())netScan()
+ // While the menu is open, look again every 20 seconds.
+ NET.timer??=setInterval(()=>{if(!$('mp').hidden&&!netOn()&&!NET.scanning&&performance.now()-(NET.scanAt||0)>20000)netScan()},2000)
 }
 ;(()=>{
  const stop=e=>e.stopPropagation()

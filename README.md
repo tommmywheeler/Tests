@@ -1,4 +1,10 @@
-# The Last Expedition (v2.61)
+# The Last Expedition (v2.62)
+
+## v2.62 — Servers show up in the list
+- Fixed: a new server often didn't appear in another tab's list. The search gave up after 6 s, before
+  the browser-to-browser link was made. Servers now appear as soon as the cloud confirms the slot is taken
+  ("connecting…"), fill in their name and players when they answer, and the search waits up to 15 s.
+- The list refreshes itself every 20 s while the Multiplayer menu is open.
 
 ## v2.61 — Server list, steady paw tracks, softer cold
 - Multiplayer menu now lists the open servers (name, players, how many online); click one to join. No codes.

@@ -164,7 +164,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 #mpNav{width:auto!important;min-width:43px;padding:0 10px;gap:4px}#mpNav b{font-size:13px}#mpNav b:empty{display:none}
 #mp{top:50%;left:50%;transform:translate(-50%,-50%);width:min(340px,92%);z-index:20;font-family:RS,system-ui}#mp p{margin:0 0 12px}#mpClose{float:right;font-size:24px}
 #mp label{display:block;font-size:13px;color:#cad1db;margin-bottom:10px}#mp input{display:block;width:100%;margin-top:4px;background:#0d1520;border:1px solid #fff4;border-radius:8px;color:#fff;font:16px system-ui;padding:8px 10px;user-select:text}
-#mpServer{margin:0!important}.mph{font-size:13px;color:#cad1db}#mpServers{margin-top:6px;max-height:240px;overflow:auto}.mps{display:block!important;width:100%;text-align:left;background:#0d1520;border:1px solid #fff3;border-radius:10px;padding:8px 12px;margin-bottom:6px;color:#cad1db}button.mps:hover{border-color:#e9d49a;background:#16202e}.mps b{display:block;color:#fff4dc;font-weight:600}.mps i{font-style:normal;color:#9fe0a0;font-size:13px;margin-right:8px}.mps small{font-size:12px;color:#8a95a5}.mps.off{opacity:.5}.mprow{display:flex;gap:8px;align-items:center;margin-top:10px}.mprow span{flex:1}
+#mpServer{margin:0!important}.mph{font-size:13px;color:#cad1db}#mpServers{margin-top:6px;max-height:240px;overflow:auto}.mps{display:block!important;width:100%;text-align:left;background:#0d1520;border:1px solid #fff3;border-radius:10px;padding:8px 12px;margin-bottom:6px;color:#cad1db}button.mps:hover{border-color:#e9d49a;background:#16202e}.mps b{display:block;color:#fff4dc;font-weight:600}.mps i{font-style:normal;color:#9fe0a0;font-size:13px;margin-right:8px}.mps small{font-size:12px;color:#8a95a5}.mps.off{opacity:.5}.mps.dim{border-style:dashed;opacity:.7}.mprow{display:flex;gap:8px;align-items:center;margin-top:10px}.mprow span{flex:1}
 .mpb{background:#e9d49a;color:#2e2412;border-radius:10px;padding:8px 16px;font-weight:600;white-space:nowrap}.mpb:hover{filter:brightness(1.07);background:#f0dca6}#mpHost{width:100%;margin-top:4px}.mpb.small{padding:4px 10px;font-size:13px}
 #mpCode{font-size:18px;color:#ffe6ab}#mpCount{margin:10px 0 4px;color:#9fe0a0}#mpList{margin:0 0 12px;padding-left:18px;line-height:1.6}#mpLeave{background:#7a3a30;color:#fff}
 #online{position:fixed;left:14px;top:30px;font:12px RS,monospace;color:#9fe0a0;text-shadow:1px 1px 0 #000;z-index:4;pointer-events:none}body:not(.active) #online{display:none}
@@ -178,7 +178,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div><div id="ver" class="ver">v2.61</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div><div id="ver" class="ver">v2.62</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -14483,23 +14483,30 @@ async function netScan(){
  if(NET.scanning)return
  NET.scanning=true;netUI()
  try{await netLoad()}catch(e){NET.scanning=false;NET.list=null;return netStatus(e.message)}
- let found=[],done=0,left=NET_SLOTS,finish
+ let found=[],done=0,finish
  let over=new Promise(r=>finish=r)
  let probe=new Peer()
  const one=i=>{if(found[i]===undefined)found[i]=null;if(++done>=NET_SLOTS)finish()}
  probe.on('error',e=>{let m=/srv(\d+)/.exec(e.message||'');if(m)one(+m[1]-1);else if(e.type!=='peer-unavailable'){for(let i=0;i<NET_SLOTS;i++)if(found[i]===undefined)one(i)}})
+ let gone=new Set()
+ probe.on('error',e=>{let m=/srv(\d+)/.exec(e.message||'');if(!m)return;let i=+m[1]-1;gone.add(i);if(found[i]?.pending){found[i]=null;NET.list=found.filter(Boolean);netUI()}})
  probe.on('open',()=>{
   for(let i=0;i<NET_SLOTS;i++){
    if(NET.host&&NET.code===String(i+1)){found[i]={slot:i+1,...netInfo(),mine:true};one(i);continue}
    let c=probe.connect(NET_PREFIX+(i+1),{reliable:true})
    c.on('open',()=>c.send({t:'ping'}))
-   c.on('data',d=>{if(d&&d.t==='info'){found[i]={slot:i+1,name:String(d.name||'Server '+(i+1)).slice(0,24),count:d.count|0,max:d.max|0||NET_MAX,ver:d.ver,players:(d.players||[]).slice(0,5)};c.close();one(i)}})
+   // A server goes on the list the moment it answers (a WebRTC link can take several seconds).
+   c.on('data',d=>{if(d&&d.t==='info'){found[i]={slot:i+1,name:String(d.name||'Server '+(i+1)).slice(0,24),count:d.count|0,max:d.max|0||NET_MAX,ver:d.ver,players:(d.players||[]).slice(0,5)};c.close();NET.list=found.filter(Boolean);netUI();one(i)}})
   }
+  // The cloud says at once when a slot is empty, so a slot it hasn't refused after a few seconds
+  // has a server on it: list it now as connecting, and let its name and players fill in.
+  setTimeout(()=>{for(let i=0;i<NET_SLOTS;i++)if(!gone.has(i)&&found[i]===undefined)found[i]={slot:i+1,name:'Server '+(i+1),count:0,max:NET_MAX,players:[],pending:true};NET.list=found.filter(Boolean);netUI()},3000)
  })
- setTimeout(finish,6000)
+ setTimeout(finish,15000)
  await over
  try{probe.destroy()}catch(e){}
- NET.list=found.filter(Boolean);NET.scanning=false
+ NET.list=found.filter(Boolean);NET.scanning=false;NET.scanAt=performance.now()
+ for(let sv of NET.list)if(sv.pending)sv.slow=true
  netUI()
 }
 // Create a server in the first free slot (the cloud refuses a slot that is taken).
@@ -14677,20 +14684,22 @@ function netUI(){
  let box=$('mpServers');box.textContent=''
  const row=(html,fn,cls)=>{let b=document.createElement(fn?'button':'div');b.className='mps'+(cls?' '+cls:'');b.innerHTML=html;if(fn)b.onclick=fn;box.append?box.append(b):box.appendChild(b)}
  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])
- if(NET.scanning)row('<span>Looking for servers…</span>')
- else if(!NET.list)row('<span>Press Refresh to look for servers.</span>')
- else if(!NET.list.length)row('<span>No servers are open right now. Create one below.</span>')
- else for(let sv of NET.list){
+ let list=NET.list||[]
+ if(!list.length&&!NET.scanning)row(NET.list?'<span>No servers are open right now. Create one below.</span>':'<span>Press Refresh to look for servers.</span>')
+ for(let sv of list){
   let old=sv.ver&&sv.ver!==netVer(),full=sv.count>=sv.max
-  row('<b>'+esc(sv.name)+'</b><i>'+sv.count+'/'+sv.max+' online'+(old?' · '+esc(sv.ver):'')+'</i><small>'+esc((sv.players||[]).join(', '))+'</small>',
+  row('<b>'+esc(sv.name)+'</b><i>'+(sv.pending?sv.slow?'not answering yet · click to try':'connecting…':sv.count+'/'+sv.max+' online')+(old?' · '+esc(sv.ver):'')+'</i><small>'+esc((sv.players||[]).join(', '))+'</small>',
    old||full||sv.mine?null:()=>netJoin(sv.slot),old||full?'off':'')
  }
+ if(NET.scanning)row('<span>Looking for servers…</span>','','dim')
 }
 function netOpen(){
  $('mp').hidden=false
  try{$('mpName').value||=localStorage.getItem('mpName')||''}catch(e){}
  if(document.pointerLockElement)document.exitPointerLock()
  netUI();if(!netOn())netScan()
+ // While the menu is open, look again every 20 seconds.
+ NET.timer??=setInterval(()=>{if(!$('mp').hidden&&!netOn()&&!NET.scanning&&performance.now()-(NET.scanAt||0)>20000)netScan()},2000)
 }
 ;(()=>{
  const stop=e=>e.stopPropagation()
