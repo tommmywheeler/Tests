@@ -160,7 +160,16 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 /* The quest target on the compass tape: a yellow marker with its distance. */
 #tape #qmark{position:absolute;top:7px;height:auto;width:auto;border:none;background:none;transform:translateX(-50%);font:bold 10px RSSmall,RS,monospace;color:#ffd23a;text-shadow:1px 1px 0 #000;white-space:nowrap;padding-top:8px}#tape #qmark:after{content:'';position:absolute;left:50%;top:0;transform:translateX(-50%);border:5px solid transparent;border-bottom:7px solid #ffd23a;border-top:0;filter:drop-shadow(0 1px 0 #000)}#tape #qmark:before{display:none}
 #tape #tmark{position:absolute;top:7px;height:auto;width:auto;border:none;background:none;transform:translateX(-50%);font:bold 10px RSSmall,RS,monospace;color:#9fe0ff;text-shadow:1px 1px 0 #000;white-space:nowrap;padding-top:8px}#tape #tmark:after{content:'';position:absolute;left:50%;top:0;transform:translateX(-50%);border:5px solid transparent;border-bottom:7px solid #9fe0ff;border-top:0;filter:drop-shadow(0 1px 0 #000)}#tape #tmark:before{display:none}
-.paused #title,body.paused #title #start{display:none!important}body #loading{font:18px RS,monospace!important;align-content:center;padding:0;text-align:center}body.yard>*:not(#view):not(#yardHud){visibility:hidden!important}#yardHud{position:fixed;left:50%;bottom:5%;transform:translateX(-50%);background:#241e1bd9;padding:10px 18px;border:1px solid #997951;color:#ffdf9f;font:17px RS;text-align:center;pointer-events:none}</style></head><body>
+.paused #title,body.paused #title #start{display:none!important}body #loading{font:18px RS,monospace!important;align-content:center;padding:0;text-align:center}body.yard>*:not(#view):not(#yardHud){visibility:hidden!important}#yardHud{position:fixed;left:50%;bottom:5%;transform:translateX(-50%);background:#241e1bd9;padding:10px 18px;border:1px solid #997951;color:#ffdf9f;font:17px RS;text-align:center;pointer-events:none}#title #mpBtn{pointer-events:auto;padding:3px 20px 5px;border-radius:30px;font:20px RSQuill,RS,serif;background:#182231b8;color:#fff4dc;border:1px solid #f4e7c288;backdrop-filter:blur(8px)}#title #mpBtn:hover{transform:translateY(-2px);background:#182231e0}
+#mpNav{width:auto!important;min-width:43px;padding:0 10px;gap:4px}#mpNav b{font-size:13px}#mpNav b:empty{display:none}
+#mp{top:50%;left:50%;transform:translate(-50%,-50%);width:min(340px,92%);z-index:20;font-family:RS,system-ui}#mp p{margin:0 0 12px}#mpClose{float:right;font-size:24px}
+#mp label{display:block;font-size:13px;color:#cad1db;margin-bottom:10px}#mp input{display:block;width:100%;margin-top:4px;background:#0d1520;border:1px solid #fff4;border-radius:8px;color:#fff;font:16px system-ui;padding:8px 10px;user-select:text}
+#mpJoinCode{text-transform:uppercase;letter-spacing:3px;margin:0!important}.mprow{display:flex;gap:8px;align-items:center;margin-top:10px}.mprow span{flex:1}
+.mpb{background:#e9d49a;color:#2e2412;border-radius:10px;padding:8px 16px;font-weight:600;white-space:nowrap}.mpb:hover{filter:brightness(1.07);background:#f0dca6}#mpHost{width:100%;margin-top:4px}.mpb.small{padding:4px 10px;font-size:13px}
+#mpCode{font-size:22px;letter-spacing:4px;color:#ffe6ab}#mpCount{margin:10px 0 4px;color:#9fe0a0}#mpList{margin:0 0 12px;padding-left:18px;line-height:1.6}#mpLeave{background:#7a3a30;color:#fff}
+#online{position:fixed;left:14px;top:30px;font:12px RS,monospace;color:#9fe0a0;text-shadow:1px 1px 0 #000;z-index:4;pointer-events:none}body:not(.active) #online{display:none}
+#nametags{position:fixed;inset:0;pointer-events:none;z-index:3}#nametags div{position:absolute;left:0;top:0;font:13px RS,monospace;color:#fff;background:#0008;padding:1px 6px;border-radius:4px;white-space:nowrap}
+</style></head><body>
 <canvas id="view" aria-label="10 km × 10 km island exploration"></canvas>
 <div id="shading"></div>
 <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
@@ -169,13 +178,13 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.59</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div><div id="ver" class="ver">v2.60</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
 <button id="guide" title="Controls (H)" aria-label="Show controls"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M9 15h6"/></svg></button>
 <button id="full" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
-<button id="pause" aria-label="Pause">Ⅱ</button></nav></header>
+<button id="mpNav" aria-label="Multiplayer" title="Multiplayer"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c3 0 5 2 5 5"/></svg><b></b></button><button id="pause" aria-label="Pause">Ⅱ</button></nav></header>
 <div id="frost"></div><div id="flash"></div><div id="fade"></div><div id="sleepcap" hidden></div><div id="watching" hidden></div><div id="chatlog" hidden></div><div id="chat" hidden><input id="chatIn" autocomplete="off" spellcheck="false" placeholder="Type a command, e.g. /time 16 · /help"><div id="chatHint"></div></div><div id="task" hidden></div><section id="talk" hidden><h2 id="talkName"></h2><p id="talkText"></p><div id="talkButtons"></div></section><div id="hurt"></div><div id="notice" hidden></div><div id="animal" hidden></div><div id="aim"></div>
 <div id="forecast"></div><div id="clock"></div><footer>
 <button class="height" id="position" title="Copy coordinates"><span id="altitude"></span></button>
@@ -202,6 +211,12 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <p>Type <kbd>/help</kbd> in the command box for cheats: <kbd>/speed 10</kbd>, <kbd>/time 16</kbd>, <kbd>/weather storm</kbd>, <kbd>/spawn deer 3</kbd>, <kbd>/spawn birds</kbd>, <kbd>/give all 30</kbd>, <kbd>/tp thunder falls</kbd>…</p>
 </section>
 <div id="pad"><i></i></div><button id="hop" aria-label="Jump or ascend">↑</button><button id="down" aria-label="Descend">↓</button>
+<section id="mp" hidden><button id="mpClose" aria-label="Close">×</button><h2>Multiplayer</h2><p id="mpStatus"></p>
+<div id="mpStart"><label>Your name<input id="mpName" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Explorer"></label>
+<button id="mpHost" class="mpb">Host a game</button>
+<div class="mprow"><input id="mpJoinCode" maxlength="5" autocomplete="off" spellcheck="false" placeholder="Room code"><button id="mpJoin" class="mpb">Join</button></div></div>
+<div id="mpIn" hidden><div class="mprow"><span>Room <b id="mpCode"></b></span><button id="mpCopy" class="mpb small">Copy</button></div><div id="mpCount"></div><ul id="mpList"></ul><p>Type in chat (T) to talk to everyone.</p><button id="mpLeave" class="mpb">Leave game</button></div></section>
+<div id="online" hidden></div>
 <div id="loading">Shaping the island…</div>
 <script>
 // ===== world.js =====
@@ -11042,7 +11057,7 @@ function fxModel(t){
  for(let p of sparks){X.reset();X.t(p.x,p.y,p.z);X.r(1,p.t*7);let s=p.s;box(-s,-s,-s,s,s,s,p.c)}
  keeperHearth(t)
  for(let f of expedition.fires)if(hypot(f.u-x,f.v-z)<140)fireModel(f,t)
- bearFishModel();remainsModel();trapModel();rodModel();bagModel();folkModel();sleeperModel();corpseModel();travellerModel();legendModel();seatModel()
+ bearFishModel();remainsModel();trapModel();rodModel();bagModel();folkModel();if(typeof netModel==='function')netModel();sleeperModel();corpseModel();travellerModel();legendModel();seatModel()
  for(let s of expedition.shelters)if(s.prog>=1&&hypot(s.u-x,s.v-z)<100)pitModel(s)
 }
 function prepareFx(t){
@@ -12267,6 +12282,7 @@ let previous=0
 function frame(ms){
  if(typeof yardFrame==="function"&&yardFrame(ms)){previous=ms;requestAnimationFrame(frame);return}
  let dt=min(.10,(ms-previous)*.001);previous=ms
+ if(typeof netStep==='function')netStep(dt)
  let target=zoomed?10:1
  magnification=target*(magnification/target)**exp(-dt*19)
  if(abs(target-magnification)<.01)magnification=target
@@ -12523,6 +12539,10 @@ const COMMANDS={
   if(spectator)$('chatIn').dataset.was='1'
  }],
  heal:['','Dev: health, hunger, water and warmth back to full',()=>{fullHeal();say('Healed: everything at 100')}],
+ host:['','Multiplayer: host a game and get a room code',()=>netHost()],
+ join:['<code>','Multiplayer: join a friend\'s game',a=>netJoin(a[0])],
+ leave:['','Multiplayer: leave the game',()=>netLeave()],
+ online:['','Multiplayer: who is in the game',()=>say(netOn()?netCount()+' online in room '+NET.code+': '+[NET.name,...[...NET.players.values()].map(p=>p.n)].join(', '):'Not in a game. Open Multiplayer or type /host')],
  help:['','List the commands',()=>say(Object.entries(COMMANDS).map(([k,[a,d]])=>'/'+k+(a?' '+a:'')+'  ·  '+d).join('\n'))],
  time:['<hour> | dawn | noon | dusk | night','Set the time of day',a=>{
   let w={dawn:6,morning:8,noon:12,day:12,afternoon:15,dusk:19,evening:20,night:23,midnight:0}[a[0]]
@@ -12598,7 +12618,7 @@ function say(text){
 function runCommand(text){
  text=text.trim();if(!text)return
  cmdHistory.push(text);cmdAt=cmdHistory.length
- if(text[0]!=='/')return say(text)
+ if(text[0]!=='/')return typeof netChat==='function'?netChat(text):say(text)
  let [k,...a]=text.slice(1).split(/\s+/)
  k=(ALIAS[k.toLowerCase()]||k.toLowerCase())
  if(spectator&&['tp','fly','despawn','wildlife','build','fire'].includes(k))leaveSpectator()
@@ -14418,6 +14438,222 @@ COMMANDS.quest=['[quest] [step]','Developer: lists the main quests, or jumps the
   for(let b of P.querySelectorAll('button'))b.onclick=()=>{storyJump(b.dataset.q,+b.dataset.s);build()}
  }
  new MutationObserver(()=>{if(document.body.classList.contains('paused')&&document.body.classList.contains('devmode'))build()}).observe(document.body,{attributes:true,attributeFilter:['class']})
+})()
+</script>
+<script>
+// ===== net.js =====
+// ===== net.js =====
+// Multiplayer, stage 1 (v2.60): play together with up to 5 people and see each other.
+// One player hosts and gets a 5-letter room code; friends join with it. PeerJS links the browsers
+// directly (its free cloud only introduces them), and the host relays everyone's position to everyone
+// else, so each browser holds one link. Each world is still its own: animals, trees and quests are
+// not shared yet. The host's clock is, so everyone sees the same time of day.
+// PeerJS loads from a CDN only when Multiplayer is used, so the game still opens offline.
+const NET={peer:null,host:false,code:'',conns:new Map(),players:new Map(),name:'',sendAt:0,status:'',hourAt:0}
+const NET_PREFIX='lastexp-v1-',NET_MAX=5,NET_HZ=10
+const NET_COATS=['#3f5a8a','#7a5a2a','#2f6a4a','#8a3f6a','#5a5f66','#a06a2a','#2a6a7a']
+const netOn=()=>!!(NET.peer&&(NET.host||NET.conns.size))
+const netCount=()=>netOn()?NET.players.size+1:0
+function netLoad(){
+ return new Promise((ok,no)=>{
+  if(window.Peer)return ok()
+  let s=document.createElement('script')
+  s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js'
+  s.onload=ok;s.onerror=()=>no(new Error('Could not reach the multiplayer service. Are you online?'))
+  document.head.append(s)
+ })
+}
+function netNewCode(){let a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',s='';for(let i=0;i<5;i++)s+=a[floor(Math.random()*a.length)];return s}
+function netName(){
+ let n=($('mpName')?.value||'').trim().slice(0,16)
+ if(!n)n='Explorer '+floor(10+Math.random()*90)
+ try{localStorage.setItem('mpName',n)}catch(e){}
+ return NET.name=n
+}
+function netStatus(s){NET.status=s;netUI()}
+function netColour(id){let h=0;for(let c of id)h=(h*31+c.charCodeAt(0))|0;return NET_COATS[abs(h)%NET_COATS.length]}
+
+async function netHost(){
+ if(netOn())return netStatus('You are already in a game. Leave first.')
+ netName();netStatus('Starting a game…')
+ try{await netLoad()}catch(e){return netStatus(e.message)}
+ const tryCode=(left)=>{
+  let code=netNewCode(),p=new Peer(NET_PREFIX+code)
+  p.on('open',()=>{NET.peer=p;NET.host=true;NET.code=code;netStatus('Hosting. Share the code '+code+' with friends.');say('Multiplayer: hosting room '+code)})
+  p.on('connection',c=>netAccept(c))
+  p.on('error',e=>{
+   if(e.type==='unavailable-id'&&left>0){p.destroy();return tryCode(left-1)}
+   if(!NET.peer)p.destroy()
+   netStatus('Multiplayer problem: '+(e.type||e.message))
+  })
+  p.on('disconnected',()=>{if(NET.peer===p&&!p.destroyed)p.reconnect()})
+ }
+ tryCode(3)
+}
+function netAccept(c){
+ c.on('open',()=>{
+  if(NET.conns.size>=NET_MAX-1){c.send({t:'full'});setTimeout(()=>c.close(),300);return}
+  NET.conns.set(c.peer,c)
+ })
+ c.on('data',d=>netGot(d,c))
+ c.on('close',()=>netGone(c.peer))
+ c.on('error',()=>netGone(c.peer))
+}
+async function netJoin(code){
+ code=(code||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'')
+ if(code.length!==5)return netStatus('Room codes are 5 letters, like K7QPA.')
+ if(netOn())return netStatus('You are already in a game. Leave first.')
+ netName();netStatus('Joining '+code+'…')
+ try{await netLoad()}catch(e){return netStatus(e.message)}
+ let p=new Peer()
+ p.on('open',()=>{
+  NET.peer=p;NET.host=false;NET.code=code
+  let c=p.connect(NET_PREFIX+code,{reliable:true})
+  c.on('open',()=>{NET.conns.set('host',c);c.send({t:'hi',id:p.id,n:NET.name});netStatus('Joined room '+code+'.');say('Multiplayer: joined room '+code)})
+  c.on('data',d=>netGot(d,c))
+  c.on('close',()=>{if(NET.peer===p){say('Multiplayer: the host left the game');netLeave('The host left the game.')}})
+ })
+ p.on('error',e=>{
+  let m=e.type==='peer-unavailable'?'No game with the code '+code+'. Check it and try again.':'Multiplayer problem: '+(e.type||e.message)
+  netLeave(m)
+ })
+}
+function netLeave(msg){
+ for(let c of NET.conns.values())try{c.close()}catch(e){}
+ try{NET.peer?.destroy()}catch(e){}
+ NET.peer=null;NET.host=false;NET.code='';NET.conns.clear();NET.players.clear()
+ netTags()
+ netStatus(msg||'Not in a game.')
+}
+// Someone's link closed: the host tells the others.
+function netGone(id){
+ let c=NET.conns.get(id);NET.conns.delete(id)
+ let p=NET.players.get(id)
+ if(p){NET.players.delete(id);say('Multiplayer: '+p.n+' left');netTags()}
+ if(NET.host)netCast({t:'bye',id})
+ netUI()
+}
+function netCast(d,except){for(let [k,c] of NET.conns)if(k!==except&&c.open)try{c.send(d)}catch(e){}}
+function netGot(d,c){
+ if(!d||typeof d!=='object')return
+ if(NET.host&&!NET.conns.has(c.peer))return
+ if(d.t==='full'){netLeave('That game is full (5 players).');return}
+ if(d.t==='hi'&&NET.host){
+  say('Multiplayer: '+String(d.n).slice(0,16)+' joined')
+  // Tell the newcomer who is already here, and the clock.
+  c.send({t:'s',id:NET.peer.id,...netMe(),hr:climate.hour})
+  for(let [id,p] of NET.players)c.send({t:'s',id,n:p.n,x:p.tx,y:p.ty,z:p.tz,a:p.tyaw,m:p.moving})
+  return
+ }
+ if(d.t==='s'){
+  if(NET.host){if(c.peer!==d.id)return;netCast(d,c.peer)}
+  if(d.id===NET.peer?.id)return
+  let p=NET.players.get(d.id)
+  if(!p){
+   p={id:d.id,n:String(d.n||'Explorer').slice(0,16),u:d.x,v:d.z,y:d.y,yaw:d.a,t:0,look:{coat:netColour(d.id)}}
+   NET.players.set(d.id,p);if(!NET.host)say('Multiplayer: '+p.n+' is here');netUI()
+  }
+  p.n=String(d.n||p.n).slice(0,16);p.tx=d.x;p.ty=d.y;p.tz=d.z;p.tyaw=d.a;p.moving=d.m;p.seen=performance.now()
+  if(!NET.host&&d.hr!=null){let off=((d.hr-climate.hour+36)%24)-12;if(abs(off)>.08)climate.hour=d.hr}
+  return
+ }
+ if(d.t==='bye'&&!NET.host){let p=NET.players.get(d.id);if(p){NET.players.delete(d.id);say('Multiplayer: '+p.n+' left');netTags();netUI()}return}
+ if(d.t==='c'){
+  if(NET.host){if(c.peer!==d.id)return;netCast(d,c.peer)}
+  say(String(d.n).slice(0,16)+': '+String(d.text).slice(0,200))
+ }
+}
+function netMe(){
+ // Walking when I moved more than ~0.6 m/s since the last message.
+ let m=NET.lx!=null&&hypot(x-NET.lx,z-NET.lz)>.06?1:0;NET.lx=x;NET.lz=z
+ return {n:NET.name,x:+x.toFixed(2),y:+y.toFixed(2),z:+z.toFixed(2),a:+yaw.toFixed(3),m}
+}
+function netChat(text){
+ if(!netOn())return say(text)
+ let d={t:'c',id:NET.peer.id,n:NET.name,text:text.slice(0,200)}
+ say(NET.name+': '+d.text);netCast(d)
+}
+// Every frame: send where I am 10 times a second, glide the others to where they said they are.
+function netStep(dt){
+ if(!netOn()||x==null)return
+ let now=performance.now()
+ if(now-NET.sendAt>1000/NET_HZ){
+  NET.sendAt=now
+  let d={t:'s',id:NET.peer.id,...netMe()}
+  if(NET.host)d.hr=+climate.hour.toFixed(3)
+  netCast(d)
+ }
+ let k=min(1,dt*10)
+ for(let p of NET.players.values()){
+  if(p.tx==null)continue
+  if(hypot(p.tx-p.u,p.tz-p.v)>30){p.u=p.tx;p.v=p.tz;p.y=p.ty}
+  p.u+=(p.tx-p.u)*k;p.v+=(p.tz-p.v)*k;p.y+=(p.ty-p.y)*k
+  let da=((p.tyaw-p.yaw+PI*3)%(PI*2))-PI;p.yaw+=da*k
+  p.walkK=(p.walkK||0)+((p.moving?1:0)-(p.walkK||0))*min(1,dt*6)
+  p.t+=dt
+ }
+ netTags()
+}
+// The other players, drawn as the traveller in their own coat colour.
+function netModel(){
+ if(!NET.players.size)return
+ for(let p of NET.players.values())if(p.tx!=null&&abs(p.u-x)<400&&abs(p.v-z)<400)humanDraw(p)
+}
+// Name tags over their heads.
+function netTags(){
+ let box=$('nametags')
+ if(!box){box=document.createElement('div');box.id='nametags';document.body.append(box)}
+ let seen=new Set()
+ if(active&&typeof devProject==='function')for(let p of NET.players.values()){
+  if(p.tx==null)continue
+  let d=hypot(p.u-x,p.v-z)
+  if(d>250)continue
+  let s=devProject([p.u,p.y+2.15,p.v])
+  if(!s)continue
+  let el=box.querySelector('[data-id="'+CSS.escape(p.id)+'"]')
+  if(!el){el=document.createElement('div');el.dataset.id=p.id;box.append(el)}
+  el.textContent=p.n+(d>25?' · '+Math.round(d)+' m':'')
+  el.style.transform='translate('+s[0].toFixed(0)+'px,'+s[1].toFixed(0)+'px) translate(-50%,-100%)'
+  el.style.opacity=d>150?.6:1
+  seen.add(p.id)
+ }
+ for(let el of [...box.children])if(!seen.has(el.dataset.id))el.remove()
+}
+
+// The Multiplayer panel, its button on the title screen, and the "online" counts.
+function netUI(){
+ let n=netCount(),on=netOn()
+ let label=n?'Multiplayer · '+n+' online':'Multiplayer'
+ if($('mpBtn'))$('mpBtn').textContent=label
+ if($('mpNav')){$('mpNav').querySelector('b').textContent=n||'';$('mpNav').title=label}
+ if($('online')){$('online').hidden=!on;$('online').textContent=n+' online · room '+NET.code}
+ if(!$('mp'))return
+ $('mpStatus').textContent=NET.status||'Play with up to 4 friends. One of you hosts, the others join with the room code.'
+ $('mpStart').hidden=on;$('mpIn').hidden=!on
+ $('mpCode').textContent=NET.code
+ $('mpCount').textContent=n+' online'
+ let ul=$('mpList');ul.textContent=''
+ for(let [a,b] of [[NET.name+' (you)',NET.host?'host':''],...[...NET.players.values()].map(p=>[p.n,''])]){let li=document.createElement('li');li.textContent=a+(b?' · '+b:'');ul.append?ul.append(li):ul.appendChild(li)}
+}
+function netOpen(){
+ $('mp').hidden=false
+ try{$('mpName').value||=localStorage.getItem('mpName')||''}catch(e){}
+ if(document.pointerLockElement)document.exitPointerLock()
+ netUI()
+}
+;(()=>{
+ const stop=e=>e.stopPropagation()
+ for(let id of ['mpName','mpJoinCode'])$(id).addEventListener('keydown',stop)
+ $('mpJoinCode').addEventListener('keydown',e=>{if(e.key==='Enter')netJoin(e.target.value)})
+ $('mpBtn').onclick=e=>{e.stopPropagation();netOpen()}
+ $('mpNav').onclick=e=>{e.stopPropagation();netOpen()}
+ $('mpClose').onclick=()=>$('mp').hidden=true
+ $('mpHost').onclick=()=>netHost()
+ $('mpJoin').onclick=()=>netJoin($('mpJoinCode').value)
+ $('mpLeave').onclick=()=>netLeave()
+ $('mpCopy').onclick=()=>{navigator.clipboard?.writeText(NET.code);$('mpCopy').textContent='Copied';setTimeout(()=>$('mpCopy').textContent='Copy',1200)}
+ addEventListener('beforeunload',()=>{try{NET.peer?.destroy()}catch(e){}})
+ netUI()
 })()
 </script>
 </body></html>

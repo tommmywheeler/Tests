@@ -8,6 +8,10 @@ const COMMANDS={
   if(spectator)$('chatIn').dataset.was='1'
  }],
  heal:['','Dev: health, hunger, water and warmth back to full',()=>{fullHeal();say('Healed: everything at 100')}],
+ host:['','Multiplayer: host a game and get a room code',()=>netHost()],
+ join:['<code>','Multiplayer: join a friend\'s game',a=>netJoin(a[0])],
+ leave:['','Multiplayer: leave the game',()=>netLeave()],
+ online:['','Multiplayer: who is in the game',()=>say(netOn()?netCount()+' online in room '+NET.code+': '+[NET.name,...[...NET.players.values()].map(p=>p.n)].join(', '):'Not in a game. Open Multiplayer or type /host')],
  help:['','List the commands',()=>say(Object.entries(COMMANDS).map(([k,[a,d]])=>'/'+k+(a?' '+a:'')+'  ·  '+d).join('\n'))],
  time:['<hour> | dawn | noon | dusk | night','Set the time of day',a=>{
   let w={dawn:6,morning:8,noon:12,day:12,afternoon:15,dusk:19,evening:20,night:23,midnight:0}[a[0]]
@@ -83,7 +87,7 @@ function say(text){
 function runCommand(text){
  text=text.trim();if(!text)return
  cmdHistory.push(text);cmdAt=cmdHistory.length
- if(text[0]!=='/')return say(text)
+ if(text[0]!=='/')return typeof netChat==='function'?netChat(text):say(text)
  let [k,...a]=text.slice(1).split(/\s+/)
  k=(ALIAS[k.toLowerCase()]||k.toLowerCase())
  if(spectator&&['tp','fly','despawn','wildlife','build','fire'].includes(k))leaveSpectator()

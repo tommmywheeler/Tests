@@ -160,7 +160,16 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 /* The quest target on the compass tape: a yellow marker with its distance. */
 #tape #qmark{position:absolute;top:7px;height:auto;width:auto;border:none;background:none;transform:translateX(-50%);font:bold 10px RSSmall,RS,monospace;color:#ffd23a;text-shadow:1px 1px 0 #000;white-space:nowrap;padding-top:8px}#tape #qmark:after{content:'';position:absolute;left:50%;top:0;transform:translateX(-50%);border:5px solid transparent;border-bottom:7px solid #ffd23a;border-top:0;filter:drop-shadow(0 1px 0 #000)}#tape #qmark:before{display:none}
 #tape #tmark{position:absolute;top:7px;height:auto;width:auto;border:none;background:none;transform:translateX(-50%);font:bold 10px RSSmall,RS,monospace;color:#9fe0ff;text-shadow:1px 1px 0 #000;white-space:nowrap;padding-top:8px}#tape #tmark:after{content:'';position:absolute;left:50%;top:0;transform:translateX(-50%);border:5px solid transparent;border-bottom:7px solid #9fe0ff;border-top:0;filter:drop-shadow(0 1px 0 #000)}#tape #tmark:before{display:none}
-.paused #title,body.paused #title #start{display:none!important}body #loading{font:18px RS,monospace!important;align-content:center;padding:0;text-align:center}body.yard>*:not(#view):not(#yardHud){visibility:hidden!important}#yardHud{position:fixed;left:50%;bottom:5%;transform:translateX(-50%);background:#241e1bd9;padding:10px 18px;border:1px solid #997951;color:#ffdf9f;font:17px RS;text-align:center;pointer-events:none}</style></head><body>
+.paused #title,body.paused #title #start{display:none!important}body #loading{font:18px RS,monospace!important;align-content:center;padding:0;text-align:center}body.yard>*:not(#view):not(#yardHud){visibility:hidden!important}#yardHud{position:fixed;left:50%;bottom:5%;transform:translateX(-50%);background:#241e1bd9;padding:10px 18px;border:1px solid #997951;color:#ffdf9f;font:17px RS;text-align:center;pointer-events:none}#title #mpBtn{pointer-events:auto;padding:3px 20px 5px;border-radius:30px;font:20px RSQuill,RS,serif;background:#182231b8;color:#fff4dc;border:1px solid #f4e7c288;backdrop-filter:blur(8px)}#title #mpBtn:hover{transform:translateY(-2px);background:#182231e0}
+#mpNav{width:auto!important;min-width:43px;padding:0 10px;gap:4px}#mpNav b{font-size:13px}#mpNav b:empty{display:none}
+#mp{top:50%;left:50%;transform:translate(-50%,-50%);width:min(340px,92%);z-index:20;font-family:RS,system-ui}#mp p{margin:0 0 12px}#mpClose{float:right;font-size:24px}
+#mp label{display:block;font-size:13px;color:#cad1db;margin-bottom:10px}#mp input{display:block;width:100%;margin-top:4px;background:#0d1520;border:1px solid #fff4;border-radius:8px;color:#fff;font:16px system-ui;padding:8px 10px;user-select:text}
+#mpJoinCode{text-transform:uppercase;letter-spacing:3px;margin:0!important}.mprow{display:flex;gap:8px;align-items:center;margin-top:10px}.mprow span{flex:1}
+.mpb{background:#e9d49a;color:#2e2412;border-radius:10px;padding:8px 16px;font-weight:600;white-space:nowrap}.mpb:hover{filter:brightness(1.07);background:#f0dca6}#mpHost{width:100%;margin-top:4px}.mpb.small{padding:4px 10px;font-size:13px}
+#mpCode{font-size:22px;letter-spacing:4px;color:#ffe6ab}#mpCount{margin:10px 0 4px;color:#9fe0a0}#mpList{margin:0 0 12px;padding-left:18px;line-height:1.6}#mpLeave{background:#7a3a30;color:#fff}
+#online{position:fixed;left:14px;top:30px;font:12px RS,monospace;color:#9fe0a0;text-shadow:1px 1px 0 #000;z-index:4;pointer-events:none}body:not(.active) #online{display:none}
+#nametags{position:fixed;inset:0;pointer-events:none;z-index:3}#nametags div{position:absolute;left:0;top:0;font:13px RS,monospace;color:#fff;background:#0008;padding:1px 6px;border-radius:4px;white-space:nowrap}
+</style></head><body>
 <canvas id="view" aria-label="10 km × 10 km island exploration"></canvas>
 <div id="shading"></div>
 <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
@@ -169,13 +178,13 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.59</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div><div id="ver" class="ver">v2.60</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
 <button id="guide" title="Controls (H)" aria-label="Show controls"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M9 15h6"/></svg></button>
 <button id="full" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
-<button id="pause" aria-label="Pause">Ⅱ</button></nav></header>
+<button id="mpNav" aria-label="Multiplayer" title="Multiplayer"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c3 0 5 2 5 5"/></svg><b></b></button><button id="pause" aria-label="Pause">Ⅱ</button></nav></header>
 <div id="frost"></div><div id="flash"></div><div id="fade"></div><div id="sleepcap" hidden></div><div id="watching" hidden></div><div id="chatlog" hidden></div><div id="chat" hidden><input id="chatIn" autocomplete="off" spellcheck="false" placeholder="Type a command, e.g. /time 16 · /help"><div id="chatHint"></div></div><div id="task" hidden></div><section id="talk" hidden><h2 id="talkName"></h2><p id="talkText"></p><div id="talkButtons"></div></section><div id="hurt"></div><div id="notice" hidden></div><div id="animal" hidden></div><div id="aim"></div>
 <div id="forecast"></div><div id="clock"></div><footer>
 <button class="height" id="position" title="Copy coordinates"><span id="altitude"></span></button>
@@ -202,6 +211,12 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <p>Type <kbd>/help</kbd> in the command box for cheats: <kbd>/speed 10</kbd>, <kbd>/time 16</kbd>, <kbd>/weather storm</kbd>, <kbd>/spawn deer 3</kbd>, <kbd>/spawn birds</kbd>, <kbd>/give all 30</kbd>, <kbd>/tp thunder falls</kbd>…</p>
 </section>
 <div id="pad"><i></i></div><button id="hop" aria-label="Jump or ascend">↑</button><button id="down" aria-label="Descend">↓</button>
+<section id="mp" hidden><button id="mpClose" aria-label="Close">×</button><h2>Multiplayer</h2><p id="mpStatus"></p>
+<div id="mpStart"><label>Your name<input id="mpName" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Explorer"></label>
+<button id="mpHost" class="mpb">Host a game</button>
+<div class="mprow"><input id="mpJoinCode" maxlength="5" autocomplete="off" spellcheck="false" placeholder="Room code"><button id="mpJoin" class="mpb">Join</button></div></div>
+<div id="mpIn" hidden><div class="mprow"><span>Room <b id="mpCode"></b></span><button id="mpCopy" class="mpb small">Copy</button></div><div id="mpCount"></div><ul id="mpList"></ul><p>Type in chat (T) to talk to everyone.</p><button id="mpLeave" class="mpb">Leave game</button></div></section>
+<div id="online" hidden></div>
 <div id="loading">Shaping the island…</div>
 <script src="js/world.js"></script>
 <script src="js/scene.js"></script>
@@ -255,4 +270,5 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <script src="js/yard.js"></script>
 <script src="js/prints.js"></script>
 <script src="js/storydev.js"></script>
+<script src="js/net.js"></script>
 </body></html>

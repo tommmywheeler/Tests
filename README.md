@@ -1,4 +1,12 @@
-# The Last Expedition (v2.59)
+# The Last Expedition (v2.60)
+
+## v2.60 — Multiplayer, stage 1
+- New **Multiplayer** button on the title screen (and a people icon by the pause buttons) with the number online.
+- Host a game to get a 5-letter room code; friends type it in and join. Up to 5 players.
+- Everyone sees everyone else walking around, in their own coat colour, with a name tag and distance.
+- Chat (T, then type without a /) goes to everyone. /host, /join CODE, /leave and /online work too.
+- The host's time of day is shared. Animals, trees and quests are still each player's own (stage 2–3).
+- Uses PeerJS (loaded only when you open Multiplayer): browsers link directly, no server to run. js/net.js.
 
 ## v2.59 — Animals no longer stuck in the water
 

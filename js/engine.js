@@ -722,6 +722,7 @@ let previous=0
 function frame(ms){
  if(typeof yardFrame==="function"&&yardFrame(ms)){previous=ms;requestAnimationFrame(frame);return}
  let dt=min(.10,(ms-previous)*.001);previous=ms
+ if(typeof netStep==='function')netStep(dt)
  let target=zoomed?10:1
  magnification=target*(magnification/target)**exp(-dt*19)
  if(abs(target-magnification)<.01)magnification=target
