@@ -1,4 +1,10 @@
-# The Last Expedition (v2.70)
+# The Last Expedition (v2.71)
+
+## v2.71 — The world doesn't stop when you pause in multiplayer
+- In multiplayer, Esc and the pack no longer freeze the game: animals, fires, the clock, other players,
+  your warmth and hunger all go on (as in Minecraft multiplayer). Single player still pauses.
+- In a background tab the world keeps going too (about once a second), so a keeper who switches tabs
+  doesn't freeze everyone's animals.
 
 ## v2.70 — Version warning, test worlds
 - If another player in the world is on a different version, chat says so and who should reload

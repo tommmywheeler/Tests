@@ -180,7 +180,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div><div id="ver" class="ver">v2.70</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div><div id="ver" class="ver">v2.71</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -12298,6 +12298,18 @@ function endLanding(){
  refreshDetails(true);roostCell="";streamRoosts()
 }
 let previous=0
+const mpLive=()=>typeof MP_MODE!=='undefined'&&MP_MODE&&ready&&!LANDING.on
+// The drawing loop stops while the tab is in the background, so in multiplayer a timer keeps the world going
+// then (browsers run it about once a second): otherwise a keeper in another tab would freeze everyone's animals.
+let mpBgAt=0
+if(typeof MP_MODE!=='undefined'&&MP_MODE)setInterval(()=>{
+ let now=performance.now(),gap=now-mpBgAt;mpBgAt=now
+ if(typeof document==='undefined'||!document.hidden||!mpLive()||dying||sleeping||travel)return
+ let s=min(1.5,gap*.001)*simSpeed
+ while(s>1e-5){let t=min(s,.05);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);s-=t}
+ if(!spectator){warmthStep(min(1.5,gap*.001));vitalStep(min(1.5,gap*.001))}
+ folkStep(min(1.5,gap*.001));storyStep(min(1.5,gap*.001))
+},250)
 function frame(ms){
  if(typeof yardFrame==="function"&&yardFrame(ms)){previous=ms;requestAnimationFrame(frame);return}
  let dt=min(.10,(ms-previous)*.001);previous=ms
@@ -12312,7 +12324,9 @@ function frame(ms){
  if(active&&dying){deathStep(dt);dt=0}
  else if(active&&travel){travelStep(dt);dt=0}
  else if(active&&sleeping){sleepStep(dt);dt=0}
- else if(active){
+ // Multiplayer (v2.71): pausing (Esc, the pack) doesn't stop the world, which other players share. The
+ // world, your warmth and hunger go on; you just stand still. In single player a pause is a pause.
+ else if(active||mpLive()){
   let s=dt*simSpeed
   while(s>1e-5){let t=min(s,.05);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);s-=t}
   if(!spectator){workStep(dt);warmthStep(dt);vitalStep(dt);ambience(dt)}
@@ -12322,7 +12336,7 @@ function frame(ms){
  else if(active&&seated)sitStep(dt)
  else if(active&&spectator)watchStep(dt)
  else if(active)while(dt>.00001){let t=min(dt,.015);step(t);dt-=t}
- if(active||LANDING.on||ms-lastDraw>80){render(ms/1000);lastDraw=ms;audioUpdate()}
+ if(active||LANDING.on||mpLive()||ms-lastDraw>80){render(ms/1000);lastDraw=ms;audioUpdate()}
  requestAnimationFrame(frame)
 }
 let lastDraw=0

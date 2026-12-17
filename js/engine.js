@@ -719,6 +719,18 @@ function endLanding(){
  refreshDetails(true);roostCell="";streamRoosts()
 }
 let previous=0
+const mpLive=()=>typeof MP_MODE!=='undefined'&&MP_MODE&&ready&&!LANDING.on
+// The drawing loop stops while the tab is in the background, so in multiplayer a timer keeps the world going
+// then (browsers run it about once a second): otherwise a keeper in another tab would freeze everyone's animals.
+let mpBgAt=0
+if(typeof MP_MODE!=='undefined'&&MP_MODE)setInterval(()=>{
+ let now=performance.now(),gap=now-mpBgAt;mpBgAt=now
+ if(typeof document==='undefined'||!document.hidden||!mpLive()||dying||sleeping||travel)return
+ let s=min(1.5,gap*.001)*simSpeed
+ while(s>1e-5){let t=min(s,.05);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);s-=t}
+ if(!spectator){warmthStep(min(1.5,gap*.001));vitalStep(min(1.5,gap*.001))}
+ folkStep(min(1.5,gap*.001));storyStep(min(1.5,gap*.001))
+},250)
 function frame(ms){
  if(typeof yardFrame==="function"&&yardFrame(ms)){previous=ms;requestAnimationFrame(frame);return}
  let dt=min(.10,(ms-previous)*.001);previous=ms
@@ -733,7 +745,9 @@ function frame(ms){
  if(active&&dying){deathStep(dt);dt=0}
  else if(active&&travel){travelStep(dt);dt=0}
  else if(active&&sleeping){sleepStep(dt);dt=0}
- else if(active){
+ // Multiplayer (v2.71): pausing (Esc, the pack) doesn't stop the world, which other players share. The
+ // world, your warmth and hunger go on; you just stand still. In single player a pause is a pause.
+ else if(active||mpLive()){
   let s=dt*simSpeed
   while(s>1e-5){let t=min(s,.05);fieldStep(t);faunaStep(t);fireStep(t);shelterWear(t);s-=t}
   if(!spectator){workStep(dt);warmthStep(dt);vitalStep(dt);ambience(dt)}
@@ -743,7 +757,7 @@ function frame(ms){
  else if(active&&seated)sitStep(dt)
  else if(active&&spectator)watchStep(dt)
  else if(active)while(dt>.00001){let t=min(dt,.015);step(t);dt-=t}
- if(active||LANDING.on||ms-lastDraw>80){render(ms/1000);lastDraw=ms;audioUpdate()}
+ if(active||LANDING.on||mpLive()||ms-lastDraw>80){render(ms/1000);lastDraw=ms;audioUpdate()}
  requestAnimationFrame(frame)
 }
 let lastDraw=0
