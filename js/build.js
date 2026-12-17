@@ -249,10 +249,22 @@ function fireModel(f,t){
  let p=.6+.4*sin(t*7+sd)
  box(-.3,0,-.3,.3,.05,.3,[1*p,.35*p,.08*p])
  if(f.t<=0)return
- for(let i=0;i<n;i++){
-  let a=i*1.26+sd,r=i?.14+.04*(i>4):0,ht=(.35+.25*sin(t*(9+i)+i*2))*h+.12
-  X.push();X.t(cos(a)*r,.06,sin(a)*r);X.r(2,.12*sin(t*5+i));X.r(0,.12*sin(t*6.3+i*1.7))
-  box(-.09,0,-.09,.09,ht,.09,[1.6,.62,.12]);box(-.055,ht*.2,-.055,.055,ht*.85,.055,[1.9,1.3,.3]);box(-.025,ht*.75,-.025,.025,ht*1.12,.025,[1.95,1.85,1.1])
+ // Flames in pixel blocks (v2.56), the Minecraft way: four crossed sheets of square "pixels", each column
+ // licking up to its own flickering height, yellow-white at the root, orange through the body, red at the
+ // tips. The pattern steps rather than glides, ten frames a second, like a sprite.
+ const P=.085,C=8,R=13,T=floor(t*10),hs=(i,j)=>{let v=sin(i*127.1+j*311.7+sd*17)*43758.5453;return v-floor(v)}
+ for(let k=0;k<4;k++){
+  X.push();X.r(1,k*PI/4+PI/8+sd)
+  for(let c=0;c<C;c++){
+   let off=abs(c-(C-1)/2)/(C/2),top=R*h*(1-.75*off*off)*(.7+.45*hs(c+k*9,T))
+   for(let r=0;r<R&&r<top;r++){
+    let gap=hs(c*3+k,r-T*1.3)<.12&&r>top*.5
+    if(gap)continue
+    let q=r/max(1,top),col=q<.3?[1.95,1.75,.95]:q<.62?[1.9,1.05,.25]:q<.85?[1.75,.55,.12]:[1.2,.22,.06]
+    let xx=(c-(C-1)/2)*P
+    box(xx-P/2,.06+r*P,-.012,xx+P/2,.06+(r+1)*P,.012,col)
+   }
+  }
   X.pop()
  }
  for(let i=0;i<4;i++){let k=(t*.7+i*.25+sd)%1;X.push();X.t(sin(i*2.3+t)*.2,.3+k*1.6,cos(i*1.7+t)*.2);let s=.025*(1-k);box(-s,-s,-s,s,s,s,[1.9,1.1,.3]);X.pop()}

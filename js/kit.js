@@ -49,7 +49,7 @@ function fieldKit(now){
  X.reset();X.s(2.4,2.4,2.4)
  let small=id==='tinderbox'||id==='log'
  const BW=typeof BOWFIX==='object'&&BOWFIX||[.15,-.02,.16,-1.4]
- X.t((id==='bow'?BW[0]:.38)+sin(b)*.011-.13*wave-.12*pull-(chop?.1*hit:stab?.08*hit:0),(small?-.284:-.307)+(id==='bow'?BW[1]:0)-.012*abs(sin(b))+.002*sin(now*.002)+.04*pull+.052*wave+(chop?.06*lift-.05*hit:stab?.02*hit:0),-.70-.08*wave-(chop?.14*hit:stab?.3*hit:0))
+ X.t((id==='bow'?BW[0]:.38)+sin(b)*.011-.13*wave-.02*pull-(chop?.1*hit:stab?.08*hit:0),(small?-.284:-.307)+(id==='bow'?BW[1]:0)-.012*abs(sin(b))+.002*sin(now*.002)-.035*pull+.052*wave+(chop?.06*lift-.05*hit:stab?.02*hit:0),-.70-.08*wave-(chop?.14*hit:stab?.3*hit:0))
  X.s(.025,.025,.025)
  // The traveller's arm (v2.32): his maroon coat sleeve, the turned-back cuff and a bare hand.
  const coat=cc('#60393f'),cuff=cc('#693f43'),skin=cc('#d79e78'),skinD=cc('#b67955')
@@ -77,11 +77,12 @@ function fieldKit(now){
    B(4.2,12.9,-1.6,4.7,16.1,1.6,bright)
   }
  }else if(id==='knife'){
-  plate(0,.36,0,1.04,4.7,.74,grain,.67,timber)
-  for(let y of [2.35,4.16])plate(0,y,.78,.23,.23,.12,brass,.58,edge)
-  plate(0,5,0,1.57,.34,.94,coal,.4,brass)
-  relief([[-1.34,5.3],[1,5.3],[.96,15.9],[-.8,12.5],[-1.48,9]],0,.37,cc('#b2aeb0'),edge)
-  relief([[-1.34,5.36],[-.68,5.36],[-.68,9.1],[.96,15.9],[-.82,12.45],[-1.48,9]],.39,.03,edge)
+  // v2.56: plain like the others. A block of wood for a handle, a dark guard, and a flat blade with a
+  // bright edge.
+  B(-.9,-.5,-.7,.9,5,.7,cc('#8a5a34'))
+  B(-1.4,5,-.85,1.4,5.6,.85,cc('#3a3638'))
+  relief([[-1.1,5.6],[.9,5.6],[.9,13.5],[-.2,15.5],[-1.1,12.5]],0,.3,cc('#9c989c'),cc('#9c989c'),.98)
+  relief([[.9,5.6],[1.3,5.6],[1.3,13.4],[.9,13.5]],0,.2,cc('#d8d4cc'),cc('#d8d4cc'),.98)
  }else if(id==='bow'&&weapon().cross){
   xbowModel()
  }else if(id==='bow'){

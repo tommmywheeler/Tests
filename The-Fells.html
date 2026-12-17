@@ -169,7 +169,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.55</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button></div><div id="ver" class="ver">v2.56</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -1486,7 +1486,7 @@ void main(){
   // In a storm the crowns lash quickly, with a fast shiver over the sway, rather than swaying slowly further.
   // v2.55: g runs 0 (calm) to 1 (weather 10). The swing gets wider with it, but its speed goes with g², so
   // a level-6 wind bends the trees well over at a moderate pace and only the worst storms make them thrash.
-  if(crown){float g=clamp((weather.y-.3)/1.1,0.,1.),f=g*g,w=.07*(1.+g*2.2);p.x+=w*sin(time*(.6+f*5.)+p.z*.07+p.x*.05)+w*(.25+f*.75)*sin(time*(1.8+f*14.)+p.y*.6+p.z*.4);p.z+=w*.5*sin(time*(.5+f*4.4)+p.x*.06)+w*f*.45*sin(time*(2.3+f*12.)+p.y*.5);}
+  if(crown){float g=clamp((weather.y-.3)/1.1,0.,1.),f=g*g*.8+g*.2,w=.07*(1.+g*2.2+g*g*3.5);p.x+=w*sin(time*(.6+f*5.)+p.z*.07+p.x*.05)+w*(.25+f*.75)*sin(time*(1.8+f*14.)+p.y*.6+p.z*.4);p.z+=w*.5*sin(time*(.5+f*4.4)+p.x*.06)+w*f*.45*sin(time*(2.3+f*12.)+p.y*.5);}
   else p.x+=.02*(1.+weather.y*1.4)*sin(time*(.9+weather.y*.6)+p.z*.51+p.y*.53);
  }
  if(kd>2.5&&kd<3.5){
@@ -10275,10 +10275,22 @@ function fireModel(f,t){
  let p=.6+.4*sin(t*7+sd)
  box(-.3,0,-.3,.3,.05,.3,[1*p,.35*p,.08*p])
  if(f.t<=0)return
- for(let i=0;i<n;i++){
-  let a=i*1.26+sd,r=i?.14+.04*(i>4):0,ht=(.35+.25*sin(t*(9+i)+i*2))*h+.12
-  X.push();X.t(cos(a)*r,.06,sin(a)*r);X.r(2,.12*sin(t*5+i));X.r(0,.12*sin(t*6.3+i*1.7))
-  box(-.09,0,-.09,.09,ht,.09,[1.6,.62,.12]);box(-.055,ht*.2,-.055,.055,ht*.85,.055,[1.9,1.3,.3]);box(-.025,ht*.75,-.025,.025,ht*1.12,.025,[1.95,1.85,1.1])
+ // Flames in pixel blocks (v2.56), the Minecraft way: four crossed sheets of square "pixels", each column
+ // licking up to its own flickering height, yellow-white at the root, orange through the body, red at the
+ // tips. The pattern steps rather than glides, ten frames a second, like a sprite.
+ const P=.085,C=8,R=13,T=floor(t*10),hs=(i,j)=>{let v=sin(i*127.1+j*311.7+sd*17)*43758.5453;return v-floor(v)}
+ for(let k=0;k<4;k++){
+  X.push();X.r(1,k*PI/4+PI/8+sd)
+  for(let c=0;c<C;c++){
+   let off=abs(c-(C-1)/2)/(C/2),top=R*h*(1-.75*off*off)*(.7+.45*hs(c+k*9,T))
+   for(let r=0;r<R&&r<top;r++){
+    let gap=hs(c*3+k,r-T*1.3)<.12&&r>top*.5
+    if(gap)continue
+    let q=r/max(1,top),col=q<.3?[1.95,1.75,.95]:q<.62?[1.9,1.05,.25]:q<.85?[1.75,.55,.12]:[1.2,.22,.06]
+    let xx=(c-(C-1)/2)*P
+    box(xx-P/2,.06+r*P,-.012,xx+P/2,.06+(r+1)*P,.012,col)
+   }
+  }
   X.pop()
  }
  for(let i=0;i<4;i++){let k=(t*.7+i*.25+sd)%1;X.push();X.t(sin(i*2.3+t)*.2,.3+k*1.6,cos(i*1.7+t)*.2);let s=.025*(1-k);box(-s,-s,-s,s,s,s,[1.9,1.1,.3]);X.pop()}
@@ -10765,7 +10777,7 @@ function fieldKit(now){
  X.reset();X.s(2.4,2.4,2.4)
  let small=id==='tinderbox'||id==='log'
  const BW=typeof BOWFIX==='object'&&BOWFIX||[.15,-.02,.16,-1.4]
- X.t((id==='bow'?BW[0]:.38)+sin(b)*.011-.13*wave-.12*pull-(chop?.1*hit:stab?.08*hit:0),(small?-.284:-.307)+(id==='bow'?BW[1]:0)-.012*abs(sin(b))+.002*sin(now*.002)+.04*pull+.052*wave+(chop?.06*lift-.05*hit:stab?.02*hit:0),-.70-.08*wave-(chop?.14*hit:stab?.3*hit:0))
+ X.t((id==='bow'?BW[0]:.38)+sin(b)*.011-.13*wave-.02*pull-(chop?.1*hit:stab?.08*hit:0),(small?-.284:-.307)+(id==='bow'?BW[1]:0)-.012*abs(sin(b))+.002*sin(now*.002)-.035*pull+.052*wave+(chop?.06*lift-.05*hit:stab?.02*hit:0),-.70-.08*wave-(chop?.14*hit:stab?.3*hit:0))
  X.s(.025,.025,.025)
  // The traveller's arm (v2.32): his maroon coat sleeve, the turned-back cuff and a bare hand.
  const coat=cc('#60393f'),cuff=cc('#693f43'),skin=cc('#d79e78'),skinD=cc('#b67955')
@@ -10793,11 +10805,12 @@ function fieldKit(now){
    B(4.2,12.9,-1.6,4.7,16.1,1.6,bright)
   }
  }else if(id==='knife'){
-  plate(0,.36,0,1.04,4.7,.74,grain,.67,timber)
-  for(let y of [2.35,4.16])plate(0,y,.78,.23,.23,.12,brass,.58,edge)
-  plate(0,5,0,1.57,.34,.94,coal,.4,brass)
-  relief([[-1.34,5.3],[1,5.3],[.96,15.9],[-.8,12.5],[-1.48,9]],0,.37,cc('#b2aeb0'),edge)
-  relief([[-1.34,5.36],[-.68,5.36],[-.68,9.1],[.96,15.9],[-.82,12.45],[-1.48,9]],.39,.03,edge)
+  // v2.56: plain like the others. A block of wood for a handle, a dark guard, and a flat blade with a
+  // bright edge.
+  B(-.9,-.5,-.7,.9,5,.7,cc('#8a5a34'))
+  B(-1.4,5,-.85,1.4,5.6,.85,cc('#3a3638'))
+  relief([[-1.1,5.6],[.9,5.6],[.9,13.5],[-.2,15.5],[-1.1,12.5]],0,.3,cc('#9c989c'),cc('#9c989c'),.98)
+  relief([[.9,5.6],[1.3,5.6],[1.3,13.4],[.9,13.5]],0,.2,cc('#d8d4cc'),cc('#d8d4cc'),.98)
  }else if(id==='bow'&&weapon().cross){
   xbowModel()
  }else if(id==='bow'){

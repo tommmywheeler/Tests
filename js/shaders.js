@@ -358,7 +358,7 @@ void main(){
   // In a storm the crowns lash quickly, with a fast shiver over the sway, rather than swaying slowly further.
   // v2.55: g runs 0 (calm) to 1 (weather 10). The swing gets wider with it, but its speed goes with g², so
   // a level-6 wind bends the trees well over at a moderate pace and only the worst storms make them thrash.
-  if(crown){float g=clamp((weather.y-.3)/1.1,0.,1.),f=g*g,w=.07*(1.+g*2.2);p.x+=w*sin(time*(.6+f*5.)+p.z*.07+p.x*.05)+w*(.25+f*.75)*sin(time*(1.8+f*14.)+p.y*.6+p.z*.4);p.z+=w*.5*sin(time*(.5+f*4.4)+p.x*.06)+w*f*.45*sin(time*(2.3+f*12.)+p.y*.5);}
+  if(crown){float g=clamp((weather.y-.3)/1.1,0.,1.),f=g*g*.8+g*.2,w=.07*(1.+g*2.2+g*g*3.5);p.x+=w*sin(time*(.6+f*5.)+p.z*.07+p.x*.05)+w*(.25+f*.75)*sin(time*(1.8+f*14.)+p.y*.6+p.z*.4);p.z+=w*.5*sin(time*(.5+f*4.4)+p.x*.06)+w*f*.45*sin(time*(2.3+f*12.)+p.y*.5);}
   else p.x+=.02*(1.+weather.y*1.4)*sin(time*(.9+weather.y*.6)+p.z*.51+p.y*.53);
  }
  if(kd>2.5&&kd<3.5){

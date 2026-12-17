@@ -1,4 +1,15 @@
-# The Last Expedition (v2.55)
+# The Last Expedition (v2.56)
+
+## v2.56 — Pixel fire, plain knife, a clear crosshair, stronger wind
+
+- **Fire in pixel blocks, the Minecraft way.**
+  - Four crossed sheets of square "pixels" make up the flame. Each column licks up to its own flickering height.
+  - The colour runs yellow-white at the root, orange through the body and red at the tips.
+  - The flame steps at ten frames a second, like a sprite, and has gaps here and there near the top. The stones, logs and rising sparks stay.
+- **Knife:** plain like the other tools: a block of wood for a handle, a dark guard, and a flat blade with a bright edge.
+- **Bow at full draw:** it no longer slides in over the crosshair. Drawing now moves it only slightly sideways and a little down.
+- **Trees in wind:** they swing about twice as far at weather 10, and a good deal further and a little faster through 5–9. Calm weather is as before.
+
 
 ## v2.55 — Calmer flight, wind you can feel, softer beacon
 
