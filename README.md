@@ -1,4 +1,9 @@
-# The Last Expedition (v2.69)
+# The Last Expedition (v2.70)
+
+## v2.70 — Version warning, test worlds
+- If another player in the world is on a different version, chat says so and who should reload
+  (an older keeper doesn't send animals, so everyone else would see none).
+- ?mp=1&w=name opens a separate test world, for trying changes without touching World 1.
 
 ## v2.69 — Shared animals, and players that move like players
 - Animals are shared in World 1. The keeper's game runs them for everyone: herds are kept around every

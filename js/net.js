@@ -8,7 +8,9 @@
 // Clicking World 1 reloads the page into multiplayer mode (?mp=1), which plays from a save of its own
 // (camp.js), so your single-player world never mixes in; Leave reloads back into single player.
 const NET={ws:null,on:false,id:'',server:'',keeper:null,players:new Map(),name:'',status:'',list:null,scanning:false,joining:false,welcomed:false}
-const NET_MAX=5,NET_HZ=6,WORLD_NAME='World 1',WORLD_KEY='world1'
+// ?w=name plays a separate test world (v2.70), so changes can be tried without touching World 1.
+const NET_W=typeof location!=='undefined'&&(/[?&]w=(\w{1,20})/.exec(location.search)||[])[1]
+const NET_MAX=5,NET_HZ=6,WORLD_NAME=NET_W?'Test world '+NET_W:'World 1',WORLD_KEY=NET_W?'t_'+NET_W:'world1'
 const NET_HOST='lastexp-world.lastexpedition.workers.dev'
 const NET_COATS=['#3f5a8a','#7a5a2a','#2f6a4a','#8a3f6a','#5a5f66','#a06a2a','#2a6a7a']
 const netVer=()=>$('ver')?.textContent||''
@@ -83,6 +85,7 @@ function netGot(d){
   NET.players.set(d.id,p);netUI()
  }
  p.n=String(d.n||p.n).slice(0,16);p.tx=d.x;p.ty=d.y;p.tz=d.z;p.tyaw=d.a;p.moving=d.m;p.seen=performance.now()
+ if(d.v&&d.v!==netVer()&&p.ver!==d.v){p.ver=d.v;say('Multiplayer: '+p.n+' is on '+d.v+', you are on '+netVer()+'. Whoever is older should reload the page, or things won\'t match.')}
  p.crouch=!!d.c;p.sit=!!d.st;p.held=d.h||null;p.bow=d.b||0;if(d.w)p.swingT=performance.now()
  let tool=p.held==='axe'||p.held==='hammer'?'axe':null;if(p.look.tool!=tool){p.look={coat:p.look.coat};if(tool)p.look.tool=tool}
  // Everyone follows the keeper's clock.
@@ -110,7 +113,7 @@ function netChat(text){
 // for 8 s is dropped (the server's goodbye usually comes first).
 function netTick(){
  if(!NET.on||x==null)return
- netSend({t:'s',hr:+climate.hour.toFixed(3),...netMe()})
+ netSend({t:'s',hr:+climate.hour.toFixed(3),v:netVer(),...netMe()})
  let now=performance.now()
  for(let [id,p] of NET.players)if(now-(p.seen||now)>8000){NET.players.delete(id);netTags();netUI()}
 }
