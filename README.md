@@ -1,4 +1,8 @@
-# The Last Expedition (v2.64)
+# The Last Expedition (v2.65)
+
+## v2.65 — Always load the newest code
+- Every script link now carries the version (js/net.js?v=2.65), so a browser can't mix a new page with
+  old cached code after an update (it did: a v2.64 page was running v2.63's multiplayer).
 
 ## v2.64 — Multiplayer through a message broker
 - Fixed "Joining World 1…" forever: the browser-to-browser link never completed (PeerJS's free relay

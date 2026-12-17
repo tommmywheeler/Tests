@@ -6,7 +6,7 @@ root=pathlib.Path(__file__).resolve().parent.parent
 html=(root/'index.html').read_text()
 def script(m):
     return '<script>\n// ===== '+m.group(1)+'.js =====\n'+(root/'js'/(m.group(1)+'.js')).read_text()+'</script>'
-html=re.sub(r'<script src="js/(\w+)\.js"></script>',script,html)
+html=re.sub(r'<script src="js/(\w+)\.js(?:\?v=[\w.]*)?"></script>',script,html)
 def image(m):
     p=root/m.group(1)
     return 'data:image/jpeg;base64,'+base64.b64encode(p.read_bytes()).decode()
