@@ -1,4 +1,14 @@
-# The Last Expedition (v2.57)
+# The Last Expedition (v2.58)
+
+## v2.58 — The last climb walkable, less white in the snow
+
+- **The path just below the hut, at 113/-1441, can now be walked up.** At the first hairpin under the hut, the baked route crossed back over itself 3 m below its own upper leg. That cut the lower leg's tread out of the bank beside the upper one, so there was nothing to walk on. The top 12 points of the route are redone:
+  - It leaves from the same hut door, and the first leg goes down the east edge of the knoll as before.
+  - The turn is taken about 3 m further south, and the second leg runs east, 3.5–5 m clear of the first.
+  - It rounds a second turn and joins the baked route where it carries on.
+  - A walking test up from below followed it point by point, in order, all the way to the hut door.
+- **Snow is less hazy.** Falling snow fogs the distance about half as much as before (0.12 instead of 0.25), and less in snowstorms too. The sky's whitening in snow is also halved.
+
 
 ## v2.57 — Halvard's woodshed, a tidier last climb, arrows that stay in
 

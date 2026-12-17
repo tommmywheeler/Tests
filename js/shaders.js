@@ -13,7 +13,7 @@ float hash(vec2 p){
 }
 vec3 atmosphere(vec3 c,float d,float clock){
  float night=weather.x,storm=weather.y;
- vec3 dusk=mix(vec3(.53,.60,.69),vec3(.76,.8,.86),weather.z);
+ vec3 dusk=mix(vec3(.53,.60,.69),vec3(.76,.8,.86),weather.z*.5);
  float grey=dot(c,vec3(.25,.63,.12));
  c=mix(c,vec3(grey)*vec3(.81,.89,1.),storm*.64);
  c=mix(c,dusk,(1.-exp(-d*.006*storm*storm))*storm);

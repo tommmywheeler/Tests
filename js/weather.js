@@ -77,7 +77,8 @@ function weatherNow(dt){
  let k=dt<0?1:min(1,dt*.09)
  c.storm=mix(c.storm,c.lv?.3+c.lv*.11:c.cond==='rain'||c.cond==='snow'?.22:c.cond==='cloudy'||c.cond==='fog'?.08:0,k)
  c.cloud=mix(c.cloud,clamp((c.L-1.2)/3.2),k)
- c.fog=mix(c.fog,c.cond==='fog'?.75:c.lv?.12+c.lv*.07:c.snow?.25:wet?.12:0,k)
+ // v2.58: snow hazes the view about half as much as before (it was washing everything out in a white gradient).
+ c.fog=mix(c.fog,c.cond==='fog'?.75:c.lv?(c.snow?.06+c.lv*.045:.12+c.lv*.07):c.snow?.12:wet?.12:0,k)
  c.rain=mix(c.rain,wet?(c.lv?.5+c.lv*.12:.4):0,k)
  c.windDir+=(WXN(gameHours()/6,3,1)-.5)*dt*.02
  c.wind=1.5+c.L*1.7+(c.lv?c.lv*2:0)+summit(x,z,g)*14
