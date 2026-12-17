@@ -1,4 +1,12 @@
-# The Last Expedition (v2.62)
+# The Last Expedition (v2.63)
+
+## v2.63 — World 1
+- The Multiplayer list now always shows **World 1** (with who is in it). Click it to play; no creating servers.
+- No fixed host: the first player in hosts it, everyone after joins them. If the host leaves, the others
+  take over by themselves within a few seconds (the cloud lets exactly one claim the world).
+- Heartbeat: a host that vanished is noticed after 4 s, a silent player is dropped after 6 s, and
+  positions keep flowing when the game is in a background tab.
+- /join joins World 1.
 
 ## v2.62 — Servers show up in the list
 - Fixed: a new server often didn't appear in another tab's list. The search gave up after 6 s, before

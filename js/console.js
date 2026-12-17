@@ -8,8 +8,7 @@ const COMMANDS={
   if(spectator)$('chatIn').dataset.was='1'
  }],
  heal:['','Dev: health, hunger, water and warmth back to full',()=>{fullHeal();say('Healed: everything at 100')}],
- host:['[server name]','Multiplayer: create a server',a=>{if($('mpServer'))$('mpServer').value=a.join(' ');netCreate()}],
- join:['<server number>','Multiplayer: join a server from the list',a=>netJoin(a[0])],
+ join:['','Multiplayer: join World 1',()=>netEnter()],
  leave:['','Multiplayer: leave the game',()=>netLeave()],
  online:['','Multiplayer: who is in the game',()=>say(netOn()?netCount()+' online on '+NET.server+': '+[NET.name,...[...NET.players.values()].map(p=>p.n)].join(', '):'Not on a server. Open Multiplayer or type /host')],
  help:['','List the commands',()=>say(Object.entries(COMMANDS).map(([k,[a,d]])=>'/'+k+(a?' '+a:'')+'  ·  '+d).join('\n'))],

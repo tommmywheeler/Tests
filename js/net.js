@@ -8,7 +8,7 @@
 // Each world is still its own (animals, trees, quests): only the clock is shared so far.
 // PeerJS loads from a CDN only when Multiplayer is used, so the game still opens offline.
 const NET={peer:null,host:false,code:'',server:'',conns:new Map(),players:new Map(),name:'',sendAt:0,status:'',list:null,scanning:false,probe:null}
-const NET_PREFIX='lastexp-v1-srv',NET_SLOTS=6,NET_MAX=5,NET_HZ=10
+const NET_PREFIX='lastexp-v1-srv',NET_SLOTS=1,NET_MAX=5,NET_HZ=10
 const NET_COATS=['#3f5a8a','#7a5a2a','#2f6a4a','#8a3f6a','#5a5f66','#a06a2a','#2a6a7a']
 const netOn=()=>!!(NET.peer&&(NET.host||NET.conns.size))
 const netCount=()=>netOn()?NET.players.size+1:0
@@ -64,25 +64,64 @@ async function netScan(){
  netUI()
 }
 // Create a server in the first free slot (the cloud refuses a slot that is taken).
-async function netCreate(){
- if(netOn())return netStatus('You are already on a server. Leave first.')
- netName()
- let nm=($('mpServer')?.value||'').trim().slice(0,24)||NET.name+"'s server"
- netStatus('Creating '+nm+'…')
+// World 1 (v2.63): one world that is always on the list. Whoever arrives first takes the world's
+// address on the cloud and hosts it; everyone after joins them. If the host leaves, the others race to
+// take the address again: the cloud gives it to exactly one, and the rest join that player.
+const WORLD_ID=NET_PREFIX+'1',WORLD_NAME='World 1'
+const netTimer=()=>{NET.tick??=setInterval(netTick,1000/NET_HZ)}
+async function netEnter(){
+ if(netOn()||NET.claiming)return
+ netTimer()
+ netName();netStatus('Joining '+WORLD_NAME+'…')
  try{await netLoad()}catch(e){return netStatus(e.message)}
- const tryAt=i=>{
-  if(i>NET_SLOTS)return netStatus('All '+NET_SLOTS+' servers are in use. Join one of them instead.')
-  let p=new Peer(NET_PREFIX+i)
-  p.on('open',()=>{NET.peer=p;NET.host=true;NET.code=String(i);NET.server=nm;netStatus('Your server '+nm+' is open. Friends will see it in their Multiplayer list.');say('Multiplayer: server '+nm+' is open')})
-  p.on('connection',c=>netAccept(c))
-  p.on('error',e=>{
-   if(e.type==='unavailable-id'&&!NET.peer){p.destroy();return tryAt(i+1)}
-   if(!NET.peer)p.destroy()
-   if(e.type!=='peer-unavailable')netStatus('Multiplayer problem: '+(e.type||e.message))
+ netClaim(0)
+}
+function netClaim(tries){
+ NET.claiming=true
+ let p=new Peer(WORLD_ID)
+ p.on('open',()=>{
+  NET.claiming=false;NET.peer=p;NET.host=true;NET.code='1';NET.server=WORLD_NAME
+  NET.players.clear();netTags()
+  netStatus('You are in '+WORLD_NAME+' (hosting it while you are here).');say('Multiplayer: in '+WORLD_NAME)
+ })
+ p.on('connection',c=>netAccept(c))
+ p.on('error',e=>{
+  if(e.type==='unavailable-id'){p.destroy();if(!NET.peer)netConnect(tries);return}
+  if(NET.peer!==p){p.destroy();NET.claiming=false;return netStatus('Multiplayer problem: '+(e.type||e.message))}
+  if(e.type!=='peer-unavailable')netStatus('Multiplayer problem: '+(e.type||e.message))
+ })
+ p.on('disconnected',()=>{if(NET.peer===p&&!p.destroyed)p.reconnect()})
+}
+// Someone holds the world: join them. If they vanish before we're in, try to take it over.
+function netConnect(tries){
+ let p=new Peer()
+ p.on('open',()=>{
+  let c=p.connect(WORLD_ID,{reliable:true})
+  // The address can still be held for a few seconds by a host that crashed: give up and try again.
+  setTimeout(()=>{if(!c.open&&NET.peer!==p&&!p.destroyed){p.destroy();if(tries<6)netClaim(tries+1);else{NET.claiming=false;netStatus('Could not reach '+WORLD_NAME+'. Try again.')}}},8000)
+  c.on('open',()=>{
+   NET.claiming=false;NET.peer=p;NET.host=false;NET.code='1';NET.server=WORLD_NAME
+   NET.heard=performance.now();NET.conns.set('host',c);c.send({t:'hi',id:p.id,n:NET.name,ver:netVer()})
+   netStatus('You are in '+WORLD_NAME+'.');say('Multiplayer: in '+WORLD_NAME)
   })
-  p.on('disconnected',()=>{if(NET.peer===p&&!p.destroyed)p.reconnect()})
- }
- tryAt(1)
+  c.on('data',d=>{if(NET.peer===p)netGot(d,c)})
+  c.on('close',()=>{if(NET.peer===p)netMigrate(p)})
+ })
+ p.on('error',e=>{
+  if(NET.peer&&NET.peer!==p)return
+  if(e.type==='peer-unavailable'&&!NET.peer){p.destroy();if(tries<6)return setTimeout(()=>netClaim(tries+1),300+Math.random()*900);NET.claiming=false;return netStatus('Could not reach '+WORLD_NAME+'. Try again.')}
+  if(!NET.peer){p.destroy();NET.claiming=false;netStatus('Multiplayer problem: '+(e.type||e.message))}
+ })
+}
+// The host left: drop the old link and race to take over the world (a little random wait, so one wins
+// cleanly; the cloud also frees the address a moment after the host's tab closes).
+function netMigrate(p){
+ if(NET.claiming||NET.peer!==p)return
+ say('Multiplayer: the host left, moving '+WORLD_NAME+' to another player…')
+ try{p.destroy()}catch(e){}
+ NET.peer=null;NET.host=false;NET.conns.clear();NET.players.clear();netTags()
+ NET.claiming=true;netStatus('Moving '+WORLD_NAME+' to another player…')
+ setTimeout(()=>netClaim(0),400+Math.random()*1200)
 }
 function netAccept(c){
  c.on('data',d=>{
@@ -98,34 +137,17 @@ function netAccept(c){
  c.on('close',()=>netGone(c.peer))
  c.on('error',()=>netGone(c.peer))
 }
-async function netJoin(slot){
- slot=parseInt(slot)
- if(!(slot>=1&&slot<=NET_SLOTS))return netStatus('Pick a server from the list.')
- if(netOn())return netStatus('You are already on a server. Leave first.')
- let srv=(NET.list||[]).find(s=>s.slot===slot)
- netName();netStatus('Joining '+(srv?.name||'server '+slot)+'…')
- try{await netLoad()}catch(e){return netStatus(e.message)}
- let p=new Peer()
- p.on('open',()=>{
-  NET.peer=p;NET.host=false;NET.code=String(slot);NET.server=srv?.name||'Server '+slot
-  let c=p.connect(NET_PREFIX+slot,{reliable:true})
-  c.on('open',()=>{NET.conns.set('host',c);c.send({t:'hi',id:p.id,n:NET.name,ver:netVer()});netStatus('Joined '+NET.server+'.');say('Multiplayer: joined '+NET.server)})
-  c.on('data',d=>{if(NET.peer===p)netGot(d,c)})
-  c.on('close',()=>{if(NET.peer===p){say('Multiplayer: the server closed');netLeave('The server closed.')}})
- })
- p.on('error',e=>netLeave(e.type==='peer-unavailable'?'That server has closed. Refresh the list.':'Multiplayer problem: '+(e.type||e.message)))
-}
 function netLeave(msg){
  for(let c of NET.conns.values())try{c.close()}catch(e){}
  try{NET.peer?.destroy()}catch(e){}
- NET.peer=null;NET.host=false;NET.code='';NET.server='';NET.conns.clear();NET.players.clear()
+ NET.peer=null;NET.host=false;NET.claiming=false;NET.code='';NET.server='';NET.conns.clear();NET.players.clear()
  netTags()
  netStatus(msg||'Not in a game.')
 }
 // Someone's link closed: the host tells the others.
 function netGone(id){
  if(!NET.conns.has(id)&&!NET.players.has(id))return
- let c=NET.conns.get(id);NET.conns.delete(id)
+ let c=NET.conns.get(id);NET.conns.delete(id);try{c?.close()}catch(e){}
  let p=NET.players.get(id)
  if(p){NET.players.delete(id);say('Multiplayer: '+p.n+' left');netTags()}
  if(NET.host)netCast({t:'bye',id})
@@ -134,6 +156,7 @@ function netGone(id){
 function netCast(d,except){for(let [k,c] of NET.conns)if(k!==except&&c.open)try{c.send(d)}catch(e){}}
 function netGot(d,c){
  if(!d||typeof d!=='object')return
+ NET.heard=performance.now()
  if(NET.host&&!NET.conns.has(c.peer))return
  if(d.t==='nope'){netLeave(d.why);return}
  if(d.t==='name'&&!NET.host){NET.server=String(d.name).slice(0,24);netUI();return}
@@ -151,7 +174,7 @@ function netGot(d,c){
   let p=NET.players.get(d.id)
   if(!p){
    p={id:d.id,n:String(d.n||'Explorer').slice(0,16),u:d.x,v:d.z,y:d.y,yaw:d.a,t:0,look:{coat:netColour(d.id)}}
-   NET.players.set(d.id,p);if(!NET.host)say('Multiplayer: '+p.n+' is here');netUI()
+   p.seen=performance.now();NET.players.set(d.id,p);if(!NET.host)say('Multiplayer: '+p.n+' is here');netUI()
   }
   p.n=String(d.n||p.n).slice(0,16);p.tx=d.x;p.ty=d.y;p.tz=d.z;p.tyaw=d.a;p.moving=d.m;p.seen=performance.now()
   if(!NET.host&&d.hr!=null){let off=((d.hr-climate.hour+36)%24)-12;if(abs(off)>.08)climate.hour=d.hr}
@@ -174,15 +197,21 @@ function netChat(text){
  say(NET.name+': '+d.text);netCast(d)
 }
 // Every frame: send where I am 10 times a second, glide the others to where they said they are.
-function netStep(dt){
+// Sending and the heartbeat run on a timer, not the drawing loop, so they keep going (about once a
+// second) when the tab is in the background.
+function netTick(){
  if(!netOn()||x==null)return
  let now=performance.now()
- if(now-NET.sendAt>1000/NET_HZ){
-  NET.sendAt=now
-  let d={t:'s',id:NET.peer.id,...netMe()}
-  if(NET.host)d.hr=+climate.hour.toFixed(3)
-  netCast(d)
- }
+ let d={t:'s',id:NET.peer.id,...netMe()}
+ if(NET.host)d.hr=+climate.hour.toFixed(3)
+ netCast(d)
+ // Positions flow 10 times a second (1 in a background tab), so 4 s of silence from the host means it
+ // has gone (a closed tab isn't always reported), and anyone silent for 6 s is dropped.
+ if(!NET.host&&now-(NET.heard||now)>4000)return netMigrate(NET.peer)
+ for(let [id,p] of NET.players)if(now-(p.seen||now)>6000){if(NET.host)netGone(id);else{NET.players.delete(id);say('Multiplayer: '+p.n+' left');netUI()}}
+}
+function netStep(dt){
+ if(!netOn()||x==null)return
  let k=min(1,dt*10)
  for(let p of NET.players.values()){
   if(p.tx==null)continue
@@ -229,7 +258,7 @@ function netUI(){
  if($('mpNav')){$('mpNav').querySelector('b').textContent=on?n:'';$('mpNav').title=label}
  if($('online')){$('online').hidden=!on;$('online').textContent=n+' online · '+NET.server}
  if(!$('mp'))return
- $('mpStatus').textContent=NET.status||'Join a server, or create your own for friends to join. Up to '+NET_MAX+' players each.'
+ $('mpStatus').textContent=NET.status||'Click '+WORLD_NAME+' to play together. Up to '+NET_MAX+' players.'
  $('mpStart').hidden=on;$('mpIn').hidden=!on
  $('mpCode').textContent=NET.server
  $('mpCount').textContent=n+' online'
@@ -238,14 +267,10 @@ function netUI(){
  let box=$('mpServers');box.textContent=''
  const row=(html,fn,cls)=>{let b=document.createElement(fn?'button':'div');b.className='mps'+(cls?' '+cls:'');b.innerHTML=html;if(fn)b.onclick=fn;box.append?box.append(b):box.appendChild(b)}
  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])
- let list=NET.list||[]
- if(!list.length&&!NET.scanning)row(NET.list?'<span>No servers are open right now. Create one below.</span>':'<span>Press Refresh to look for servers.</span>')
- for(let sv of list){
-  let old=sv.ver&&sv.ver!==netVer(),full=sv.count>=sv.max
-  row('<b>'+esc(sv.name)+'</b><i>'+(sv.pending?sv.slow?'not answering yet · click to try':'connecting…':sv.count+'/'+sv.max+' online')+(old?' · '+esc(sv.ver):'')+'</i><small>'+esc((sv.players||[]).join(', '))+'</small>',
-   old||full||sv.mine?null:()=>netJoin(sv.slot),old||full?'off':'')
- }
- if(NET.scanning)row('<span>Looking for servers…</span>','','dim')
+ let sv=(NET.list||[]).find(v=>v.slot===1),old=sv?.ver&&sv.ver!==netVer()
+ let info=on?n+'/'+NET_MAX+' online · you are here':NET.claiming?'joining…':sv?(sv.pending?sv.slow?'online':'checking…':sv.count+'/'+sv.max+' online'+(old?' · '+esc(sv.ver)+', reload to match':'')):NET.scanning?'checking…':'0 online · be the first in'
+ let who=on?[NET.name,...[...NET.players.values()].map(p=>p.n)]:sv?.players||[]
+ row('<b>'+WORLD_NAME+'</b><i>'+info+'</i><small>'+esc(who.join(', '))+'</small>',on||NET.claiming||old||sv&&sv.count>=sv.max?null:()=>netEnter(),old?'off':'')
 }
 function netOpen(){
  $('mp').hidden=false
@@ -257,12 +282,10 @@ function netOpen(){
 }
 ;(()=>{
  const stop=e=>e.stopPropagation()
- for(let id of ['mpName','mpServer'])$(id).addEventListener('keydown',stop)
- $('mpServer').addEventListener('keydown',e=>{if(e.key==='Enter')netCreate()})
+ for(let id of ['mpName'])$(id).addEventListener('keydown',stop)
  $('mpBtn').onclick=e=>{e.stopPropagation();netOpen()}
  $('mpNav').onclick=e=>{e.stopPropagation();netOpen()}
  $('mpClose').onclick=()=>$('mp').hidden=true
- $('mpCreate').onclick=()=>netCreate()
  $('mpRefresh').onclick=()=>netScan()
  $('mpLeave').onclick=()=>netLeave()
  addEventListener('beforeunload',()=>{try{NET.peer?.destroy()}catch(e){}})
