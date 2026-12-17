@@ -1,4 +1,11 @@
-# The Last Expedition (v2.63)
+# The Last Expedition (v2.64)
+
+## v2.64 — Multiplayer through a message broker
+- Fixed "Joining World 1…" forever: the browser-to-browser link never completed (PeerJS's free relay
+  servers give no relay addresses, and direct links fail on many networks).
+- Players now talk through a free public MQTT broker over a secure WebSocket (EMQX, HiveMQ as fallback):
+  no host and no hand-over, everyone publishes their position and hears everyone else's.
+- The longest-present player keeps the clock. Players on different versions don't see each other.
 
 ## v2.63 — World 1
 - The Multiplayer list now always shows **World 1** (with who is in it). Click it to play; no creating servers.
