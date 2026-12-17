@@ -47,7 +47,7 @@ function arrowStep(dt){
  for(let a of arrows){
   a.age+=dt
   if(a.stuck&&a.hit&&a.off){
-   live??=new Set([...herds.values()].flatMap(h=>h.none?[]:h.members))
+   live??=new Set([...herds.values()].flatMap(h=>h.none||h.netHide?[]:h.members))
    let m=a.hit
    if(!live.has(m)){a.age=1e9;continue}
    let t=(m.yaw||0)-a.off[3],c=cos(t),s=sin(t),[ox,oy,oz]=a.off
@@ -88,7 +88,7 @@ function arrowStep(dt){
 }
 function arrowHit(a,probe){
  for(let h of herds.values()){
-  if(h.none||h.dead)continue
+  if(h.none||h.dead||h.netHide)continue
   for(let m of h.members){
    let sz=h.sp.size*(m.size||1),r=.35+sz*.45,cy=m.y+sz*.55
    if(abs(m.x-a.x)<r&&abs(m.z-a.z)<r&&abs(cy-a.y)<r+.2){
@@ -207,7 +207,7 @@ function respawnVillage(){
 // The knife: a quick stab at an animal right in front of you.
 function stab(){
  for(let h of herds.values()){
-  if(h.none||h.dead)continue
+  if(h.none||h.dead||h.netHide)continue
   for(let m of h.members){
    let dx=m.x-x,dz=m.z-z,d=hypot(dx,dz)
    if(d<1.6+h.sp.size*.6&&(sin(yaw)*dx-cos(yaw)*dz)/(d||1)>.6){hurtAnimal(h,m,1.6);return true}

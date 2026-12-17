@@ -1,4 +1,15 @@
-# The Last Expedition (v2.68)
+# The Last Expedition (v2.69)
+
+## v2.69 — Shared animals, and players that move like players
+- Animals are shared in World 1. The keeper's game runs them for everyone: herds are kept around every
+  player, are wary of whichever player is nearest, and are sent out four times a second. Other games stop
+  running animal minds and move their copies to match (same species and size, since herds come from the
+  map seed). Hits, kills, /spawn and finished butchering from any player go through the keeper.
+  For now only the keeper can be charged and mauled; fighters hit by others turn and run.
+- Other players now show what they're doing: walking, running (longer, quicker stride), crouching,
+  sitting on a seat log or sleeping, swinging the axe, hammer or knife, drawing the bow (arms up and level),
+  and an axe in hand when holding the axe or hammer.
+- Server accepts larger messages (for the animal updates).
 
 ## v2.68 — Chat sits above the hotbar
 - The chat lines now stack above the health bars and hotbar instead of over their left end.

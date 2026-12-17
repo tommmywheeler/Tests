@@ -1,4 +1,4 @@
-// The Last Expedition — world server (v2.66). A Cloudflare Worker with one Durable Object per world.
+// The Last Expedition — world server (v2.66; v2.69 larger messages for animals). A Cloudflare Worker with one Durable Object per world.
 // The Durable Object is the world's record: every change a player makes to the world (a shelter built,
 // a fire lit, a tree felled, something dropped) is stored in its SQLite database and sent to everyone,
 // and a newcomer gets the whole record when they join. Positions and chat are passed on, not stored.
@@ -66,7 +66,7 @@ export class World extends DurableObject {
     return new Response(null, { status: 101, webSocket: client });
   }
   async webSocketMessage(ws, message) {
-    if (typeof message !== "string" || message.length > 16000) return;
+    if (typeof message !== "string" || message.length > 60000) return;
     const a = ws.deserializeAttachment();
     if (!a) return;
     let d;

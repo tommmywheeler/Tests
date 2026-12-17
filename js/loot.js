@@ -63,7 +63,7 @@ function lootFor(sp){
 function lookCarcass(){
  let best=null,bd=3.6
  for(let h of herds.values()){
-  if(!h.dead||h.none)continue
+  if(!h.dead||h.none||h.netHide)continue
   let m=h.members[0];if(!m)continue
   let dx=m.x-x,dz=m.z-z,d=hypot(dx,dz)
   if(d>bd)continue

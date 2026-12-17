@@ -52,7 +52,7 @@ function netEnter(){
  NET.joining=true;NET.welcomed=false;netStatus('Joining '+WORLD_NAME+'…')
  let ws=new WebSocket('wss://'+NET_HOST+'/world/'+WORLD_KEY+'?id='+encodeURIComponent(NET.id)+'&name='+encodeURIComponent(NET.name)+'&ver='+encodeURIComponent(netVer()))
  NET.ws=ws
- ws.onopen=()=>{NET.on=true;NET.joining=false;NET.server=WORLD_NAME;NET.tick??=setInterval(netTick,1000/NET_HZ);NET.syncT??=setInterval(netSync,1000);netUI()}
+ ws.onopen=()=>{netHookAnimals();NET.on=true;NET.joining=false;NET.server=WORLD_NAME;NET.tick??=setInterval(netTick,1000/NET_HZ);NET.syncT??=setInterval(netSync,1000);NET.animT??=setInterval(netAnimalsSend,250);netUI()}
  ws.onmessage=e=>{if(NET.ws!==ws)return;let d;try{d=JSON.parse(e.data)}catch(x){return};netGot(d)}
  ws.onclose=ev=>{
   if(NET.ws!==ws)return
@@ -67,9 +67,11 @@ function netGot(d){
  if(!d||typeof d!=='object')return
  if(d.t==='welcome'){netWelcome(d);return}
  if(d.t==='nope'){NET.nope=d.why;netStatus(d.why);return}
- if(d.t==='keeper'){NET.keeper=d.id;netUI();return}
+ if(d.t==='keeper'){NET.keeper=d.id;if(d.id===NET.id)for(let h of herds.values())h.netHide=false;netUI();return}
  if(d.t==='wipe'){say('Multiplayer: the world was reset');setTimeout(()=>location.reload(),800);return}
  if(d.t==='e'){netApply(d);return}
+ if(d.t==='a'){if(d.id!==NET.id)netAnimalsGot(d);return}
+ if(d.t==='x'){if(d.id!==NET.id)netAnimalAct(d);return}
  if(!d.id||d.id===NET.id)return
  if(d.t==='join'){say('Multiplayer: '+String(d.n).slice(0,16)+' joined');return}
  if(d.t==='bye'){let p=NET.players.get(d.id);if(p){NET.players.delete(d.id);say('Multiplayer: '+p.n+' left');netTags();netUI()}return}
@@ -81,13 +83,24 @@ function netGot(d){
   NET.players.set(d.id,p);netUI()
  }
  p.n=String(d.n||p.n).slice(0,16);p.tx=d.x;p.ty=d.y;p.tz=d.z;p.tyaw=d.a;p.moving=d.m;p.seen=performance.now()
+ p.crouch=!!d.c;p.sit=!!d.st;p.held=d.h||null;p.bow=d.b||0;if(d.w)p.swingT=performance.now()
+ let tool=p.held==='axe'||p.held==='hammer'?'axe':null;if(p.look.tool!=tool){p.look={coat:p.look.coat};if(tool)p.look.tool=tool}
  // Everyone follows the keeper's clock.
  if(d.hr!=null&&d.id===NET.keeper){let off=((d.hr-climate.hour+36)%24)-12;if(abs(off)>.08)climate.hour=d.hr}
 }
+// What you're doing, so others see it (v2.69): m 0 still, 1 walking, 2 running; c crouched; st sitting
+// on a seat log (or asleep); h what's in your hand; w a swing of the axe, hammer or knife this moment;
+// b how far the bow is drawn.
 function netMe(){
- // Walking when I moved more than ~0.6 m/s since the last message.
- let m=NET.lx!=null&&hypot(x-NET.lx,z-NET.lz)>.1?1:0;NET.lx=x;NET.lz=z
- return {n:NET.name,x:+x.toFixed(2),y:+y.toFixed(2),z:+z.toFixed(2),a:+yaw.toFixed(3),m}
+ let moved=NET.lx!=null?hypot(x-NET.lx,z-NET.lz)*NET_HZ:0;NET.lx=x;NET.lz=z
+ let m=moved<.6?0:moved>5.2?2:1
+ let d={n:NET.name,x:+x.toFixed(2),y:+y.toFixed(2),z:+z.toFixed(2),a:+yaw.toFixed(3),m}
+ if(typeof crouching==='function'&&crouching())d.c=1
+ if(typeof seated!=='undefined'&&seated||typeof sleeping!=='undefined'&&sleeping)d.st=1
+ let held=typeof heldItem==='function'?heldItem():null;if(held)d.h=held
+ if(typeof swingAt!=='undefined'&&performance.now()-swingAt<500)d.w=1
+ if(typeof drawStart!=='undefined'&&drawStart)d.b=+min(1,(performance.now()-drawStart)/850).toFixed(2)
+ return d
 }
 function netChat(text){
  if(!NET.on)return say(text)
@@ -169,6 +182,7 @@ function netApply(e,quiet){
 // Joining: the world becomes exactly the server's record.
 function netWelcome(d){
  NET.keeper=d.keeper;NET.players.clear()
+ if(d.keeper===d.you)for(let h of herds.values())h.netHide=false
  for(let s of expedition.shelters||[])if(s.gb)try{gl.deleteBuffer(s.gb.buf)}catch(x){}
  expedition.shelters=[];expedition.fires=[];expedition.traps=[];expedition.berries={}
  NET_SENT.clear()
@@ -184,8 +198,15 @@ function netStep(dt){
   if(hypot(p.tx-p.u,p.tz-p.v)>30){p.u=p.tx;p.v=p.tz;p.y=p.ty}
   p.u+=(p.tx-p.u)*k;p.v+=(p.tz-p.v)*k;p.y+=(p.ty-p.y)*k
   let da=((p.tyaw-p.yaw+PI*3)%(PI*2))-PI;p.yaw+=da*k
-  p.walkK=(p.walkK||0)+((p.moving?1:0)-(p.walkK||0))*min(1,dt*6)
-  p.t+=dt
+  // Walking, running (a longer, quicker stride), crouching, sitting, swinging a tool, drawing a bow.
+  const ease=(v,to,r=6)=>(v||0)+(to-(v||0))*min(1,dt*r)
+  let still=p.sit||p.bow>0
+  p.walkK=ease(p.walkK,still?0:p.moving===2?1.35:p.moving?1:0)
+  p.crouchK=ease(p.crouchK,p.crouch&&!p.sit?1:0)
+  p.sitK=ease(p.sitK,p.sit?1:0,4)
+  p.aimK=ease(p.aimK,p.held==='bow'&&p.bow>0?1:0,8)
+  p.workK=ease(p.workK,performance.now()-(p.swingT||-1e9)<550?1:0,10)
+  p.t+=dt*(p.moving===2?1.7:p.workK>.3?2.4:1)
  }
  netTags()
 }
@@ -215,6 +236,162 @@ function netTags(){
  for(let el of [...box.children])if(!seen.has(el.dataset.id))el.remove()
 }
 
+
+// --- Shared animals (v2.69) ------------------------------------------------------------------------------
+// Herds come from the map seed cell by cell, so every game already has the same animals in the same
+// places; only what they do drifts apart. So the keeper's game runs them for everyone: it keeps herds
+// around every player (FAUNA_EXTRA), makes them wary of whichever player is nearest, and sends where
+// each animal is and what it's doing four times a second. Everyone else's game stops running animal
+// minds and just moves its own copies to match, showing only herds the keeper has sent. A hit, a /spawn
+// or a finished butchering from another player goes to the keeper, which does it and answers.
+const netKeeper=()=>!NET.keeper||NET.keeper===NET.id
+const netMirror=()=>MP_MODE&&NET.on&&NET.welcomed&&!!NET.keeper&&NET.keeper!==NET.id
+const NET_GONE=new Set()
+let NET_FOCUS=null
+function netRef(p){return p.ref??={get x(){return p.u},get z(){return p.v},get y(){return p.y},player:true,net:p.id}}
+// The player whose turn it is to be noticed: the nearest to this herd.
+function netNearest(h){
+ let m=h.members&&h.members[0];if(!m)return null
+ let best=null,bd=hypot(m.x-x,m.z-z)
+ for(let p of NET.players.values())if(p.tx!=null){let d=hypot(m.x-p.u,m.z-p.v);if(d<bd){bd=d;best=p}}
+ return best
+}
+// Run fn as if player p were where the game's own player is (the animal code reads x, y, z).
+function netAs(p,fn){
+ let sx=x,sy=y,sz=z
+ x=p.u;y=p.y;z=p.v;NET_FOCUS=p
+ try{return fn()}finally{x=sx;y=sy;z=sz;NET_FOCUS=null}
+}
+function netAnimalsSend(){
+ FAUNA_EXTRA.length=0
+ if(!NET.on||!MP_MODE||!netKeeper())return
+ for(let p of NET.players.values())if(p.tx!=null)FAUNA_EXTRA.push([p.u,p.v])
+ if(!NET.players.size)return
+ let list=[],now=performance.now(),age=t=>t!=null&&now-t<1500?Math.round(now-t):-1
+ for(let h of herds.values()){
+  if(h.none||!h.members||!h.members.length)continue
+  let m0=h.members[0],r=drawRange(h.sp)+40
+  if(![...NET.players.values()].some(p=>p.tx!=null&&abs(m0.x-p.u)<r&&abs(m0.z-p.v)<r))continue
+  list.push([h.slot,h.sp.key,h.fear>0||h.quarry||h.stare>0?1:0,h.state||'',h.dead?1:0,
+   h.members.map(m=>[+m.x.toFixed(2),+m.z.toFixed(2),+m.yaw.toFixed(2),m.mode||'',+(m.size||1).toFixed(3),+(m.g||1).toFixed(3),m.dead?1:0,age(m.strike),age(m.hitT),m.hp!=null&&m.hpMax?+(m.hp/m.hpMax).toFixed(2):1,m.dieS||0,m.dieSide||1])])
+ }
+ netSend({t:'a',h:list})
+}
+function netAnimalsGot(d){
+ if(!netMirror())return
+ let now=performance.now()
+ for(let [slot,spk,alert,state,dead,ms] of d.h||[]){
+  let sp=SPECIES[spk];if(!sp||!ms||!ms.length||NET_GONE.has(slot))continue
+  let h=herds.get(slot)
+  if(!h||h.none||h.sp!==sp){
+   if(h&&!h.none)dropHerd(h)
+   h={slot,i:floor(ms[0][0]/128),j:floor(ms[0][1]/128),sp,members:[],home:[ms[0][0],ms[0][1]],route:null,hub:null,line:-1,fear:0,arrival:1,rng:random('net'+slot)}
+   herds.set(slot,h)
+  }
+  h.netSeen=now;h.netHide=false;h.fear=alert;h.state=state;h.dead=!!dead
+  while(h.members.length>ms.length){let m=h.members.pop();if(m.gb)gl.deleteBuffer(m.gb.buf)}
+  ms.forEach((a,i)=>{
+   let m=h.members[i]
+   if(!m){m={x:a[0],z:a[1],y:groundY(a[0],a[1]),yaw:a[2],spd:0,phase:i*1.3,size:a[4],g:a[5],mode:a[3],timer:0,offset:[0,0],look:i*1.7,pitch:0};h.members.push(m)}
+   m.ntx=a[0];m.ntz=a[1];m.ntyaw=a[2];m.mode=a[3];m.g=a[5]
+   if(a[6]&&!m.dead){m.dieS=a[10];m.dieSide=a[11];m.dead=now;m.spd=0;m.pace=0}
+   if(a[7]>=0&&now-(m.strike||-1e9)>a[7]+200)m.strike=now-a[7]
+   if(a[8]>=0&&now-(m.hitT||-1e9)>a[8]+200){m.hitT=now-a[8];m.hitS=Math.random()<.5?-1:1}
+   m.hpMax=1;m.hp=a[9]
+  })
+ }
+}
+// Instead of faunaStep on a game that isn't the keeper: glide each animal to where the keeper has it,
+// and work out its gait, slope and phase from how it moved, as faunaStep would.
+function netFaunaMirror(dt){
+ simT+=dt
+ if(typeof signStep==='function')signStep(dt)
+ let now=performance.now()
+ for(let h of herds.values()){
+  if(h.none)continue
+  if(now-(h.netSeen||0)>4000){h.netHide=true;continue}
+  let sp=h.sp
+  for(let m of h.members){
+   if(m.ntx==null)continue
+   let px=m.x,pz=m.z,k=min(1,dt*7)
+   if(hypot(m.ntx-m.x,m.ntz-m.z)>25){m.x=m.ntx;m.z=m.ntz;px=m.x;pz=m.z}
+   m.x+=(m.ntx-m.x)*k;m.z+=(m.ntz-m.z)*k
+   let da=((m.ntyaw-m.yaw+PI*3)%(PI*2))-PI;m.yaw+=da*min(1,dt*8)
+   m.y=groundY(m.x,m.z)
+   if(m.dead)continue
+   let L=sp.L*m.size*.5,fx=sin(m.yaw)*L,fz=-cos(m.yaw)*L
+   m.pitch=mix(m.pitch,sp.m==='snake'?0:Math.atan2(groundY(m.x+fx,m.z+fz)-groundY(m.x-fx,m.z-fz),2*L),min(1,dt*6))
+   let travel=hypot(m.x-px,m.z-pz)
+   m.pace=mix(m.pace||0,travel/max(dt,.001),1-Math.exp(-10*dt))
+   let stride=max(.62,(.54+1.26*sp.size)*m.size)*(1+1.25*smooth(sp.walk,sp.run,m.pace))
+   m.phase+=tau*travel/stride
+   m.fold=mix(m.fold||0,m.mode==='rest'?1:0,1-Math.exp(-dt*(m.mode==='rest'?2:6)))
+   m.browse=mix(m.browse||0,m.mode==='drink'||m.mode==='graze'?1:0,1-Math.exp(-3.6*dt))
+   m.prowl=mix(m.prowl||0,h.state==='Stalking'?1:0,1-Math.exp(-5*dt))
+   m.look+=dt
+  }
+ }
+}
+// Things other players do to the animals, done by the keeper.
+function netAnimalAct(d){
+ let x_=d.x_;if(!x_)return
+ if(x_.gone!=null){
+  NET_GONE.add(x_.gone)
+  let h=herds.get(x_.gone);if(h&&!h.none){if(typeof leaveRemains==='function')leaveRemains(h);dropHerd(h);h.none=true}
+  return
+ }
+ if(x_.to&&x_.to===NET.id){
+  for(let n of x_.notes||[])notice(n)
+  if(x_.killed&&typeof questKill==='function')questKill(x_.killed)
+  return
+ }
+ if(!netKeeper()||!NET.on)return
+ let p=NET.players.get(d.id);if(!p)return
+ if(x_.hit){
+  let h=herds.get(x_.hit.k),m=h&&!h.none&&!h.dead&&h.members[x_.hit.i]
+  if(!m)return
+  let notes=[],killed=null,saveN=notice,saveQ=typeof questKill==='function'?questKill:null
+  notice=t=>notes.push(t);if(saveQ)questKill=k=>{killed=k}
+  try{netAs(p,()=>NET_HURT(h,m,+x_.hit.dmg||1,x_.hit.draw))}
+  finally{notice=saveN;if(saveQ)questKill=saveQ}
+  // Fighters it can't reach turn and run from the shooter instead (they only charge the keeper yet).
+  if(h.angry>0){h.angry=0;startFear(h,netRef(p))}
+  if(h.enemy===PLAYERREF)h.enemy=netRef(p)
+  netSend({t:'x',x_:{to:p.id,notes:notes.map(t=>t.replace(/turns on you/,'turns and runs')),killed}})
+ }
+ if(x_.spawn){
+  let s=x_.spawn
+  netAs({u:s.x,v:s.z,y:groundY(s.x,s.z)},()=>{let sy=yaw;yaw=s.yaw;try{NET_SPAWN(s.key,max(1,min(30,s.n|0)),s.off|0)}finally{yaw=sy}})
+ }
+}
+let NET_HURT=null,NET_SPAWN=null,NET_HARVEST=null,NET_FAUNA=null,NET_WARY=null
+function netHookAnimals(){
+ if(NET_FAUNA)return
+ NET_FAUNA=faunaStep;NET_HURT=hurtAnimal;NET_SPAWN=devSpawn;NET_HARVEST=harvest;NET_WARY=wary
+ faunaStep=function(dt){return netMirror()?netFaunaMirror(dt):NET_FAUNA(dt)}
+ hurtAnimal=function(h,m,dmg,draw){
+  if(!netMirror())return NET_HURT(h,m,dmg,draw)
+  m.hitT=performance.now();m.hitS=Math.random()<.5?-1:1
+  chips(m.x,m.y+h.sp.size*.6,m.z,6,[.6,.08,.06])
+  netSend({t:'x',x_:{hit:{k:h.slot,i:h.members.indexOf(m),dmg,draw}}})
+ }
+ devSpawn=function(key,count,off=0){
+  if(!netMirror())return NET_SPAWN(key,count,off)
+  netSend({t:'x',x_:{spawn:{key,n:count,off,x:+x.toFixed(2),z:+z.toFixed(2),yaw:+yaw.toFixed(3)}}})
+ }
+ harvest=function(h){
+  let was=h&&!h.none,r=NET_HARVEST(h)
+  if(was&&h.none&&NET.on){NET_GONE.add(h.slot);netSend({t:'x',x_:{gone:h.slot}})}
+  return r
+ }
+ // On the keeper, a herd is wary of whichever player is nearest it.
+ wary=function(h){
+  let p=NET.on&&MP_MODE&&netKeeper()?netNearest(h):null
+  if(!p)return NET_WARY(h)
+  netAs(p,()=>NET_WARY(h))
+  if(h.enemy===PLAYERREF)h.enemy=netRef(p)
+ }
+}
 // The Multiplayer menu: World 1 with who is in it, and the "online" counts.
 function netUI(){
  let n=netCount(),on=NET.on

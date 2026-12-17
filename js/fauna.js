@@ -113,15 +113,24 @@ function rollHerd(i,j,layer=0){
  }
  return {i,j,sp,members,home:[hx,hz],route:null,hub:null,line:-1,fear:0,rng:random('roam'+i+','+j)}
 }
+// Multiplayer (v2.69): the world keeper's game keeps herds around every player, not just its own, so
+// FAUNA_EXTRA holds the other players' positions; animals are kept while any player is near them.
+const FAUNA_EXTRA=[]
+const faunaAnchors=()=>FAUNA_EXTRA.length?[[x,z],...FAUNA_EXTRA]:[[x,z]]
+const faunaFar=(m,r)=>faunaAnchors().every(([u,v])=>hypot(m.x-u,m.z-v)>r)
 function streamFauna(force){
- let a=floor(x/128),b=floor(z/128),made=0
+ let made=0,anchors=faunaAnchors()
  let L=faunaLayers()
- for(let [key,h] of herds)if(typeof key==='number'&&key>=1048576*L||(abs(h.i-a)>6||abs(h.j-b)>6)&&(h.none||h.members.every(m=>hypot(m.x-x,m.z-z)>680))){dropHerd(h);herds.delete(key)}
- let want=[]
- for(let l=0;l<L;l++)for(let i=a-5;i<=a+5;i++)for(let j=b-5;j<=b+5;j++){let key=i*512+j+l*1048576;if(!herds.has(key))want.push([hypot(i-a,j-b)+l*.01,i,j,key,l])}
+ const farCell=h=>anchors.every(([u,v])=>abs(h.i-floor(u/128))>6||abs(h.j-floor(v/128))>6)
+ for(let [key,h] of herds)if(typeof key==='number'&&key>=1048576*L||farCell(h)&&(h.none||h.members.every(m=>faunaFar(m,680)))){dropHerd(h);herds.delete(key)}
+ let want=[],queued=new Set()
+ for(let [u,v] of anchors){
+  let a=floor(u/128),b=floor(v/128)
+  for(let l=0;l<L;l++)for(let i=a-5;i<=a+5;i++)for(let j=b-5;j<=b+5;j++){let key=i*512+j+l*1048576;if(!herds.has(key)&&!queued.has(key)){queued.add(key);want.push([hypot(i-a,j-b)+l*.01,i,j,key,l])}}
+ }
  want.sort((p,q)=>p[0]-q[0])
  for(let [d,i,j,key,l] of want){
-  if(made>=(force?99:2+L))break
+  if(made>=(force?99:2+L+anchors.length-1))break
   if(!trailsReady(i*128,j*128,i*128+128,j*128+128))continue
   let h=rollHerd(i,j,l)
   if(h&&active&&!force){
@@ -217,7 +226,7 @@ function faunaStep(dt){
    for(let m of h.members)if(m.dieV>.3){let ox=m.x,oz=m.z,v=m.dieV;m.dieV=max(0,v-dt*v*2.6-dt*1.5);m.x+=sin(m.yaw)*v*dt;m.z-=cos(m.yaw)*v*dt;let g=groundY(m.x,m.z);if(abs(g-m.y)>.6||waterAt(m.x,m.z)>g){m.x=ox;m.z=oz;m.dieV=0}else m.y=g}
    continue
   }
-  if(hypot(h.members[0].x-x,h.members[0].z-z)>520)continue
+  if(faunaFar(h.members[0],520))continue
   h.arrival=min(1,(h.arrival??1)+dt*.8)
   // A ford, water or bedding detour can replace a trail outside the
   // usual junction planner. Let the group regroup before doubling back.
@@ -313,7 +322,7 @@ function prepareFauna(planes,needsMirror,level,t){
  faunaFrame++
  let now=performance.now(),eye=[x,y+eyeHeight,z],budget=40
  for(let h of herds.values()){
-  if(h.none)continue
+  if(h.none||h.netHide)continue
   for(let m of h.members){
    let d=hypot(m.x-eye[0],m.z-eye[2])
    m.dist=d
@@ -346,7 +355,7 @@ function drawFauna(planes,mirror,level,sc,ss){
  if(!faunaOn)return
  gl.uniform1f(geo.objOn,1);if(DEV.nv)gl.uniform2f(geo.nightv,1,1)
  for(let h of herds.values()){
-  if(h.none)continue
+  if(h.none||h.netHide)continue
   for(let m of h.members){
    if(!m.gb||m.dist>drawRange(h.sp))continue
    let r=h.sp.L*1.2
@@ -371,7 +380,7 @@ function dropHerd(h){if(h&&!h.none)for(let m of h.members)if(m.gb)gl.deleteBuffe
 function faunaInView(){
  let fwd=[sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)],eye=[x,y+eyeHeight,z],best=null,bd=60
  for(let h of herds.values()){
-  if(h.none)continue
+  if(h.none||h.netHide)continue
   for(let m of h.members){
    let v=sub([m.x,m.y+h.sp.size*.5,m.z],eye),d=hypot(...v)
    if(d>bd)continue
@@ -384,7 +393,7 @@ function faunaInView(){
 // N: stand at a respectful distance from the next herd nearby, facing it.
 let lastHerd=null
 function findWildlife(){
- let list=[...herds.values()].filter(h=>!h.none&&!h.dead).sort((a,b)=>hypot(a.members[0].x-x,a.members[0].z-z)-hypot(b.members[0].x-x,b.members[0].z-z))
+ let list=[...herds.values()].filter(h=>!h.none&&!h.dead&&!h.netHide).sort((a,b)=>hypot(a.members[0].x-x,a.members[0].z-z)-hypot(b.members[0].x-x,b.members[0].z-z))
  if(!list.length){notice('No wildlife nearby');return}
  let h=list[(list.indexOf(lastHerd)+1)%list.length],m=h.members[0],sp=h.sp
  lastHerd=h

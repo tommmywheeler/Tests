@@ -160,9 +160,11 @@ function humanVariant(look){
 const lookKey=l=>Object.values(l).join(',')
 // Walking and sitting, bending the model at hip, knee and shoulder. walk 0–1 blends the stride in, ph is
 // its phase; sit 0–1 folds the legs to a chair (thighs level, shins straight down) and lowers the body.
-function humanPose(p,joint,ph,walk,sit,work=0){
+function humanPose(p,joint,ph,walk,sit,work=0,aim=0){
  let [x,y,z]=p,side=Math.sign(joint),j=abs(joint)
  const rot=(py,pz,a)=>{let dy=y-py,dz=z-pz,c=cos(a),s=sin(a);y=py+dy*c-dz*s;z=pz+dy*s+dz*c}
+ // Aiming a bow (v2.69): both arms come up level, straight out in front; the legs keep walking.
+ if(aim>0&&j===2){rot(1.26,0,-PI/2*aim);return [x,y-.24*sit+.025*walk*abs(cos(ph)),z]}
  // Working (v2.44): hoeing or chopping. Both arms come up and forward together and swing down, the body
  // leans into it from the hips.
  if(work>0){
@@ -181,12 +183,13 @@ function humanPose(p,joint,ph,walk,sit,work=0){
  return [x,y-.24*sit+.025*walk*abs(cos(ph)),z]
 }
 function humanDraw(f){
- let {X,tri}=OBM,M=f.look&&typeof f.look==='object'?HUMAN['v:'+(f.lookKey??=lookKey(f.look))]??=humanVariant(f.look):HUMAN[f.model]??=humanTris(f.model==='elder')
- let walk=f.walkK??(f.moving?1:0),sit=f.sitK||0,work=f.workK||0,ph=f.t*5.2
+ let {X,tri}=OBM,M=f.look&&typeof f.look==='object'?HUMAN['v:'+(f.lookKey=lookKey(f.look))]??=humanVariant(f.look):HUMAN[f.model]??=humanTris(f.model==='elder')
+ // Crouching (v2.69) is half a sit: knees bent, body lowered.
+ let walk=f.walkK??(f.moving?1:0),sit=max(f.sitK||0,(f.crouchK||0)*.55),work=f.workK||0,aim=f.aimK||0,ph=f.t*5.2
  X.reset();X.t(f.u,f.y??groundY(f.u,f.v),f.v);X.r(1,PI-f.yaw)
  if(f.kid)X.s(.72,.72,.72)
- if(walk<.01&&sit<.01&&work<.01){for(let t of M)tri(t[0],t[1],t[2],t[3]);return}
- for(let t of M){let k=t[4];tri(humanPose(t[0],k,ph,walk,sit,work),humanPose(t[1],k,ph,walk,sit,work),humanPose(t[2],k,ph,walk,sit,work),t[3])}
+ if(walk<.01&&sit<.01&&work<.01&&aim<.01){for(let t of M)tri(t[0],t[1],t[2],t[3]);return}
+ for(let t of M){let k=t[4];tri(humanPose(t[0],k,ph,walk,sit,work,aim),humanPose(t[1],k,ph,walk,sit,work,aim),humanPose(t[2],k,ph,walk,sit,work,aim),t[3])}
 }
 // Halvard's day on his balcony: he walks slowly round the hut, stops at the corners to look out at the
 // mountains, and now and then sits a while in his chair. Come up to him and he stops and turns to you

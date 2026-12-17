@@ -180,7 +180,7 @@ body:not(.active) #compass,body:not(.active) #biome,body:not(.active) #position,
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div><div id="ver" class="ver">v2.68</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div><div id="ver" class="ver">v2.69</div><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -5523,15 +5523,24 @@ function rollHerd(i,j,layer=0){
  }
  return {i,j,sp,members,home:[hx,hz],route:null,hub:null,line:-1,fear:0,rng:random('roam'+i+','+j)}
 }
+// Multiplayer (v2.69): the world keeper's game keeps herds around every player, not just its own, so
+// FAUNA_EXTRA holds the other players' positions; animals are kept while any player is near them.
+const FAUNA_EXTRA=[]
+const faunaAnchors=()=>FAUNA_EXTRA.length?[[x,z],...FAUNA_EXTRA]:[[x,z]]
+const faunaFar=(m,r)=>faunaAnchors().every(([u,v])=>hypot(m.x-u,m.z-v)>r)
 function streamFauna(force){
- let a=floor(x/128),b=floor(z/128),made=0
+ let made=0,anchors=faunaAnchors()
  let L=faunaLayers()
- for(let [key,h] of herds)if(typeof key==='number'&&key>=1048576*L||(abs(h.i-a)>6||abs(h.j-b)>6)&&(h.none||h.members.every(m=>hypot(m.x-x,m.z-z)>680))){dropHerd(h);herds.delete(key)}
- let want=[]
- for(let l=0;l<L;l++)for(let i=a-5;i<=a+5;i++)for(let j=b-5;j<=b+5;j++){let key=i*512+j+l*1048576;if(!herds.has(key))want.push([hypot(i-a,j-b)+l*.01,i,j,key,l])}
+ const farCell=h=>anchors.every(([u,v])=>abs(h.i-floor(u/128))>6||abs(h.j-floor(v/128))>6)
+ for(let [key,h] of herds)if(typeof key==='number'&&key>=1048576*L||farCell(h)&&(h.none||h.members.every(m=>faunaFar(m,680)))){dropHerd(h);herds.delete(key)}
+ let want=[],queued=new Set()
+ for(let [u,v] of anchors){
+  let a=floor(u/128),b=floor(v/128)
+  for(let l=0;l<L;l++)for(let i=a-5;i<=a+5;i++)for(let j=b-5;j<=b+5;j++){let key=i*512+j+l*1048576;if(!herds.has(key)&&!queued.has(key)){queued.add(key);want.push([hypot(i-a,j-b)+l*.01,i,j,key,l])}}
+ }
  want.sort((p,q)=>p[0]-q[0])
  for(let [d,i,j,key,l] of want){
-  if(made>=(force?99:2+L))break
+  if(made>=(force?99:2+L+anchors.length-1))break
   if(!trailsReady(i*128,j*128,i*128+128,j*128+128))continue
   let h=rollHerd(i,j,l)
   if(h&&active&&!force){
@@ -5627,7 +5636,7 @@ function faunaStep(dt){
    for(let m of h.members)if(m.dieV>.3){let ox=m.x,oz=m.z,v=m.dieV;m.dieV=max(0,v-dt*v*2.6-dt*1.5);m.x+=sin(m.yaw)*v*dt;m.z-=cos(m.yaw)*v*dt;let g=groundY(m.x,m.z);if(abs(g-m.y)>.6||waterAt(m.x,m.z)>g){m.x=ox;m.z=oz;m.dieV=0}else m.y=g}
    continue
   }
-  if(hypot(h.members[0].x-x,h.members[0].z-z)>520)continue
+  if(faunaFar(h.members[0],520))continue
   h.arrival=min(1,(h.arrival??1)+dt*.8)
   // A ford, water or bedding detour can replace a trail outside the
   // usual junction planner. Let the group regroup before doubling back.
@@ -5723,7 +5732,7 @@ function prepareFauna(planes,needsMirror,level,t){
  faunaFrame++
  let now=performance.now(),eye=[x,y+eyeHeight,z],budget=40
  for(let h of herds.values()){
-  if(h.none)continue
+  if(h.none||h.netHide)continue
   for(let m of h.members){
    let d=hypot(m.x-eye[0],m.z-eye[2])
    m.dist=d
@@ -5756,7 +5765,7 @@ function drawFauna(planes,mirror,level,sc,ss){
  if(!faunaOn)return
  gl.uniform1f(geo.objOn,1);if(DEV.nv)gl.uniform2f(geo.nightv,1,1)
  for(let h of herds.values()){
-  if(h.none)continue
+  if(h.none||h.netHide)continue
   for(let m of h.members){
    if(!m.gb||m.dist>drawRange(h.sp))continue
    let r=h.sp.L*1.2
@@ -5781,7 +5790,7 @@ function dropHerd(h){if(h&&!h.none)for(let m of h.members)if(m.gb)gl.deleteBuffe
 function faunaInView(){
  let fwd=[sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)],eye=[x,y+eyeHeight,z],best=null,bd=60
  for(let h of herds.values()){
-  if(h.none)continue
+  if(h.none||h.netHide)continue
   for(let m of h.members){
    let v=sub([m.x,m.y+h.sp.size*.5,m.z],eye),d=hypot(...v)
    if(d>bd)continue
@@ -5794,7 +5803,7 @@ function faunaInView(){
 // N: stand at a respectful distance from the next herd nearby, facing it.
 let lastHerd=null
 function findWildlife(){
- let list=[...herds.values()].filter(h=>!h.none&&!h.dead).sort((a,b)=>hypot(a.members[0].x-x,a.members[0].z-z)-hypot(b.members[0].x-x,b.members[0].z-z))
+ let list=[...herds.values()].filter(h=>!h.none&&!h.dead&&!h.netHide).sort((a,b)=>hypot(a.members[0].x-x,a.members[0].z-z)-hypot(b.members[0].x-x,b.members[0].z-z))
  if(!list.length){notice('No wildlife nearby');return}
  let h=list[(list.indexOf(lastHerd)+1)%list.length],m=h.members[0],sp=h.sp
  lastHerd=h
@@ -7871,9 +7880,11 @@ function humanVariant(look){
 const lookKey=l=>Object.values(l).join(',')
 // Walking and sitting, bending the model at hip, knee and shoulder. walk 0–1 blends the stride in, ph is
 // its phase; sit 0–1 folds the legs to a chair (thighs level, shins straight down) and lowers the body.
-function humanPose(p,joint,ph,walk,sit,work=0){
+function humanPose(p,joint,ph,walk,sit,work=0,aim=0){
  let [x,y,z]=p,side=Math.sign(joint),j=abs(joint)
  const rot=(py,pz,a)=>{let dy=y-py,dz=z-pz,c=cos(a),s=sin(a);y=py+dy*c-dz*s;z=pz+dy*s+dz*c}
+ // Aiming a bow (v2.69): both arms come up level, straight out in front; the legs keep walking.
+ if(aim>0&&j===2){rot(1.26,0,-PI/2*aim);return [x,y-.24*sit+.025*walk*abs(cos(ph)),z]}
  // Working (v2.44): hoeing or chopping. Both arms come up and forward together and swing down, the body
  // leans into it from the hips.
  if(work>0){
@@ -7892,12 +7903,13 @@ function humanPose(p,joint,ph,walk,sit,work=0){
  return [x,y-.24*sit+.025*walk*abs(cos(ph)),z]
 }
 function humanDraw(f){
- let {X,tri}=OBM,M=f.look&&typeof f.look==='object'?HUMAN['v:'+(f.lookKey??=lookKey(f.look))]??=humanVariant(f.look):HUMAN[f.model]??=humanTris(f.model==='elder')
- let walk=f.walkK??(f.moving?1:0),sit=f.sitK||0,work=f.workK||0,ph=f.t*5.2
+ let {X,tri}=OBM,M=f.look&&typeof f.look==='object'?HUMAN['v:'+(f.lookKey=lookKey(f.look))]??=humanVariant(f.look):HUMAN[f.model]??=humanTris(f.model==='elder')
+ // Crouching (v2.69) is half a sit: knees bent, body lowered.
+ let walk=f.walkK??(f.moving?1:0),sit=max(f.sitK||0,(f.crouchK||0)*.55),work=f.workK||0,aim=f.aimK||0,ph=f.t*5.2
  X.reset();X.t(f.u,f.y??groundY(f.u,f.v),f.v);X.r(1,PI-f.yaw)
  if(f.kid)X.s(.72,.72,.72)
- if(walk<.01&&sit<.01&&work<.01){for(let t of M)tri(t[0],t[1],t[2],t[3]);return}
- for(let t of M){let k=t[4];tri(humanPose(t[0],k,ph,walk,sit,work),humanPose(t[1],k,ph,walk,sit,work),humanPose(t[2],k,ph,walk,sit,work),t[3])}
+ if(walk<.01&&sit<.01&&work<.01&&aim<.01){for(let t of M)tri(t[0],t[1],t[2],t[3]);return}
+ for(let t of M){let k=t[4];tri(humanPose(t[0],k,ph,walk,sit,work,aim),humanPose(t[1],k,ph,walk,sit,work,aim),humanPose(t[2],k,ph,walk,sit,work,aim),t[3])}
 }
 // Halvard's day on his balcony: he walks slowly round the hut, stops at the corners to look out at the
 // mountains, and now and then sits a while in his chair. Come up to him and he stops and turns to you
@@ -10981,7 +10993,7 @@ function arrowStep(dt){
  for(let a of arrows){
   a.age+=dt
   if(a.stuck&&a.hit&&a.off){
-   live??=new Set([...herds.values()].flatMap(h=>h.none?[]:h.members))
+   live??=new Set([...herds.values()].flatMap(h=>h.none||h.netHide?[]:h.members))
    let m=a.hit
    if(!live.has(m)){a.age=1e9;continue}
    let t=(m.yaw||0)-a.off[3],c=cos(t),s=sin(t),[ox,oy,oz]=a.off
@@ -11022,7 +11034,7 @@ function arrowStep(dt){
 }
 function arrowHit(a,probe){
  for(let h of herds.values()){
-  if(h.none||h.dead)continue
+  if(h.none||h.dead||h.netHide)continue
   for(let m of h.members){
    let sz=h.sp.size*(m.size||1),r=.35+sz*.45,cy=m.y+sz*.55
    if(abs(m.x-a.x)<r&&abs(m.z-a.z)<r&&abs(cy-a.y)<r+.2){
@@ -11141,7 +11153,7 @@ function respawnVillage(){
 // The knife: a quick stab at an animal right in front of you.
 function stab(){
  for(let h of herds.values()){
-  if(h.none||h.dead)continue
+  if(h.none||h.dead||h.netHide)continue
   for(let m of h.members){
    let dx=m.x-x,dz=m.z-z,d=hypot(dx,dz)
    if(d<1.6+h.sp.size*.6&&(sin(yaw)*dx-cos(yaw)*dz)/(d||1)>.6){hurtAnimal(h,m,1.6);return true}
@@ -12737,7 +12749,7 @@ function lootFor(sp){
 function lookCarcass(){
  let best=null,bd=3.6
  for(let h of herds.values()){
-  if(!h.dead||h.none)continue
+  if(!h.dead||h.none||h.netHide)continue
   let m=h.members[0];if(!m)continue
   let dx=m.x-x,dz=m.z-z,d=hypot(dx,dz)
   if(d>bd)continue
@@ -14511,7 +14523,7 @@ function netEnter(){
  NET.joining=true;NET.welcomed=false;netStatus('Joining '+WORLD_NAME+'…')
  let ws=new WebSocket('wss://'+NET_HOST+'/world/'+WORLD_KEY+'?id='+encodeURIComponent(NET.id)+'&name='+encodeURIComponent(NET.name)+'&ver='+encodeURIComponent(netVer()))
  NET.ws=ws
- ws.onopen=()=>{NET.on=true;NET.joining=false;NET.server=WORLD_NAME;NET.tick??=setInterval(netTick,1000/NET_HZ);NET.syncT??=setInterval(netSync,1000);netUI()}
+ ws.onopen=()=>{netHookAnimals();NET.on=true;NET.joining=false;NET.server=WORLD_NAME;NET.tick??=setInterval(netTick,1000/NET_HZ);NET.syncT??=setInterval(netSync,1000);NET.animT??=setInterval(netAnimalsSend,250);netUI()}
  ws.onmessage=e=>{if(NET.ws!==ws)return;let d;try{d=JSON.parse(e.data)}catch(x){return};netGot(d)}
  ws.onclose=ev=>{
   if(NET.ws!==ws)return
@@ -14526,9 +14538,11 @@ function netGot(d){
  if(!d||typeof d!=='object')return
  if(d.t==='welcome'){netWelcome(d);return}
  if(d.t==='nope'){NET.nope=d.why;netStatus(d.why);return}
- if(d.t==='keeper'){NET.keeper=d.id;netUI();return}
+ if(d.t==='keeper'){NET.keeper=d.id;if(d.id===NET.id)for(let h of herds.values())h.netHide=false;netUI();return}
  if(d.t==='wipe'){say('Multiplayer: the world was reset');setTimeout(()=>location.reload(),800);return}
  if(d.t==='e'){netApply(d);return}
+ if(d.t==='a'){if(d.id!==NET.id)netAnimalsGot(d);return}
+ if(d.t==='x'){if(d.id!==NET.id)netAnimalAct(d);return}
  if(!d.id||d.id===NET.id)return
  if(d.t==='join'){say('Multiplayer: '+String(d.n).slice(0,16)+' joined');return}
  if(d.t==='bye'){let p=NET.players.get(d.id);if(p){NET.players.delete(d.id);say('Multiplayer: '+p.n+' left');netTags();netUI()}return}
@@ -14540,13 +14554,24 @@ function netGot(d){
   NET.players.set(d.id,p);netUI()
  }
  p.n=String(d.n||p.n).slice(0,16);p.tx=d.x;p.ty=d.y;p.tz=d.z;p.tyaw=d.a;p.moving=d.m;p.seen=performance.now()
+ p.crouch=!!d.c;p.sit=!!d.st;p.held=d.h||null;p.bow=d.b||0;if(d.w)p.swingT=performance.now()
+ let tool=p.held==='axe'||p.held==='hammer'?'axe':null;if(p.look.tool!=tool){p.look={coat:p.look.coat};if(tool)p.look.tool=tool}
  // Everyone follows the keeper's clock.
  if(d.hr!=null&&d.id===NET.keeper){let off=((d.hr-climate.hour+36)%24)-12;if(abs(off)>.08)climate.hour=d.hr}
 }
+// What you're doing, so others see it (v2.69): m 0 still, 1 walking, 2 running; c crouched; st sitting
+// on a seat log (or asleep); h what's in your hand; w a swing of the axe, hammer or knife this moment;
+// b how far the bow is drawn.
 function netMe(){
- // Walking when I moved more than ~0.6 m/s since the last message.
- let m=NET.lx!=null&&hypot(x-NET.lx,z-NET.lz)>.1?1:0;NET.lx=x;NET.lz=z
- return {n:NET.name,x:+x.toFixed(2),y:+y.toFixed(2),z:+z.toFixed(2),a:+yaw.toFixed(3),m}
+ let moved=NET.lx!=null?hypot(x-NET.lx,z-NET.lz)*NET_HZ:0;NET.lx=x;NET.lz=z
+ let m=moved<.6?0:moved>5.2?2:1
+ let d={n:NET.name,x:+x.toFixed(2),y:+y.toFixed(2),z:+z.toFixed(2),a:+yaw.toFixed(3),m}
+ if(typeof crouching==='function'&&crouching())d.c=1
+ if(typeof seated!=='undefined'&&seated||typeof sleeping!=='undefined'&&sleeping)d.st=1
+ let held=typeof heldItem==='function'?heldItem():null;if(held)d.h=held
+ if(typeof swingAt!=='undefined'&&performance.now()-swingAt<500)d.w=1
+ if(typeof drawStart!=='undefined'&&drawStart)d.b=+min(1,(performance.now()-drawStart)/850).toFixed(2)
+ return d
 }
 function netChat(text){
  if(!NET.on)return say(text)
@@ -14628,6 +14653,7 @@ function netApply(e,quiet){
 // Joining: the world becomes exactly the server's record.
 function netWelcome(d){
  NET.keeper=d.keeper;NET.players.clear()
+ if(d.keeper===d.you)for(let h of herds.values())h.netHide=false
  for(let s of expedition.shelters||[])if(s.gb)try{gl.deleteBuffer(s.gb.buf)}catch(x){}
  expedition.shelters=[];expedition.fires=[];expedition.traps=[];expedition.berries={}
  NET_SENT.clear()
@@ -14643,8 +14669,15 @@ function netStep(dt){
   if(hypot(p.tx-p.u,p.tz-p.v)>30){p.u=p.tx;p.v=p.tz;p.y=p.ty}
   p.u+=(p.tx-p.u)*k;p.v+=(p.tz-p.v)*k;p.y+=(p.ty-p.y)*k
   let da=((p.tyaw-p.yaw+PI*3)%(PI*2))-PI;p.yaw+=da*k
-  p.walkK=(p.walkK||0)+((p.moving?1:0)-(p.walkK||0))*min(1,dt*6)
-  p.t+=dt
+  // Walking, running (a longer, quicker stride), crouching, sitting, swinging a tool, drawing a bow.
+  const ease=(v,to,r=6)=>(v||0)+(to-(v||0))*min(1,dt*r)
+  let still=p.sit||p.bow>0
+  p.walkK=ease(p.walkK,still?0:p.moving===2?1.35:p.moving?1:0)
+  p.crouchK=ease(p.crouchK,p.crouch&&!p.sit?1:0)
+  p.sitK=ease(p.sitK,p.sit?1:0,4)
+  p.aimK=ease(p.aimK,p.held==='bow'&&p.bow>0?1:0,8)
+  p.workK=ease(p.workK,performance.now()-(p.swingT||-1e9)<550?1:0,10)
+  p.t+=dt*(p.moving===2?1.7:p.workK>.3?2.4:1)
  }
  netTags()
 }
@@ -14674,6 +14707,162 @@ function netTags(){
  for(let el of [...box.children])if(!seen.has(el.dataset.id))el.remove()
 }
 
+
+// --- Shared animals (v2.69) ------------------------------------------------------------------------------
+// Herds come from the map seed cell by cell, so every game already has the same animals in the same
+// places; only what they do drifts apart. So the keeper's game runs them for everyone: it keeps herds
+// around every player (FAUNA_EXTRA), makes them wary of whichever player is nearest, and sends where
+// each animal is and what it's doing four times a second. Everyone else's game stops running animal
+// minds and just moves its own copies to match, showing only herds the keeper has sent. A hit, a /spawn
+// or a finished butchering from another player goes to the keeper, which does it and answers.
+const netKeeper=()=>!NET.keeper||NET.keeper===NET.id
+const netMirror=()=>MP_MODE&&NET.on&&NET.welcomed&&!!NET.keeper&&NET.keeper!==NET.id
+const NET_GONE=new Set()
+let NET_FOCUS=null
+function netRef(p){return p.ref??={get x(){return p.u},get z(){return p.v},get y(){return p.y},player:true,net:p.id}}
+// The player whose turn it is to be noticed: the nearest to this herd.
+function netNearest(h){
+ let m=h.members&&h.members[0];if(!m)return null
+ let best=null,bd=hypot(m.x-x,m.z-z)
+ for(let p of NET.players.values())if(p.tx!=null){let d=hypot(m.x-p.u,m.z-p.v);if(d<bd){bd=d;best=p}}
+ return best
+}
+// Run fn as if player p were where the game's own player is (the animal code reads x, y, z).
+function netAs(p,fn){
+ let sx=x,sy=y,sz=z
+ x=p.u;y=p.y;z=p.v;NET_FOCUS=p
+ try{return fn()}finally{x=sx;y=sy;z=sz;NET_FOCUS=null}
+}
+function netAnimalsSend(){
+ FAUNA_EXTRA.length=0
+ if(!NET.on||!MP_MODE||!netKeeper())return
+ for(let p of NET.players.values())if(p.tx!=null)FAUNA_EXTRA.push([p.u,p.v])
+ if(!NET.players.size)return
+ let list=[],now=performance.now(),age=t=>t!=null&&now-t<1500?Math.round(now-t):-1
+ for(let h of herds.values()){
+  if(h.none||!h.members||!h.members.length)continue
+  let m0=h.members[0],r=drawRange(h.sp)+40
+  if(![...NET.players.values()].some(p=>p.tx!=null&&abs(m0.x-p.u)<r&&abs(m0.z-p.v)<r))continue
+  list.push([h.slot,h.sp.key,h.fear>0||h.quarry||h.stare>0?1:0,h.state||'',h.dead?1:0,
+   h.members.map(m=>[+m.x.toFixed(2),+m.z.toFixed(2),+m.yaw.toFixed(2),m.mode||'',+(m.size||1).toFixed(3),+(m.g||1).toFixed(3),m.dead?1:0,age(m.strike),age(m.hitT),m.hp!=null&&m.hpMax?+(m.hp/m.hpMax).toFixed(2):1,m.dieS||0,m.dieSide||1])])
+ }
+ netSend({t:'a',h:list})
+}
+function netAnimalsGot(d){
+ if(!netMirror())return
+ let now=performance.now()
+ for(let [slot,spk,alert,state,dead,ms] of d.h||[]){
+  let sp=SPECIES[spk];if(!sp||!ms||!ms.length||NET_GONE.has(slot))continue
+  let h=herds.get(slot)
+  if(!h||h.none||h.sp!==sp){
+   if(h&&!h.none)dropHerd(h)
+   h={slot,i:floor(ms[0][0]/128),j:floor(ms[0][1]/128),sp,members:[],home:[ms[0][0],ms[0][1]],route:null,hub:null,line:-1,fear:0,arrival:1,rng:random('net'+slot)}
+   herds.set(slot,h)
+  }
+  h.netSeen=now;h.netHide=false;h.fear=alert;h.state=state;h.dead=!!dead
+  while(h.members.length>ms.length){let m=h.members.pop();if(m.gb)gl.deleteBuffer(m.gb.buf)}
+  ms.forEach((a,i)=>{
+   let m=h.members[i]
+   if(!m){m={x:a[0],z:a[1],y:groundY(a[0],a[1]),yaw:a[2],spd:0,phase:i*1.3,size:a[4],g:a[5],mode:a[3],timer:0,offset:[0,0],look:i*1.7,pitch:0};h.members.push(m)}
+   m.ntx=a[0];m.ntz=a[1];m.ntyaw=a[2];m.mode=a[3];m.g=a[5]
+   if(a[6]&&!m.dead){m.dieS=a[10];m.dieSide=a[11];m.dead=now;m.spd=0;m.pace=0}
+   if(a[7]>=0&&now-(m.strike||-1e9)>a[7]+200)m.strike=now-a[7]
+   if(a[8]>=0&&now-(m.hitT||-1e9)>a[8]+200){m.hitT=now-a[8];m.hitS=Math.random()<.5?-1:1}
+   m.hpMax=1;m.hp=a[9]
+  })
+ }
+}
+// Instead of faunaStep on a game that isn't the keeper: glide each animal to where the keeper has it,
+// and work out its gait, slope and phase from how it moved, as faunaStep would.
+function netFaunaMirror(dt){
+ simT+=dt
+ if(typeof signStep==='function')signStep(dt)
+ let now=performance.now()
+ for(let h of herds.values()){
+  if(h.none)continue
+  if(now-(h.netSeen||0)>4000){h.netHide=true;continue}
+  let sp=h.sp
+  for(let m of h.members){
+   if(m.ntx==null)continue
+   let px=m.x,pz=m.z,k=min(1,dt*7)
+   if(hypot(m.ntx-m.x,m.ntz-m.z)>25){m.x=m.ntx;m.z=m.ntz;px=m.x;pz=m.z}
+   m.x+=(m.ntx-m.x)*k;m.z+=(m.ntz-m.z)*k
+   let da=((m.ntyaw-m.yaw+PI*3)%(PI*2))-PI;m.yaw+=da*min(1,dt*8)
+   m.y=groundY(m.x,m.z)
+   if(m.dead)continue
+   let L=sp.L*m.size*.5,fx=sin(m.yaw)*L,fz=-cos(m.yaw)*L
+   m.pitch=mix(m.pitch,sp.m==='snake'?0:Math.atan2(groundY(m.x+fx,m.z+fz)-groundY(m.x-fx,m.z-fz),2*L),min(1,dt*6))
+   let travel=hypot(m.x-px,m.z-pz)
+   m.pace=mix(m.pace||0,travel/max(dt,.001),1-Math.exp(-10*dt))
+   let stride=max(.62,(.54+1.26*sp.size)*m.size)*(1+1.25*smooth(sp.walk,sp.run,m.pace))
+   m.phase+=tau*travel/stride
+   m.fold=mix(m.fold||0,m.mode==='rest'?1:0,1-Math.exp(-dt*(m.mode==='rest'?2:6)))
+   m.browse=mix(m.browse||0,m.mode==='drink'||m.mode==='graze'?1:0,1-Math.exp(-3.6*dt))
+   m.prowl=mix(m.prowl||0,h.state==='Stalking'?1:0,1-Math.exp(-5*dt))
+   m.look+=dt
+  }
+ }
+}
+// Things other players do to the animals, done by the keeper.
+function netAnimalAct(d){
+ let x_=d.x_;if(!x_)return
+ if(x_.gone!=null){
+  NET_GONE.add(x_.gone)
+  let h=herds.get(x_.gone);if(h&&!h.none){if(typeof leaveRemains==='function')leaveRemains(h);dropHerd(h);h.none=true}
+  return
+ }
+ if(x_.to&&x_.to===NET.id){
+  for(let n of x_.notes||[])notice(n)
+  if(x_.killed&&typeof questKill==='function')questKill(x_.killed)
+  return
+ }
+ if(!netKeeper()||!NET.on)return
+ let p=NET.players.get(d.id);if(!p)return
+ if(x_.hit){
+  let h=herds.get(x_.hit.k),m=h&&!h.none&&!h.dead&&h.members[x_.hit.i]
+  if(!m)return
+  let notes=[],killed=null,saveN=notice,saveQ=typeof questKill==='function'?questKill:null
+  notice=t=>notes.push(t);if(saveQ)questKill=k=>{killed=k}
+  try{netAs(p,()=>NET_HURT(h,m,+x_.hit.dmg||1,x_.hit.draw))}
+  finally{notice=saveN;if(saveQ)questKill=saveQ}
+  // Fighters it can't reach turn and run from the shooter instead (they only charge the keeper yet).
+  if(h.angry>0){h.angry=0;startFear(h,netRef(p))}
+  if(h.enemy===PLAYERREF)h.enemy=netRef(p)
+  netSend({t:'x',x_:{to:p.id,notes:notes.map(t=>t.replace(/turns on you/,'turns and runs')),killed}})
+ }
+ if(x_.spawn){
+  let s=x_.spawn
+  netAs({u:s.x,v:s.z,y:groundY(s.x,s.z)},()=>{let sy=yaw;yaw=s.yaw;try{NET_SPAWN(s.key,max(1,min(30,s.n|0)),s.off|0)}finally{yaw=sy}})
+ }
+}
+let NET_HURT=null,NET_SPAWN=null,NET_HARVEST=null,NET_FAUNA=null,NET_WARY=null
+function netHookAnimals(){
+ if(NET_FAUNA)return
+ NET_FAUNA=faunaStep;NET_HURT=hurtAnimal;NET_SPAWN=devSpawn;NET_HARVEST=harvest;NET_WARY=wary
+ faunaStep=function(dt){return netMirror()?netFaunaMirror(dt):NET_FAUNA(dt)}
+ hurtAnimal=function(h,m,dmg,draw){
+  if(!netMirror())return NET_HURT(h,m,dmg,draw)
+  m.hitT=performance.now();m.hitS=Math.random()<.5?-1:1
+  chips(m.x,m.y+h.sp.size*.6,m.z,6,[.6,.08,.06])
+  netSend({t:'x',x_:{hit:{k:h.slot,i:h.members.indexOf(m),dmg,draw}}})
+ }
+ devSpawn=function(key,count,off=0){
+  if(!netMirror())return NET_SPAWN(key,count,off)
+  netSend({t:'x',x_:{spawn:{key,n:count,off,x:+x.toFixed(2),z:+z.toFixed(2),yaw:+yaw.toFixed(3)}}})
+ }
+ harvest=function(h){
+  let was=h&&!h.none,r=NET_HARVEST(h)
+  if(was&&h.none&&NET.on){NET_GONE.add(h.slot);netSend({t:'x',x_:{gone:h.slot}})}
+  return r
+ }
+ // On the keeper, a herd is wary of whichever player is nearest it.
+ wary=function(h){
+  let p=NET.on&&MP_MODE&&netKeeper()?netNearest(h):null
+  if(!p)return NET_WARY(h)
+  netAs(p,()=>NET_WARY(h))
+  if(h.enemy===PLAYERREF)h.enemy=netRef(p)
+ }
+}
 // The Multiplayer menu: World 1 with who is in it, and the "online" counts.
 function netUI(){
  let n=netCount(),on=NET.on
