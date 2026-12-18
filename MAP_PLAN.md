@@ -1,0 +1,117 @@
+# MAP_PLAN — groundwork for the 30 × 30 km world-map rebuild
+
+Written for the Claude that does the rebuild. Nothing here is loaded by the game; v2.78 is untouched.
+
+## What exists
+
+`tools/landform-proto.cjs` is a standalone node prototype of the new terrain generator.
+`tools/landform-preview.png` is its output (400 × 400, one pixel = 75 m; Hollowmere and Tamarind Landing are
+the white squares).
+
+```
+node tools/landform-proto.cjs [out.png] [seed]     # default out: tools/landform-preview.png, seed 824691
+```
+
+It takes about **17 s** on the cloud box (400², 150 erosion steps). It prints land share, the highest point and
+the heights at Hollowmere and Tamarind.
+
+### Pipeline (all in the one file, in order)
+1. **Noise:** `random()` and `noiseField()` are copied verbatim from `js/world.js`, so it uses the game's noise.
+2. **Continent mask** `coast(u,v)` (> 0 = land): a rounded rectangle whose edge is pushed by domain-warped fbm
+   (bays, peninsulas), plus a very low-frequency lobe term so the east and west coasts aren't straight. North of
+   `fjordFrom` a ridged-noise term stretched N–S cuts fjords. Offshore fbm bumps make islands. A Gaussian
+   bump keeps solid ground under the Three Fingers massif, because fjords had eaten it.
+3. **Target heights** `target(u,v,c)`, in **world metres**, in the `TGT` table:
+   lowland 70 m → rolling hills (v 450→100, 220 m) → taiga foothills (v 100→−260, 360 m) → front ranges
+   (v −260→−330, 420 m) → deep ranges (v −330→−760, 720 m); the Three Fingers massif is a Gaussian at
+   (790, −640), r 140, 1120 m; jungle hills in the south (v 1250→1500, +240 m); W–E variety ×0.85–1.15; a
+   **river corridor** polyline (north ranges → Hollowmere → Tamarind → SW coast) that cuts uplift by 75%
+   so the trunk river is captured along it; a ramp up from the shore over 220 units.
+4. **Braun–Willett stream power** (`EROS`), 150 steps. Each step: a priority flood seeded from coastal land
+   cells (its pop order is the processing order); receiver = steepest descent on the filled surface; drainage
+   area accumulated in reverse order; implicit erosion `h = (h + U·dt + F·h_r)/(1+F)`, `F = K·dt·(A·D)^m / dist`;
+   then one explicit diffusion pass. Uplift = normalised target × noise (0.75–1.25).
+5. **Rescale:** `W = T · (1 − rel·(1 − h/localMax))`. `localMax` is a max filter (radius 12 cells) then a box
+   blur (5). `rel` keeps all the relief in the ranges and half of it in the plains (via `T` from 90 to 420 m),
+   so the lowlands roll instead of being cut into gullies.
+6. **Preview:** a north-west hillshade over a height ramp, with rivers wherever the drainage is over 2 km²,
+   written by a small zlib PNG encoder (no dependencies).
+
+### Parameters that worked
+```
+COAST  {cx:500, cy:470, hw:1220, hh:1330, round:600, warp:260, amp:260, lobe:320, fjordFrom:-600, fjordAmp:520}
+       fjord term: ridged(u/70, v/300) − .5, ×3.2
+EROS   {steps:150, K:.05, m:.45, dt:2, upl:1, diff:.01}
+SCALE  {R:12, blur:5, relLow:.5, relFrom:90, relTo:420}
+```
+The key lesson: with K ≈ 0.005 the landscape never reaches equilibrium and just copies the uplift (smooth,
+no valleys). K 0.05 with dt 2 gives proper dendritic valleys and sharp ridges within 150 steps. Diffusion
+above ~0.02 per step rounds everything off.
+
+Result (deterministic per seed): land is 62% of the canvas. The highest point is 1053 m on the massif, and Hollowmere and Tamarind sit
+at about 10 m on the trunk river. The ranges grow clearly from foothills to the northern peaks.
+
+### What still looks wrong / to do
+- **The trunk river passes just west of Hollowmere**, not through it. Add a corridor vertex closer to (500, 500),
+  or narrow the corridor near the village, or snap Hollowmere to the river afterwards.
+- **The corridor makes a dead-straight N–S slot** through the ranges. Make the polyline meander (add points or
+  noise to the distance), or let the corridor only start below the front ranges.
+- **The fjords are a uniform comb.** Vary their depth along the coast and make a few long, many short.
+- **The southern jungle hills read like a coastal range** because the coast ramp and the jungle term stack
+  up. Lower `jungle.h`, or delay it from the shore.
+- **The front ranges don't step up clearly** from the foothills; the two smoothsteps blur together. Use a
+  sharper front (a narrower `front` interval, or a step in uplift).
+- **No waterfalls yet.** Plan: after the rescale, walk each river from source to mouth and, where the bed
+  drops over a lip or a ridge band, flatten the reach above and concentrate the drop into one step. The
+  existing `cascades` code in `js/world.js` (around line 480) shows how the game stores falls.
+- **Too few mountains:** the script counts **10%** of the land with target > 380 m (the goal is 15–20%), plus
+  **18%** in the rainforest band. Push the ranges further south or widen them east–west; the corridor also
+  eats some of them.
+- **The massif peaks at ~1050 m, not 1120 m**, because the blurred local max sits above the peak cell. Raise
+  `massif.h` to ~1180, or compute the local max with less blur.
+- The interior lake districts (the `bowls` in generate()) aren't in the prototype.
+
+## Porting into the game
+
+**New file `js/landform.js`:** the pipeline above as a function, e.g.
+`landform({seed, N, off, span}) → {W, land, area, rcv}`. Keep `random`/`noiseField` from world.js and don't
+copy them again.
+
+**Grid size and speed.** `MAP_N = round(MAP_SPAN·.768)+1` in `js/scene.js` keeps the 13 m cell. For a 3000
+span that is a 2305² grid (5.3 M cells), and stream power at that size won't run at page load. Options, best
+first:
+1. Bake offline: run the generator in node and store the heights as a 16-bit PNG/binary in `img/`. The game
+   loads it and adds fine detail noise. Deterministic and instant.
+2. Erode at ~400–600² (as here), upsample bilinearly to MAP_N and add detail noise in generate(). This costs
+   about 20–40 s in the browser, which is too slow without a worker.
+
+**js/scene.js:** `MAP_OFF=-500, MAP_SPAN=2000` → `MAP_OFF=-1000, MAP_SPAN=3000` puts Hollowmere (500, 500) at
+the canvas centre, which is what the prototype assumes. `MAPX0/MAPZ0/MAPW` follow from those. The world ↔ map
+relation doesn't change: x = 10u − 4840, z = 10v − 3080.
+
+**js/world.js generate():** today it builds `h` from `bed()/bedN()`, the `ROWS` ranges, `CORD`, the tepuis etc.,
+inside the `coast` loop (from about line 120). Replace that height construction with the landform heights.
+Keep the rest of the pipeline (shore, wet, flora, biomes, lakes, rivers) running on the new `h`, and retire
+`ROWS`, `ROW_GAPS`, `CORD`, `BANDS` as the new map replaces them.
+
+**Atlas heights vs world heights.** The prototype outputs **world metres**. The atlas `h` is not world height:
+scene.js does `world = h − .56·max(0, h − 210)` (and world.js uses the same squash `sq` for cascades). So before
+writing into the atlas, invert it:
+```
+h = w <= 210 ? w : 210 + (w − 210)/0.44
+```
+For example, the Three Fingers at 1120 m world becomes atlas h ≈ 2278. Check any thresholds in world.js
+(biome bands, snow, treeline) that were tuned on atlas values.
+
+**Keep the start valley.** `INSET=[375.2,592.8,199.2,416.8]` (map units) with `INSET_M=30` and
+`insetWeight()` blend the hand-built start valley (the old generator, `legacyGenerate`) into the atlas. Keep
+that: compute landform heights everywhere, then `h = mix(h_new, oldAt(x,y), insetWeight(x,y))` exactly as
+now. Also keep the inset out of the uplift noise, and add an extra corridor/low uplift where the valley's
+stream leaves through the south edge (`opts.outlet` in scene.js), so the eroded drainage meets it.
+
+**Places.** Hollowmere is at (500, 500) and Tamarind Landing at (250, 838) (from `PLACE_DEFS` near:
+world/10 + (484, 308)). The lookout is placed on the highest crown (places.js, around line 81), so it will
+move to the new massif by itself. Frostgate goes to the lake shore below it. Check that the trail
+(`PATHS.lookout`) still finds a way up.
+
+Don't forget the user's rules: bump the version and run expedition-check after the port.

@@ -1,0 +1,240 @@
+// tools/landform-proto.cjs — standalone prototype of the next world-map terrain generator.
+//
+//   node tools/landform-proto.cjs [out.png] [seed]
+//
+// Not loaded by the game. It is groundwork for js/landform.js (see MAP_PLAN.md). Pipeline:
+//   1. continent mask   — domain-warped noise around a rounded rectangle: bays, peninsulas, north fjords, islands
+//   2. target heights   — hand-designed functions in WORLD metres (lowland, hills, foothills, ranges, Three
+//                          Fingers massif, jungle hills, river corridor)
+//   3. stream power     — Braun–Willett implicit erosion (n = 1) with uplift ∝ target, plus light diffusion
+//   4. rescale          — eroded / smoothed local max × target, so the ridges reach the target heights while
+//                          the valleys keep the eroded, dendritic shape
+//   5. preview          — hill-shaded PNG with rivers, written with a tiny zlib PNG encoder
+//
+// Coordinates are map units (1 unit = 10 m) on the planned 30 × 30 km canvas: u, v from OFF to OFF+SPAN, north
+// is small v. Hollowmere is (500, 500), the centre; Tamarind Landing is (250, 838).
+'use strict'
+const fs=require('fs'),zlib=require('zlib')
+const t0=Date.now()
+
+// ---------- copied verbatim from js/world.js, so the noise is the game's noise ----------
+const clamp=t=>Math.max(0,Math.min(1,t)), mix=(a,b,t)=>a+(b-a)*t
+function smooth(a,b,v){let t=clamp((v-a)/(b-a));return t*t*(3-2*t)}
+function random(seed){
+ let h=1779033703
+ for(let c of seed)h=Math.imul(h^c.charCodeAt(0),3432918353)
+ return ()=>{h=(h+0x6D2B79F5)|0;let t=Math.imul(h^h>>>15,1|h);t^=t+Math.imul(t^t>>>7,61|t);return ((t^t>>>14)>>>0)/4294967296}
+}
+function noiseField(rand){
+ const a=Float32Array.from({length:65536},()=>rand()*2-1)
+ return (x,y)=>{
+  let i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,k=(i+256*j)&65535
+  return mix(mix(a[k],a[k+1&65535],u*u*(3-2*u)),mix(a[k+256&65535],a[k+257&65535],u*u*(3-2*u)),v*v*(3-2*v))
+ }
+}
+// ----------------------------------------------------------------------------------------
+
+const OUT=process.argv[2]||'tools/landform-preview.png', SEED=process.argv[3]||'824691'
+const OFF=-1000, SPAN=3000, N=400, D=SPAN/(N-1)          // D = cell size in map units (~7.5 = 75 m)
+const U=i=>OFF+i*D, size=N*N
+const n=noiseField(random(SEED+'landform')), jitter=random(SEED+'jitter')   // seeded: runs are repeatable
+const fbm=(x,y,o=5)=>{let s=0,a=1,f=1,t=0;for(let i=0;i<o;i++){s+=a*n(x*f+i*31.7,y*f-i*17.3);t+=a;a*=.5;f*=2.03}return s/t}
+const ridged=(x,y)=>{let s=0,a=1,f=1;for(let i=0;i<4;i++){s+=a*(1-Math.abs(n(x*f+50+i*9,y*f-70)));a*=.5;f*=2.1}return s/1.875}
+
+// ---------- 1. continent mask ----------
+// coast(u,v) > 0 is land. A rounded rectangle ~2600 units wide (margin ~200 to the canvas edge), its edge
+// pushed in and out by domain-warped fbm (bays, peninsulas). In the north (v < -650) a ridged term cuts
+// long N–S inlets — fjords — into the coast. Offshore, isolated noise bumps make a few islands.
+const COAST={cx:500,cy:470,hw:1220,hh:1330,round:600,warp:260,amp:260,lobe:320,fjordFrom:-600,fjordAmp:520}
+function coast(u,v){
+ const wu=u+COAST.warp*fbm(u/700,v/700,4), wv=v+COAST.warp*fbm(v/700+9,u/700-4,4)
+ const qx=Math.abs(wu-COAST.cx)-(COAST.hw-COAST.round), qy=Math.abs(wv-COAST.cy)-(COAST.hh-COAST.round)
+ let c=COAST.round-Math.hypot(Math.max(qx,0),Math.max(qy,0))-Math.min(Math.max(qx,qy),0)
+ c+=COAST.amp*(fbm(wu/520,wv/520,5)+.4*fbm(wu/160-5,wv/160+8,3))+COAST.lobe*fbm(wu/1300+11,wv/1300-6,2)
+ // fjords: narrow inlets elongated N–S (x frequency high, y low), only on the north coast
+ const fj=smooth(COAST.fjordFrom,COAST.fjordFrom-250,v)
+ c-=fj*COAST.fjordAmp*Math.max(0,ridged(u/70,v/300)-.5)*3.2
+ // keep solid ground under the Three Fingers massif (TGT is defined below; hoisted at call time)
+ {const m=TGT.massif,d=Math.hypot(u-m.u,v-m.v);c+=500*Math.exp(-(d*d)/(2*(1.6*m.r)**2))}
+ // islands: bumps that only matter where the main coast is below sea
+ const isl=fbm(u/160+40,v/160+40,3)
+ if(c<0)c=Math.max(c,(isl-.42)*900)
+ return c
+}
+
+// ---------- 2. target heights (WORLD metres; tune here) ----------
+// Each term is a function of northness / position. The north is small v: the ranges sit at v ≈ -450 … -950.
+const TGT={
+ low:70,                      // lowland round Hollowmere
+ hills:[450,100,220],           // rolling hills ramp from v=300 to v=0, reaching 220 m
+ foot:[100,-260,360],           // taiga foothills climb from v=0 to v=-420, reaching 360 m
+ front:[-260,-330,420],       // front ranges switch on: about 400 m
+ deep:[-330,-760,720],        // and grow to ~700 m deep in the north
+ massif:{u:790,v:-640,r:140,h:1120},   // the lone Three Fingers massif, highest point
+ jungle:{from:1250,to:1500,h:240},     // southern jungle hills
+ corridor:{w:90,depth:.75,pts:[[500,-760],[500,-520],[470,-200],[480,150],[500,500],[380,690],[250,838],[190,1150],[120,1500],[30,1950]]},
+ coastRamp:220                // heights ramp up over this many units from the shore
+}
+function segDist(u,v,pts){
+ let best=1e9
+ for(let i=1;i<pts.length;i++){
+  const [ax,ay]=pts[i-1],[bx,by]=pts[i],dx=bx-ax,dy=by-ay
+  const t=clamp(((u-ax)*dx+(v-ay)*dy)/(dx*dx+dy*dy)),x=ax+t*dx-u,y=ay+t*dy-v
+  best=Math.min(best,x*x+y*y)
+ }
+ return Math.sqrt(best)
+}
+function target(u,v,c){
+ const T=TGT
+ let h=T.low
+ h+=T.hills[2]*smooth(T.hills[0],T.hills[1],v)*(.6+.4*fbm(u/400,v/400,3))
+ h+=(T.foot[2]-T.hills[2])*smooth(T.foot[0],T.foot[1],v)
+ h+=(T.front[2]-T.foot[2])*smooth(T.front[0],T.front[1],v)
+ h+=(T.deep[2]-T.front[2])*smooth(T.deep[0],T.deep[1],v)
+ // the ranges fall away again only right at the fjorded north coast (handled by coastRamp)
+ const m=T.massif,dm=Math.hypot(u-m.u,v-m.v)
+ h=Math.max(h,mix(h,m.h,Math.exp(-(dm*dm)/(2*m.r*m.r))))
+ // jungle hills: a hilly south, gentler than the north
+ const jg=smooth(T.jungle.from,T.jungle.to,v)
+ h+=jg*T.jungle.h*(.5+.5*fbm(u/250-7,v/250+3,3))
+ // west–east variety everywhere
+ h*=.85+.3*(fbm(u/900+3,v/900,3)+.5)
+ // main river corridor: lowered uplift so the trunk river is captured along this line
+ const dc=segDist(u,v,T.corridor.pts)
+ h*=1-T.corridor.depth*Math.exp(-(dc*dc)/(2*T.corridor.w*T.corridor.w))
+ // ramp from the shore
+ return h*smooth(0,T.coastRamp,c)
+}
+
+// ---------- build fields ----------
+const land=new Uint8Array(size), T=new Float32Array(size), up=new Float32Array(size), h=new Float32Array(size)
+let Tmax=0
+for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+ const k=j*N+i,u=U(i),v=U(j),c=coast(u,v)
+ if(c>0&&i>0&&j>0&&i<N-1&&j<N-1){land[k]=1;T[k]=target(u,v,c);Tmax=Math.max(Tmax,T[k])}
+}
+for(let k=0;k<size;k++)if(land[k]){
+ const i=k%N,j=(k/N)|0
+ // uplift: normalised target with some noise, so ridge lines are not just copies of the target contours
+ up[k]=(T[k]/Tmax)*(.75+.5*(fbm(U(i)/120,U(j)/120,3)+.5))
+ h[k]=.5*up[k]+.02*jitter()
+}
+
+// ---------- 3. Braun–Willett stream power ----------
+// Per step: priority flood (seeded from the sea) gives a depression-free surface and, by its pop order, a
+// processing order where every cell comes after its receiver. Receiver = steepest descent on the filled surface.
+// Drainage area accumulates in reverse order. Then implicit erosion in order:
+//    h_i = (h_i + U_i dt + F h_r) / (1 + F),   F = K dt A^m / dist
+// then a light explicit diffusion pass (hillslopes).
+const EROS={steps:150,K:.05,m:.45,dt:2,upl:1,diff:.01}
+const nb=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,Math.SQRT2],[-1,1,Math.SQRT2],[1,-1,Math.SQRT2],[-1,-1,Math.SQRT2]]
+const order=new Int32Array(size), rcv=new Int32Array(size), rdist=new Float32Array(size), area=new Float32Array(size)
+const filled=new Float32Array(size), seen=new Uint8Array(size)
+// typed-array binary min-heap
+const hk=new Int32Array(size)
+let hn=0
+function hpush(k){let i=hn++;while(i){const p=(i-1)>>1;if(filled[hk[p]]<=filled[k])break;hk[i]=hk[p];i=p}hk[i]=k}
+function hpop(){const top=hk[0],last=hk[--hn];let i=0;for(;;){let l=2*i+1,r=l+1,m=-1,mv=filled[last]
+ if(l<hn&&filled[hk[l]]<mv){m=l;mv=filled[hk[l]]}if(r<hn&&filled[hk[r]]<mv)m=r;if(m<0)break;hk[i]=hk[m];i=m}hk[i]=last;return top}
+let no=0
+function flood(){
+ seen.fill(0);hn=0;no=0
+ for(let k=0;k<size;k++){filled[k]=h[k];if(!land[k]){seen[k]=1;rcv[k]=k}}
+ // seed with land cells touching the sea
+ for(let k=0;k<size;k++)if(land[k]){const i=k%N,j=(k/N)|0
+  for(const [di,dj] of nb){const q=(j+dj)*N+i+di;if(!land[q]){seen[k]=1;hpush(k);break}}}
+ while(hn){
+  const k=hpop();order[no++]=k
+  const i=k%N,j=(k/N)|0
+  for(const [di,dj] of nb){const q=(j+dj)*N+i+di
+   if(seen[q])continue;seen[q]=1
+   if(filled[q]<=filled[k])filled[q]=filled[k]+1e-5   // fill pits
+   hpush(q)}
+ }
+ // receivers: steepest descent on the filled surface (strictly lower ⇒ popped earlier)
+ for(let o=0;o<no;o++){const k=order[o],i=k%N,j=(k/N)|0
+  let best=k,bs=0,bd=1
+  for(const [di,dj,dd] of nb){const q=(j+dj)*N+i+di,s=(filled[k]-(land[q]?filled[q]:-1e-3))/dd
+   if(s>bs){bs=s;best=q;bd=dd}}
+  rcv[k]=best;rdist[k]=bd}
+}
+for(let step=0;step<EROS.steps;step++){
+ flood()
+ for(let k=0;k<size;k++)h[k]=filled[k]
+ area.fill(0)
+ for(let o=no-1;o>=0;o--){const k=order[o];area[k]+=1;const r=rcv[k];if(r!==k&&land[r])area[r]+=area[k]}
+ const {K,m,dt,upl}=EROS
+ for(let o=0;o<no;o++){const k=order[o],r=rcv[k]
+  const hr=land[r]?h[r]:0,F=K*dt*Math.pow(area[k]*D,m)/rdist[k]
+  h[k]=(h[k]+upl*up[k]*dt+F*hr)/(1+F)}
+ // diffusion (explicit, land only, sea fixed at 0)
+ if(EROS.diff>0){const c=filled
+  for(let k=0;k<size;k++)c[k]=h[k]
+  for(let k=0;k<size;k++)if(land[k]){const q=[k-1,k+1,k-N,k+N]
+   let s=0;for(const p of q)s+=land[p]?c[p]:0
+   h[k]=c[k]+EROS.diff*(s-4*c[k])}}
+}
+// final drainage for rivers
+flood();area.fill(0)
+for(let o=no-1;o>=0;o--){const k=order[o];area[k]+=1;const r=rcv[k];if(r!==k&&land[r])area[r]+=area[k]}
+
+// ---------- 4. rescale to target ----------
+// world = T · h / smoothMax(h). The local max uses a square window of radius R cells, then a box blur, so
+// a ridge reaches about its target height and the valley floors keep the eroded fraction of it.
+// rel: how much of the eroded relief is kept — all of it in the ranges, half in the lowland plains.
+const SCALE={R:12,blur:5,relLow:.5,relFrom:90,relTo:420}
+function maxFilter(a,r){const t=new Float32Array(size),o=new Float32Array(size)
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){let m=0;for(let d=Math.max(0,i-r);d<=Math.min(N-1,i+r);d++)m=Math.max(m,a[j*N+d]);t[j*N+i]=m}
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){let m=0;for(let d=Math.max(0,j-r);d<=Math.min(N-1,j+r);d++)m=Math.max(m,t[d*N+i]);o[j*N+i]=m}
+ return o}
+function boxBlur(a,r){const t=new Float32Array(size),o=new Float32Array(size)
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){let s=0,c=0;for(let d=Math.max(0,i-r);d<=Math.min(N-1,i+r);d++){s+=a[j*N+d];c++}t[j*N+i]=s/c}
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){let s=0,c=0;for(let d=Math.max(0,j-r);d<=Math.min(N-1,j+r);d++){s+=t[d*N+i];c++}o[j*N+i]=s/c}
+ return o}
+const lmax=boxBlur(maxFilter(h,SCALE.R),SCALE.blur), Tb=boxBlur(T,4)
+const W=new Float32Array(size)   // final WORLD metres
+for(let k=0;k<size;k++)if(land[k]){
+ const ratio=Math.min(1.15,h[k]/Math.max(lmax[k],1e-6)),rel=mix(SCALE.relLow,1,smooth(SCALE.relFrom,SCALE.relTo,Tb[k]))
+ W[k]=Math.max(.5,Tb[k]*(1-rel*(1-ratio)))}
+
+// ---------- stats ----------
+let wmax=0,km=0;for(let k=0;k<size;k++)if(W[k]>wmax){wmax=W[k];km=k}
+let nland=0;for(let k=0;k<size;k++)nland+=land[k]
+const at=(u,v)=>{const i=Math.round((u-OFF)/D),j=Math.round((v-OFF)/D);return W[j*N+i]}
+// rough biome shares: mountains = target over 380 m, rainforest = south of v 1250 (the jungle band)
+let nm=0,nr=0;for(let k=0;k<size;k++)if(land[k]){if(Tb[k]>380)nm++;if(U((k/N)|0)>1250)nr++}
+const msec=Date.now()-t0
+console.log(`landform-proto: ${N}x${N}, ${EROS.steps} steps, ${(msec/1000).toFixed(1)} s`)
+console.log(`land ${(100*nland/size).toFixed(0)}% of canvas · highest ${wmax.toFixed(0)} m at (${U(km%N).toFixed(0)}, ${U((km/N)|0).toFixed(0)}) · Hollowmere ${at(500,500).toFixed(0)} m · Tamarind ${at(250,838).toFixed(0)} m`)
+console.log(`mountains ${(100*nm/nland).toFixed(0)}% of land · rainforest band ${(100*nr/nland).toFixed(0)}% of land`)
+
+// ---------- 5. preview PNG ----------
+const px=new Uint8Array(size*3)
+const ramp=[[0,[86,130,70]],[100,[120,150,80]],[250,[160,165,100]],[450,[150,125,90]],[700,[140,120,110]],[950,[225,225,230]]]
+function col(w){for(let i=1;i<ramp.length;i++)if(w<=ramp[i][0]){const [a,ca]=ramp[i-1],[b,cb]=ramp[i],t=(w-a)/(b-a);return ca.map((c,x)=>c+(cb[x]-c)*t)}return ramp[ramp.length-1][1]}
+for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i
+ let c
+ if(!land[k])c=[40,70,110]
+ else{
+  // hillshade, light from the north-west; vertical exaggeration ×3 for a 75 m cell
+  const gx=(W[k+1]-W[k-1])/(2*D*10)*3,gy=(W[k+N]-W[k-N])/(2*D*10)*3
+  const len=Math.hypot(gx,gy,1),sh=clamp((-gx*-.6-gy*-.6+1*.55)/len/0.98)
+  c=col(W[k]).map(x=>x*(.35+.85*sh))
+  const a=area[k]*D*D/1e4   // area in km² (unit²·100 m² → /1e4)
+  if(a>2)c=mix3(c,[50,90,150],Math.min(1,.4+Math.log10(a)/3))
+ }
+ px.set(c.map(x=>Math.max(0,Math.min(255,x|0))),k*3)}
+function mix3(a,b,t){return a.map((x,i)=>x+(b[i]-x)*t)}
+// mark Hollowmere and Tamarind with small white squares
+for(const [u,v] of [[500,500],[250,838]]){const i=Math.round((u-OFF)/D),j=Math.round((v-OFF)/D)
+ for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++)px.set([255,255,255],((j+dj)*N+i+di)*3)}
+function png(w,hh,rgb){
+ const crcT=new Int32Array(256).map((_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;return c})
+ const crc=b=>{let c=-1;for(const x of b)c=crcT[(c^x)&255]^(c>>>8);return (c^-1)>>>0}
+ const chunk=(t,d)=>{const l=Buffer.alloc(4);l.writeUInt32BE(d.length);const td=Buffer.concat([Buffer.from(t),d]),c=Buffer.alloc(4);c.writeUInt32BE(crc(td));return Buffer.concat([l,td,c])}
+ const ih=Buffer.alloc(13);ih.writeUInt32BE(w,0);ih.writeUInt32BE(hh,4);ih[8]=8;ih[9]=2
+ const raw=Buffer.alloc((w*3+1)*hh);for(let y=0;y<hh;y++){raw[y*(w*3+1)]=0;Buffer.from(rgb.buffer,y*w*3,w*3).copy(raw,y*(w*3+1)+1)}
+ return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ih),chunk('IDAT',zlib.deflateSync(raw)),chunk('IEND',Buffer.alloc(0))])
+}
+fs.writeFileSync(OUT,png(N,N,px))
+console.log('wrote',OUT)
