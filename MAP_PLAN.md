@@ -32,12 +32,12 @@ Written for the Claude that does the rebuild. Nothing here is loaded by the game
 ### How the current prototype does rules 3–5 (step 4a, `CANOE`)
 The trunk is traced upstream from Hollowmere (largest donor) to `CANOE.endV` (−55, the mountain front). Its bed is
 carved to a 2.2 m/km grade. Within 2.2 cells the channel is cut to the bed; out to 3.2 cells the walls rise
-70 m, so where the foothills stand higher the river runs in a gorge. Result: **~6.4 km of paddleable river,
-bed 19 → 26 m, ending at the landing (563, −52)** (the yellow square on both previews), right where the ranges
+70 m, so where the foothills stand higher the river runs in a gorge. Result: **~7.5 km of paddleable river,
+bed 16 → 29 m, ending at the landing (278, −52)** (the yellow square on both previews), right where the ranges
 begin. From there it is ~8 km in a straight line and ~1200 m of climb to the hut on the summit (835, −789).
 
 Above the landing the river climbs a **gorge of falls** (`FALLS`): pools of 5 cells at 15 m/km, then a fall of
-11–28 m. Currently seven falls of 20–27 m over ~2.5 km bring it up to the natural bed, so there is no single
+11–28 m. Currently ten falls of 12–27 m over ~3.5 km bring it up to the natural bed, so there is no single
 cliff. The path and beds are worked out first and carved afterwards (carving in one pass cut down the next
 step). In the port these become entries in the game's `falls` / `cascades`.
 Still to improve: the gorge walls are a fixed shape; vary them with noise.
