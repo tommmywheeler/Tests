@@ -2,6 +2,45 @@
 
 Written for the Claude that does the rebuild. Nothing here is loaded by the game; v2.78 is untouched.
 
+## Design rules from the user (settled, don't change without asking)
+1. **The mountains are a shallow band along the north coast**, reached through a long build-up of taiga
+   foothills. They don't reach deep into the map.
+2. **The main river doesn't cut through the mountains.** It rises at their southern foot (the rain off their
+   south face) and runs south past Hollowmere and Tamarind Landing to the sea.
+3. **Canoe journey:** a canoe (a new feature; nothing in the game has one yet) takes you up the main river
+   **most of the way north, but not all the way**. After that there is **still quite a long walk** to the hut
+   on the Three Fingers.
+4. **The main river is basically flat** along the canoe stretch: almost no gradient and no waterfalls, so
+   you can paddle upstream. **Towards the north it can climb** like a real river does near its source.
+5. **The river can pass through hilly terrain, but in canyons/gorges**: the hills rise either side and the
+   water stays low and flat. It doesn't go round every hill, and its bed never climbs over one.
+
+### How the current prototype measures against rules 3–5
+The trunk river traced upstream from Hollowmere (map units; area = catchment; W = world height):
+```
+v  533  area 71 km²  W 10 m   (Hollowmere)
+v    7  area 34      W 32     5.2 km up
+v -263  area 14      W 44     10.4 km up
+v -383  area  5      W 66     11.7 km up   ← the bed starts to steepen here
+v -473  area  2      W 90     13.2 km up   (corridor head, mountain foot)
+summit (842, -639) 1147 m
+```
+So the bed is already nearly flat for ~10 km (10 → 44 m, about 3 m/km). A good canoe limit is around
+**v ≈ −250 … −300**, roughly 10 km above Hollowmere. From there it is ~5 km in a straight line (more on
+the trail) and ~1100 m of climb to the summit. That fits "most of the way, then a long walk".
+
+### Implementing rules 4–5 in the port
+- After the rescale, trace the trunk (follow the largest-area donor upstream from the mouth). Set the bed of
+  each cell to a **monotone, gentle profile**: about 0 at the mouth, ~1–3 m/km up to the canoe limit, then
+  the natural eroded profile. Clamp `W = min(W, profile)` for the channel.
+- **Canyons:** wherever the original terrain beside the channel stands well above the profile, carve a
+  channel a few cells wide down to the profile. Blend the banks with a steep falloff (walls), not a wide
+  smooth valley, so hills show up as gorges.
+- **End the canoe stretch at a set place:** put a rapids/waterfall at the canoe limit, so the boat clearly
+  can't go further, with a landing and the start of the walk there. Waterfalls go above that point and on
+  tributaries, never on the canoe stretch.
+- Rule 2: keep the corridor fading in at its head (`target()`, `head` smoothstep).
+
 ## What exists
 
 `tools/landform-proto.cjs` is a standalone node prototype of the new terrain generator.
@@ -62,7 +101,7 @@ at about 10 m on the trunk river. The ranges grow clearly from foothills to the 
   up. Lower `jungle.h`, or delay it from the shore.
 - **The front ranges don't step up clearly** from the foothills; the two smoothsteps blur together. Use a
   sharper front (a narrower `front` interval, or a step in uplift).
-- **No waterfalls yet.** Plan: after the rescale, walk each river from source to mouth and, where the bed
+- **No waterfalls yet** (and none on the canoe stretch of the main river; see the design rules). Plan: after the rescale, walk each river from source to mouth and, where the bed
   drops over a lip or a ridge band, flatten the reach above and concentrate the drop into one step. The
   existing `cascades` code in `js/world.js` (around line 480) shows how the game stores falls.
 - **Mountain share vs. depth:** the user wants the band shallow (not reaching deep into the map), which leaves
