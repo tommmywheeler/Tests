@@ -132,7 +132,7 @@ function arrowHit(a,probe){
  for(let f of flocks)for(let b of f.mem){
   let r=.38+(b.fl?.sz||.5)*.5
   if(hypot(b.x-a.x,b.y-a.y,b.z-a.z)<r){
-   f.alarm=performance.now();f.mem.splice(f.mem.indexOf(b),1)
+   f.alarm=performance.now();f.mem.splice(f.mem.indexOf(b),1);hitMarker(true)
    DOWNED.push({k:f.k,x:b.x,y:b.y,z:b.z,yaw:b.yaw,ph:b.ph,lie:true,vy:min(0,a.vy*.15),vx:a.vx*.08,vz:a.vz*.08,t:gameHours(),fl:Object.assign({},b.fl,{st:'perch'})})
    if(DOWNED.length>20)DOWNED.shift()
    notice('You bring down the '+BIRDS[f.k].n.toLowerCase())
@@ -182,6 +182,17 @@ const hpFor=sp=>Math.round((1+sp.size*4.2)*10)/10
 const FIGHTERS={grizzly:[30,1.1],brownbear:[28,1.1],polar:[34,1.2],blackbear:[20,1],specbear:[18,1],sunbear:[14,.9],
  wolf:[11,.8],coyote:[7,.7],boar:[14,.9],peccary:[8,.7],bison:[22,1.4],moose:[22,1.3],muskox:[18,1.2],elk:[14,1.1],
  jaguar:[26,1],puma:[22,1],lynx:[12,.8],wolverine:[12,.7],badger:[8,.6],caiman:[24,1],hcattle:[14,1.2]}
+// The hit marker (v2.78): a quick cross over the crosshair when your arrow or blade lands: yellow for a
+// hit, red (and a little bigger) for a kill.
+let hitMarkT=0
+function hitMarker(kill){
+ try{
+  let el=document.getElementById('hitmark');if(!el)return
+  el.className='';void el.offsetWidth
+  el.className=kill?'kill':'hit'
+  clearTimeout(hitMarkT);hitMarkT=setTimeout(()=>{el.className=''},kill?520:300)
+ }catch(e){}
+}
 function killAnimal(h,m,byPlayer){
  h.members.splice(h.members.indexOf(m),1);fallDead(m)
  herds.set('carcass'+(++carcassN),{slot:'carcass'+carcassN,i:h.i,j:h.j,sp:h.sp,members:[m],dead:true,fear:0,arrival:1,rng:h.rng})
@@ -197,6 +208,7 @@ function hurtAnimal(h,m,dmg,draw){
  m.hpMax??=hpFor(h.sp)*min(6,(m.g||1)**2)
  m.hp??=m.hpMax
  m.hp-=dmg
+ hitMarker(m.hp<=0)
  m.hitT=performance.now();m.hitS=Math.random()<.5?-1:1;bleed(h,m,2)
  chips(m.x,m.y+h.sp.size*.6,m.z,6,[.6,.08,.06])
  if(m.hp<=0)return killAnimal(h,m,true)

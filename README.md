@@ -1,4 +1,8 @@
-# The Last Expedition (v2.77)
+# The Last Expedition (v2.78)
+
+## v2.78 — Hit markers
+- When an arrow or blade lands, a small cross flashes over the crosshair: yellow for a hit, red (and a
+  little bigger) for a kill. Birds brought down count as kills.
 
 ## v2.77 — The big map: a continent four times the size
 - The world is now 20 × 20 km (it was 10 × 10), with about 3½ times the land. The old island is the middle of
