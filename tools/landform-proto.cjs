@@ -250,11 +250,12 @@ for(const [tu,tv,tr,top] of TEPUIS){const i0=Math.round((tu-OFF)/D),j0=Math.roun
   if(d<1)W[k]=Math.max(W[k],top+8*n(x/15,y/15))
   else if(d<1.25)W[k]=Math.max(W[k],mix(top,W[k],smooth(1,1.25,d)))}}
 // RAIN SHADOW in the south-western lobe, behind the jungle hills: high desert with a salt flat in its lowest basin.
-const DRY={u:-470,v:1430,rx:250,ry:190,salt:{u:-440,v:1450,r:62,h:22}}
+// DROPPED (user: looked like a volcano/crater in the south): the dry corner. Left here, switched off by DRY.on.
+const DRY={on:false,u:-470,v:1430,rx:250,ry:190,salt:{u:-440,v:1450,r:62,h:22}}
 // rotated, stretched and noise-eaten so it isn't a stamp
-const aridAt=(x,y)=>{const a=.6,dx=x-DRY.u,dy=y-DRY.v,p=(dx*Math.cos(a)+dy*Math.sin(a))/DRY.rx,q=(-dx*Math.sin(a)+dy*Math.cos(a))/(DRY.ry*.7)
+const aridAt=(x,y)=>{if(!DRY.on)return 0;const a=.6,dx=x-DRY.u,dy=y-DRY.v,p=(dx*Math.cos(a)+dy*Math.sin(a))/DRY.rx,q=(-dx*Math.sin(a)+dy*Math.cos(a))/(DRY.ry*.7)
  return smooth(1.05,.55,Math.hypot(p,q)+.8*fbm(x/170+4,y/170,3)+.35*fbm(x/55,y/55,2))}
-{const S=DRY.salt,i0=Math.round((S.u-OFF)/D),j0=Math.round((S.v-OFF)/D),rc=Math.ceil(S.r*1.6/D)
+if(DRY.on){const S=DRY.salt,i0=Math.round((S.u-OFF)/D),j0=Math.round((S.v-OFF)/D),rc=Math.ceil(S.r*1.6/D)
  for(let j=j0-rc;j<=j0+rc;j++)for(let i=i0-rc;i<=i0+rc;i++){const k=j*N+i;if(!land[k])continue
   const d=Math.hypot(U(i)-S.u,(U(j)-S.v)*1.5)/(S.r*(1+.6*fbm(U(i)/35,U(j)/35,2)));if(d<1.6)W[k]=mix(S.h,W[k],smooth(.9,1.6,d))}}
 
@@ -518,7 +519,9 @@ for(let k=0;k<size;k++){
  const arid=aridAt(x,y),tep=TEPUIS.find(([tu,tv,tr])=>Math.hypot(x-tu,y-tv)<tr*.95)
  let b
  const dMouth=mouth>=0?Math.hypot(x-U(mouth%N),y-U((mouth/N)|0)):1e9
- if(dMouth<DELTA.r&&hk<16)b=shore<45+15*m1?Bi.mangrove:wet>.3?Bi.swamp:Bi.wetland   // the delta
+ // the delta: mangroves along its shore; inland it stays rainforest (the user disliked a pale wetland wedge)
+ if(dMouth<DELTA.r&&hk<16&&shore<45+15*m1)b=Bi.mangrove
+ else if(dMouth<DELTA.r*1.3&&band>=6)b=wet>.7&&s<.08&&m2>.35?Bi.swamp:Bi.rainforest
  else if(tep&&Math.abs(W[k]-tep[3])<30)b=Bi.tepui
  else if(arid>.5&&band>=5)b=Math.hypot(x-DRY.salt.u,(y-DRY.salt.v)*1.5)<DRY.salt.r*(1.05+.5*fbm(x/30,y/30,2))&&s<.08?Bi.salar:Bi.desert
  else if(arid>.25&&band>=5)b=Bi.steppe

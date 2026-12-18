@@ -161,7 +161,8 @@ at about 10 m on the trunk river. The ranges grow clearly from foothills to the 
    the middle and 20% in the south, and basins are 1.8× deeper north of v 250 so they hold water on steep
    ground. Frostgate's lake now sits beside the canoe landing; the tarn is in the Fingers' cirque.
 5. **Delta:** the main river is followed from Hollowmere to the sea; within 190 units of the mouth the land
-   is pressed flat and low, with mangroves at the shore and swamp/wetland inland.
+   is pressed flat and low, with mangroves along the shore and **rainforest inland** (only rare swamp
+   patches). The user disliked the pale wetland wedge it first made between the two rainforest lobes.
 6. **Places to re-site in the port:** Frostgate → the canoe landing (beside its lake). Check that Emberwood is
    in autumn woods, Cragfold in highlands, Millbrook on a river in the western plains, and Gullhaven on the
    east coast. The lookout finds the highest crown by itself; check it lands on the west spire's flat.
@@ -177,8 +178,9 @@ at about 10 m on the trunk river. The ranges grow clearly from foothills to the 
 12. **Missing biomes placed:**
     - Tepuis: three flat-topped mesas in the deep jungle (430 / 385 / 350 m, sheer walls; `TEPUIS`).
     - Páramo: on the highest jungle hilltops, with cloud forest below.
-    - High desert and salt flat: in a rain-shadow corner of the south-western lobe (`DRY`), a rotated,
-      noise-eaten shape with steppe at its margins. The salt flat is in its lowest, flattened basin.
+    - ~~High desert and salt flat~~ **dropped**. The user didn't like them: the round patch in the south-west
+      lobe read like a volcano/crater. The code stays behind `DRY.on = false`. The lobe is rainforest again.
+      Don't bring desert or salt flat back without asking.
 
 ## Biomes (step 6, `tools/landform-preview-biomes.png`)
 This is a port of the game's biome rules (the `bio[k]=` block in generate(), js/world.js) to the new map, with
@@ -192,7 +194,7 @@ the same biome keys and map colours.
   instead of making stripes. The user wants it natural.
 - The height thresholds are the game's **atlas** heights: the script converts W first (see "Atlas heights"
   below). Slope is multiplied by `SLOPE_K` 1.6 because the 75 m grid reads gentler than the game's 13 m grid.
-- Shares of the land: snow + snowy forest + tundra **29%** (snow 16%, snowy forest 10%, no bare rock), rainforest group **18%**, temperate middle
+- Shares of the land (latest run: snow + snowy forest + tundra 25%, rainforest group 20%, temperate 51%). Earlier: snow + snowy forest + tundra **29%** (snow 16%, snowy forest 10%, no bare rock), rainforest group **18%**, temperate middle
   **48%** (rule 1: deep and snowy north, ~20% rainforest).
 - **Snow (the user insisted the mountains be snow-capped):** the snow line is in **world metres**, not the
   game's per-band atlas values. It is 340 m on the front ranges, falling to 240 m deep in the north
