@@ -1,4 +1,28 @@
-# The Last Expedition (v2.76)
+# The Last Expedition (v2.77)
+
+## v2.77 — The big map: a continent four times the size
+- The world is now 20 × 20 km (it was 10 × 10), with about 3½ times the land. The old island is the middle of
+  it and keeps its places and coordinates; the land runs on north and south.
+- The north: four rows of mountains one behind another, about 3–4 km deep, with long lake-filled valleys
+  between them, draining east and west, and gaps cut through each row. Beyond them, tundra to a northern coast.
+- The Three Fingers Lookout has moved 2.2 km north, onto the third row, deep in the ranges. Frostgate now
+  stands by the lake below it, and a new mountain path (about 2 km, 440 m of climb) runs from Frostgate to
+  Halvard's door. The Pale King's ice is searched for round the new lookout.
+- The south: the old wetlands are now the floor of a broad lowland running east to the sea. Beyond it the land
+  rises into the jungle: rainforest on the outskirts, then the deep selva (a new biome, denser, with more of the
+  giant trees and no clearings), with five tepuis (sheer-walled table mountains) standing out of it.
+- New southern biomes, after South America: the deep selva; tepui tops (black rock, wet heath, pitcher plants);
+  a cordillera down the south-west with a great snow-capped volcano, cloud forest on its slopes and páramo
+  above (golden tussock grass and frailejones); a high desert in its rain shadow with cardón cacti and a
+  white salt flat; and mangroves along the southern shores. Each has its own animals and a viewpoint.
+- Rivers: wherever a river drops ten metres or more in a short run it now goes over a fall: a lip, a curtain of
+  water, foam, a little mist and rock on either side (about 220 of them). Any river with a noticeable fall is
+  rocky, from a few stones on a gentle run to a bed of boulders on steep ones.
+- New quests in the deep jungle, from Inês at Tamarind Landing: find the naturalist Luzia Ferraz's camp
+  (Yawari Camp) in the selva, climb the great tepui by its rock ramp (the one way up), and deal with the
+  anaconda in the river below the camp.
+- The Gullhaven coast is kept as a sound running in from the east.
+
 
 ## v2.76 — Polish pass: houses you can walk into, numbered actions, settings
 - Houses: walk in through an open doorway (stone steps up to it). Inside: plank floor, the hearth under the

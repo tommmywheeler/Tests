@@ -7,7 +7,7 @@ const PATHS={lines:[],tiles:new Map(),ready:false}
 const PATH_CENTRE=[160,1920]
 const pathDef=(u,v)=>1-smooth(700,4300,hypot(u-PATH_CENTRE[0],v-PATH_CENTRE[1]))
 function* buildPaths(){
- const G=20,X0=-4840,Z0=-3080,W=500,H=500
+ const G=20,X0=MAPX0,Z0=MAPZ0,W=MAPW/G,H=MAPW/G
  let hgt=new Float32Array(W*H),wet=new Uint8Array(W*H)
  for(let j=0;j<H;j++){
   for(let i=0;i<W;i++){

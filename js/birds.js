@@ -20,7 +20,7 @@ const BIRDS={
  gull:{n:'Herring gull',sty:'gull',bands:[1,2,3,4,5,6,7],roosts:['sea']},
 }
 const RTOP={crag:3.3,snag:6.2,stone:2.65,shore:.05,sea:2.4}
-const forestZones=new Set(['taiga','conifer','mixed','broadleaf','autumn','swamp','rainforest','cloud'].map(k=>B[k]))
+const forestZones=new Set(['taiga','conifer','mixed','broadleaf','autumn','swamp','rainforest','cloud','selva','mangrove'].map(k=>B[k]))
 const craggy=new Set(['mountain','highland','moor','tundra','snow'].map(k=>B[k]))
 const bandOf=(u,v)=>bandAt((v+3080)/10)
 const wet=(u,v)=>waterAt(u,v)>groundY(u,v)+.25
@@ -32,7 +32,7 @@ function roostIn(gx,gz){
  let rng=random('roost'+gx+','+gz),RC=ROOST.RC,r=null
  if(rng()>.12)for(let i=0;i<7&&!r;i++){
   let u=gx*RC+40+rng()*(RC-80),v=gz*RC+40+rng()*(RC-80)
-  if(u<-4800||u>5120||v<-3040||v>6880||wet(u,v))continue
+  if(u<MAPX0+40||u>MAPX0+MAPW-40||v<MAPZ0+40||v>MAPZ0+MAPW-40||wet(u,v))continue
   let g=groundY(u,v),id=zone(u,v),t=null
   for(let a=0;a<8&&!t;a++)if(zone(u+cos(a*.785)*45,v+sin(a*.785)*45)===B.ocean)t='sea'
   if(!t){
@@ -248,7 +248,7 @@ const SKY=[]
 let skyNext=30
 function skySpawn(){
  let h=climate.hour,id=zone(x,z),cold=bandOf(x,z)<=2
- if(id===B.rainforest||id===B.cloud)return
+ if(id===B.rainforest||id===B.cloud||id===B.selva)return
  let dusk=h>17.5&&h<20.5,day=h>7&&h<17.5
  if(!dusk&&!day)return
  let a=Math.random()*tau,dir=a+PI+(Math.random()-.5)*.8,R=260,k=dusk&&!cold&&Math.random()<.7?'star':'geese'

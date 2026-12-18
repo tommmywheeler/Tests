@@ -12,7 +12,7 @@ let x,y,z,yaw,pitch,vy,eyeHeight,grounded,flight=false,walking=false,active=fals
 let stickX=0,stickY=0,phase=0,bob=0
 const spots=[[-10,152,.175,.018],[-54,-232,.36,.19],[-90,-605,3.31,-.065],[476,-844,.68,.22],[-570,-590,1.2,.08],[56,560,.57,.01],[-152,870,.4,.035],[712,600,-.65,.05],[41.35,173.35,-.273,-.15],[-75,-581,.015,-.12]]
 // One viewpoint per biome, at the heart of its largest stretch (found from the atlas at load).
-const BIOME_VIEWS=[['Emerald Canopy','rainforest'],['Mossveil','cloud'],['Blackwater','swamp'],['Reedwater','wetland'],['Lion Grass','savanna'],
+const BIOME_VIEWS=[['Emerald Canopy','rainforest'],['The Deep Selva','selva'],['Tepui Rim','tepui'],['Páramo','paramo'],['Red Desert','desert'],['Salt Pan','salar'],['Mangrove Shore','mangrove'],['Mossveil','cloud'],['Blackwater','swamp'],['Reedwater','wetland'],['Lion Grass','savanna'],
  ['Ember Woods','autumn'],['Rowan Vale','broadleaf'],['Heartlands','plains'],['Meadowsweet','meadow'],['Dry Steppe','steppe'],['Heather Moor','moor'],
  ['High Fells','highland'],['Silver Birches','mixed'],['Pinemere','conifer'],['Sprucewood','taiga'],['Frostcoast','tundra'],['Crown Ridge','mountain'],['South Cape','beach']]
 function placeViewpoints(){
@@ -27,7 +27,7 @@ function placeViewpoints(){
   for(let j=R;j<M-R;j++)for(let i=R;i<M-R;i++){
    let k=j*S*N+i*S
    if(atlas.bio[k]!==id||atlas.waterEdge[k]<60||atlas.slope[k]>.22||atlas.shore[k]<(key==='beach'?2:15))continue
-   let x=i*S*atlas.d*10-4840,z=j*S*atlas.d*10-3080
+   let x=i*S*atlas.d*10+MAPX0,z=j*S*atlas.d*10+MAPZ0
    if(max(abs(x),abs(z))<1500)continue
    if(key==='beach'&&z<3000)continue
    let c=sat[(j+R+1)*(M+1)+i+R+1]-sat[(j-R)*(M+1)+i+R+1]-sat[(j+R+1)*(M+1)+i-R]+sat[(j-R)*(M+1)+i-R]
@@ -476,7 +476,7 @@ function* prepare(){
  }
  groups.clear()
  // The sea carries on past the edge of the map to the horizon.
- {let X0=-4960,X1=5280,Z0=-3200,Z1=7040,F=40000
+ {let X0=ox,X1=ox+(gridW-1)*16,Z0=oz,Z1=oz+(gridH-1)*16,F=40000
   for(let [a,b,c,d] of [[-F,X1+F,-F,Z0],[-F,X1+F,Z1,F],[-F,X0,Z0,Z1],[X1,F,Z0,Z1]]){
    let p=[[a,0,c],[b,0,c],[b,0,d],[a,0,d]],q=[1,1,0]
    for(let v of [p[0],p[1],p[2],p[2],p[3],p[0]])vertex(v,q,1)
@@ -547,7 +547,7 @@ function renderView(t){
  const nearWater=b=>abs(b.cx-x)<330+b.rx&&abs(b.cz-z)<330+b.rz&&visible(b,planes,false,level)
  const needsMirror=view!==previousView&&(
   mesh.some(b=>b.water&&!terrainTiles.has(b.cell)&&b.cy-b.ry<level+6&&b.cy+b.ry>level-6&&
-   (b.rx<10000||x<-4630||x>4950||z<-2870||z>6710)&&nearWater(b))||
+   (b.rx<10000||x<MAPX0+210||x>MAPX0+MAPW-210||z<MAPZ0+210||z>MAPZ0+MAPW-210)&&nearWater(b))||
   anyTile(t=>t.waterMin<level+6&&t.waterMax>level-6&&nearWater(t)))
  prepareFauna(planes,needsMirror,level,t);prepareBirds(t);prepareFish();prepareFx(t);precipitation(t)
  updateShadows(false)
@@ -598,7 +598,7 @@ function playerFloor(u,v){
  return top
 }
 function blocked(nx,nz){
- if(nx< -4840||nx>5160||nz< -3080||nz>6920)return true
+ if(nx<MAPX0||nx>MAPX0+MAPW||nz<MAPZ0||nz>MAPZ0+MAPW)return true
  if(flight)return false
  if(shelterBlocked(nx,nz)||villageBlocked(nx,nz))return true
  if(outside(nx,nz)){

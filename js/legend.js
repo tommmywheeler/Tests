@@ -11,7 +11,7 @@ const COMPASS8=['north','north-east','east','south-east','south','south-west','w
 function placeLegend(){
  let lk=placeById('lookout');if(!lk)return
  let best=null
- for(let z=-3000;z<-1500;z+=80)for(let x=-4700;x<5000;x+=80){
+ for(let z=lk.v-3800;z<lk.v+3800;z+=80)for(let x=lk.u-3800;x<lk.u+3800;x+=80){
   let d=hypot(x-lk.u,z-lk.v);if(d<1600||d>3800)continue
   let id=zone(x,z);if(id!==B.snow&&id!==B.tundra)continue
   let f=flatness(x,z,60);if(!isFinite(f)||f>40)continue

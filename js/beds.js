@@ -13,7 +13,7 @@ function bedIn(gx,gz){
  let rng=random('bed'+gx+','+gz),b=null,best=-Infinity
  if(rng()<.78)for(let i=0;i<15;i++){
   let u=gx*C+15+rng()*(C-30),v=gz*C+15+rng()*(C-30)
-  if(u<-4800||u>5120||v<-3040||v>6880)continue
+  if(u<MAPX0+40||u>MAPX0+MAPW-40||v<MAPZ0+40||v>MAPZ0+MAPW-40)continue
   let td=trailDist(u,v),g=groundY(u,v)
   if(td<6||td>48||!dryGround(u,v)||waterAt(u,v)>g-.3)continue
   let flat=true
@@ -76,7 +76,7 @@ function bedModel(b){
     let h=12+rng()*6,was=streaming
     streaming=true
     try{
-     if(b.id===B.rainforest||b.id===B.cloud)jungleTree(u,v,h,rng,b.id===B.cloud)
+     if(b.id===B.rainforest||b.id===B.cloud||b.id===B.selva)jungleTree(u,v,h,rng,b.id===B.cloud)
      else if(b.id===B.broadleaf||b.id===B.autumn||b.id===B.savanna)forkTree(u,v,h*.79,rng,b.id===B.savanna?'acacia':'oak')
      else pine(u,v,h,i===0?2:0)
     }finally{streaming=was}

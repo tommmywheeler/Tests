@@ -40,6 +40,13 @@ const HAB={
  rainforest:'jaguar 2,ocelot 3,tapir 3,capuchin 4,howler 4,coati 4,peccary 4,snake 3,anaconda 1,sunbear 2',
  cloud:'specbear 3,puma 2,coati 4,tapir 2,howler 3,capuchin 3,ocelot 2',
  beach:'seal 4',
+ // v2.77 · the new south
+ selva:'jaguar 3,tapir 3,capuchin 4,howler 5,coati 3,peccary 4,snake 4,anaconda 2,ocelot 3',
+ tepui:'coati 2,snake 2,specbear 1',
+ paramo:'specbear 3,puma 3,guanaco 2,vicuna 3,andeanfox 3,viscacha 3',
+ desert:'guanaco 4,vicuna 3,viscacha 4,andeanfox 4,puma 1',
+ salar:'vicuna 2,andeanfox 1',
+ mangrove:'caiman 4,capybara 3,otter 3,snake 2',
 }
 const HABW={}
 for(let [z,list] of Object.entries(HAB))for(let e of list.split(',')){let [k,w]=e.trim().split(' ');(HABW[k]??={})[B[z]]=+w}
@@ -154,7 +161,7 @@ function sizeRoll(rng){
  return up?2**t:2**-t
 }
 function canStand(sp,u,v,y0,step,wade,relax=1){
- if(u<=-4800||u>=5120||v<=-3040||v>=6880||!inRange(sp,u,v))return false
+ if(u<=MAPX0+40||u>=MAPX0+MAPW-40||v<=MAPZ0+40||v>=MAPZ0+MAPW-40||!inRange(sp,u,v))return false
  let g=groundY(u,v),depth=waterAt(u,v)-g
  return depth<=(wade?wadeLimit(sp):.12)&&abs(g-y0)<=step*gradeLimit(sp)*relax+.00001
 }

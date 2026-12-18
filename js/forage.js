@@ -6,7 +6,7 @@
 // lunge, and now and then come up with a fish.
 const BERRY_ZONES={taiga:[0x3a4a8a,'Bilberries'],conifer:[0x3a4a8a,'Bilberries'],mixed:[0xb02030,'Raspberries'],broadleaf:[0x2a1a3a,'Blackberries'],
  autumn:[0xc83a20,'Rowan berries'],meadow:[0xd02840,'Wild strawberries'],highland:[0x3a4a8a,'Bilberries'],moor:[0xa01830,'Cranberries'],
- tundra:[0xe8a030,'Cloudberries'],cloud:[0x7a2a6a,'Mountain berries'],rainforest:[0xe05a20,'Jungle berries']}
+ tundra:[0xe8a030,'Cloudberries'],cloud:[0x7a2a6a,'Mountain berries'],rainforest:[0xe05a20,'Jungle berries'],selva:[0xe05a20,'Jungle berries'],paramo:[0x3a2a6a,'Mortiño berries']}
 const BERRY={C:90,cells:new Map(),near:[],parts:[],cell:''}
 const berryEaten=()=>expedition.berries??={}
 const BERRY_EATERS=new Set(['blackbear','brownbear','grizzly','sunbear','specbear','badger','fox','coati'])
@@ -20,7 +20,7 @@ function berryIn(gx,gz){
  let rng=random('berry'+gx+','+gz),p=null
  if(rng()<.42)for(let i=0;i<8&&!p;i++){
   let u=gx*C+10+rng()*(C-20),v=gz*C+10+rng()*(C-20),id=zone(u,v),kind=BERRY_ZONES[BIOMES[id].key]
-  if(!kind||u<-4800||u>5120||v<-3040||v>6880)continue
+  if(!kind||u<MAPX0+40||u>MAPX0+MAPW-40||v<MAPZ0+40||v>MAPZ0+MAPW-40)continue
   if(trailDist(u,v)<3||!dryGround(u,v)||(!outside(u,v)&&obstacleNear(u,v,2)))continue
   let n=2+floor(rng()*3),bushes=[]
   for(let k=0;k<n;k++){let a=rng()*tau,d=k?1.2+rng()*1.8:0,bu=u+cos(a)*d,bv=v+sin(a)*d;if(dryGround(bu,bv))bushes.push([bu,bv,.55+rng()*.35])}

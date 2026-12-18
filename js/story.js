@@ -32,6 +32,8 @@ const NPC_DEFS=[
   idle:['Fell it towards the clearing, never towards the river. Learned that one the hard way.','The leaves turn red here before anywhere else on the island. Nobody knows why.']},
  {id:'ines',name:'Inês Duarte',title:'Trader',place:'tamarind',spot:'home',col:['#c8a030','#3a2e24','#b07848'],hat:'#e8d8a0',
   idle:['Everything grows here. Everything bites, too.','Spices, rope, river pearls. And jaguar pelts, if anyone is brave enough.']},
+ {id:'luzia',name:'Luzia Ferraz',title:'Naturalist, Yawari Camp',place:'yawari',spot:'home',col:['#6a7a4a','#3a3428','#c89068'],hat:'#d8c898',
+  idle:['Three months in the selva and I have named forty-one new beetles. They have named nothing after me yet.','Listen. Hear that? Howlers. Every dawn, like the forest is clearing its throat.']},
  {id:'sigrid',name:'Sigrid Holm',title:'Trapper, Frostgate',place:'frostgate',spot:'home',col:['#7a6a5a','#3a3a3a','#e8c8a8'],hat:'#d8d0c0',
   idle:['If you can feel your fingers, you\'re not far enough north yet.','Never climb in a storm. The mountain will still be there tomorrow. You might not be.']},
  {id:'tom',name:'Tom Barlow',title:'Farmer, Oakfield',place:'oakfield',spot:'home',col:['#6a7a3a','#4a3a28','#d8a880'],hat:'#c8b070',
@@ -331,6 +333,15 @@ const QUESTS={
   {kill:'jaguar',n:1,hint:'Kill the jaguar stalking Tamarind Landing',sub:'Jaguars hunt the rainforest and the cloud forest'},{talk:'ines',hint:'Tell Inês the jaguar is dead',say:['Then the goats are safe, and so are we. You have my thanks, and my coin.']}],reward:{coins:180}},
  caiman:{title:'Teeth in the Shallows',giver:'ines',after:'jaguar',offer:['One more thing. A caiman has taken the jetty shallows for its own. The children can\'t fish. Please.'],steps:[
   {kill:'caiman',n:1,hint:'Kill the caiman by Tamarind\'s jetty',sub:'Caiman lie in the rivers and wetlands of the south'},{talk:'ines',hint:'Tell Inês the shallows are clear',say:['The children are already back on the jetty. Thank you, hunter.']}],reward:{coins:120}},
+ // The deep selva (v2.77): you have to go right into the jungle for these.
+ selva:{title:'Into the Selva',giver:'ines',offer:['You look like you can find your way through a forest. A naturalist, Luzia Ferraz, went into the deep selva in the spring to camp under the great tepui. Her supply boat should have come back a month ago. It hasn\'t.','Find her camp, will you? South-east of here, where the jungle closes over your head and the table mountains stand up out of the trees. Follow the rivers.'],steps:[
+  {go:'yawari',r:45,hint:'Find Luzia\'s camp in the deep selva',sub:'South-east of Tamarind Landing, under the great tepui. The deep jungle is thick and dark: follow the rivers'},
+  {talk:'luzia',hint:'Talk to Luzia Ferraz at Yawari Camp',say:['A person! A real one! Forgive me, I have been talking to frogs. Inês sent you? Bless her.','The boat? The boat holed itself on a snag in the first week and my boatman walked home. I stayed. I have food, a roof and more insects than the rest of the world put together.','Here, take this back to Inês so she stops worrying. And if you are staying a while, I could use a pair of legs that can climb.']}],reward:{coins:120}},
+ tepui:{title:'The Lost World',giver:'luzia',after:'selva',offer:['Up there, on top of the tepui, there are plants that grow nowhere else on earth: pitcher plants that drink the rain and eat flies. No one has ever walked up there.','There is a ramp, a shelf of rock that climbs the north-east wall. It is steep and it is wet, but I think it goes. Will you climb it and tell me what is on top?'],steps:[
+  {goAt:[2360,9070],name:'the top of the great tepui',r:90,hint:'Climb the great tepui by its ramp',sub:'The rock shelf climbs the north-east wall from the jungle floor near Yawari Camp'},
+  {talk:'luzia',hint:'Tell Luzia what you found on the tepui',say:['Black rock and pools and pitcher plants? And the falls going over the far edge into the cloud? I knew it. I knew it!','You are the first person to stand up there. I am writing it down. I am writing your name down, even.']}],reward:{coins:200}},
+ anaconda:{title:'The River Giant',giver:'luzia',after:'tepui',offer:['One more favour, and then I promise to stop asking. There is an anaconda in the oxbow below the camp. It took one of my specimen crates, crate and all. I would like my crate back, and I would very much like the anaconda to be elsewhere.'],steps:[
+  {kill:'anaconda',n:1,hint:'Kill the anaconda in the selva',sub:'Anacondas lie in the rivers and swamps of the deep jungle'},{talk:'luzia',hint:'Tell Luzia the anaconda is gone',say:['Gone? And the crate? ...Soaked. Well. The beetles were already dead. Thank you, hunter.']}],reward:{coins:180}},
  ford:{title:'Wolves at the Ford',giver:'osric',after:'ledger',offer:['The wolves come down to the ford at dusk now, bold as you like. Last week they followed a carter halfway across. Kill three of them and I\'ll carry you over free for life.'],steps:[
   {kill:'wolf',n:3,hint:'Kill 3 wolves round Ashford',sub:'They come down to drink at the ford at dusk. Read their tracks along the bank'},{talk:'osric',hint:'Tell Osric the wolves are dealt with',say:['Three? Good. The carters will hear of this. Free crossings, as promised, and this for your trouble.']}],reward:{coins:110}},
  pike:{title:'The Pike of Reedmere',giver:'mira',offer:['You\'ve a rod? Then do me a kindness. There are big fish out in the deep water past the reeds: pike, and worse. Bring me two big ones and I\'ll smoke one for you and sell the other.'],steps:[
@@ -388,8 +399,8 @@ function storyStep(dt){
  let S=story()
  if(!S.started&&active&&PLACES.length){S.started=true;startQuest('arrival',true);notice('Chapter I · Hollowmere');saveCamp()}
  for(let id in S.q){
-  let st=questStep(id);if(!st||!st.go)continue
-  let t=stepTarget(st);if(t&&hypot(t[0]-x,t[1]-z)<(st.r||30)){notice('You reach '+(placeById(st.go)?.name||'the place'));finishStep(id)}
+  let st=questStep(id);if(!st||!st.go&&!st.goAt)continue
+  let t=stepTarget(st);if(t&&hypot(t[0]-x,t[1]-z)<(st.r||30)&&(!st.goAt||y>groundY(t[0],t[1])-30)){notice('You reach '+(st.name||placeById(st.go)?.name||'the place'));finishStep(id)}
  }
 }
 // Where a step sends you, for the minimap and the markers.
@@ -398,6 +409,7 @@ function stepTarget(st){
  let who=st.talk||st.to
  if(who&&NPCS[who])return [NPCS[who].u,NPCS[who].v,NPCS[who].name]
  if(st.go){let p=placeById(st.go);return p?[p.u,p.v,p.name]:null}
+ if(st.goAt)return [st.goAt[0],st.goAt[1],st.name]
  if((st.clues||st.flag==='paleKilled')&&typeof LEGEND!=='undefined'&&LEGEND.u!=null)return [LEGEND.u,LEGEND.v,'The Rimeshelf',LEGEND.r]
  return null
 }

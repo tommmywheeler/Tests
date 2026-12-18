@@ -6,10 +6,10 @@
 // seeded from its own coordinates, so the network is the same on every visit.
 // Trails are worn into the ground as broken earth ribbons (trampled snow up high), grass is
 // cleared along them, and the animals use them to travel between hubs.
-const TG=160,TX0=-4840,TZ0=-3080,TN=63
+const TG=160,TX0=MAPX0,TZ0=MAPZ0,TN=Math.ceil(MAPW/TG)
 const hubs=new Map(),cellDone=new Set(),trailLines=[],trailBins=new Map(),hubLines=new Map()
 const trailTiles=new Map()
-const tKey=(i,j)=>i*100+j
+const tKey=(i,j)=>i*1000+j
 function dryGround(x,z){let g=groundY(x,z);return g>1.2&&waterAt(x,z)<g-.12}
 function hubAt(i,j){
  let key=tKey(i,j)
@@ -153,7 +153,7 @@ function buildTrailTile(ti,tj){
    if((c.w>.06||prev.w>.06)&&waterAt(x,z)<groundY(x,z)-.05){
     let y=c.pts[1][1],id=zone(x,z),ice=snow(x,y,z)
     let earth=blend(rgb(0x6f5a46),rgb(0x957a5b),clamp(.5+.6*noise(x/13,z/13)))
-    if(id===B.rainforest||id===B.cloud||id===B.swamp||id===B.wetland)earth=blend(rgb(0x4f3d2d),rgb(0x6a5238),clamp(.5+.6*noise(x/9,z/9)))
+    if(id===B.rainforest||id===B.cloud||id===B.selva||id===B.mangrove||id===B.swamp||id===B.wetland)earth=blend(rgb(0x4f3d2d),rgb(0x6a5238),clamp(.5+.6*noise(x/9,z/9)))
     if(y>290)earth=blend(earth,rgb(0x8a8079),smooth(290,360,y))
     earth=blend(earth,rgb(0xc3c6d6),smooth(.38,.7,ice))
     let edge=blend(earth,rgb(0x7d7a55),.35)
@@ -267,7 +267,7 @@ function placedWater(i,j,rng){
   hubs.sort((p,q)=>hypot(p[0]-best.b[0],p[1]-best.b[1])-hypot(q[0]-best.b[0],q[1]-best.b[1]))
   for(let a of hubs){
    if(hypot(a[0]-best.b[0],a[1]-best.b[1])>320)break
-   let key=20000+n,path=carve(a,best.b,rng)
+   let key=2000000+n,path=carve(a,best.b,rng)
    if(!path)continue
    addLine(path,.72,a[2],key)
    watering.set(key,best)
@@ -297,7 +297,7 @@ function bankSpur(a,rng){
   }
  }
  if(!best)return
- let key=10000+id,path=carve(a,best.b,rng)
+ let key=1000000+id,path=carve(a,best.b,rng)
  if(!path||path.some(p=>!dryGround(...p)))return
  addLine(path,.72,id,key)
  watering.set(key,best)

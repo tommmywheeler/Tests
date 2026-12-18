@@ -6,11 +6,16 @@ const blend=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t))
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 const unit=a=>mul(a,1/(hypot(...a)||1))
 const rgb=s=>[s>>16,s>>8&255,s&255].map(v=>v/255)
+// The map (v2.77): map units are ten metres, with the original island at 0–1000 (world x = 10u − 4840,
+// z = 10v − 3080, as ever). MAP_OFF is the unit at the canvas's north-west corner, MAP_SPAN its width in
+// units, MAP_N the atlas grid; the cell stays 1000/768 units (13 m) however big the canvas.
+const MAP_OFF=-500,MAP_SPAN=2000,MAP_N=Math.round(MAP_SPAN*.768)+1
+const MAPX0=-4840+MAP_OFF*10,MAPZ0=-3080+MAP_OFF*10,MAPW=MAP_SPAN*10
 // The valley's stream leaves through the south edge; the atlas carries it on from there.
-const atlas=generate({seed,height:1000,width:25,rough:55,water:60,moist:58,temp:52},769,
- {outlet:{pts:[1088,1160,1240,1320].map(z=>[(4840+stream(z))/10,(3080+z)/10]),level:surfaceY(1088)}})
+const atlas=generate({seed,height:1000,width:25,rough:55,water:60,moist:58,temp:52},MAP_N,
+ {off:MAP_OFF,span:MAP_SPAN,outlet:{pts:[1088,1160,1240,1320].map(z=>[(4840+stream(z))/10,(3080+z)/10]),level:surfaceY(1088)}})
 function sample(x,z,h=atlas.h){
- let u=(4840+x)/10/atlas.d,v=(3080+z)/10/atlas.d
+ let u=((4840+x)/10-atlas.off)/atlas.d,v=((3080+z)/10-atlas.off)/atlas.d
  u=clamp(u/(atlas.N-1))*(atlas.N-1.001);v=clamp(v/(atlas.N-1))*(atlas.N-1.001);let i=floor(u),j=floor(v),k=j*atlas.N+i
  return mix(mix(h[k],h[k+1],u-i),mix(h[k+atlas.N],h[k+atlas.N+1],u-i),v-j)
 }
@@ -232,7 +237,7 @@ function* buildScene(){
  $('loading').textContent='Filling the waterways…'
  yield
  falls();river();finish()
- thunderFalls();finish()
+ thunderFalls();cascadeFalls();finish()
  yield
  groundShadows()
  yield* continent()

@@ -174,12 +174,14 @@ function pickTree(list,rng){
 }
 // One stand slot (about 12.8 m square) on the outer map.
 function floraSlot(u,v,h,id,rng,solid,k){
- if(id===B.rainforest||id===B.cloud){jungleSlot(u,v,h,rng,solid,k);return}
+ if(id===B.rainforest||id===B.cloud||id===B.selva){jungleSlot(u,v,h,rng,solid,k);return}
+ if(SOUTH.has(id)){southSlot(u,v,h,id,rng,solid,k);return}
  // Nothing grows on the footpaths either: trees and boulders used to stand right in them.
  if(trailDist(u,v)<2||inVillage(u,v,58)||summitNear(u,v,6)||PATHS.ready&&nearPath(u,v,3.6)){rng();rng();return}
  // Steep rivers run over rocks (v2.52): boulders in and along the channel where it falls fast, more the
  // steeper it is.
- {let g=steepRiver(u,v,6);if(g>.04){let rr=random('rr'+u+','+v),n=(g>.12?3:g>.07?2:1)+(rr()<.5?1:0)
+ // v2.77: any river with a noticeable fall is rocky, from a few stones on a gentle run to a bed of boulders.
+ {let g=steepRiver(u,v,6);if(g>.022){let rr=random('rr'+u+','+v),n=(g>.12?4:g>.07?3:g>.04?2:1)+(rr()<.5?1:0)
   for(let i=0;i<n;i++){let a=u+(rr()-.5)*11,b=v+(rr()-.5)*11;if(!steepRiver(a,b,3))continue;boulder(a,b,groundY(a,b),rr,solid,1.2+rr()*1.6+g*6)}
   if(rr()<.7){rng();rng();return}}}
  let V=VEG[id]||VEG.default,t=rng(),size=7+11*rng()
@@ -220,7 +222,8 @@ function floraSlot(u,v,h,id,rng,solid,k){
 }
 // Close-range ground cover for the outer map (one call per streamed sample point).
 function floraFloor(id,x,z,y,size,rng,k,worn){
- if(id===B.rainforest||id===B.cloud){jungleFloor(x,z,k,rng);return}
+ if(id===B.rainforest||id===B.cloud||id===B.selva){jungleFloor(x,z,k,rng);return}
+ if(SOUTH.has(id)){southFloor(id,x,z,y,size,rng,k,worn);return}
  let V=VEG[id]||VEG.default
  if(!V.grass||y>330)return
  if(V.sparse&&rng()<V.sparse)return

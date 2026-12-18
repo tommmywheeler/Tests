@@ -1,6 +1,8 @@
 (()=>{
- const A0=-280,B0=-80,N=4,W=200,H=185 // a from -280..520, b from -80..660
- const J=[470-crown.u,-850-crown.v]
+ globalThis.NO_CARVE=true
+ // v2.77: the summit moved north; the path runs down to Frostgate's lake shore, south-east of the peak.
+ const A0=-300,B0=-80,N=4,W=262,H=252 // a from -300..744, b from -80..924
+ const J=globalThis.ROUTE_J||[400,700]
  let hgt=new Float32Array(W*H),wet=new Uint8Array(W*H)
  for(let j=0;j<H;j++)for(let i=0;i<W;i++){let x=crown.u+A0+i*N,z=crown.v+B0+j*N,[h,w]=terrainNode(x,z,4);hgt[j*W+i]=h;wet[j*W+i]=w>h+.05||perchDist(A0+i*N,B0+j*N)<2?1:0}
  const id=(i,j)=>j*W+i,ii=k=>k%W,jj=k=>(k/W)|0

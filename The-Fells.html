@@ -234,7 +234,7 @@ body:not(.active) #gotbox{display:none}
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><div class="tbtns"><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div></div><div id="ver" class="ver">v2.76</div><div id="escbar"><button id="settingsBtn">Settings</button><button id="leave">Leave</button></div><section id="settings" hidden><h2>Settings</h2><label><span>View distance</span><input id="setView" type="range" min="0" max="4" step="1"><b id="setViewV"></b></label><label><span>Mouse sensitivity</span><input id="setSens" type="range" min=".3" max="2.5" step=".05"><b id="setSensV"></b></label><label><span>Field of view</span><input id="setFov" type="range" min=".85" max="1.25" step=".05"><b id="setFovV"></b></label><label><span>Volume</span><input id="setVol" type="range" min="0" max="1" step=".05"><b id="setVolV"></b></label><label class="chk"><span>Invert mouse Y</span><input id="setInv" type="checkbox"></label><button id="setClose">Done</button></section><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><div class="tbtns"><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div></div><div id="ver" class="ver">v2.77</div><div id="escbar"><button id="settingsBtn">Settings</button><button id="leave">Leave</button></div><section id="settings" hidden><h2>Settings</h2><label><span>View distance</span><input id="setView" type="range" min="0" max="4" step="1"><b id="setViewV"></b></label><label><span>Mouse sensitivity</span><input id="setSens" type="range" min=".3" max="2.5" step=".05"><b id="setSensV"></b></label><label><span>Field of view</span><input id="setFov" type="range" min=".85" max="1.25" step=".05"><b id="setFovV"></b></label><label><span>Volume</span><input id="setVol" type="range" min="0" max="1" step=".05"><b id="setVolV"></b></label><label class="chk"><span>Invert mouse Y</span><input id="setInv" type="checkbox"></label><button id="setClose">Done</button></section><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -310,6 +310,18 @@ const channels=[
 ]
 const basins=[[279,325,51,39],[636,395,42,58],[333,644,66,46],[681,776,38,50],[789,566,32,24],[183,472,24,16],[486,680,26,35],[775,313,18,23],[412,423,15,11],[535,307,13,9],[451,773,17,10],[727,506,11,17],[225,610,14,10],[569,824,18,12],[370,785,9,12],[548,595,10,7],[822,435,9,14],[201,395,10,8]]
 const passes=[213,555,748]
+// v2.77 · The rows of the northern ranges: centre line (map units, north to south), height, spread.
+const ROWS=[[156,1,.5],[66,1.12,.5],[-24,.88,.48],[-118,.62,.52]]
+// Where each row is broken right down, so the rivers of the long valleys find their way through.
+const ROW_GAPS=[[],[-60,330,890,1130],[120,640,1010],[-130,420,800]]
+// The south-western cordillera (its line, x) and its great cone: position, radius and height.
+const CORD={x:-70,vx:-80,vy:1185,vr:95,vh:1250}
+// Tepuis in the deep jungle: centre, radius, height of the top, the bearing its water leaves by.
+const SALAR={x:-178,y:1035,r:36,h:62}
+// The great tepui (the second) has a ramp: a rock shelf climbing its north-east wall from the jungle floor to the
+// top, the one way up (v2.77), like the ramp on Roraima.
+const TEPUI_RAMP={t:1,bearing:-.54,len:75}
+const TEPUIS=[[430,1135,46,250,1.2],[720,1215,62,290,2.6],[960,1085,38,220,.3],[575,1320,33,200,-1.4],[245,1265,40,230,.6]]
 const passX=(p,y)=>p+14*Math.sin(y/48+p)+6*Math.sin(y/22)
 // Biomes in seven climate bands, north to south, as in Outdoor Boys:
 // 1 far-north tundra and coast · 2 northern forests and lakes · 3 northern highlands and moors ·
@@ -338,6 +350,13 @@ const BIOMES=[
  ['wetland','Wetland',6,'78ac90','708248'],
  ['rainforest','Rainforest',7,'2a6a40','4a5232'],
  ['cloud','Cloud forest',7,'4a7a66','4f5a3e'],
+ // v2.77 · the deep south
+ ['selva','Deep jungle',7,'1d5a34','3b4a2c'],
+ ['tepui','Tepui',7,'7c7a5c','5f5a4a'],
+ ['paramo','Páramo',7,'b2a874','958c60'],
+ ['desert','High desert',5,'cfa77a','a8916f'],
+ ['salar','Salt flat',5,'f2efe6','dcd8cc'],
+ ['mangrove','Mangroves',7,'3d6a52','4c5a40'],
 ].map(([key,name,band,map,ground],id)=>({id,key,name,band,map:map.match(/../g).map(v=>parseInt(v,16)),ground:parseInt(ground,16)}))
 const B=Object.fromEntries(BIOMES.map(b=>[b.key,b.id]))
 // Latitude bands in map units (0 = north coast side, 1000 = south).
@@ -366,11 +385,17 @@ function Heap(key){
 
 function generate(settings,N=769,opts={}){
  const {seed,height,width,rough,water,moist,temp}=settings
- const rand=random(seed),n=noiseField(rand),d=1000/(N-1),size=N*N
+ // The canvas (v2.77): OFF is the map unit at grid index 0 and SPAN the units it covers, so the 1000-unit
+ // island can sit inside a bigger world with all its old coordinates unchanged. U(i) is the unit at index i.
+ const OFF=opts.off??0,SPAN=opts.span??1000
+ const rand=random(seed),n=noiseField(rand),d=SPAN/(N-1),size=N*N,U=i=>i*d+OFF
  const field=()=>new Float32Array(size),h=field(),shore=field(),wet=field(),flora=field(),ridge=field(),light=field(),slope=field()
  const mask=new Uint8Array(size),bio=new Uint8Array(size),level=field().fill(-100),waterEdge=field().fill(999)
  const fb=(x,y)=>n(x,y)+.5*n(2.1*x,2.1*y)+.23*n(4.6*x,4.6*y)+.11*n(9*x,9*y)
  const bed=y=>Math.max(0,(930-y)*.185+Math.max(0,310-y)*.78)
+ // North of the old coast the land no longer climbs: it holds at the height of the ranges' feet, then falls
+ // to the far tundra shore.
+ const bedN=y=>y>=62?bed(y):bed(62)*mix(.22,1,smooth(-300,30,y))
  const vary=random(seed+'lands'),vn=noiseField(vary)
  const vb=(x,y)=>vn(x,y)+.5*vn(2.03*x,2.03*y)+.25*vn(4.1*x,4.1*y)
  // Kettle basins for the lake districts; the shorelines come from the terrain, not from the bowls.
@@ -382,25 +407,41 @@ function generate(settings,N=769,opts={}){
   bowls.push([x,y,r,6+vary()*(i<30?16:7)])
  }
  // The original generator for the valley box only.
- const old=legacyGenerate(settings,N,(x,y)=>insetWeight(x,y)>0)
+ // The old generator for the valley box only, on its own 769 grid (which lines up with this one when the
+ // cell size matches); sampled by position.
+ const old0=legacyGenerate(settings,769,(x,y)=>insetWeight(x,y)>0),d0=1000/768
+ const oldAt=(x,y)=>{let i=Math.round(x/d0),j=Math.round(y/d0);return i>=0&&j>=0&&i<769&&j<769?old0[j*769+i]:0}
  for(let j=0;j<N;j++){
-  let y=j*d
+  let y=U(j)
   for(let i=0;i<N;i++){
-   let x=i*d,k=j*N+i
+   let x=U(i),k=j*N+i
    let u=x+25*fb(x/105,y/105),v=y+26*fb(y/120,x/120)
-   let coast=Math.min(v-62,944-v,441-Math.abs(u-500)-.00078*Math.max(0,v-560)**2,463-Math.hypot(.79*(u-500),Math.max(0,v-625)))
+   // The coast (v2.77). The land is now a continent about 15 by 17 km: the old island is its middle, the
+   // northern ranges run on behind the old range to a tundra coast, and the south runs on through the deep
+   // jungle to a mangrove shore. The sound at Gullhaven keeps the old east coast where the hamlet stands.
+   let qx=Math.abs(u-505)-490,qy=Math.abs(v-543.5)-611.5
+   let coast=250-Math.hypot(Math.max(qx,0),Math.max(qy,0))-Math.min(Math.max(qx,qy),0)
+   let hw=105+18*fb(u/40,61)+Math.max(0,u-960)*.22,sound=Math.max(Math.abs(v-(622+22*Math.sin(u/57)+14*fb(u/31,7)))-hw,941-u-.00078*Math.max(0,v-560)**2)
+   coast=Math.min(coast,sound)
    coast+=32*fb(x/82+40,y/82)+12*fb(x/23,y/23)+4*fb(x/7,y/7)
-   coast+=26*Math.sin(v/42+u/115)-55*Math.exp(-(((u-530)/95)**2+((v-930)/90)**2))
-   coast=Math.min(coast,Math.min(x,1000-x,y,1000-y)-26+14*fb(x/41,y/43))
+   coast+=26*Math.sin(v/42+u/115)
    shore[k]=coast
    if(coast<=0)continue
    let lat=y+62*vn(x/170,7)+26*vn(x/61,31)+10*vn(x/23,19)
-   // Northern range, as before.
-   let center=156+35*n(x/142,43)+21*Math.sin(x/90)
-   let dist=Math.abs(v-center),spread=width*4.4*(1+.23*n(x/85,15))
-   let belt=Math.exp(-1.28*(dist/spread)**2)
+   // The northern ranges: four rows of mountains one behind another, the second the highest, with long
+   // valleys between them. The front row is the old range, and keeps its broad southern flank.
+   let belt=0,m=0,center=156+35*n(x/142,43)+21*Math.sin(x/90),outer=center
    let crags=1-Math.abs(fb(u/58,v/71))
-   let m=belt*(.52+.26*n(u/113,v/96)+.4*crags+.13*(1-Math.abs(fb(u/25,v/31))))
+   for(let r=0;r<4;r++){
+    let c=r?ROWS[r][0]+30*n(x/131,43+r*9)+18*Math.sin(x/83+r*1.9):center,dv=v-c
+    if(r===3)outer=c
+    let spread=width*4.4*(1+.23*n(x/85,15+r*5))*(r===0&&dv>0?1:ROWS[r][2])
+    let bt=Math.exp(-1.28*(dv/spread)**2)
+    let env=r?Math.min(1,Math.max(.18,.64+.62*n(x/230,90+r*11))):1
+    for(let gx of ROW_GAPS[r])env*=smooth(4,48+20*n(x/40,y/40+r),Math.abs(x-gx-10*Math.sin(y/30)))*.85+.15
+    let mr=bt*env*ROWS[r][1]*(.52+.26*n(u/113+r*7,v/96)+.4*(r?1-Math.abs(fb(u/58+r*3,v/71)):crags)+.13*(1-Math.abs(fb(u/25,v/31))))
+    belt=Math.max(belt,bt);m=Math.max(m,mr)
+   }
    let pass=1e9
    for(let p of passes)pass=Math.min(pass,Math.abs(x-passX(p,y)))
    let gap=smooth(3,39+13*n(x/34,y/39),pass)
@@ -410,18 +451,51 @@ function generate(settings,N=769,opts={}){
    let R=mix(62,74,smooth(370,420,lat))
    R=mix(R,22,smooth(450,500,lat));R=mix(R,58,smooth(620,670,lat))
    R=mix(R,26,smooth(740,790,lat));R=mix(R,48,smooth(840,890,lat))
-   let z=bed(y)+35+R*(.72*relief+.48)+height*Math.max(.05*belt,m)*(.74+rough*.004)
+   let valley=y<200?smooth(200,150,y)*smooth(outer-60,outer,v):0
+   // The south: the old wetlands are now the floor of a great lowland river that runs east to the sea, and
+   // beyond it the land rises again into the jungle, highest in its middle, far from every coast.
+   let lowland=smooth(700,800,y)*smooth(1010,930,y),dome=smooth(900,1010,y)*Math.min(80,Math.max(0,coast)*.3)
+   let z=bedN(y)-lowland*Math.max(0,u+150)*.045+dome-valley*Math.abs(u-505)*.11+35+R*(.72*relief+.48)+height*Math.max(.05*belt,m)*(.74+rough*.004)
    // Northern fells: rounded tops in the highland band.
    z+=smooth(380,415,lat)*smooth(485,455,lat)*55*Math.max(0,vb(x/60,y/45)+.25)
    // Southern highlands: a broken east-west range across the forests.
    let sr=705+28*vn(x/120,53)+10*Math.sin(x/37),sw=Math.exp(-(((y-sr)/(26+8*vn(x/90,3)))**2))
    z+=sw*(85+70*Math.max(0,vb(x/70,y/60)))*(.65+.35*(1-Math.abs(vn(x/40,y/40))))
-   // Rainforest hills along the south.
+   // Rainforest hills along the south, steeper and more broken in the deep jungle.
    z+=smooth(860,900,lat)*36*Math.max(0,vb(x/50,y/50)+.2)
-   // North of the range the land falls away to a tundra coast.
-   z=mix(z,bed(y)*.35+22+R*.45*relief+height*.25*m,smooth(center-38,center-88,v))
+   // (Hills as the creases of a noise field: the creases join up into valley lines, so the water drains.)
+   z+=smooth(940,1020,lat)*(46*Math.abs(vb(x/38+5,y/34))+14*Math.abs(vn(x/14,y/13))-R*(.72*relief)*.7)
+   // North of the last row the land falls away to a tundra coast.
+   z=mix(z,bedN(y)*.35+22+R*.45*relief+height*.25*m,smooth(outer-38,outer-88,v))
+   // The south-west: the cordillera, a row of volcanic peaks along the west coast with one great cone,
+   // and between it and the sea a strip of desert lying in its rain shadow.
+   let cx=CORD.x+26*vn(y/150,71)+12*Math.sin(y/61),cw=Math.exp(-(((u-cx)/(44+10*vn(y/80,5)))**2))
+   let cs=smooth(780,900,y)*smooth(1430,1330,y)
+   if(cs*cw>.001)z+=cs*cw*(210+260*Math.max(0,vb(x/48+9,y/52)+.15))*(.6+.4*(1-Math.abs(fb(u/30,v/36))))
+   let vd=Math.hypot(x-CORD.vx,(y-CORD.vy)*1.08)
+   if(vd<CORD.vr){let t=1-vd/CORD.vr;z=Math.max(z,bedN(y)+40+CORD.vh*Math.pow(t,1.5)-Math.max(0,CORD.vh*.07-vd*2.2)+6*fb(x/9,y/9)*t)}
+   // Tepuis: table mountains standing out of the deep jungle, sheer-walled on every side, their flat tops
+   // tilted a little to one notch where the water runs off them in a fall.
+   for(let [tx,ty,tr,th,ta] of TEPUIS){
+    let dx=x-tx,dy=y-ty
+    if(Math.abs(dx)>tr*1.6||Math.abs(dy)>tr*1.6)continue
+    let ang=Math.atan2(dy,dx),rr=tr*(1+.16*vn(Math.cos(ang)*2+tx,Math.sin(ang)*2+ty)+.06*Math.sin(ang*7+tx))
+    let dd=Math.hypot(dx,dy),notch=Math.exp(-((Math.atan2(Math.sin(ang-ta),Math.cos(ang-ta))/.09)**2))
+    let wall=smooth(rr+2.2,rr-1.2,dd),talus=smooth(rr+22,rr+1,dd)
+    let top=th-(dx*Math.cos(ta)+dy*Math.sin(ta))/tr*14+5*fb(x/11,y/11)-notch*smooth(rr*.55,rr,dd)*16
+    let tz=mix(z+talus*th*.18,z*.15+top+bedN(y)*.2,wall)
+    if(TEPUIS[TEPUI_RAMP.t][0]===tx){
+     let ca=Math.cos(TEPUI_RAMP.bearing),sa=Math.sin(TEPUI_RAMP.bearing),s=dx*ca+dy*sa,lat=Math.abs(dy*ca-dx*sa)
+     let edge=rr*.92,f=clamp((s-edge)/TEPUI_RAMP.len),rim=z*.15+top+bedN(y)*.2-1
+     if(s>rr*.8&&f<1){let rh=mix(rim,z,Math.pow(f,.85))-2*fb(x/7,y/7);tz=Math.max(tz,mix(rh,tz,smooth(1.4,3.6,lat)))}
+    }
+    z=Math.max(z,tz)
+   }
+   // The salt flat: a dead-level pan in the desert.
+   let sd=Math.hypot(x-SALAR.x,(y-SALAR.y)*.8)/SALAR.r
+   if(sd<1.6)z=mix(z,SALAR.h+.4*fb(x/30,y/30),smooth(1.6,.9,sd))
    // Central plains stay low and broad.
-   z=mix(z,bed(y)+40+R*.6*relief,smooth(470,520,lat)*smooth(650,610,lat)*.55)
+   z=mix(z,bedN(y)+40+R*.6*relief,smooth(470,520,lat)*smooth(650,610,lat)*.55)
    for(let [bx,by,br,bd] of bowls){
     if(Math.abs(x-bx)>br*2.4||Math.abs(y-by)>br*2.2)continue
     let q=Math.hypot(x-bx,(y-by)*1.15)/br
@@ -434,16 +508,16 @@ function generate(settings,N=769,opts={}){
    let apron=.042*metres+.000034*metres*metres
    z=mix(Math.min(z,apron),z,smooth(390,1220,metres))
    let w=insetWeight(x,y)
-   h[k]=w>0?mix(z,old[k],w):z
+   h[k]=w>0?mix(z,oldAt(x,y),w):z
    ridge[k]=belt*gap
    flora[k]=lat
   }
  }
- const hydro=hydrology(h,shore,mask,level,waterEdge,N,d,vary,opts)
+ const hydro=hydrology(h,shore,mask,level,waterEdge,N,d,vary,opts,U)
  // Biomes from latitude, height, slope, moisture and two variety fields.
  let peak=0
  for(let k=0;k<size;k++){
-  let y=Math.floor(k/N)*d,x=k%N*d
+  let y=U(Math.floor(k/N)),x=U(k%N)
   if(shore[k]<=0){bio[k]=B.ocean;continue}
   peak=Math.max(peak,h[k])
   let dx=((h[k+1]??0)-(h[k-1]??0))/(20*d),dy=((h[k+N]??0)-(h[k-N]??0))/(20*d)
@@ -455,7 +529,18 @@ function generate(settings,N=769,opts={}){
   let m1=vb(x/95+3,y/80),m2=vb(x/40+11,y/47)
   let b
   let snowLine=[0,360,400,420,460,500,9e9,9e9][band]+45*m2
-  if(shore[k]<9+5*m1)b=B.beach
+  // The ranges carry snow only on their upper parts now there are so many of them (v2.77): grey rock below.
+  if(band===1&&y<150)snowLine+=smooth(150,90,y)*(150+60*m1)
+  // The south-west: the cordillera, its rain shadow and the salt flat; the tepuis' tops.
+  let cxl=CORD.x+26*vn(y/150,71)+12*Math.sin(y/61),south=smooth(800,860,y)
+  let cord=south*Math.exp(-(((x-cxl)/60)**2)),arid=south*smooth(cxl-40,cxl-80,x+18*m1)
+  let tep=TEPUIS.some(([tx,ty,tr])=>Math.hypot(x-tx,y-ty)<tr*.93)
+  if(band>=6&&!arid&&shore[k]<12+8*m1&&hk<10&&m2>-.3)b=B.mangrove
+  else if(shore[k]<9+5*m1)b=B.beach
+  else if(band>=6&&hk>760+40*m2)b=B.snow
+  else if(tep&&s<.5)b=B.tepui
+  else if(arid>.5)b=Math.hypot(x-SALAR.x,(y-SALAR.y)*.8)<SALAR.r*1.05&&s<.06?B.salar:s>.5?B.mountain:B.desert
+  else if(cord>.25&&hk>300+40*m1&&s<.55)b=B.paramo
   else if(hk>snowLine)b=B.snow
   else if(ridge[k]>.3+.1*m1||hk>430||s>.62)b=B.mountain
   else if(band===1)b=hk>130+40*m1?B.tundra:m1>-.15?B.taiga:B.tundra
@@ -464,10 +549,10 @@ function generate(settings,N=769,opts={}){
   else if(band===4)b=m1>.36?B.broadleaf:m2>.42?B.meadow:m1<-.48?B.steppe:B.plains
   else if(band===5)b=hk>230?B.highland:m1>.12?B.autumn:m1<-.3?B.savanna:m2<-.42?B.steppe:B.broadleaf
   else if(band===6)b=wet[k]>.45&&s<.2?B.swamp:m1>.3?B.rainforest:m1<-.3?B.savanna:B.wetland
-  else b=hk>150+30*m1?B.cloud:wet[k]>.6&&s<.12?B.swamp:B.rainforest
+  else b=(cord>.15||lat<960)&&hk>150+30*m1||hk>270+30*m1?B.cloud:wet[k]>.6&&s<.12?B.swamp:lat>1000+45*m1?B.selva:B.rainforest
   bio[k]=b
  }
- return {N,d,h,waterEdge,shore,wet,flora,ridge,mask,bio,light,slope,peak,settings,level,lakes:hydro.lakes,rivers:hydro.rivers,falls:hydro.falls}
+ return {N,d,off:OFF,span:SPAN,h,waterEdge,shore,wet,flora,ridge,mask,bio,light,slope,peak,settings,level,lakes:hydro.lakes,rivers:hydro.rivers,falls:hydro.falls,cascades:hydro.cascades}
 }
 
 // Rivers and lakes from the terrain itself. A priority flood from the sea fills every basin to
@@ -475,9 +560,10 @@ function generate(settings,N=769,opts={}){
 // same flood gives each cell a downhill route to the sea, so rain is accumulated along it; cells
 // carrying enough water become rivers. River paths are smoothed, given meanders where the ground
 // is flat, then cut into the terrain with banks; levels only ever fall downstream.
-function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts){
+function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts,U=i=>i*d){
+ const I=u=>Math.round((u-U(0))/d)
  const size=N*N,F=new Float32Array(size),parent=new Int32Array(size).fill(-1),order=new Int32Array(size)
- const done=new Uint8Array(size),blocked=k=>inInset((k%N)*d,Math.floor(k/N)*d)
+ const done=new Uint8Array(size),blocked=k=>inInset(U(k%N),U(Math.floor(k/N)))
  const heap=Heap(F)
  let count=0
  for(let k=0;k<size;k++){
@@ -512,19 +598,22 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts){
    for(let o of [1,-1,N,-N]){let q=c+o;if(q>=0&&q<size&&!seen[q]&&F[q]-h[q]>=.35&&Math.abs(q%N-c%N)<=1){seen[q]=1;stack.push(q)}}
   }
   let touchesInset=cells.some(blocked)
-  if(!touchesInset&&cells.length>=(top>230?90:30)&&deep>(top>230?3:1.6)){
+  // In the jungle (v2.77) only the real hollows hold lakes: the rest of its little pits fill and drain, or the
+  // forest would stand in a thousand ponds.
+  let cy=U(Math.floor(cells[0]/N)),jungle=cy>940
+  if(!touchesInset&&cells.length>=(jungle?160:top>230?90:30)&&deep>(jungle?5:top>230?3:1.6)){
    let id=lakes.length,sx=0,sy=0
-   for(let c of cells){sx+=c%N*d;sy+=Math.floor(c/N)*d}
+   for(let c of cells){sx+=U(c%N);sy+=U(Math.floor(c/N))}
    lakes.push({cells,level:top,x:sx/cells.length,y:sy/cells.length,area:cells.length*d*d*100})
    for(let c of cells){lakeId[c]=id;mask[c]=2;level[c]=top}
-  }else for(let c of cells)if(insetWeight((c%N)*d,Math.floor(c/N)*d)<=0)h[c]=F[c]-.05
+  }else for(let c of cells)if(insetWeight(U(c%N),U(Math.floor(c/N)))<=0)h[c]=F[c]-.05
  }
  // Flow accumulation down the flood order (the south is wetter).
  const acc=new Float32Array(size)
  for(let t=count-1;t>=0;t--){
   let k=order[t]
   if(shore[k]<=0)continue
-  let y=Math.floor(k/N)*d
+  let y=U(Math.floor(k/N))
   acc[k]+=.8+.5*smooth(500,900,y)
   if(parent[k]>=0)acc[parent[k]]+=acc[k]
  }
@@ -559,7 +648,7 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts){
   let owner=new Int32Array(size).fill(-1)
   paths.forEach((p,i)=>{for(let k of p)if(owner[k]<0)owner[k]=i})
   let drop=new Uint8Array(paths.length)
-  paths.forEach((p,i)=>{if(p.some(k=>insetWeight((k%N)*d,Math.floor(k/N)*d)>.05))drop[i]=1})
+  paths.forEach((p,i)=>{if(p.some(k=>insetWeight(U(k%N),U(Math.floor(k/N)))>.05))drop[i]=1})
   for(let changed=true;changed;){
    changed=false
    paths.forEach((p,i)=>{if(drop[i])return;let o=owner[p.at(-1)];if(o>=0&&o!==i&&drop[o]){drop[i]=1;changed=true}})
@@ -568,8 +657,8 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts){
  }
  // Smooth each path, add meanders on flat ground, then cut it into the terrain.
  const riverDist=new Float32Array(size).fill(999),rivers=[],outs=[]
- const lists=paths.map(p=>p.map(k=>[k%N*d,Math.floor(k/N)*d,F[k],acc[k]]))
- if(opts.outlet)lists.push(...valleyRiver(opts.outlet,h,F,lakeId,lakes,shore,N,d))
+ const lists=paths.map(p=>p.map(k=>[U(k%N),U(Math.floor(k/N)),F[k],acc[k]]))
+ if(opts.outlet)lists.push(...valleyRiver(opts.outlet,h,F,lakeId,lakes,shore,N,d,U))
  for(let pts of lists){
   let forced=pts.forced
   for(let it=0;it<3;it++){
@@ -604,7 +693,7 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts){
   if(out.length<10)continue
   const src=out.map(p=>p[2])
   for(let i=1;i<out.length-1;i++){
-   let p=out[i],k=Math.round(p[1]/d)*N+Math.round(p[0]/d)
+   let p=out[i],k=I(p[1])*N+I(p[0])
    if(shore[k]>110||lakeId[k]>=0)continue
    let r=Math.min(28,i,out.length-1-i),v=0
    for(let j=i-r;j<=i+r;j++)v+=src[j]
@@ -612,7 +701,7 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts){
   }
   for(let i=1;i<out.length;i++)out[i][2]=Math.min(out[i-1][2],out[i][2])
  }
- const falls=bigFalls(outs,lakeId,N,d)
+ const falls=bigFalls(outs,lakeId,N,d,U)
  // Extend independent springs upstream through the drainage tree.
  for(let i=0;i<paths.length;i++){
   let k=paths[i][0],head=[],line=outs[i]
@@ -622,7 +711,7 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts){
    for(let o of nb){let q=k+o;if(parent[q]===k&&!traced[q]&&lakeId[q]<0&&F[q]-F[k]<7&&(best<0||acc[q]>acc[best]))best=q}
    if(best<0)break
    k=best
-   head.push([k%N*d,Math.floor(k/N)*d,F[k],mix(line[0][3],.49,(j+1)/12)])
+   head.push([U(k%N),U(Math.floor(k/N)),F[k],mix(line[0][3],.49,(j+1)/12)])
   }
   if(head.length>=5)line.unshift(...head.reverse())
  }
@@ -656,7 +745,7 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts){
     let c=outs[m][n-32],dx=a[0]-prev[0],dy=a[1]-prev[1],du=b[0]-c[0],dv=b[1]-c[1]
     if(dx*du+dy*dv<.55*Math.hypot(dx,dy)*Math.hypot(du,dv))return
     for(let t=0;t<=1;t+=.1){
-     let k=Math.round(mix(prev[0],b[0],t)/d)+N*Math.round(mix(prev[1],b[1],t)/d)
+     let k=I(mix(prev[0],b[0],t))+N*I(mix(prev[1],b[1],t))
      if(lakeId[k]>=0||F[k]>prev[2]+10||shore[k]<4)return
     }
     l.length=j-31
@@ -667,14 +756,52 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts){
   }
  }
  shapeChannels(outs,falls)
+ // Falls on every river (v2.77). Where a river drops ten metres or more within about sixty, the fall is
+ // gathered into one step: the water runs level to a lip and goes over it, rather than sliding down a
+ // tilted sheet. (Gentler steep reaches stay as rapids, which run over rocks: flora.js.) The lip and the
+ // foot are kept when the line is thinned below, and each fall is listed for bigfalls.js to draw.
+ const cascades=[],sq=v=>v-.56*Math.max(0,v-210),seg=(o,i)=>Math.hypot(o[i][0]-o[i-1][0],o[i][1]-o[i-1][1])
+ let cand=[]
+ outs.forEach((out,o)=>{
+  for(let i=1;i<out.length-3;i++){
+   let [x,y,lv]=out[i]
+   if(insetWeight(x,y)>0||falls&&Math.hypot(x-falls.x,y-falls.y)<40)continue
+   let j=i,dd=0
+   while(j<out.length-2&&dd<6){j++;dd+=seg(out,j)}
+   let drop=sq(lv)-sq(out[j][2])
+   if(drop>=10&&out[j][2]>=4)cand.push({o,i,j,drop})
+  }
+ })
+ // The biggest drops first, none overlapping and none within twenty points of another on its river.
+ cand.sort((a,b)=>b.drop-a.drop)
+ let took=new Map()
+ for(let c of cand){
+  if(cascades.length>=220)break
+  let list=took.get(c.o)||[]
+  if(list.some(t=>c.i<=t.j+20&&c.j>=t.i-20))continue
+  list.push(c);took.set(c.o,list);cascades.push(c)
+ }
+ for(let [o,list] of took){
+  let out=outs[o]
+  list.sort((a,b)=>b.i-a.i)
+  for(let {i,j} of list){
+   let [x,y,lv,hw]=out[i],base=out[j][2]
+   for(let k=i+1;k<=j;k++)out[k][2]=base
+   let [nx,ny]=out[i+1],dl=Math.hypot(nx-x,ny-y)||1,t=Math.min(.35,dl*.3)/dl
+   let q=[x+(nx-x)*t,y+(ny-y)*t,base,hw];q.keep=1;out[i].keep=1
+   out.splice(i+1,0,q)
+   Object.assign(cascades.find(c=>c.o===o&&c.i===i),{x,y,top:lv,base,dir:[(nx-x)/dl,(ny-y)/dl],hw})
+  }
+ }
+ cascades.forEach(c=>{delete c.o;delete c.i;delete c.j})
  for(let out of outs){
-  rivers.push(out.filter((q,i)=>i%8===0||i===out.length-1))
+  rivers.push(out.filter((q,i)=>i%8===0||q.keep||i===out.length-1))
   for(let i=0;i<out.length-1;i++){
    let [ax,ay,al,ah]=out[i],[bx,by,,]=out[i+1],reach=ah+4
-   for(let j=Math.floor((Math.min(ay,by)-reach)/d);j<=Math.ceil((Math.max(ay,by)+reach)/d);j++)
-    for(let ii=Math.floor((Math.min(ax,bx)-reach)/d);ii<=Math.ceil((Math.max(ax,bx)+reach)/d);ii++){
+   for(let j=Math.floor((Math.min(ay,by)-reach-U(0))/d);j<=Math.ceil((Math.max(ay,by)+reach-U(0))/d);j++)
+    for(let ii=Math.floor((Math.min(ax,bx)-reach-U(0))/d);ii<=Math.ceil((Math.max(ax,bx)+reach-U(0))/d);ii++){
      if(ii<0||j<0||ii>=N||j>=N)continue
-     let k=j*N+ii,px=ii*d,py=j*d,ex=bx-ax,ey=by-ay,t=clamp(((px-ax)*ex+(py-ay)*ey)/(ex*ex+ey*ey||1))
+     let k=j*N+ii,px=U(ii),py=U(j),ex=bx-ax,ey=by-ay,t=clamp(((px-ax)*ex+(py-ay)*ey)/(ex*ex+ey*ey||1))
      let dd=Math.hypot(px-ax-ex*t,py-ay-ey*t)-ah
      if(dd<riverDist[k]){riverDist[k]=dd;if(lakeId[k]<0)level[k]=shore[k]<=0?0:mix(al,out[i+1][2],t)}
     }
@@ -683,7 +810,7 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts){
  for(let k=0;k<size;k++){
   let dd=riverDist[k]
   if(dd>6||lakeId[k]>=0||shore[k]<=0)continue
-  let iw=insetWeight((k%N)*d,Math.floor(k/N)*d)
+  let iw=insetWeight(U(k%N),U(Math.floor(k/N)))
   if(iw>.98){riverDist[k]=999;continue}
   let lv=level[k],hw=1
   let cut=dd<0?Math.min(h[k],lv-.4-Math.min(3.5,-dd*2.2)):Math.min(h[k],mix(lv+.35+dd*.9,h[k],smooth(.4,6,dd)))
@@ -716,7 +843,7 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts){
   waterEdge[k]=(mask[k]?-Math.max(inside[k]-d*.5,riverDist[k]<0?-riverDist[k]:.1):dist[k])*10
   if(dist[k]>40)wl[k]=-100
  }
- return {lakes:lakes.map(({cells,...l})=>l),rivers,falls}
+ return {lakes:lakes.map(({cells,...l})=>l),rivers,falls,cascades}
 }
 function legacyGenerate(settings,N=769,only){
  const {seed,height,width,rough,water,moist,temp}=settings
@@ -829,14 +956,15 @@ function legacyGenerate(settings,N=769,only){
 
 // The valley's stream carries on south: first along its own line out of the valley, then by the
 // lowest route to the nearest lake below it. Levels fall steadily from the valley to the lake.
-function valleyRiver(outlet,h,F,lakeId,lakes,shore,N,d){
+function valleyRiver(outlet,h,F,lakeId,lakes,shore,N,d,U=i=>i*d){
+ const I=u=>Math.round((u-U(0))/d),If=u=>(u-U(0))/d
  let {pts,level}=outlet,[su,sv]=pts[pts.length-1]
  let target=-1,bd=1e9
  lakes.forEach((l,i)=>{let dd=Math.hypot(l.x-su,l.y-sv);if(l.level<level-4&&l.y>sv&&l.cells.length*d*d*100>2.5e5&&dd<320&&dd<bd){bd=dd;target=i}})
  if(target<0)return []
- let L=lakes[target],i0=Math.round(su/d),j0=Math.round(sv/d)
- let bx0=Math.max(1,Math.floor((Math.min(su,L.x)-90)/d)),bx1=Math.min(N-2,Math.ceil((Math.max(su,L.x)+90)/d))
- let by0=Math.max(1,Math.floor((sv-20)/d)),by1=Math.min(N-2,Math.ceil((L.y+90)/d))
+ let L=lakes[target],i0=I(su),j0=I(sv)
+ let bx0=Math.max(1,Math.floor(If(Math.min(su,L.x)-90))),bx1=Math.min(N-2,Math.ceil(If(Math.max(su,L.x)+90)))
+ let by0=Math.max(1,Math.floor(If(sv-20))),by1=Math.min(N-2,Math.ceil(If(L.y+90)))
  const size=N*N,cost=new Float32Array(size).fill(1e9),from=new Int32Array(size).fill(-1),heap=Heap(cost)
  let s=j0*N+i0;cost[s]=0;heap.push(s)
  const nb=[1,-1,N,-N,N+1,N-1,-N+1,-N-1]
@@ -856,12 +984,12 @@ function valleyRiver(outlet,h,F,lakeId,lakes,shore,N,d){
  let cells=[]
  for(let k=end;k>=0;k=from[k])cells.push(k)
  cells.reverse()
- let path=pts.map(p=>[p[0],p[1]]).concat(cells.map(k=>[k%N*d,Math.floor(k/N)*d]))
+ let path=pts.map(p=>[p[0],p[1]]).concat(cells.map(k=>[U(k%N),U(Math.floor(k/N))]))
  let tot=0,len=[0]
  for(let i=1;i<path.length;i++){tot+=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);len.push(tot)}
  // The water falls with the ground it crosses (never above it), not on a straight slope from the valley to
  // the lake: that ran the river metres above the fields in places, a slab of water on the land.
- let out=path.map((p,i)=>{let k=Math.round(p[1]/d)*N+Math.round(p[0]/d),g=i<pts.length?level:F[k]-.6;return [p[0],p[1],Math.min(mix(level,L.level+.2,Math.pow(len[i]/tot,.85)),g),14000]})
+ let out=path.map((p,i)=>{let k=I(p[1])*N+I(p[0]),g=i<pts.length?level:F[k]-.6;return [p[0],p[1],Math.min(mix(level,L.level+.2,Math.pow(len[i]/tot,.85)),g),14000]})
  for(let i=1;i<out.length;i++)out[i][2]=Math.min(out[i][2],out[i-1][2])
  out.forced=true
  return [out]
@@ -869,7 +997,7 @@ function valleyRiver(outlet,h,F,lakeId,lakes,shore,N,d){
 // The giant waterfall: on the northern rivers, the place where the water falls furthest over a
 // short distance becomes a sheer drop. Below it the river runs on at the foot of the cliff, so the
 // carving cuts a gorge with a plunge pool, and the drop is recorded for falls geometry.
-function bigFalls(outs,lakeId,N,d){
+function bigFalls(outs,lakeId,N,d,U=i=>i*d){
  let best=null
  for(let out of outs){
   for(let i=0;i<out.length;i++){
@@ -968,11 +1096,16 @@ const blend=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t))
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 const unit=a=>mul(a,1/(hypot(...a)||1))
 const rgb=s=>[s>>16,s>>8&255,s&255].map(v=>v/255)
+// The map (v2.77): map units are ten metres, with the original island at 0–1000 (world x = 10u − 4840,
+// z = 10v − 3080, as ever). MAP_OFF is the unit at the canvas's north-west corner, MAP_SPAN its width in
+// units, MAP_N the atlas grid; the cell stays 1000/768 units (13 m) however big the canvas.
+const MAP_OFF=-500,MAP_SPAN=2000,MAP_N=Math.round(MAP_SPAN*.768)+1
+const MAPX0=-4840+MAP_OFF*10,MAPZ0=-3080+MAP_OFF*10,MAPW=MAP_SPAN*10
 // The valley's stream leaves through the south edge; the atlas carries it on from there.
-const atlas=generate({seed,height:1000,width:25,rough:55,water:60,moist:58,temp:52},769,
- {outlet:{pts:[1088,1160,1240,1320].map(z=>[(4840+stream(z))/10,(3080+z)/10]),level:surfaceY(1088)}})
+const atlas=generate({seed,height:1000,width:25,rough:55,water:60,moist:58,temp:52},MAP_N,
+ {off:MAP_OFF,span:MAP_SPAN,outlet:{pts:[1088,1160,1240,1320].map(z=>[(4840+stream(z))/10,(3080+z)/10]),level:surfaceY(1088)}})
 function sample(x,z,h=atlas.h){
- let u=(4840+x)/10/atlas.d,v=(3080+z)/10/atlas.d
+ let u=((4840+x)/10-atlas.off)/atlas.d,v=((3080+z)/10-atlas.off)/atlas.d
  u=clamp(u/(atlas.N-1))*(atlas.N-1.001);v=clamp(v/(atlas.N-1))*(atlas.N-1.001);let i=floor(u),j=floor(v),k=j*atlas.N+i
  return mix(mix(h[k],h[k+1],u-i),mix(h[k+atlas.N],h[k+atlas.N+1],u-i),v-j)
 }
@@ -1194,7 +1327,7 @@ function* buildScene(){
  $('loading').textContent='Filling the waterways…'
  yield
  falls();river();finish()
- thunderFalls();finish()
+ thunderFalls();cascadeFalls();finish()
  yield
  groundShadows()
  yield* continent()
@@ -2879,24 +3012,17 @@ function woodlandPockets(){
 <script>
 // ===== summitpath.js =====
 // ===== summitpath.js =====
-// The path to the Three Fingers. It leaves the footpaths at the junction under the mountain's south-east
-// shoulder and climbs about 430 m in roughly two and a half kilometres. It goes up through the forest, across
+// The path to the Three Fingers. It leaves Frostgate on the lake shore south-east of the peak and climbs
+// about 440 m in roughly two kilometres (v2.77, re-planned when the peak moved deep into the ranges). It goes up through the forest, across
 // the open slopes, along the spurs and over the arête, with proper switchbacks where the faces steepen,
 // to the scrap of flat ground in front of Halvard's door. It was planned once, over the mountain's shape
 // (tools/summit-route.js, then tools/summit-bake.js, run through tools/probe.cjs), with turning costs so it runs in long legs, and is baked here as points in
 // metres from the summit (east, south, height of the path).
 // The terrain cuts it in as a ledge: a flat tread about four metres wide, with a cut bank above where it
 // goes into the slope and a short built-up shoulder below. continent.js calls summitCarve on every height.
-const SUMMIT_ROUTE=(d=>{let o=[];for(let i=0;i<d.length;i+=3)o.push([d[i],d[i+1],d[i+2]]);return o})([8.6,1.5,788.75,10.9,0.4,787.48,11.9,-2.6,785.42,11.9,-5.4,783.62,10.8,-7.9,782.92,8.5,-9.8,781.67,12,-8,779.72,14.5,-6.8,777.34,17.5,-5.3,773.96,19.9,-4.3,772.72,22.8,-3.8,771.56,22.4,-6.8,767.91,19,-11.3,767.54,17.3,-13.4,768.02,14.9,-16.9,766.08,13.6,-19.7,763.44,10.8,-21.8,762.79,8.1,-22.8,761.35,6.4,-24.8,760.06,8.5,-26.3,757.07,11.8,-26.1,757.13,16.9,-24.5,754.47,20.1,-23.1,752.74,23.7,-21.4,750.72,27.8,-19.3,748.43,32.3,-16.8,745.86,36.3,-14.6,744.69,39.9,-12.7,743.8,43.1,-11.1,742.66,45.9,-9.9,741.17,50.1,-8.3,739.97,53.4,-7.9,738.82,55.9,-6.8,740.27,57.8,-4.5,741.18,59.6,-2.3,738.69,62.6,-2.3,736.14,65.3,-3.5,734.69,68,-5.3,733.72,70.5,-5.8,731.55,69.4,-2.8,731.66,70.3,-6.8,730.34,71.8,-8.8,729.64,75.6,-9.6,728.94,79,-8.5,728.42,82.8,-6.4,727.89,85.9,-3.8,727.48,88.2,-0.6,726.81,89.8,3,725.97,90.4,7.3,725,90.3,9.9,724.24,89.9,12.9,723.69,89.1,16.1,722.91,88.1,19.7,722.13,86.7,23.6,721.33,85,27.8,720.36,83,32.3,719.24,81.1,36.1,718.04,79.4,39.4,716.91,77.8,42,715.84,76.3,44,714.86,73.6,46.1,713.86,70.7,45.4,712.8,70.3,48.5,711.7,71.8,51.1,710.63,73.3,53.2,709.59,75.4,55.1,708.53,78.6,55.9,707.57,81.9,55.8,706.8,85.8,54.5,706.18,88.3,53.5,705.56,91.1,52.3,704.67,94.4,50.8,703.66,98,49,702.59,102,47,701.47,105.1,45.8,700.36,108.4,45.5,699.21,107.9,48.3,697.82,106.3,50.8,696.44,103.8,54,695.11,100.3,58,693.85,97.9,61.1,692.62,96.6,63.4,691.46,99.6,64.9,689.98,102.9,63.6,689.27,107.3,61.5,688.25,112.8,58.5,687.15,117.2,56.3,686,120.6,54.9,685.21,124.1,54.6,683.73,123.4,57.6,682.62,121.5,60.3,681.64,118.5,63.8,680.67,115.8,67.1,679.55,113.3,70.2,678.36,111,73.1,677.16,109,75.9,676.14,107.3,78.4,675.42,105.8,80.8,674.7,104.5,83,673.91,102.5,86.8,673.2,100.5,89.9,672.53,98.5,92.2,671.93,96.5,93.8,671.58,98.7,95.9,670.84,103.3,96,670.16,105.9,95.8,669.42,108.8,95.3,668.68,111.9,94.5,667.91,115.1,93.5,667.09,118.6,92.3,666.2,122.2,90.8,665.38,126,89,664.77,130,87,664.26,133.7,85,663.77,137.1,83,663.23,140.1,81,662.52,142.9,79,661.73,145.3,77,660.94,147.4,75,660.31,149.3,73,659.8,150.8,71,659.29,153.2,68.1,658.69,155.4,66.6,658.06,155.7,69.9,657.39,154.1,74.1,656.64,152.9,76.9,655.79,151.3,80.1,654.8,149.4,83.7,653.75,147.3,87.8,652.7,144.8,92.3,651.64,143.3,95.8,650.53,142.8,98.4,649.4,144.8,100.9,648.22,147.3,100.7,647.05,150.8,99.6,645.98,155.3,97.5,644.82,160.8,94.5,643.61,165.6,91.9,642.41,169.7,89.8,641.2,173.1,88.1,640.08,175.9,86.9,639.03,179.3,85.7,638.14,179.1,88.8,637.49,176.9,93.3,636.97,175.3,96.3,636.31,173.4,99.8,635.48,171.3,103.8,634.51,168.8,108.3,633.37,166.2,112.4,632.27,163.6,116.1,631.23,160.9,119.5,630.34,158.1,122.5,629.65,155.3,125.1,629.14,152.4,127.4,628.68,149.5,129.3,628.17,146.5,130.8,627.67,143.2,132.1,627.18,139.6,133.2,626.82,135.6,134.1,626.7,131.4,134.9,626.69,126.8,135.4,626.77,121.9,135.8,626.9,116.8,136,626.97,111.3,136,627.02,105.9,136.4,626.95,100.8,137.3,626.77,95.9,138.6,626.56,91.1,140.4,626.32,86.6,142.6,625.95,82.2,145.2,625.49,78,148.3,625,74,151.8,624.3,70.9,154.6,623.41,68.6,156.9,622.55,66.8,159.5,621.8,70.5,158.8,620.93,73.5,157.3,619.92,77.4,155.9,618.94,82.3,154.8,617.88,88.1,153.9,616.72,94.9,153.1,615.43,102.6,152.6,614.11,111.2,152.2,612.69,120.8,152,611.2,131.3,152,609.77,140.3,152.1,608.48,147.8,152.4,607.16,153.8,152.8,605.75,158.3,153.3,604.57,161.3,153.9,603.5,161.3,156.5,602.41,158.3,159.3,601.42,155.3,163,600.57,153.8,165.3,599.87,152.3,167.8,599.3,150.8,170.5,598.7,149.3,173.5,598.03,147.8,176.2,597.39,146.4,178.6,596.74,143.9,182.4,596.11,141.6,184.9,595.5,138.3,186.7,594.87,135,187.4,594.19,130.8,187.8,593.38,128.3,187.9,592.47,125.5,188,591.46,122.5,188,590.43,119.8,188.1,589.35,117.3,188.2,588.36,113,188.6,587.56,109.8,189.3,586.97,106.5,190.9,586.46,104.5,192.5,585.97,102.5,194.6,585.43,100.5,197.3,584.78,98.6,200.3,584.12,97.3,203.3,583.54,96.4,206.3,583.02,96,209.3,582.51,96.3,212.6,582.02,97.5,217.1,581.6,98.5,219.9,581.3,99.8,222.9,580.99,101.3,226.3,580.63,103,230,580.13,105,234,579.49,107,237.7,578.79,109,241.1,578.1,111,244.1,577.4,113,246.9,576.72,115,249.3,576.05,117,251.4,575.46,119,253.3,574.95,121,254.8,574.43,124.4,257.6,573.81,127.1,260.1,572.99,129.1,262.4,571.97,130.6,265.5,570.95,131,268.5,569.97,130.3,271.5,568.93,127.3,273.4,567.88,122.8,272.8,566.83,119.8,271.9,565.75,116.3,270.6,564.63,112.3,269,563.51,107.8,267,562.41,103.6,265.3,561.31,99.7,263.8,560.21,96.1,262.5,559.26,92.9,261.5,558.49,89.9,260.8,557.88,87.3,260.3,557.41,83,260,557.08,78.8,260.4,556.73,74.4,261.3,556.39,69.7,262.6,556.06,67.3,263.5,555.75,64.8,264.5,555.4,62.3,265.3,554.97,57.6,266,554.48,53.2,265.8,553.97,49,264.5,553.46,44.8,262.1,552.89,42.3,260.4,552.19,39.5,258.3,551.3,36.5,255.8,550.32,33.3,252.9,549.26,29.8,249.6,548.14,26,246,547.06,22,242,546.09,18.1,238.3,545.16,14.4,234.9,544.29,10.8,231.9,543.48,7.3,229.1,542.69,3.9,226.7,541.84,0.6,224.6,540.91,-2.5,222.8,539.98,-5.5,221.3,539.04,-7.9,220.2,538.14,-10.8,219.4,537.41,-9,223,536.78,-7,225,536.1,-4.6,228,535.3,-1.9,232,534.29,1.3,237,533.15,4.8,243,531.88,8.6,250,530.43,12.9,258,528.99,17.5,267,527.68,22.5,277,526.23,26.5,285.4,524.93,29.5,292.3,523.67,31.5,297.6,522.2,32.5,301.4,520.66,31.5,304.2,519.17,26.5,300.8,517.6,24.1,299.1,516.44,21.3,298.1,515.38,21.6,302.8,514.39,23,306,513.32,25,310,512.12,26.9,313.6,510.8,28.6,316.7,509.34,30.3,319.4,508.28,31.8,321.6,507.49,34.4,324.8,505.58,36.5,326.3,505.01,38.5,328.2,504.48,40.5,331.4,500.85,42.5,335.8,500.04,43.5,338.5,501.62,44.5,341.5,503.31,45.6,344.3,502.87,46.7,346.8,503.82,47.9,349,505.1,50.4,352.8,504.02,53.3,355.5,501.76,55.6,357.4,501.73,53.9,359.3,501.43,49.3,359.9,500.55,46,360,498.88,42,360,498.88,38.3,360.2,498.04,34.8,360.6,497.26,31.5,361.1,496.54,28.5,361.9,496.06,25.8,362.8,495.9,23.3,363.9,495.93,21,365.3,496,19,366.8,495.93,15.8,369.4,495.68,13.5,371.5,495.5,12,373.8,495.36,13.3,376.3,495.09,15.5,377.8,494.62,17.8,379.3,494.01,16.5,381.8,493.21,13.1,382.7,492.38,10.3,382.4,491.57,6.9,381.3,489.99,3,379.5,488.45,0.1,378.4,486.92,-0.5,381.3,485.48,1.2,383.9,483.89,-1.3,384.5,482.64,-3.9,382.8,481.05,-4.5,385.3,479.25,-2.9,387.9,478.28,-6.7,387.9,475.13,-11.3,385.3,473.79,-15.3,383.4,472.51,-18.1,383,471.55,-20,385.3,470.7,-20.3,388.4,470.11,-21.5,392.4,469.56,-23.8,397.1,469.25,-25.3,399.7,468.74,-27,402.5,468.05,-29,405.5,467.3,-30.8,408.3,466.82,-32.3,410.8,466.73,-33.5,413,466.58,-35.3,416.8,466.33,-36,419.5,465.97,-35.6,422.3,465.4,-34.1,424.6,464.63,-31.5,426.3,464.76,-30,428.5,463.24,-30.8,431.9,461.38,-32.5,434.8,459.87,-29.3,434.6,457.6,-27.3,433,456.3,-24.8,431,454.7,-21.4,429.3,452.85,-20.7,432.3,449.66,-21.6,434.8,448.29,-23,438,447.51,-25,442,446.46,-26.9,445.6,445.34,-28.6,448.9,444.6,-30.3,451.8,444.25,-31.8,454.3,444.08,-33.1,456.4,443.92,-35.5,459.5,443.8,-37.5,461.4,443.71,-39.5,463.1,443.46,-42.5,465.2,443.2,-45.6,466.6,442.89,-49.1,467,442.55,-51.8,466.6,441.95,-54.8,465.8,441.12,-51,468.5,439.89,-47,469.6,438.46,-43,469.4,437.66,-39,467.9,435.79,-35,465.3,434.62,-32.5,464.1,433.43,-32.5,467.1,430.71,-35,472.3,429.91,-37,475.8,429.97,-39.3,478.6,428.57,-41.9,480.7,427.27,-44.9,482.1,426.15,-48.1,482.9,425.2,-51.7,482.9,424.54,-55.6,482.3,423.98,-59.8,481,423.38,-64.3,479,422.83,-68.4,477,422.27,-72.3,475,421.64,-75.9,473,420.89,-79.1,471,419.99,-82.1,469,419.21,-84.7,467,418.57,-87,465,417.86,-89,463,417.03,-91.9,460.5,416.14,-92.5,463,415.02,-89.7,467.7,414.02,-87.1,471.1,412.92,-83.6,475.1,411.69,-79.4,479.9,410.17,-74.3,485.3,408.63,-68.4,491.4,407.2,-61.8,498.3,406.01,-54.3,505.8,404.81,-47.6,512.4,403.64,-41.7,518.1,402.52,-36.6,523,401.57,-32.4,527,400.65,-28.9,530.1,399.77,-26.3,532.4,398.62,-23.5,534.3,397.37,-25.6,535.9,396.14,-28.3,535.3,395.24,-31.4,534.1,394.41,-35,532.5,393.57,-38.5,531.1,392.63,-40,533.1,391.65,-38.5,537.3,390.69,-37,540.3,389.82,-35,543.8,388.98,-33.1,546.9,388.15,-31.4,549.6,387.41,-29.8,552,386.71,-28.3,554,385.98,-25.6,556.9,385.35,-23.5,558.3,384.63,-20.5,559,383.88,-17.5,558.6,383.14,-14.8,557.6,382.38,-14.8,561.3,381.52,-16.5,565,380.58,-18.5,568.3,379.55,-20.5,570.5,378.48,-23.5,572,377.5,-27.4,571.3,376.52,-31.6,569.5,375.4,-34.2,568.3,374.27,-37.1,566.8,373.02,-40.3,565,371.57,-43.8,563,369.93,-46.4,562.1,368.54,-49,563.4,367.07,-48.1,568.9,365.69,-46.4,573.3,364.42,-43.8,578.8,363.23,-40.3,585.3,360.63,-37,591,360.88,-34,596,359.56,-31.3,600.3,358.41,-28.8,603.8,357.4,-26.5,606.5,356.6,-24.5,608.5,356.15,-21.3,610.3,355.98,-18.1,610.7,355.78,-14.6,610.4,355.51,-10.9,609.3,355.24,-7,607.5,354.91,-3,604.8,354.44,-1,603,353.79,1,601,353.2,3,598.8,352.66,5,596.3,352.16,7,593.5,351.68,9,590.5,351.16,11.1,587.6,350.68,13.4,584.9,350.27,15.8,582.3,349.77,18.3,579.8,349.46,20.9,577.4,349.37,23.6,575.1,349.43,26.5,573,349.36,29.5,571,349.33,32.4,568.8,349.38,35.1,566.3,349.54,37.8,563.5,349.7,40.3,560.5,349.47,42.6,557.3,349.35,44.9,553.8,349.11,47,550,348.72,49,546,348.18,51,542.3,347.5,53,538.8,346.72,55,535.5,345.94,57,532.5,345.19,59,529.8,344.47,61,527.3,343.71,63,525,342.98,65,523,342.2,67.1,521.1,341.39,69.4,519.2,340.63,71.8,517.4,339.9,74.3,515.6,339.26,76.9,513.9,338.74,79.6,512.3,338.35,82.5,510.8,338.09,85.5,509.3,337.85,89.7,507.9,337.82,95.1,506.8,337.98,101.6,505.9,338.37,109.4,505.1,338.95,118.3,504.6,339.65,128.4,504.2,340.46,139.8,504,341.24,152.3,504,341.99,163.4,504.1,342.67,173.3,504.4,343.33,181.9,504.8,343.91,189.1,505.3,344.48,195.1,505.9,345.19,199.7,506.6,345.85,203,507.5,346.46,207.1,509.8,346.97,209.4,511.3,347.43,211.8,513,347.96,214.3,515,348.55,216.9,517.3,349.26,219.6,519.8,350.03,222.5,522.5,350.78,225.5,525.5,351.47,228.4,528.3,352.17,231.1,530.8,352.83,233.8,533,353.44,236.3,535,353.98,238.6,536.8,354.52,240.9,538.3,355.08,245,540.5,355.61,247.3,541.9,356.09,249.8,543.6,356.54,252.5,545.8,356.94,255.5,548.3,357.37,258.8,551.1,357.87,262.3,554.4,358.42,266,558,359.05,270,562,359.71,273.8,565.6,360.37,277.3,568.9,361.04,280.5,571.8,361.6,283.5,574.3,362.04,286.3,576.4,362.32,288.8,578.1,362.41,291,579.5,362.35,295.9,581.4,362.18,299.6,582.1,361.96,304.3,582.8,361.63,309.8,583.3,361.18,316.1,583.6,360.64,323.4,583.9,360.08,331.5,584,359.47,340.5,584,358.85,348.4,584,358.28,355.1,584,357.76,360.8,584,357.33,365.3,584,357.04,368.6,584,356.86,372,584,356.73,372,584,357.02])
-// v2.58: the top of the baked route crossed itself just below the hut: the lower leg of the first hairpin
-// ran back across the upper leg 3 m below it, so the tread of one was dug out of the bank of the other and
-// you couldn't walk it. These points replace its first 12: the same start at the hut door, the first leg down
-// the east edge of the knoll as before, then the turn taken 3 m further south and the second leg run east
-// well clear of the first, round a second turn, and on to where the baked route carries on.
-SUMMIT_ROUTE.splice(0,12,
- [8.6,1.5,788.75],[10.9,.4,787.5],[11.9,-2.6,785.4],[11.6,-5.4,783.6],[10.4,-8.2,782.2],[8.6,-10.8,780.8],
- [9.8,-12,779.9],[12.2,-11.2,779],[14.6,-9.2,777.6],[17,-7.2,776],[19.6,-5.6,774.2],[22.4,-4.6,772.3],
- [25,-5.6,770.8],[25.2,-8.4,769.6],[22.4,-10.4,768.6])
+const SUMMIT_ROUTE=(d=>{let o=[];for(let i=0;i<d.length;i+=3)o.push([d[i],d[i+1],d[i+2]]);return o})([8.6,1.5,839.75,10.1,-0.9,838.34,10.7,-4.3,836.63,9.3,-7.9,834.7,7.5,-10.8,831.79,6.3,-13,829.58,9.5,-13.1,827.69,11.5,-11.5,827.68,13.5,-9.4,827.33,15.5,-6.8,825.29,17.4,-3.9,823.97,19.1,-1.9,822.64,21.2,-0.2,821.31,22.4,-3.1,819.72,21.3,-6.6,816.27,19.5,-11.3,815.41,18.8,-14.8,813.63,21.1,-16.3,812.28,24.8,-14.8,808.89,27.3,-13.3,807.94,31.1,-11.2,804.21,33.5,-10.4,804,33.6,-13.3,801.32,37.3,-13.3,798.48,41,-11.5,797.02,43.7,-10.4,794.61,42.8,-13.3,792.35,40.2,-15.9,792.03,43,-16.5,789.6,46.6,-14.8,786.63,49.3,-14.6,784.39,48.5,-17.3,782.07,46.9,-19.9,782.77,49.4,-21.2,780.58,53,-19.5,777.33,57.6,-17.9,775.77,60.1,-17.3,774.11,62.9,-16.8,773.04,65.8,-16.4,772.85,68.9,-16.1,771.87,72.3,-16,771.49,75.8,-16,771.08,78.9,-15.9,770.97,81.8,-15.8,769.53,84.4,-15.6,768.25,88.6,-15.1,766.92,91.5,-14.3,767.37,92.8,-16.9,763.14,90.8,-20.8,757.44,89.3,-23.3,749.68,87.6,-25.9,747.65,85.7,-28.6,750.14,83.6,-31.5,747.24,81.4,-34.5,746.33,78.9,-37.6,743.62,76.3,-40.9,743.83,73.5,-44.3,741.75,70.5,-47.8,739.37,68.3,-50.6,737.47,66.9,-52.7,735.52,69.6,-54.3,731.39,72.3,-53,731.79,75.8,-51,731.18,78.4,-49.7,730.21,81.4,-49.1,728.78,79.7,-53.4,726.36,77.5,-56.3,725.36,74.5,-59.8,721.87,72.3,-62.6,719.75,70.8,-64.7,718.08,74.5,-65,715.66,77.5,-63,716.47,79.9,-61.6,716.69,82.8,-60.4,714.78,81,-64.8,710.32,79,-67.3,709.36,76.9,-70.6,707.16,80.1,-70.4,704.01,82.5,-69,703.54,85.5,-67,702.42,87.9,-65.5,701.78,91.1,-64,701.43,90.8,-67,697.41,89.3,-69,696.9,92,-70.8,693.05,94.9,-69.6,691.85,98.6,-67.9,692.52,103.3,-65.5,690.76,108.8,-62.5,688.05,114.1,-59.9,686.17,119.4,-57.6,684.67,124.5,-55.8,683.84,129.5,-54.3,683.02,134.4,-53.1,682.15,139.1,-52.4,681.39,143.8,-52,680.85,148.3,-52,680.33,152.6,-51.8,679.73,156.7,-51.4,679.26,160.6,-50.9,678.83,164.4,-50.1,678.32,167.9,-49.2,677.72,171.3,-48.1,677.13,174.5,-46.8,676.48,177.5,-45.3,675.65,180.3,-43.8,675.19,182.8,-42.3,675.5,185,-40.8,676.52,187,-39.3,677.06,190.3,-36.3,674.56,192.5,-33.3,671.46,193.8,-30.1,675.17,194,-26.6,679.21,193.3,-22.9,688.22,191.5,-19,685.47,190.8,-16.3,678.21,194.7,-16.2,672.35,199.3,-18.8,672.24,201.6,-20.1,660.85,205.6,-22.1,663.6,208.9,-23.4,665.63,211.5,-24,666.18,214,-23.4,665.36,218.5,-20.6,662.71,221.5,-18.4,660.99,225,-15.6,660.92,229,-12.2,660.32,233.5,-8.3,659.46,238.5,-3.8,658.47,242.5,0,657.13,245.5,3,655.76,247.5,5.3,654.4,245.5,6.8,653.15,242.5,5.3,651.68,238.8,3.9,650.03,240.3,8.1,648.46,242.5,10.5,646.88,245.5,13.5,645.29,247.6,15.9,643.7,249.3,18.8,642.43,245.1,18.4,641.32,242,17,640.29,238,15,639.56,234.3,13.3,638.8,230.8,11.8,638.06,227.5,10.5,637.31,224.5,9.5,636.57,221.8,8.8,636.07,219.3,8.3,635.64,215,8,635.17,211.4,8.2,634.72,208.3,8.6,634.31,205.6,9.3,633.9,202.6,10.8,633.31,200.1,12.9,632.65,198.3,15.5,631.99,198.4,19.8,631.3,199.6,22.1,630.57,201.4,24.9,629.81,203.7,28.1,628.88,206.6,31.7,628,210,35.8,627.15,214,40.3,626.41,217.5,44.4,625.69,220.5,48.3,624.87,223,51.9,623.88,225,55.1,623.01,226.5,58.1,622.17,227.5,60.7,621.3,228,65,620.47,227.4,69.4,619.61,226.1,74.3,618.73,225.2,76.9,617.93,224.1,79.6,617.14,222.8,82.5,616.33,221.3,85.5,615.48,219.9,88.3,614.59,218.8,90.8,613.71,217.1,95,612.85,216.2,98.3,611.92,216.1,101.4,610.86,217.3,103.9,609.69,219.5,105.8,608.53,223.6,106.1,607.41,228.3,104.5,606.24,231.1,103.1,605.11,234.4,101.4,604.04,238,99.3,603.04,242,96.8,602.06,245.8,94.6,600.97,249.3,92.9,599.86,252.5,91.5,598.84,255.5,90.5,597.89,258.3,89.9,597.02,260.8,89.6,596.25,265,90.3,595.53,269.2,92,594.78,271.4,93.3,594.03,273.6,94.8,593.28,275.9,96.5,592.53,278.3,98.5,591.76,280.8,100.8,590.94,283.3,103.3,590.21,285.6,105.7,589.48,287.7,108.1,588.71,289.6,110.4,588,291.4,112.6,587.4,292.9,114.8,586.75,294.3,116.9,586.07,296.5,121,585.44,298.1,125,584.87,299.3,129,584.26,299.9,133,583.5,300,137,582.66,300.8,141.8,581.79,301.5,144.5,580.95,302.5,147.5,580.23,303.8,150.8,579.57,305.3,154.3,578.79,307,158,577.8,309,162,576.78,310.8,166,575.74,312.3,170,574.66,313.5,174,573.46,314.5,178,572.27,315.3,182,571.26,315.8,186,570.45,316,190,569.75,316,194,568.93,315.6,197.9,567.99,314.9,201.8,566.99,313.8,205.6,566.02,312.3,209.4,565.1,310.4,213.1,564.23,308.1,216.7,563.39,305.5,220.3,562.6,302.5,223.8,561.91,299.8,227.1,561.26,297.3,230.2,560.53,295,233.1,559.71,293,235.9,558.9,291.3,238.4,558.27,289.8,240.8,557.66,288.5,243,556.98,286.6,246.9,556.23,285.3,250.3,555.48,284.4,253.1,554.74,284,256.5,553.97,284.8,260.3,553.16,285.9,263.4,552.36,287.5,267,551.54,289.4,271.3,550.74,290.1,273.8,549.96,290.8,276.5,549.16,291.3,279.5,548.18,291.6,282.8,547.21,291.9,286.3,546.27,292,290,545.28,292,294,544.21,292.6,298.8,543.26,293.9,304.3,542.2,295.8,310.5,541.01,298.3,317.5,539.71,301.4,325.3,538.25,305.1,333.8,536.74,309.5,343,535.17,314.5,353,533.51,318.9,361.9,531.97,322.6,369.8,530.46,325.8,376.6,529.09,328.3,382.4,527.88,330.1,387.1,526.72,331.4,390.7,525.37,332,393.3,524.05,332.1,396.3,522.73,332.8,399.6,521.55,333.9,403.2,520.55,335.5,407,519.57,337.3,411.2,518.6,338,416.1,517.73,338,418.9,516.9,337.8,421.8,516.11,337.3,424.9,515.3,336.5,428.3,514.36,335.5,431.8,513.4,334.8,435.2,512.44,334.4,438.6,511.59,334.4,441.9,510.79,334.6,445.1,510.15,335.2,448.3,509.18,336.1,451.4,508.4,337.3,454.5,507.68,338.8,457.5,506.92,340.1,460.4,506.09,341.2,463.3,505.18,342.1,466.1,504.23,342.9,468.9,503.43,343.4,471.6,502.85,343.8,474.2,502.58,344,476.8,502.15,344,479.3,501.5,344.2,483.7,500.79,344.6,487.4,499.95,345.3,490.3,498.88,348.1,494.8,500.19,351.2,498.3,497.03,355.6,503,494.52,361.4,509,492.77,368.4,516.3,490.76,376.8,524.8,488.51,386.5,534.5,486.18,397.5,545.5,483.67,407.3,555.2,481.39,415.8,563.6,479.42,423,570.6,477.61,429,576.4,474.36,433.8,580.8,473.59,437.3,583.9,472.95,439.5,585.8,471.5,441.9,586.7,470.2,446.1,587.4,468.89,448.9,587.6,467.89,452.1,587.8,466.75,455.7,587.9,465.83,459.8,588,464.9,464.3,588,463.97,468.3,588.1,462.93,471.9,588.2,461.79,475.1,588.4,460.62,477.9,588.6,459.56,482.1,589.3,458.68,484.5,590.3,457.92,487.3,593.1,457.19,489,595.5,456.67,491,598.5,456.23,493.3,602.1,455.79,495.8,606.4,455.26,498.5,611.3,454.58,501.5,616.8,453.71,504.6,621.9,452.73,507.9,626.8,451.66,511.3,631.4,450.54,514.8,635.6,449.38,518.4,639.6,448.12,522.1,643.2,446.72,526,646.5,445.3,530,649.5,443.93,533.8,652.8,442.52,537.4,656.3,441.12,540.9,660,439.75,544.1,664,438.5,547.2,668.3,437.39,550.1,672.8,436.44,552.8,677.5,435.63,555.3,682.5,434.92,557.4,687,434.19,559.1,691,433.33,560.5,694.5,432.47,561.5,697.5,431.67,562.1,700,430.77,562.3,703.5,429.85,559.6,705.6,428.74,556,705.4,427.45,550.9,703.9,426.14,547.8,702.8,424.96,544.3,701.3,423.55,539.3,699.9,422.1,532.9,698.8,420.38,525.1,697.9,418.59,515.9,697.1,417.11,505.2,696.6,415.52,493.1,696.2,413.83,479.5,696,412.1,464.5,696,410.45,451.2,696.1,409.05,439.6,696.2,407.92,429.6,696.4,406.85,421.4,696.6,405.71,414.8,696.9,404.82,409.9,697.3,403.98,406.8,697.8,403.43,403.9,698.7,403.09,401.1,699.6,402.63,400,700,402.86])
+// The route's bounds (m from the summit), with room for its banks.
+const SUMMIT_BOX=SUMMIT_ROUTE.reduce((b,p)=>[Math.min(b[0],p[0]-40),Math.min(b[1],p[1]-40),Math.max(b[2],p[0]+40),Math.max(b[3],p[1]+40)],[1e9,1e9,-1e9,-1e9])
 let summitBins=null
 function summitBin(a,b){
  if(!summitBins){
@@ -2913,8 +3039,8 @@ function summitBin(a,b){
 }
 // Distance (m) from (x,z) to the path's centre line, and the path's height there; null when well away.
 function summitNearest(x,z){
- let a=x-99,b=z+1435
- if(a< -300||a>560||b< -40||b>640)return null
+ let a=x-crown.u,b=z-crown.v
+ if(a<SUMMIT_BOX[0]||a>SUMMIT_BOX[2]||b<SUMMIT_BOX[1]||b>SUMMIT_BOX[3])return null
  let list=summitBin(a,b)
  if(!list)return null
  let best=1e9,e=0
@@ -2954,14 +3080,14 @@ function summitClear(x,z,c){
 // The original valley is a finer inset in a 16 metre grid. Keep the same
 // diagonal in the renderer and collision sampler. Heights include the bed.
 const outside=(x,z)=>max(abs(x),abs(z))>1088
-const gridW=641,gridH=641,ox=-4960,oz=-3200
+const gridW=16*Math.ceil((MAPW+240)/256)+1,gridH=gridW,ox=MAPX0-120,oz=MAPZ0-120
 const relief=new Float32Array(gridW*gridH),levelGrid=new Float32Array(relief.length)
 function zone(x,z){
- const i=Math.round(clamp((4840+x)/10000)*(atlas.N-1)),j=Math.round(clamp((3080+z)/10000)*(atlas.N-1))
+ const i=Math.round(clamp((x-MAPX0)/MAPW)*(atlas.N-1)),j=Math.round(clamp((z-MAPZ0)/MAPW)*(atlas.N-1))
  return atlas.bio[j*atlas.N+i]
 }
 function gridY(x,z,g){
- let u=min(639.999,max(0,(x-ox)/16)),v=min(639.999,max(0,(z-oz)/16))
+ let u=min(gridW-1.001,max(0,(x-ox)/16)),v=min(gridH-1.001,max(0,(z-oz)/16))
  let i=floor(u),j=floor(v),k=j*gridW+i
  u-=i;v-=j
  return u+v<=1?g[k]*(1-u-v)+u*g[k+1]+v*g[k+gridW]:
@@ -2996,7 +3122,7 @@ const squash=v=>v-.56*max(0,v-210)
 // waterfall remain anchored to the hydrology grid. Never mutate the atlas.
 const landSurface=(()=>{
  const {N,h,waterEdge,shore}=atlas,field=h.map(squash)
- const run=10000/(N-1)*1.65
+ const run=atlas.d*10*1.65
  for(let dir of [1,-1,1,-1]){
   for(let i=1;i<N-1;i++)for(let j=1;j<N-1;j++){
    let k=dir===1?i*N+j:field.length-1-i*N-j
@@ -3089,7 +3215,7 @@ const riverEdge=atlas.waterEdge.slice(),riverLevel=atlas.level.slice()
   let st=[k],cells=[];seen[k]=1
   while(st.length){let c=st.pop();cells.push(c);let i=c%N,j=(c-i)/N;for(let [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){let u=i+a,v=j+b;if(u<0||v<0||u>=N||v>=N)continue;let m=v*N+u;if(wet(m)&&!seen[m]&&atlas.shore[m]>0){seen[m]=1;st.push(m)}}}
   if(cells.length>6)continue
-  let i=k%N,j=(k-i)/N,cell=10000/(N-1)
+  let i=k%N,j=(k-i)/N,cell=atlas.d*10
   let slope=i>0&&j>0&&i<N-1&&j<N-1?hypot(L(k+1)-L(k-1),L(k+N)-L(k-N))/(2*cell):0
   if(slope<.18)continue
   for(let c of cells){riverEdge[c]=30;riverLevel[c]=-100;dried++}
@@ -3124,9 +3250,9 @@ const RIVER_FIX={
  extend:[[4431,-775,4585,-805]],       // v2.73: this river ran out 20 m short; carry it on into the inlet
 }
 ;(()=>{
- const {N}=atlas,n=N*N,cellA=1000/(N-1),cellM=cellA*10,unsq=m=>m<=210?m:(m-117.6)/.44
+ const {N}=atlas,n=N*N,cellA=atlas.d,O=atlas.off,cellM=cellA*10,unsq=m=>m<=210?m:(m-117.6)/.44
  const wet=k=>riverEdge[k]<0&&riverLevel[k]>-50
- const kOf=(u,v)=>{let i=Math.round(u/cellA),j=Math.round(v/cellA);return i<0||j<0||i>=N||j>=N?-1:j*N+i}
+ const kOf=(u,v)=>{let i=Math.round((u-O)/cellA),j=Math.round((v-O)/cellA);return i<0||j<0||i>=N||j>=N?-1:j*N+i}
  const land=(u,v)=>sample(u*10-4840,v*10-3080,landSurface)
  // Places by hand.
  for(let [x,z,r] of RIVER_FIX.dry){let u=(x+4840)/10,v=(z+3080)/10,R=r/10/cellA+1;for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++){if(hypot(a,b)*cellM>r)continue;let k=kOf(u+a*cellA,v+b*cellA);if(k>=0&&wet(k)){riverEdge[k]=30;riverLevel[k]=-100}}}
@@ -3176,10 +3302,10 @@ const RIVER_FIX={
   let k=kOf(S[0],S[1]);if(k>=0&&(wet(k)||wet(k+1)||wet(k-1)||wet(k+N)||wet(k-N)))continue
   // A lake within 450 m: run out of it, unless it's the lake this river flows into (v2.73: that made
   // loops near X -2300, a river running out of a lake and straight back in, level with the lake's top).
-  let E=L[L.length-1],drains=lk=>lk.edge.some(c=>hypot((c%N)*cellA-E[0],floor(c/N)*cellA-E[1])<30)
+  let E=L[L.length-1],drains=lk=>lk.edge.some(c=>hypot(((c%N)*cellA+O)-E[0],(floor(c/N)*cellA+O)-E[1])<30)
   let best=null,bd=45,want=RIVER_FIX.connect.find(([x,z])=>hypot((x+4840)/10-S[0],(z+3080)/10-S[1])<6)
-  if(want){let tu=(want[2]+4840)/10,tv=(want[3]+3080)/10,bt=1e9;for(let lk of lakes)for(let c of lk.edge){let u=(c%N)*cellA,v=floor(c/N)*cellA,d=hypot(u-tu,v-tv)+.3*hypot(u-S[0],v-S[1]);if(d<bt){bt=d;best=[u,v,lk.level]}}}
-  else for(let lk of lakes){if(lk.size<20||drains(lk))continue;for(let c of lk.edge){let u=(c%N)*cellA,v=floor(c/N)*cellA,d=hypot(u-S[0],v-S[1]);if(d<bd){bd=d;best=[u,v,lk.level]}}}
+  if(want){let tu=(want[2]+4840)/10,tv=(want[3]+3080)/10,bt=1e9;for(let lk of lakes)for(let c of lk.edge){let u=((c%N)*cellA+O),v=(floor(c/N)*cellA+O),d=hypot(u-tu,v-tv)+.3*hypot(u-S[0],v-S[1]);if(d<bt){bt=d;best=[u,v,lk.level]}}}
+  else for(let lk of lakes){if(lk.size<20||drains(lk))continue;for(let c of lk.edge){let u=((c%N)*cellA+O),v=(floor(c/N)*cellA+O),d=hypot(u-S[0],v-S[1]);if(d<bd){bd=d;best=[u,v,lk.level]}}}
   if(best){
    let pts=meander([best[0],best[1]],[S[0],S[1]],1,1.5),top=max(c0,best[2]),line=[]
    pts.forEach((p,i)=>{let t=i/(pts.length-1);line.push([p[0],p[1],mix(top,c0,t),mix(w0*.7,w0*.45,t)])})
@@ -3265,7 +3391,8 @@ function riverCarve(x,z,h,w,open){
 // steeply on rock spurs and gullies (the same ridged rock as the rest of the range) until it meets the
 // mountain it stands on. A knife-edge arête runs east to the long ridge; two lesser fingers stand west and
 // south-east. The path down is cut into the faces as a ledge (summitpath.js).
-const crown={u:99,v:-1435,g:789}
+// v2.77: moved 2.2 km north onto the third row of the ranges, deep in the mountains (it was at 99,-1435).
+const crown={u:400,v:-3670,g:840}
 function crestZ(dx){return crown.v+4*sin(dx/19)-.1*dx}
 // Signed distance (m) from the flat at the top of the peak.
 function perchDist(a,b){
@@ -3369,7 +3496,7 @@ function terrainNode(x,z,step=16){
  }
  if(edge>240&&coast>3){
   // Lakes and the sea keep their own water; the grid's rivers give way to the carved ones.
-  let u=Math.round((4840+x)/10/atlas.d),v=Math.round((3080+z)/10/atlas.d),k=min(atlas.N-1,max(0,v))*atlas.N+min(atlas.N-1,max(0,u))
+  let u=Math.round(((4840+x)/10-atlas.off)/atlas.d),v=Math.round(((3080+z)/10-atlas.off)/atlas.d),k=min(atlas.N-1,max(0,v))*atlas.N+min(atlas.N-1,max(0,u))
   ;[h,water]=riverCarve(x,z,h,water,atlas.mask[k]===2||coast<25)
  }
  // The mountain path is cut down into dry ground: take the hidden water table down with it, or the cut
@@ -3410,8 +3537,8 @@ function* continent(){
   if(!(j%6))yield
  }
  // Directly upload each region to bound temporary memory.
- for(let j=0;j<640;j+=16){
-  for(let i=0;i<640;i+=16){
+ for(let j=0;j<gridH-1;j+=16){
+  for(let i=0;i<gridW-1;i+=16){
    let cx=ox+i*16+128,cz=oz+j*16+128
    if(max(abs(cx),abs(cz))<=960)continue
    let water=[],low=Infinity,high=-Infinity
@@ -3525,7 +3652,7 @@ function streamStands(force){
 // rebuilt at the same spacing, so shores are smooth, and the 4 m tiles dress their shorelines
 // like the valley's lake: stones with ripples, reeds in the shallows, lilies on still water.
 const terrainTiles=new Map()
-const TB=256,TOX=-4960,TOZ=-3200
+const TB=256,TOX=MAPX0-120,TOZ=MAPZ0-120
 // Extra relief, scaled to the tile spacing so coarser tiles never alias it.
 function rockDetail(x,z,height,step){
  let alp=smooth(232,320,height)
@@ -3539,6 +3666,11 @@ const bankDistance=(x,z)=>sample(x,z,atlas.waterEdge)
 // Broad bands of dry grass on open shoulders, cooler hollows and moss
 // margins. Sample in world space so palettes survive streaming and LOD.
 function landTint(x,z,h,bank,base){
+ // The salt flat and the desert (v2.77) keep their own colours: white crust cracked into plates, and
+ // red-brown ground with paler sand drifts.
+ let zid=zone(x,z)
+ if(zid===B.salar){let c=1-abs(noise(x/7,z/7)),e=1-abs(noise(x/7+30,z/7-9));return blend(base,rgb(0xb8b2a6),.5*smooth(.86,.97,max(c,e))+.08*noise(x/60,z/60))}
+ if(zid===B.desert){let f=noise(x/70,z/60)+.4*noise(x/19,z/23);return blend(blend(base,rgb(0x9c6a4e),.3*smooth(-.2,.6,f)),rgb(0xd2bc96),.35*smooth(.2,-.6,f))}
  let field=noise(x/87+4,z/74)+.44*noise(x/31,z/25)+.15*noise(x/9,z/11)
  let wet=smooth(45,3,bank),dry=smooth(.02,.73,field)*(1-wet)
  let c=blend(base,rgb(0xb89959),.33*dry)
@@ -3551,7 +3683,7 @@ function landTint(x,z,h,bank,base){
  return mul(c,.93+.128*field+.071*noise(x/13,z/11))
 }
 function toneAt(x,z){
- let u=clamp((4840+x)/10000)*(atlas.N-1.001),v=clamp((3080+z)/10000)*(atlas.N-1.001)
+ let u=clamp((x-MAPX0)/MAPW)*(atlas.N-1.001),v=clamp((z-MAPZ0)/MAPW)*(atlas.N-1.001)
  let i=floor(u),j=floor(v),fu=u-i,fv=v-j,N=atlas.N,b=atlas.bio
  let t=k=>tones[b[k]]
  return blend(blend(t(j*N+i),t(j*N+i+1),fu),blend(t((j+1)*N+i),t((j+1)*N+i+1),fu),fv)
@@ -3699,7 +3831,7 @@ function* dressShores(nodes,n,rng,skip){
    shoreStone(x,z,r,max(groundY(x,z),p.w-.35*r),p.w,rng)
    for(let k=0;k<3;k++)if(rng()<.5)shoreStone(x+(rng()-.5)*r*3,z+(rng()-.5)*r*3,r*(.15+.3*rng()),p.w-.1,p.w,rng)
   }
-  let id=zone(p[0],p[2]),wet=id===B.wetland||id===B.swamp||id===B.rainforest||id===B.meadow||id===B.conifer||id===B.mixed
+  let id=zone(p[0],p[2]),wet=id===B.wetland||id===B.swamp||id===B.rainforest||id===B.selva||id===B.mangrove||id===B.meadow||id===B.conifer||id===B.mixed
   if(dh>-.45&&dh<.35&&wet&&rng()<.2)reeds(p[0]+(rng()-.5)*3,p[2]+(rng()-.5)*3,.9+.7*rng(),rng)
   if(dh<-.35&&dh>-1.6&&p.lake>.5&&rng()<.05)for(let k=0;k<7;k++)padAt(p[0]+(rng()-.5)*3,p[2]+(rng()-.5)*3,p.w,rng)
  }
@@ -3810,10 +3942,10 @@ function dropTile(t){for(let p of t.parts.concat(t.water))gl.deleteBuffer(p.buf)
 // seeded from its own coordinates, so the network is the same on every visit.
 // Trails are worn into the ground as broken earth ribbons (trampled snow up high), grass is
 // cleared along them, and the animals use them to travel between hubs.
-const TG=160,TX0=-4840,TZ0=-3080,TN=63
+const TG=160,TX0=MAPX0,TZ0=MAPZ0,TN=Math.ceil(MAPW/TG)
 const hubs=new Map(),cellDone=new Set(),trailLines=[],trailBins=new Map(),hubLines=new Map()
 const trailTiles=new Map()
-const tKey=(i,j)=>i*100+j
+const tKey=(i,j)=>i*1000+j
 function dryGround(x,z){let g=groundY(x,z);return g>1.2&&waterAt(x,z)<g-.12}
 function hubAt(i,j){
  let key=tKey(i,j)
@@ -3957,7 +4089,7 @@ function buildTrailTile(ti,tj){
    if((c.w>.06||prev.w>.06)&&waterAt(x,z)<groundY(x,z)-.05){
     let y=c.pts[1][1],id=zone(x,z),ice=snow(x,y,z)
     let earth=blend(rgb(0x6f5a46),rgb(0x957a5b),clamp(.5+.6*noise(x/13,z/13)))
-    if(id===B.rainforest||id===B.cloud||id===B.swamp||id===B.wetland)earth=blend(rgb(0x4f3d2d),rgb(0x6a5238),clamp(.5+.6*noise(x/9,z/9)))
+    if(id===B.rainforest||id===B.cloud||id===B.selva||id===B.mangrove||id===B.swamp||id===B.wetland)earth=blend(rgb(0x4f3d2d),rgb(0x6a5238),clamp(.5+.6*noise(x/9,z/9)))
     if(y>290)earth=blend(earth,rgb(0x8a8079),smooth(290,360,y))
     earth=blend(earth,rgb(0xc3c6d6),smooth(.38,.7,ice))
     let edge=blend(earth,rgb(0x7d7a55),.35)
@@ -4071,7 +4203,7 @@ function placedWater(i,j,rng){
   hubs.sort((p,q)=>hypot(p[0]-best.b[0],p[1]-best.b[1])-hypot(q[0]-best.b[0],q[1]-best.b[1]))
   for(let a of hubs){
    if(hypot(a[0]-best.b[0],a[1]-best.b[1])>320)break
-   let key=20000+n,path=carve(a,best.b,rng)
+   let key=2000000+n,path=carve(a,best.b,rng)
    if(!path)continue
    addLine(path,.72,a[2],key)
    watering.set(key,best)
@@ -4101,7 +4233,7 @@ function bankSpur(a,rng){
   }
  }
  if(!best)return
- let key=10000+id,path=carve(a,best.b,rng)
+ let key=1000000+id,path=carve(a,best.b,rng)
  if(!path||path.some(p=>!dryGround(...p)))return
  addLine(path,.72,id,key)
  watering.set(key,best)
@@ -5578,6 +5710,13 @@ const HAB={
  rainforest:'jaguar 2,ocelot 3,tapir 3,capuchin 4,howler 4,coati 4,peccary 4,snake 3,anaconda 1,sunbear 2',
  cloud:'specbear 3,puma 2,coati 4,tapir 2,howler 3,capuchin 3,ocelot 2',
  beach:'seal 4',
+ // v2.77 · the new south
+ selva:'jaguar 3,tapir 3,capuchin 4,howler 5,coati 3,peccary 4,snake 4,anaconda 2,ocelot 3',
+ tepui:'coati 2,snake 2,specbear 1',
+ paramo:'specbear 3,puma 3,guanaco 2,vicuna 3,andeanfox 3,viscacha 3',
+ desert:'guanaco 4,vicuna 3,viscacha 4,andeanfox 4,puma 1',
+ salar:'vicuna 2,andeanfox 1',
+ mangrove:'caiman 4,capybara 3,otter 3,snake 2',
 }
 const HABW={}
 for(let [z,list] of Object.entries(HAB))for(let e of list.split(',')){let [k,w]=e.trim().split(' ');(HABW[k]??={})[B[z]]=+w}
@@ -5692,7 +5831,7 @@ function sizeRoll(rng){
  return up?2**t:2**-t
 }
 function canStand(sp,u,v,y0,step,wade,relax=1){
- if(u<=-4800||u>=5120||v<=-3040||v>=6880||!inRange(sp,u,v))return false
+ if(u<=MAPX0+40||u>=MAPX0+MAPW-40||v<=MAPZ0+40||v>=MAPZ0+MAPW-40||!inRange(sp,u,v))return false
  let g=groundY(u,v),depth=waterAt(u,v)-g
  return depth<=(wade?wadeLimit(sp):.12)&&abs(g-y0)<=step*gradeLimit(sp)*relax+.00001
 }
@@ -6125,7 +6264,7 @@ const BIRDS={
  gull:{n:'Herring gull',sty:'gull',bands:[1,2,3,4,5,6,7],roosts:['sea']},
 }
 const RTOP={crag:3.3,snag:6.2,stone:2.65,shore:.05,sea:2.4}
-const forestZones=new Set(['taiga','conifer','mixed','broadleaf','autumn','swamp','rainforest','cloud'].map(k=>B[k]))
+const forestZones=new Set(['taiga','conifer','mixed','broadleaf','autumn','swamp','rainforest','cloud','selva','mangrove'].map(k=>B[k]))
 const craggy=new Set(['mountain','highland','moor','tundra','snow'].map(k=>B[k]))
 const bandOf=(u,v)=>bandAt((v+3080)/10)
 const wet=(u,v)=>waterAt(u,v)>groundY(u,v)+.25
@@ -6137,7 +6276,7 @@ function roostIn(gx,gz){
  let rng=random('roost'+gx+','+gz),RC=ROOST.RC,r=null
  if(rng()>.12)for(let i=0;i<7&&!r;i++){
   let u=gx*RC+40+rng()*(RC-80),v=gz*RC+40+rng()*(RC-80)
-  if(u<-4800||u>5120||v<-3040||v>6880||wet(u,v))continue
+  if(u<MAPX0+40||u>MAPX0+MAPW-40||v<MAPZ0+40||v>MAPZ0+MAPW-40||wet(u,v))continue
   let g=groundY(u,v),id=zone(u,v),t=null
   for(let a=0;a<8&&!t;a++)if(zone(u+cos(a*.785)*45,v+sin(a*.785)*45)===B.ocean)t='sea'
   if(!t){
@@ -6353,7 +6492,7 @@ const SKY=[]
 let skyNext=30
 function skySpawn(){
  let h=climate.hour,id=zone(x,z),cold=bandOf(x,z)<=2
- if(id===B.rainforest||id===B.cloud)return
+ if(id===B.rainforest||id===B.cloud||id===B.selva)return
  let dusk=h>17.5&&h<20.5,day=h>7&&h<17.5
  if(!dusk&&!day)return
  let a=Math.random()*tau,dir=a+PI+(Math.random()-.5)*.8,R=260,k=dusk&&!cold&&Math.random()<.7?'star':'geese'
@@ -6553,7 +6692,7 @@ function bedIn(gx,gz){
  let rng=random('bed'+gx+','+gz),b=null,best=-Infinity
  if(rng()<.78)for(let i=0;i<15;i++){
   let u=gx*C+15+rng()*(C-30),v=gz*C+15+rng()*(C-30)
-  if(u<-4800||u>5120||v<-3040||v>6880)continue
+  if(u<MAPX0+40||u>MAPX0+MAPW-40||v<MAPZ0+40||v>MAPZ0+MAPW-40)continue
   let td=trailDist(u,v),g=groundY(u,v)
   if(td<6||td>48||!dryGround(u,v)||waterAt(u,v)>g-.3)continue
   let flat=true
@@ -6616,7 +6755,7 @@ function bedModel(b){
     let h=12+rng()*6,was=streaming
     streaming=true
     try{
-     if(b.id===B.rainforest||b.id===B.cloud)jungleTree(u,v,h,rng,b.id===B.cloud)
+     if(b.id===B.rainforest||b.id===B.cloud||b.id===B.selva)jungleTree(u,v,h,rng,b.id===B.cloud)
      else if(b.id===B.broadleaf||b.id===B.autumn||b.id===B.savanna)forkTree(u,v,h*.79,rng,b.id===B.savanna?'acacia':'oak')
      else pine(u,v,h,i===0?2:0)
     }finally{streaming=was}
@@ -6676,7 +6815,7 @@ function bedFor(h,R=310){
 // lunge, and now and then come up with a fish.
 const BERRY_ZONES={taiga:[0x3a4a8a,'Bilberries'],conifer:[0x3a4a8a,'Bilberries'],mixed:[0xb02030,'Raspberries'],broadleaf:[0x2a1a3a,'Blackberries'],
  autumn:[0xc83a20,'Rowan berries'],meadow:[0xd02840,'Wild strawberries'],highland:[0x3a4a8a,'Bilberries'],moor:[0xa01830,'Cranberries'],
- tundra:[0xe8a030,'Cloudberries'],cloud:[0x7a2a6a,'Mountain berries'],rainforest:[0xe05a20,'Jungle berries']}
+ tundra:[0xe8a030,'Cloudberries'],cloud:[0x7a2a6a,'Mountain berries'],rainforest:[0xe05a20,'Jungle berries'],selva:[0xe05a20,'Jungle berries'],paramo:[0x3a2a6a,'Mortiño berries']}
 const BERRY={C:90,cells:new Map(),near:[],parts:[],cell:''}
 const berryEaten=()=>expedition.berries??={}
 const BERRY_EATERS=new Set(['blackbear','brownbear','grizzly','sunbear','specbear','badger','fox','coati'])
@@ -6690,7 +6829,7 @@ function berryIn(gx,gz){
  let rng=random('berry'+gx+','+gz),p=null
  if(rng()<.42)for(let i=0;i<8&&!p;i++){
   let u=gx*C+10+rng()*(C-20),v=gz*C+10+rng()*(C-20),id=zone(u,v),kind=BERRY_ZONES[BIOMES[id].key]
-  if(!kind||u<-4800||u>5120||v<-3040||v>6880)continue
+  if(!kind||u<MAPX0+40||u>MAPX0+MAPW-40||v<MAPZ0+40||v>MAPZ0+MAPW-40)continue
   if(trailDist(u,v)<3||!dryGround(u,v)||(!outside(u,v)&&obstacleNear(u,v,2)))continue
   let n=2+floor(rng()*3),bushes=[]
   for(let k=0;k<n;k++){let a=rng()*tau,d=k?1.2+rng()*1.8:0,bu=u+cos(a)*d,bv=v+sin(a)*d;if(dryGround(bu,bv))bushes.push([bu,bv,.55+rng()*.35])}
@@ -6947,6 +7086,8 @@ const PLACE_DEFS=[
  {id:'oakfield',name:'Oakfield Farm',kind:'farm',near:[900,2500],search:900,clear:62,keep:45,sep:600,fields:true},
  {id:'brackenhill',name:'Brackenhill Farm',kind:'farm',near:[-1000,1800],search:1000,clear:62,keep:45,sep:600,fields:true},
  {id:'longacre',name:'Longacre Farm',kind:'farm',near:[600,3600],search:1000,clear:62,keep:45,sep:600,fields:true},
+ // v2.77: a naturalist's camp deep in the selva, at the foot of the great tepui's ramp.
+ {id:'yawari',name:'Yawari Camp',kind:'hamlet',near:[3640,8330],search:700,clear:46,keep:54,style:'stilt',sep:900},
  {id:'frostgate',name:'Frostgate',kind:'outpost',clear:26,keep:36,style:'log'},
  {id:'lookout',name:'Three Fingers Lookout',kind:'lookout',clear:14,keep:0,style:'lookout'},
 ]
@@ -6977,11 +7118,7 @@ function placeAt(def,u,v){
 }
 // The highest peak in the north of the island: the Three Fingers.
 function findPeak(){
- let best=[-1e9]
- for(let z=-3000;z<-900;z+=40)for(let x=-4800;x<5100;x+=40){let h=groundY(x,z);if(h>best[0])best=[h,x,z]}
- let [,bx,bz]=best
- for(let z=bz-40;z<=bz+40;z+=2)for(let x=bx-40;x<=bx+40;x+=2){let h=groundY(x,z);if(h>best[0])best=[h,x,z]}
- return best
+ return [crown.g,crown.u,crown.v]
 }
 const FARMLAND=new Set(['meadow','plains','steppe','broadleaf'])
 function placeWorld(){
@@ -7006,15 +7143,14 @@ function placeWorld(){
   }
   placeAt(def,...(best||def.near))
  }
- // The lookout on the summit, and Frostgate on the last decent flat ground below it, to the south.
- let [ph,pu,pv]=findPeak(),fg=null
- for(let r=1100;r<=2600;r+=60)for(let a=0;a<32;a++){
-  let t=PI*.15+a/32*PI*.7,u=pu+cos(t)*r,v=pv+sin(t)*r
-  if(groundY(u,v)>460)continue
+ // The lookout on the summit, and Frostgate at the foot of its path, on the lake shore below (v2.77).
+ let [fu,fv]=SUMMIT_ROUTE[SUMMIT_ROUTE.length-1],pu=crown.u+fu,pv=crown.v+fv,fg=null
+ for(let r=30;r<=360;r+=15)for(let a=0;a<24;a++){
+  let t=a/24*tau,u=pu+cos(t)*r,v=pv+sin(t)*r
   let f=flatness(u,v,20);if(!isFinite(f))continue
-  let score=f+r*.002;if(!fg||score<fg[2])fg=[u,v,score]
+  let score=f+r*.01;if(!fg||score<fg[2])fg=[u,v,score]
  }
- placeAt(PLACE_DEFS.find(d=>d.id==='frostgate'),...(fg||[pu+300,pv+1600]))
+ placeAt(PLACE_DEFS.find(d=>d.id==='frostgate'),...(fg||[pu+60,pv+40]))
  let lk=placeAt(PLACE_DEFS.find(d=>d.id==='lookout'),crown.u,crown.v);lk.g=crown.g
  PATH_CENTRE[0]=VILLAGE.u;PATH_CENTRE[1]=VILLAGE.v
 }
@@ -7596,7 +7732,7 @@ function buildPlace(p){
  if(p.kind==='village')layHollowmere(p)
  else if(p.kind==='lookout'){
   // The cabin's glass is kept apart, to be drawn last and see-through (drawGlass).
-  let panes=[];layLookout(p,PATHS.lookout,B=>glazedWalls(B,panes));woodshed(127,-1428,p);finish()
+  let panes=[];layLookout(p,PATHS.lookout,B=>glazedWalls(B,panes));woodshed(crown.u+28,crown.v+7,p);finish()
   var glassFrom=batches.length;panes.forEach(f=>f());finish()
  }
  else if(p.kind==='farm')layFarm(p)
@@ -8285,6 +8421,8 @@ const NPC_DEFS=[
   idle:['Fell it towards the clearing, never towards the river. Learned that one the hard way.','The leaves turn red here before anywhere else on the island. Nobody knows why.']},
  {id:'ines',name:'Inês Duarte',title:'Trader',place:'tamarind',spot:'home',col:['#c8a030','#3a2e24','#b07848'],hat:'#e8d8a0',
   idle:['Everything grows here. Everything bites, too.','Spices, rope, river pearls. And jaguar pelts, if anyone is brave enough.']},
+ {id:'luzia',name:'Luzia Ferraz',title:'Naturalist, Yawari Camp',place:'yawari',spot:'home',col:['#6a7a4a','#3a3428','#c89068'],hat:'#d8c898',
+  idle:['Three months in the selva and I have named forty-one new beetles. They have named nothing after me yet.','Listen. Hear that? Howlers. Every dawn, like the forest is clearing its throat.']},
  {id:'sigrid',name:'Sigrid Holm',title:'Trapper, Frostgate',place:'frostgate',spot:'home',col:['#7a6a5a','#3a3a3a','#e8c8a8'],hat:'#d8d0c0',
   idle:['If you can feel your fingers, you\'re not far enough north yet.','Never climb in a storm. The mountain will still be there tomorrow. You might not be.']},
  {id:'tom',name:'Tom Barlow',title:'Farmer, Oakfield',place:'oakfield',spot:'home',col:['#6a7a3a','#4a3a28','#d8a880'],hat:'#c8b070',
@@ -8584,6 +8722,15 @@ const QUESTS={
   {kill:'jaguar',n:1,hint:'Kill the jaguar stalking Tamarind Landing',sub:'Jaguars hunt the rainforest and the cloud forest'},{talk:'ines',hint:'Tell Inês the jaguar is dead',say:['Then the goats are safe, and so are we. You have my thanks, and my coin.']}],reward:{coins:180}},
  caiman:{title:'Teeth in the Shallows',giver:'ines',after:'jaguar',offer:['One more thing. A caiman has taken the jetty shallows for its own. The children can\'t fish. Please.'],steps:[
   {kill:'caiman',n:1,hint:'Kill the caiman by Tamarind\'s jetty',sub:'Caiman lie in the rivers and wetlands of the south'},{talk:'ines',hint:'Tell Inês the shallows are clear',say:['The children are already back on the jetty. Thank you, hunter.']}],reward:{coins:120}},
+ // The deep selva (v2.77): you have to go right into the jungle for these.
+ selva:{title:'Into the Selva',giver:'ines',offer:['You look like you can find your way through a forest. A naturalist, Luzia Ferraz, went into the deep selva in the spring to camp under the great tepui. Her supply boat should have come back a month ago. It hasn\'t.','Find her camp, will you? South-east of here, where the jungle closes over your head and the table mountains stand up out of the trees. Follow the rivers.'],steps:[
+  {go:'yawari',r:45,hint:'Find Luzia\'s camp in the deep selva',sub:'South-east of Tamarind Landing, under the great tepui. The deep jungle is thick and dark: follow the rivers'},
+  {talk:'luzia',hint:'Talk to Luzia Ferraz at Yawari Camp',say:['A person! A real one! Forgive me, I have been talking to frogs. Inês sent you? Bless her.','The boat? The boat holed itself on a snag in the first week and my boatman walked home. I stayed. I have food, a roof and more insects than the rest of the world put together.','Here, take this back to Inês so she stops worrying. And if you are staying a while, I could use a pair of legs that can climb.']}],reward:{coins:120}},
+ tepui:{title:'The Lost World',giver:'luzia',after:'selva',offer:['Up there, on top of the tepui, there are plants that grow nowhere else on earth: pitcher plants that drink the rain and eat flies. No one has ever walked up there.','There is a ramp, a shelf of rock that climbs the north-east wall. It is steep and it is wet, but I think it goes. Will you climb it and tell me what is on top?'],steps:[
+  {goAt:[2360,9070],name:'the top of the great tepui',r:90,hint:'Climb the great tepui by its ramp',sub:'The rock shelf climbs the north-east wall from the jungle floor near Yawari Camp'},
+  {talk:'luzia',hint:'Tell Luzia what you found on the tepui',say:['Black rock and pools and pitcher plants? And the falls going over the far edge into the cloud? I knew it. I knew it!','You are the first person to stand up there. I am writing it down. I am writing your name down, even.']}],reward:{coins:200}},
+ anaconda:{title:'The River Giant',giver:'luzia',after:'tepui',offer:['One more favour, and then I promise to stop asking. There is an anaconda in the oxbow below the camp. It took one of my specimen crates, crate and all. I would like my crate back, and I would very much like the anaconda to be elsewhere.'],steps:[
+  {kill:'anaconda',n:1,hint:'Kill the anaconda in the selva',sub:'Anacondas lie in the rivers and swamps of the deep jungle'},{talk:'luzia',hint:'Tell Luzia the anaconda is gone',say:['Gone? And the crate? ...Soaked. Well. The beetles were already dead. Thank you, hunter.']}],reward:{coins:180}},
  ford:{title:'Wolves at the Ford',giver:'osric',after:'ledger',offer:['The wolves come down to the ford at dusk now, bold as you like. Last week they followed a carter halfway across. Kill three of them and I\'ll carry you over free for life.'],steps:[
   {kill:'wolf',n:3,hint:'Kill 3 wolves round Ashford',sub:'They come down to drink at the ford at dusk. Read their tracks along the bank'},{talk:'osric',hint:'Tell Osric the wolves are dealt with',say:['Three? Good. The carters will hear of this. Free crossings, as promised, and this for your trouble.']}],reward:{coins:110}},
  pike:{title:'The Pike of Reedmere',giver:'mira',offer:['You\'ve a rod? Then do me a kindness. There are big fish out in the deep water past the reeds: pike, and worse. Bring me two big ones and I\'ll smoke one for you and sell the other.'],steps:[
@@ -8641,8 +8788,8 @@ function storyStep(dt){
  let S=story()
  if(!S.started&&active&&PLACES.length){S.started=true;startQuest('arrival',true);notice('Chapter I · Hollowmere');saveCamp()}
  for(let id in S.q){
-  let st=questStep(id);if(!st||!st.go)continue
-  let t=stepTarget(st);if(t&&hypot(t[0]-x,t[1]-z)<(st.r||30)){notice('You reach '+(placeById(st.go)?.name||'the place'));finishStep(id)}
+  let st=questStep(id);if(!st||!st.go&&!st.goAt)continue
+  let t=stepTarget(st);if(t&&hypot(t[0]-x,t[1]-z)<(st.r||30)&&(!st.goAt||y>groundY(t[0],t[1])-30)){notice('You reach '+(st.name||placeById(st.go)?.name||'the place'));finishStep(id)}
  }
 }
 // Where a step sends you, for the minimap and the markers.
@@ -8651,6 +8798,7 @@ function stepTarget(st){
  let who=st.talk||st.to
  if(who&&NPCS[who])return [NPCS[who].u,NPCS[who].v,NPCS[who].name]
  if(st.go){let p=placeById(st.go);return p?[p.u,p.v,p.name]:null}
+ if(st.goAt)return [st.goAt[0],st.goAt[1],st.name]
  if((st.clues||st.flag==='paleKilled')&&typeof LEGEND!=='undefined'&&LEGEND.u!=null)return [LEGEND.u,LEGEND.v,'The Rimeshelf',LEGEND.r]
  return null
 }
@@ -8800,7 +8948,7 @@ const COMPASS8=['north','north-east','east','south-east','south','south-west','w
 function placeLegend(){
  let lk=placeById('lookout');if(!lk)return
  let best=null
- for(let z=-3000;z<-1500;z+=80)for(let x=-4700;x<5000;x+=80){
+ for(let z=lk.v-3800;z<lk.v+3800;z+=80)for(let x=lk.u-3800;x<lk.u+3800;x+=80){
   let d=hypot(x-lk.u,z-lk.v);if(d<1600||d>3800)continue
   let id=zone(x,z);if(id!==B.snow&&id!==B.tundra)continue
   let f=flatness(x,z,60);if(!isFinite(f)||f>40)continue
@@ -8990,7 +9138,7 @@ function miniBase(){
  // Footpaths in pale earth.
  c.lineCap='round';c.lineJoin='round'
  c.strokeStyle='#d8c49a';c.lineWidth=.9
- for(let line of PATHS.lines){c.beginPath();line.forEach((p,n)=>{let px=(p[0]+4840)/MPX()+.5,py=(p[1]+3080)/MPX()+.5;n?c.lineTo(px,py):c.moveTo(px,py)});c.stroke()}
+ for(let line of PATHS.lines){c.beginPath();line.forEach((p,n)=>{let px=(p[0]-MAPX0)/MPX()+.5,py=(p[1]-MAPZ0)/MPX()+.5;n?c.lineTo(px,py):c.moveTo(px,py)});c.stroke()}
  MINI.img=img
  return img
 }
@@ -9019,7 +9167,7 @@ function drawMinimap(){
  c.rotate(-yaw)
  // One atlas pixel is a grid cell (about 13 m), centred on its sample.
  c.save();let ps=k*MPX();c.scale(ps,ps);c.imageSmoothingEnabled=true
- c.drawImage(miniBase(),-(x+4840)/MPX()-.5,-(z+3080)/MPX()-.5)
+ c.drawImage(miniBase(),-(x-MAPX0)/MPX()-.5,-(z-MAPZ0)/MPX()-.5)
  c.restore()
  const P=(u,v)=>[(u-x)*k,(v-z)*k]
  // Game trails near you, faint.
@@ -9077,7 +9225,7 @@ const PATHS={lines:[],tiles:new Map(),ready:false}
 const PATH_CENTRE=[160,1920]
 const pathDef=(u,v)=>1-smooth(700,4300,hypot(u-PATH_CENTRE[0],v-PATH_CENTRE[1]))
 function* buildPaths(){
- const G=20,X0=-4840,Z0=-3080,W=500,H=500
+ const G=20,X0=MAPX0,Z0=MAPZ0,W=MAPW/G,H=MAPW/G
  let hgt=new Float32Array(W*H),wet=new Uint8Array(W*H)
  for(let j=0;j<H;j++){
   for(let i=0;i<W;i++){
@@ -9425,13 +9573,14 @@ function rainforestFan(x,z,h,rng,fern){
 }
 function jungleSlot(u,v,h,rng,solid,k){
  if(trailDist(u,v)<2||summitNear(u,v,6)||PATHS.ready&&nearPath(u,v,3.6)||abs(groundY(u+3,v)-h)>1.8||abs(groundY(u,v+3)-h)>1.8)return
- let cloud=zone(u,v)===B.cloud,grove=smooth(-.54,.38,noise(u/64,v/57)+.38*noise(v/23,u/21))
- if(rng()>.47+.5*grove){
+ let zid=zone(u,v),cloud=zid===B.cloud,deep=zid===B.selva,grove=deep?1:smooth(-.54,.38,noise(u/64,v/57)+.38*noise(v/23,u/21))
+ // The deep jungle (v2.77): no clearings, and more of the giants.
+ if(rng()>(deep?.97:.47+.5*grove)){
   if(rng()<.24)boulder(u,v,h,rng,solid,3.6,0x68655b)
   else if(rng()<.18)fallenLog(u,v,2+3*rng(),.19+.14*rng(),tau*rng())
   return
  }
- let t=rng(),s=(t<.19?26+10*rng():t<.72?14+10*rng():t<.89?6+5*rng():3+2*rng())*(cloud?.81:1)
+ let t=rng()*(deep?.8:1),s=(t<(deep?.3:.19)?(deep?30+12*rng():26+10*rng()):t<.72?14+10*rng():t<.89?6+5*rng():3+2*rng())*(cloud?.81:1)
  if(t<.72)jungleTree(u,v,s,rng,cloud)
  else rainforestFan(u,v,s,rng,cloud||t>=.89)
  solid.push([u,v,.18+s*.036])
@@ -9453,7 +9602,7 @@ function jungleFloor(x,z,k,rng){
  if(trailDist(x,z)<.65)return
  let t=rng(),s=.55+.76*rng(),p=[x,groundY(x,z)-.055,z]
  // The rainforest floor is wet: rain pools in the hollows, dark and still.
- if(t>.955&&zone(x,z)===B.rainforest){
+ if(t>.955&&(zone(x,z)===B.rainforest||zone(x,z)===B.selva)){
   let g=groundY(x,z),low=g<min(groundY(x+2.5,z),groundY(x-2.5,z),groundY(x,z+2.5),groundY(x,z-2.5))+.12
   if(low){let r=.9+1.4*rng(),n=7,c=blend(rgb(0x2a3a34),rgb(0x3a5048),rng());for(let i=0;i<n;i++){let a=i/n*tau,b=(i+1)/n*tau,q=.8+.3*noise(x+i,z);tri([x,g+.03,z],[x+cos(a)*r*q,g+.03,z+sin(a)*r*q],[x+cos(b)*r*q,g+.03,z+sin(b)*r*q],c,0,[0,1,0])}return}
  }
@@ -9468,6 +9617,93 @@ function jungleFloor(x,z,k,rng){
  else if(t<.93)blades(x,z,s*.65,rng,JG[3],7)
  else litter(x,z,rng)
 }
+</script>
+<script>
+// ===== southlands.js =====
+// ===== southlands.js =====
+// v2.77 · The plants of the new south, inspired by South America. The deep jungle (selva) uses the
+// rainforest's own trees (jungle.js), only closer together and taller. Everything else is here:
+//  · the high desert in the cordillera's rain shadow: cardón cactus, red boulders, a few dry tufts;
+//  · the salt flat: bare white crust, almost nothing on it;
+//  · the páramo above the cloud forest: golden tussock grass and the frailejón, a furry-stemmed
+//    rosette plant that stands about like a crowd of people on the mist-wet slopes;
+//  · the tepuis' tops: black rock, wet heath and pitcher plants;
+//  · the mangroves of the southern shore: trees standing on arched prop roots over the mud.
+const SOUTH=new Set()
+function cactus(x,z,h,rng){
+ let g=groundY(x,z),col=blend(rgb(0x58743f),rgb(0x7f915a),rng()),r=.22+h*.045
+ let top=[x,g+h,z]
+ bole([x,g-.25,z],top,r,r*.88,col,rng,8)
+ lobe(top,r*1.05,.7,mul(col,1.08),rng,6)
+ let arms=1+floor(rng()*3.2)
+ for(let i=0;i<arms;i++){
+  let a=rng()*tau,s=[x,g+h*(.32+.3*rng()),z],out=.55+.45*rng(),ra=r*.78
+  let elbow=add(s,[cos(a)*out,.18,sin(a)*out]),tip=add(elbow,[cos(a)*.1,h*(.22+.28*rng()),sin(a)*.1])
+  bole(s,elbow,ra,ra,col,rng,6);bole(elbow,tip,ra,ra*.9,col,rng,6);lobe(tip,ra,.7,mul(col,1.08),rng,5)
+ }
+}
+function frailejon(x,z,h,rng){
+ let g=groundY(x,z),lean=[(rng()-.5)*.25,0,(rng()-.5)*.25],top=add([x,g+h,z],lean)
+ // The stem is clad in its own dead leaves: a shaggy brown skirt, thicker than the stem itself.
+ bole([x,g-.15,z],top,.2+.03*h,.17+.02*h,blend(rgb(0x5a4a38),rgb(0x7a6650),rng()),rng,7)
+ let silver=blend(rgb(0x9fae8c),rgb(0xc7cfb4),rng())
+ for(let i=0;i<13;i++)jungleLeaf(top,i*2.4+rng()*.3,.42+.16*rng(),.09,.95-.04*i,.55,mul(silver,.9+.15*rng()))
+ if(rng()<.45)for(let i=0;i<2;i++){
+  let a=rng()*tau,f=add(top,[cos(a)*.22,.55+.3*rng(),sin(a)*.22])
+  beam(top,f,.025,.025,rgb(0x6f7a48));lobe(f,.07,.8,rgb(0xe8c23a),rng,5)
+ }
+}
+function mangroveTree(x,z,h,rng){
+ let g=groundY(x,z),w=waterAt(x,z),base=max(g,w)+1.1+.5*rng(),bark=blend(rgb(0x5a4a3a),rgb(0x75624c),rng())
+ let top=[x+(rng()-.5)*.6,base+h*.45,z+(rng()-.5)*.6]
+ bole([x,base,z],top,.17+h*.012,.12+h*.008,bark,rng,6)
+ // Prop roots: out from the trunk and down into the mud in arches.
+ let n=6+floor(rng()*4)
+ for(let i=0;i<n;i++){
+  let a=i/n*tau+rng()*.4,r=1.2+.9*rng(),s=[x,base+.3+rng()*.9,z]
+  let mid=add(s,[cos(a)*r*.6,.35,sin(a)*r*.6]),f=[x+cos(a)*r,0,z+sin(a)*r];f[1]=min(groundY(f[0],f[2]),s[1]-1.6)-.2
+  beam(s,mid,.06,.06,bark);beam(mid,f,.055,.055,bark)
+ }
+ let c=[rgb(0x24503a),rgb(0x2f6142),rgb(0x3e7048)]
+ for(let i=0;i<5;i++){let a=i*1.3+rng(),q=add(top,[cos(a)*h*.18,h*(.05+.12*rng()),sin(a)*h*.18]);lobe(q,h*(.2+.07*rng()),.5,c[i%3],rng)}
+}
+function pitcher(x,z,rng){
+ let g=groundY(x,z)
+ for(let i=0;i<3+floor(rng()*3);i++){
+  let p=[x+(rng()-.5)*.9,g-.05,z+(rng()-.5)*.9],t=add(p,[0,.22+.18*rng(),0])
+  bole(p,t,.05,.07,blend(rgb(0x8a2a2a),rgb(0xb5603a),rng()),rng,5)
+ }
+}
+function southSlot(u,v,h,id,rng,solid,k){
+ if(trailDist(u,v)<2||inVillage(u,v,58)||PATHS.ready&&nearPath(u,v,3.6)){rng();rng();return}
+ let t=rng(),flat=abs(groundY(u+3,v)-h)<1.8&&abs(groundY(u,v+3)-h)<1.8
+ if(id===B.desert){
+  if(t<.08&&flat){let s=4+5*rng();cactus(u,v,s,rng);solid.push([u,v,.45])}
+  else if(t<.15)boulder(u,v,h,rng,solid,2.6+2*rng(),0x9a6448)
+  else if(t<.24)bushMesh(u,v,.3+.25*rng(),6)
+ }else if(id===B.salar){
+  if(t<.012)boulder(u,v,h,rng,solid,1.4,0xcfc8bc)
+ }else if(id===B.paramo){
+  if(t<.42&&flat){let n=2+floor(rng()*5);for(let i=0;i<n;i++){let a=u+(rng()-.5)*10,b=v+(rng()-.5)*10;if(waterAt(a,b)<groundY(a,b)-.2)frailejon(a,b,1+2.2*rng(),rng)}}
+  else if(t<.5)boulder(u,v,h,rng,solid,3,0x7d7a74)
+  else for(let i=0;i<3;i++)tallGrass(u+(rng()-.5)*9,v+(rng()-.5)*9,.55+.35*rng(),rng,blend(rgb(0xb39a58),rgb(0xcab470),rng()))
+ }else if(id===B.tepui){
+  if(t<.3){bushMesh(u,v,.35+.35*rng(),4);if(rng()<.5)pitcher(u+2,v+1,rng)}
+  else if(t<.4)boulder(u,v,h,rng,solid,3+2*rng(),0x3d3a38)
+  else if(t<.46)pitcher(u,v,rng)
+ }else if(id===B.mangrove){
+  if(t<.62){let s=6+6*rng();mangroveTree(u,v,s,rng);solid.push([u,v,.6])
+   if(rng()<.5){let a=rng()*tau;mangroveTree(u+cos(a)*5,v+sin(a)*5,s*.7,rng)}}
+ }
+}
+function southFloor(id,x,z,y,size,rng,k,worn){
+ if(trailDist(x,z)<.65)return
+ if(id===B.desert){if(rng()<.07)tallGrass(x,z,.22+.15*rng(),rng,rgb(0xb59a62))}
+ else if(id===B.paramo){if(rng()<.05)frailejon(x,z,.35+.5*rng(),rng);else if(rng()<.5)tallGrass(x,z,.45+.3*rng(),rng,blend(rgb(0xae9452),rgb(0xc8b16c),rng()))}
+ else if(id===B.tepui){if(rng()<.25)bushMesh(x,z,.15+.15*rng(),4)}
+ else if(id===B.mangrove){if(rng()<.12)reeds(x,z,.8+.5*rng(),rng,0x5f7438)}
+}
+;['desert','salar','paramo','tepui','mangrove'].forEach(k=>SOUTH.add(B[k]))
 </script>
 <script>
 // ===== flora.js =====
@@ -9647,12 +9883,14 @@ function pickTree(list,rng){
 }
 // One stand slot (about 12.8 m square) on the outer map.
 function floraSlot(u,v,h,id,rng,solid,k){
- if(id===B.rainforest||id===B.cloud){jungleSlot(u,v,h,rng,solid,k);return}
+ if(id===B.rainforest||id===B.cloud||id===B.selva){jungleSlot(u,v,h,rng,solid,k);return}
+ if(SOUTH.has(id)){southSlot(u,v,h,id,rng,solid,k);return}
  // Nothing grows on the footpaths either: trees and boulders used to stand right in them.
  if(trailDist(u,v)<2||inVillage(u,v,58)||summitNear(u,v,6)||PATHS.ready&&nearPath(u,v,3.6)){rng();rng();return}
  // Steep rivers run over rocks (v2.52): boulders in and along the channel where it falls fast, more the
  // steeper it is.
- {let g=steepRiver(u,v,6);if(g>.04){let rr=random('rr'+u+','+v),n=(g>.12?3:g>.07?2:1)+(rr()<.5?1:0)
+ // v2.77: any river with a noticeable fall is rocky, from a few stones on a gentle run to a bed of boulders.
+ {let g=steepRiver(u,v,6);if(g>.022){let rr=random('rr'+u+','+v),n=(g>.12?4:g>.07?3:g>.04?2:1)+(rr()<.5?1:0)
   for(let i=0;i<n;i++){let a=u+(rr()-.5)*11,b=v+(rr()-.5)*11;if(!steepRiver(a,b,3))continue;boulder(a,b,groundY(a,b),rr,solid,1.2+rr()*1.6+g*6)}
   if(rr()<.7){rng();rng();return}}}
  let V=VEG[id]||VEG.default,t=rng(),size=7+11*rng()
@@ -9693,7 +9931,8 @@ function floraSlot(u,v,h,id,rng,solid,k){
 }
 // Close-range ground cover for the outer map (one call per streamed sample point).
 function floraFloor(id,x,z,y,size,rng,k,worn){
- if(id===B.rainforest||id===B.cloud){jungleFloor(x,z,k,rng);return}
+ if(id===B.rainforest||id===B.cloud||id===B.selva){jungleFloor(x,z,k,rng);return}
+ if(SOUTH.has(id)){southFloor(id,x,z,y,size,rng,k,worn);return}
  let V=VEG[id]||VEG.default
  if(!V.grass||y>330)return
  if(V.sparse&&rng()<V.sparse)return
@@ -9837,6 +10076,49 @@ function thunderFalls(){
   }
  }
  for(let i=0;i<14;i++)rock(add(pool,[(rnd()-.5)*W*1.3,-.4,(rnd()-.5)*W]),.6+rnd()*1.6)
+}
+// The smaller falls (v2.77): on any river, wherever it drops ten metres or more in a short run
+// (world.js lists them). A curtain over a rock lip, white where it breaks, foam and a little mist in
+// the pool at its foot, and rock on either hand. Narrow streams make narrow ribbons; big rivers wide sheets.
+function cascadeFalls(){
+ for(let f of atlas.cascades||[]){
+  const rnd=random(seed+'cascade'+f.x.toFixed(1)+f.y.toFixed(1))
+  const ax=f.x*10-4840,az=f.y*10-3080,top=squash(f.top)+.15,base=squash(f.base),drop=top-base
+  const dir=[f.dir[0],0,f.dir[1]],side=[-f.dir[1],0,f.dir[0]],W=max(2.5,f.hw*10*1.7)
+  const spume=rgb(0xdcecf2)
+  const at=(u,t)=>{
+   let out=.4+drop*(.1+.03*sin(u*.7))*Math.sqrt(t)+.4*sin(u*1.3)*t
+   return add(add([ax,top-drop*t**1.15,az],mul(side,u*(1+.15*t))),mul(dir,out))
+  }
+  const cols=max(4,Math.round(W/1.1)),segs=max(5,min(14,Math.round(drop/2.5)))
+  let prev=null
+  for(let c=0;c<=cols;c++){
+   let u=(c/cols-.5)*W,line=Array.from({length:segs+1},(_,s)=>at(u,s/segs))
+   let col=blend(rgb(0x5a7680),rgb(0xc8dde0),clamp(.45+.3*sin(u*1.7)+.25*rnd()))
+   if(prev)for(let s=1;s<=segs;s++)quad(prev[s-1],line[s-1],line[s],prev[s],blend(col,spume,s>segs-2?.5:s<2?.35:0),5)
+   prev=line
+  }
+  const froth=(p,r,h)=>{
+   let ring=[]
+   for(let a=0;a<6;a++){let t=tau*a/6+rnd();ring.push(add(p,[cos(t)*r,h*.4,sin(t)*r]))}
+   for(let j=0;j<6;j++)tri(add(p,[0,h,0]),ring[j],ring[(j+1)%6],spume,6)
+  }
+  for(let i=0;i<cols*2;i++)froth(add(at((rnd()-.5)*W,0),mul(dir,-.8*rnd())),.15+rnd()*.35,.1+rnd()*.15)
+  let pool=add([ax,base,az],mul(dir,1.5+drop*.16))
+  for(let i=0;i<12+W*5;i++){let a=rnd()*tau,r=Math.sqrt(rnd())*(W*.6+2);froth(add(pool,[cos(a)*r,.04,sin(a)*r]),.25+rnd()*.8,.12+rnd()*.35)}
+  // A breath of mist over the bigger ones.
+  for(let i=0;i<min(14,drop*.5);i++){
+   let a=rnd()*tau,r=rnd()*W*.5,c=add(pool,[cos(a)*r,1+rnd()*drop*.12,sin(a)*r]),s=.4+rnd()*1.1,ring=[]
+   for(let k=0;k<7;k++){let t=k*tau/7;ring.push(add(c,[cos(t)*s,(rnd()-.5)*s*.4,sin(t)*s]))}
+   for(let k=0;k<7;k++)tri(ring[k],ring[(k+1)%7],add(c,[0,s*.5,0]),rgb(0xe2eef2),6)
+  }
+  // The lip's rock on either side, and rock at the foot.
+  for(let sd of [-1,1]){
+   for(let i=0;i<3;i++){let p=add(at(sd*(W/2+.6+rnd()*1.5),i*.3),mul(dir,-1-rnd()*2));obstacles.push(rockLump(p,1.4+rnd()*2.2+drop*.05,blend(rgb(0x55525c),rgb(0x7d7880),rnd()),rnd,.85))}
+   obstacles.push(rockLump(add(pool,add(mul(side,sd*(W*.6+1.5+rnd()*2)),[0,.2,0])),1+rnd()*2,rgb(0x625d66),rnd,.8))
+  }
+  if(count+4000>data.length)finish()
+ }
 }
 </script>
 <script>
@@ -11102,7 +11384,7 @@ function* growLite(i,j){
   low=min(low,h);high=max(high,h)
   let t=rng(),size=7+11*rng()
   if(inVillage(u,v,58)||nearPath(u,v,3.5))continue
-  if(id===B.rainforest||id===B.cloud){if(t<.55)liteTree('jungle',u,v,size*1.4,rng);continue}
+  if(id===B.rainforest||id===B.cloud||id===B.selva){if(t<.55)liteTree('jungle',u,v,size*1.4,rng);continue}
   let V=VEG[id]||VEG.default
   if(h>350||id===B.snow||id===B.mountain)continue
   let grove=noise(u/86,v/94)+.53*noise(u/28,v/31),chance=V.d*(1+.8*grove)
@@ -11996,7 +12278,7 @@ let x,y,z,yaw,pitch,vy,eyeHeight,grounded,flight=false,walking=false,active=fals
 let stickX=0,stickY=0,phase=0,bob=0
 const spots=[[-10,152,.175,.018],[-54,-232,.36,.19],[-90,-605,3.31,-.065],[476,-844,.68,.22],[-570,-590,1.2,.08],[56,560,.57,.01],[-152,870,.4,.035],[712,600,-.65,.05],[41.35,173.35,-.273,-.15],[-75,-581,.015,-.12]]
 // One viewpoint per biome, at the heart of its largest stretch (found from the atlas at load).
-const BIOME_VIEWS=[['Emerald Canopy','rainforest'],['Mossveil','cloud'],['Blackwater','swamp'],['Reedwater','wetland'],['Lion Grass','savanna'],
+const BIOME_VIEWS=[['Emerald Canopy','rainforest'],['The Deep Selva','selva'],['Tepui Rim','tepui'],['Páramo','paramo'],['Red Desert','desert'],['Salt Pan','salar'],['Mangrove Shore','mangrove'],['Mossveil','cloud'],['Blackwater','swamp'],['Reedwater','wetland'],['Lion Grass','savanna'],
  ['Ember Woods','autumn'],['Rowan Vale','broadleaf'],['Heartlands','plains'],['Meadowsweet','meadow'],['Dry Steppe','steppe'],['Heather Moor','moor'],
  ['High Fells','highland'],['Silver Birches','mixed'],['Pinemere','conifer'],['Sprucewood','taiga'],['Frostcoast','tundra'],['Crown Ridge','mountain'],['South Cape','beach']]
 function placeViewpoints(){
@@ -12011,7 +12293,7 @@ function placeViewpoints(){
   for(let j=R;j<M-R;j++)for(let i=R;i<M-R;i++){
    let k=j*S*N+i*S
    if(atlas.bio[k]!==id||atlas.waterEdge[k]<60||atlas.slope[k]>.22||atlas.shore[k]<(key==='beach'?2:15))continue
-   let x=i*S*atlas.d*10-4840,z=j*S*atlas.d*10-3080
+   let x=i*S*atlas.d*10+MAPX0,z=j*S*atlas.d*10+MAPZ0
    if(max(abs(x),abs(z))<1500)continue
    if(key==='beach'&&z<3000)continue
    let c=sat[(j+R+1)*(M+1)+i+R+1]-sat[(j-R)*(M+1)+i+R+1]-sat[(j+R+1)*(M+1)+i-R]+sat[(j-R)*(M+1)+i-R]
@@ -12460,7 +12742,7 @@ function* prepare(){
  }
  groups.clear()
  // The sea carries on past the edge of the map to the horizon.
- {let X0=-4960,X1=5280,Z0=-3200,Z1=7040,F=40000
+ {let X0=ox,X1=ox+(gridW-1)*16,Z0=oz,Z1=oz+(gridH-1)*16,F=40000
   for(let [a,b,c,d] of [[-F,X1+F,-F,Z0],[-F,X1+F,Z1,F],[-F,X0,Z0,Z1],[X1,F,Z0,Z1]]){
    let p=[[a,0,c],[b,0,c],[b,0,d],[a,0,d]],q=[1,1,0]
    for(let v of [p[0],p[1],p[2],p[2],p[3],p[0]])vertex(v,q,1)
@@ -12531,7 +12813,7 @@ function renderView(t){
  const nearWater=b=>abs(b.cx-x)<330+b.rx&&abs(b.cz-z)<330+b.rz&&visible(b,planes,false,level)
  const needsMirror=view!==previousView&&(
   mesh.some(b=>b.water&&!terrainTiles.has(b.cell)&&b.cy-b.ry<level+6&&b.cy+b.ry>level-6&&
-   (b.rx<10000||x<-4630||x>4950||z<-2870||z>6710)&&nearWater(b))||
+   (b.rx<10000||x<MAPX0+210||x>MAPX0+MAPW-210||z<MAPZ0+210||z>MAPZ0+MAPW-210)&&nearWater(b))||
   anyTile(t=>t.waterMin<level+6&&t.waterMax>level-6&&nearWater(t)))
  prepareFauna(planes,needsMirror,level,t);prepareBirds(t);prepareFish();prepareFx(t);precipitation(t)
  updateShadows(false)
@@ -12582,7 +12864,7 @@ function playerFloor(u,v){
  return top
 }
 function blocked(nx,nz){
- if(nx< -4840||nx>5160||nz< -3080||nz>6920)return true
+ if(nx<MAPX0||nx>MAPX0+MAPW||nz<MAPZ0||nz>MAPZ0+MAPW)return true
  if(flight)return false
  if(shelterBlocked(nx,nz)||villageBlocked(nx,nz))return true
  if(outside(nx,nz)){
@@ -13028,7 +13310,7 @@ const COMMANDS={
  tp:['<x> <z> | <place>','Teleport to coordinates, a viewpoint or the village',a=>{
   if(!a.length)return say('Usage: /tp 200 -400  or  /tp thunder falls')
   let u=parseFloat(a[0]),v=parseFloat(a[1])
-  if(isFinite(u)&&isFinite(v)){x=clamp((u+4800)/9920)*9920-4800;z=clamp((v+3040)/9920)*9920-3040;y=floorY(x,z);vy=0;refreshDetails(true);return say('Teleported to '+Math.round(x)+', '+Math.round(z))}
+  if(isFinite(u)&&isFinite(v)){x=clamp((u-MAPX0-40)/(MAPW-80))*(MAPW-80)+MAPX0+40;z=clamp((v-MAPZ0-40)/(MAPW-80))*(MAPW-80)+MAPZ0+40;y=floorY(x,z);vy=0;refreshDetails(true);return say('Teleported to '+Math.round(x)+', '+Math.round(z))}
   let q=a.join(' ').toLowerCase()
   if(/spawn|birchwater|lake/.test(q)){visit(0);return say('Teleported to Birchwater, where you start')}
   if(/village|hollowmere|market|town|home/.test(q)){goHome();return say('Teleported to '+VILLAGE.name)}

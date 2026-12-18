@@ -6,7 +6,7 @@
 // rebuilt at the same spacing, so shores are smooth, and the 4 m tiles dress their shorelines
 // like the valley's lake: stones with ripples, reeds in the shallows, lilies on still water.
 const terrainTiles=new Map()
-const TB=256,TOX=-4960,TOZ=-3200
+const TB=256,TOX=MAPX0-120,TOZ=MAPZ0-120
 // Extra relief, scaled to the tile spacing so coarser tiles never alias it.
 function rockDetail(x,z,height,step){
  let alp=smooth(232,320,height)
@@ -20,6 +20,11 @@ const bankDistance=(x,z)=>sample(x,z,atlas.waterEdge)
 // Broad bands of dry grass on open shoulders, cooler hollows and moss
 // margins. Sample in world space so palettes survive streaming and LOD.
 function landTint(x,z,h,bank,base){
+ // The salt flat and the desert (v2.77) keep their own colours: white crust cracked into plates, and
+ // red-brown ground with paler sand drifts.
+ let zid=zone(x,z)
+ if(zid===B.salar){let c=1-abs(noise(x/7,z/7)),e=1-abs(noise(x/7+30,z/7-9));return blend(base,rgb(0xb8b2a6),.5*smooth(.86,.97,max(c,e))+.08*noise(x/60,z/60))}
+ if(zid===B.desert){let f=noise(x/70,z/60)+.4*noise(x/19,z/23);return blend(blend(base,rgb(0x9c6a4e),.3*smooth(-.2,.6,f)),rgb(0xd2bc96),.35*smooth(.2,-.6,f))}
  let field=noise(x/87+4,z/74)+.44*noise(x/31,z/25)+.15*noise(x/9,z/11)
  let wet=smooth(45,3,bank),dry=smooth(.02,.73,field)*(1-wet)
  let c=blend(base,rgb(0xb89959),.33*dry)
@@ -32,7 +37,7 @@ function landTint(x,z,h,bank,base){
  return mul(c,.93+.128*field+.071*noise(x/13,z/11))
 }
 function toneAt(x,z){
- let u=clamp((4840+x)/10000)*(atlas.N-1.001),v=clamp((3080+z)/10000)*(atlas.N-1.001)
+ let u=clamp((x-MAPX0)/MAPW)*(atlas.N-1.001),v=clamp((z-MAPZ0)/MAPW)*(atlas.N-1.001)
  let i=floor(u),j=floor(v),fu=u-i,fv=v-j,N=atlas.N,b=atlas.bio
  let t=k=>tones[b[k]]
  return blend(blend(t(j*N+i),t(j*N+i+1),fu),blend(t((j+1)*N+i),t((j+1)*N+i+1),fu),fv)
@@ -180,7 +185,7 @@ function* dressShores(nodes,n,rng,skip){
    shoreStone(x,z,r,max(groundY(x,z),p.w-.35*r),p.w,rng)
    for(let k=0;k<3;k++)if(rng()<.5)shoreStone(x+(rng()-.5)*r*3,z+(rng()-.5)*r*3,r*(.15+.3*rng()),p.w-.1,p.w,rng)
   }
-  let id=zone(p[0],p[2]),wet=id===B.wetland||id===B.swamp||id===B.rainforest||id===B.meadow||id===B.conifer||id===B.mixed
+  let id=zone(p[0],p[2]),wet=id===B.wetland||id===B.swamp||id===B.rainforest||id===B.selva||id===B.mangrove||id===B.meadow||id===B.conifer||id===B.mixed
   if(dh>-.45&&dh<.35&&wet&&rng()<.2)reeds(p[0]+(rng()-.5)*3,p[2]+(rng()-.5)*3,.9+.7*rng(),rng)
   if(dh<-.35&&dh>-1.6&&p.lake>.5&&rng()<.05)for(let k=0;k<7;k++)padAt(p[0]+(rng()-.5)*3,p[2]+(rng()-.5)*3,p.w,rng)
  }

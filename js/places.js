@@ -21,6 +21,8 @@ const PLACE_DEFS=[
  {id:'oakfield',name:'Oakfield Farm',kind:'farm',near:[900,2500],search:900,clear:62,keep:45,sep:600,fields:true},
  {id:'brackenhill',name:'Brackenhill Farm',kind:'farm',near:[-1000,1800],search:1000,clear:62,keep:45,sep:600,fields:true},
  {id:'longacre',name:'Longacre Farm',kind:'farm',near:[600,3600],search:1000,clear:62,keep:45,sep:600,fields:true},
+ // v2.77: a naturalist's camp deep in the selva, at the foot of the great tepui's ramp.
+ {id:'yawari',name:'Yawari Camp',kind:'hamlet',near:[3640,8330],search:700,clear:46,keep:54,style:'stilt',sep:900},
  {id:'frostgate',name:'Frostgate',kind:'outpost',clear:26,keep:36,style:'log'},
  {id:'lookout',name:'Three Fingers Lookout',kind:'lookout',clear:14,keep:0,style:'lookout'},
 ]
@@ -51,11 +53,7 @@ function placeAt(def,u,v){
 }
 // The highest peak in the north of the island: the Three Fingers.
 function findPeak(){
- let best=[-1e9]
- for(let z=-3000;z<-900;z+=40)for(let x=-4800;x<5100;x+=40){let h=groundY(x,z);if(h>best[0])best=[h,x,z]}
- let [,bx,bz]=best
- for(let z=bz-40;z<=bz+40;z+=2)for(let x=bx-40;x<=bx+40;x+=2){let h=groundY(x,z);if(h>best[0])best=[h,x,z]}
- return best
+ return [crown.g,crown.u,crown.v]
 }
 const FARMLAND=new Set(['meadow','plains','steppe','broadleaf'])
 function placeWorld(){
@@ -80,15 +78,14 @@ function placeWorld(){
   }
   placeAt(def,...(best||def.near))
  }
- // The lookout on the summit, and Frostgate on the last decent flat ground below it, to the south.
- let [ph,pu,pv]=findPeak(),fg=null
- for(let r=1100;r<=2600;r+=60)for(let a=0;a<32;a++){
-  let t=PI*.15+a/32*PI*.7,u=pu+cos(t)*r,v=pv+sin(t)*r
-  if(groundY(u,v)>460)continue
+ // The lookout on the summit, and Frostgate at the foot of its path, on the lake shore below (v2.77).
+ let [fu,fv]=SUMMIT_ROUTE[SUMMIT_ROUTE.length-1],pu=crown.u+fu,pv=crown.v+fv,fg=null
+ for(let r=30;r<=360;r+=15)for(let a=0;a<24;a++){
+  let t=a/24*tau,u=pu+cos(t)*r,v=pv+sin(t)*r
   let f=flatness(u,v,20);if(!isFinite(f))continue
-  let score=f+r*.002;if(!fg||score<fg[2])fg=[u,v,score]
+  let score=f+r*.01;if(!fg||score<fg[2])fg=[u,v,score]
  }
- placeAt(PLACE_DEFS.find(d=>d.id==='frostgate'),...(fg||[pu+300,pv+1600]))
+ placeAt(PLACE_DEFS.find(d=>d.id==='frostgate'),...(fg||[pu+60,pv+40]))
  let lk=placeAt(PLACE_DEFS.find(d=>d.id==='lookout'),crown.u,crown.v);lk.g=crown.g
  PATH_CENTRE[0]=VILLAGE.u;PATH_CENTRE[1]=VILLAGE.v
 }
@@ -670,7 +667,7 @@ function buildPlace(p){
  if(p.kind==='village')layHollowmere(p)
  else if(p.kind==='lookout'){
   // The cabin's glass is kept apart, to be drawn last and see-through (drawGlass).
-  let panes=[];layLookout(p,PATHS.lookout,B=>glazedWalls(B,panes));woodshed(127,-1428,p);finish()
+  let panes=[];layLookout(p,PATHS.lookout,B=>glazedWalls(B,panes));woodshed(crown.u+28,crown.v+7,p);finish()
   var glassFrom=batches.length;panes.forEach(f=>f());finish()
  }
  else if(p.kind==='farm')layFarm(p)

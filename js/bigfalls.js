@@ -105,3 +105,46 @@ function thunderFalls(){
  }
  for(let i=0;i<14;i++)rock(add(pool,[(rnd()-.5)*W*1.3,-.4,(rnd()-.5)*W]),.6+rnd()*1.6)
 }
+// The smaller falls (v2.77): on any river, wherever it drops ten metres or more in a short run
+// (world.js lists them). A curtain over a rock lip, white where it breaks, foam and a little mist in
+// the pool at its foot, and rock on either hand. Narrow streams make narrow ribbons; big rivers wide sheets.
+function cascadeFalls(){
+ for(let f of atlas.cascades||[]){
+  const rnd=random(seed+'cascade'+f.x.toFixed(1)+f.y.toFixed(1))
+  const ax=f.x*10-4840,az=f.y*10-3080,top=squash(f.top)+.15,base=squash(f.base),drop=top-base
+  const dir=[f.dir[0],0,f.dir[1]],side=[-f.dir[1],0,f.dir[0]],W=max(2.5,f.hw*10*1.7)
+  const spume=rgb(0xdcecf2)
+  const at=(u,t)=>{
+   let out=.4+drop*(.1+.03*sin(u*.7))*Math.sqrt(t)+.4*sin(u*1.3)*t
+   return add(add([ax,top-drop*t**1.15,az],mul(side,u*(1+.15*t))),mul(dir,out))
+  }
+  const cols=max(4,Math.round(W/1.1)),segs=max(5,min(14,Math.round(drop/2.5)))
+  let prev=null
+  for(let c=0;c<=cols;c++){
+   let u=(c/cols-.5)*W,line=Array.from({length:segs+1},(_,s)=>at(u,s/segs))
+   let col=blend(rgb(0x5a7680),rgb(0xc8dde0),clamp(.45+.3*sin(u*1.7)+.25*rnd()))
+   if(prev)for(let s=1;s<=segs;s++)quad(prev[s-1],line[s-1],line[s],prev[s],blend(col,spume,s>segs-2?.5:s<2?.35:0),5)
+   prev=line
+  }
+  const froth=(p,r,h)=>{
+   let ring=[]
+   for(let a=0;a<6;a++){let t=tau*a/6+rnd();ring.push(add(p,[cos(t)*r,h*.4,sin(t)*r]))}
+   for(let j=0;j<6;j++)tri(add(p,[0,h,0]),ring[j],ring[(j+1)%6],spume,6)
+  }
+  for(let i=0;i<cols*2;i++)froth(add(at((rnd()-.5)*W,0),mul(dir,-.8*rnd())),.15+rnd()*.35,.1+rnd()*.15)
+  let pool=add([ax,base,az],mul(dir,1.5+drop*.16))
+  for(let i=0;i<12+W*5;i++){let a=rnd()*tau,r=Math.sqrt(rnd())*(W*.6+2);froth(add(pool,[cos(a)*r,.04,sin(a)*r]),.25+rnd()*.8,.12+rnd()*.35)}
+  // A breath of mist over the bigger ones.
+  for(let i=0;i<min(14,drop*.5);i++){
+   let a=rnd()*tau,r=rnd()*W*.5,c=add(pool,[cos(a)*r,1+rnd()*drop*.12,sin(a)*r]),s=.4+rnd()*1.1,ring=[]
+   for(let k=0;k<7;k++){let t=k*tau/7;ring.push(add(c,[cos(t)*s,(rnd()-.5)*s*.4,sin(t)*s]))}
+   for(let k=0;k<7;k++)tri(ring[k],ring[(k+1)%7],add(c,[0,s*.5,0]),rgb(0xe2eef2),6)
+  }
+  // The lip's rock on either side, and rock at the foot.
+  for(let sd of [-1,1]){
+   for(let i=0;i<3;i++){let p=add(at(sd*(W/2+.6+rnd()*1.5),i*.3),mul(dir,-1-rnd()*2));obstacles.push(rockLump(p,1.4+rnd()*2.2+drop*.05,blend(rgb(0x55525c),rgb(0x7d7880),rnd()),rnd,.85))}
+   obstacles.push(rockLump(add(pool,add(mul(side,sd*(W*.6+1.5+rnd()*2)),[0,.2,0])),1+rnd()*2,rgb(0x625d66),rnd,.8))
+  }
+  if(count+4000>data.length)finish()
+ }
+}

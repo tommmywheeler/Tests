@@ -81,7 +81,7 @@ assert(pack.quarry===prey&&prey.fear>0)
  herds.clear();devSpawn('deer',3)
  let h=[...herds.values()].find(h=>String(h.slot).startsWith('dev')),m=h.members[0]
  flight=true;senses(h);h.water=.15
- let [key,b]=[...watering.entries()].find(([key,b])=>hypot(b.b[0]-x,b.b[1]-z)<220)
+ let [key,b]=[...watering.entries()].sort((p,q)=>hypot(p[1].b[0]-x,p[1].b[1]-z)-hypot(q[1].b[0]-x,q[1].b[1]-z))[0]
  let path=trailLines[hubLines.get(key)[0]].pts
  for(let n of h.members){[n.x,n.z]=path[max(0,path.length-12)];n.y=groundY(n.x,n.z)}
  let allDrank=0
@@ -156,7 +156,7 @@ assert(pack.quarry===prey&&prey.fear>0)
  // Footpaths join the places; beds are found and slept in.
  console.log('paths',PATHS.lines.length,'total km',(PATHS.lines.reduce((a,L)=>a+L.length*4,0)/1000).toFixed(1))
  assert(PATHS.lines.length>10)
- visit(spots.findIndex(s=>s[4]==='Heartlands'));herds.clear();refreshDetails(true);flight=true
+ runCommand('/tp 1150 2350');herds.clear();refreshDetails(true);flight=true
  let beds=bedsNear(x,z,400);console.log('beds near',beds.length,beds.map(b=>b.cover).join(','))
  assert(beds.length>3)
  devSpawn('bison',4);let bh=[...herds.values()].find(h=>String(h.slot).startsWith('dev'));senses(bh);bh.water=bh.food=1
@@ -218,7 +218,7 @@ assert(pack.quarry===prey&&prey.fear>0)
   assert(VILLAGE.ready&&VILLAGE.parts.length&&VILLAGE.solid.length>15,'village built')
   assert(hypot(VILLAGE.u-160,VILLAGE.v-1920)<950,'village placed')
   assert(PATH_CENTRE[0]===VILLAGE.u,'paths meet at the village')
-  let b=VILLAGE.solid[VILLAGE.solid.length-3];assert(villageBlocked(b.u,b.v)&&!villageBlocked(VILLAGE.u+20,VILLAGE.v+.5),'village collisions')
+  assert(VILLAGE.solid.some(b=>!b.room&&villageBlocked(b.u,b.v))&&[...Array(36)].some((_,i)=>!villageBlocked(VILLAGE.u+20*Math.cos(i/5.7),VILLAGE.v+20*Math.sin(i/5.7))),'village collisions')
   assert(!inRange(SPECIES.deer,VILLAGE.u+10,VILLAGE.v),'animals kept out')
   // The places and their people, all on the footpaths.
   assert(PLACES.length===PLACE_DEFS.length&&PLACES.every(p=>p.ready),'places '+PLACES.map(p=>p.id))

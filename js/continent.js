@@ -1,14 +1,14 @@
 // The original valley is a finer inset in a 16 metre grid. Keep the same
 // diagonal in the renderer and collision sampler. Heights include the bed.
 const outside=(x,z)=>max(abs(x),abs(z))>1088
-const gridW=641,gridH=641,ox=-4960,oz=-3200
+const gridW=16*Math.ceil((MAPW+240)/256)+1,gridH=gridW,ox=MAPX0-120,oz=MAPZ0-120
 const relief=new Float32Array(gridW*gridH),levelGrid=new Float32Array(relief.length)
 function zone(x,z){
- const i=Math.round(clamp((4840+x)/10000)*(atlas.N-1)),j=Math.round(clamp((3080+z)/10000)*(atlas.N-1))
+ const i=Math.round(clamp((x-MAPX0)/MAPW)*(atlas.N-1)),j=Math.round(clamp((z-MAPZ0)/MAPW)*(atlas.N-1))
  return atlas.bio[j*atlas.N+i]
 }
 function gridY(x,z,g){
- let u=min(639.999,max(0,(x-ox)/16)),v=min(639.999,max(0,(z-oz)/16))
+ let u=min(gridW-1.001,max(0,(x-ox)/16)),v=min(gridH-1.001,max(0,(z-oz)/16))
  let i=floor(u),j=floor(v),k=j*gridW+i
  u-=i;v-=j
  return u+v<=1?g[k]*(1-u-v)+u*g[k+1]+v*g[k+gridW]:
@@ -43,7 +43,7 @@ const squash=v=>v-.56*max(0,v-210)
 // waterfall remain anchored to the hydrology grid. Never mutate the atlas.
 const landSurface=(()=>{
  const {N,h,waterEdge,shore}=atlas,field=h.map(squash)
- const run=10000/(N-1)*1.65
+ const run=atlas.d*10*1.65
  for(let dir of [1,-1,1,-1]){
   for(let i=1;i<N-1;i++)for(let j=1;j<N-1;j++){
    let k=dir===1?i*N+j:field.length-1-i*N-j
@@ -136,7 +136,7 @@ const riverEdge=atlas.waterEdge.slice(),riverLevel=atlas.level.slice()
   let st=[k],cells=[];seen[k]=1
   while(st.length){let c=st.pop();cells.push(c);let i=c%N,j=(c-i)/N;for(let [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){let u=i+a,v=j+b;if(u<0||v<0||u>=N||v>=N)continue;let m=v*N+u;if(wet(m)&&!seen[m]&&atlas.shore[m]>0){seen[m]=1;st.push(m)}}}
   if(cells.length>6)continue
-  let i=k%N,j=(k-i)/N,cell=10000/(N-1)
+  let i=k%N,j=(k-i)/N,cell=atlas.d*10
   let slope=i>0&&j>0&&i<N-1&&j<N-1?hypot(L(k+1)-L(k-1),L(k+N)-L(k-N))/(2*cell):0
   if(slope<.18)continue
   for(let c of cells){riverEdge[c]=30;riverLevel[c]=-100;dried++}
@@ -171,9 +171,9 @@ const RIVER_FIX={
  extend:[[4431,-775,4585,-805]],       // v2.73: this river ran out 20 m short; carry it on into the inlet
 }
 ;(()=>{
- const {N}=atlas,n=N*N,cellA=1000/(N-1),cellM=cellA*10,unsq=m=>m<=210?m:(m-117.6)/.44
+ const {N}=atlas,n=N*N,cellA=atlas.d,O=atlas.off,cellM=cellA*10,unsq=m=>m<=210?m:(m-117.6)/.44
  const wet=k=>riverEdge[k]<0&&riverLevel[k]>-50
- const kOf=(u,v)=>{let i=Math.round(u/cellA),j=Math.round(v/cellA);return i<0||j<0||i>=N||j>=N?-1:j*N+i}
+ const kOf=(u,v)=>{let i=Math.round((u-O)/cellA),j=Math.round((v-O)/cellA);return i<0||j<0||i>=N||j>=N?-1:j*N+i}
  const land=(u,v)=>sample(u*10-4840,v*10-3080,landSurface)
  // Places by hand.
  for(let [x,z,r] of RIVER_FIX.dry){let u=(x+4840)/10,v=(z+3080)/10,R=r/10/cellA+1;for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++){if(hypot(a,b)*cellM>r)continue;let k=kOf(u+a*cellA,v+b*cellA);if(k>=0&&wet(k)){riverEdge[k]=30;riverLevel[k]=-100}}}
@@ -223,10 +223,10 @@ const RIVER_FIX={
   let k=kOf(S[0],S[1]);if(k>=0&&(wet(k)||wet(k+1)||wet(k-1)||wet(k+N)||wet(k-N)))continue
   // A lake within 450 m: run out of it, unless it's the lake this river flows into (v2.73: that made
   // loops near X -2300, a river running out of a lake and straight back in, level with the lake's top).
-  let E=L[L.length-1],drains=lk=>lk.edge.some(c=>hypot((c%N)*cellA-E[0],floor(c/N)*cellA-E[1])<30)
+  let E=L[L.length-1],drains=lk=>lk.edge.some(c=>hypot(((c%N)*cellA+O)-E[0],(floor(c/N)*cellA+O)-E[1])<30)
   let best=null,bd=45,want=RIVER_FIX.connect.find(([x,z])=>hypot((x+4840)/10-S[0],(z+3080)/10-S[1])<6)
-  if(want){let tu=(want[2]+4840)/10,tv=(want[3]+3080)/10,bt=1e9;for(let lk of lakes)for(let c of lk.edge){let u=(c%N)*cellA,v=floor(c/N)*cellA,d=hypot(u-tu,v-tv)+.3*hypot(u-S[0],v-S[1]);if(d<bt){bt=d;best=[u,v,lk.level]}}}
-  else for(let lk of lakes){if(lk.size<20||drains(lk))continue;for(let c of lk.edge){let u=(c%N)*cellA,v=floor(c/N)*cellA,d=hypot(u-S[0],v-S[1]);if(d<bd){bd=d;best=[u,v,lk.level]}}}
+  if(want){let tu=(want[2]+4840)/10,tv=(want[3]+3080)/10,bt=1e9;for(let lk of lakes)for(let c of lk.edge){let u=((c%N)*cellA+O),v=(floor(c/N)*cellA+O),d=hypot(u-tu,v-tv)+.3*hypot(u-S[0],v-S[1]);if(d<bt){bt=d;best=[u,v,lk.level]}}}
+  else for(let lk of lakes){if(lk.size<20||drains(lk))continue;for(let c of lk.edge){let u=((c%N)*cellA+O),v=(floor(c/N)*cellA+O),d=hypot(u-S[0],v-S[1]);if(d<bd){bd=d;best=[u,v,lk.level]}}}
   if(best){
    let pts=meander([best[0],best[1]],[S[0],S[1]],1,1.5),top=max(c0,best[2]),line=[]
    pts.forEach((p,i)=>{let t=i/(pts.length-1);line.push([p[0],p[1],mix(top,c0,t),mix(w0*.7,w0*.45,t)])})
@@ -312,7 +312,8 @@ function riverCarve(x,z,h,w,open){
 // steeply on rock spurs and gullies (the same ridged rock as the rest of the range) until it meets the
 // mountain it stands on. A knife-edge arête runs east to the long ridge; two lesser fingers stand west and
 // south-east. The path down is cut into the faces as a ledge (summitpath.js).
-const crown={u:99,v:-1435,g:789}
+// v2.77: moved 2.2 km north onto the third row of the ranges, deep in the mountains (it was at 99,-1435).
+const crown={u:400,v:-3670,g:840}
 function crestZ(dx){return crown.v+4*sin(dx/19)-.1*dx}
 // Signed distance (m) from the flat at the top of the peak.
 function perchDist(a,b){
@@ -416,7 +417,7 @@ function terrainNode(x,z,step=16){
  }
  if(edge>240&&coast>3){
   // Lakes and the sea keep their own water; the grid's rivers give way to the carved ones.
-  let u=Math.round((4840+x)/10/atlas.d),v=Math.round((3080+z)/10/atlas.d),k=min(atlas.N-1,max(0,v))*atlas.N+min(atlas.N-1,max(0,u))
+  let u=Math.round(((4840+x)/10-atlas.off)/atlas.d),v=Math.round(((3080+z)/10-atlas.off)/atlas.d),k=min(atlas.N-1,max(0,v))*atlas.N+min(atlas.N-1,max(0,u))
   ;[h,water]=riverCarve(x,z,h,water,atlas.mask[k]===2||coast<25)
  }
  // The mountain path is cut down into dry ground: take the hidden water table down with it, or the cut
@@ -457,8 +458,8 @@ function* continent(){
   if(!(j%6))yield
  }
  // Directly upload each region to bound temporary memory.
- for(let j=0;j<640;j+=16){
-  for(let i=0;i<640;i+=16){
+ for(let j=0;j<gridH-1;j+=16){
+  for(let i=0;i<gridW-1;i+=16){
    let cx=ox+i*16+128,cz=oz+j*16+128
    if(max(abs(cx),abs(cz))<=960)continue
    let water=[],low=Infinity,high=-Infinity

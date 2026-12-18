@@ -23,7 +23,7 @@ function miniBase(){
  // Footpaths in pale earth.
  c.lineCap='round';c.lineJoin='round'
  c.strokeStyle='#d8c49a';c.lineWidth=.9
- for(let line of PATHS.lines){c.beginPath();line.forEach((p,n)=>{let px=(p[0]+4840)/MPX()+.5,py=(p[1]+3080)/MPX()+.5;n?c.lineTo(px,py):c.moveTo(px,py)});c.stroke()}
+ for(let line of PATHS.lines){c.beginPath();line.forEach((p,n)=>{let px=(p[0]-MAPX0)/MPX()+.5,py=(p[1]-MAPZ0)/MPX()+.5;n?c.lineTo(px,py):c.moveTo(px,py)});c.stroke()}
  MINI.img=img
  return img
 }
@@ -52,7 +52,7 @@ function drawMinimap(){
  c.rotate(-yaw)
  // One atlas pixel is a grid cell (about 13 m), centred on its sample.
  c.save();let ps=k*MPX();c.scale(ps,ps);c.imageSmoothingEnabled=true
- c.drawImage(miniBase(),-(x+4840)/MPX()-.5,-(z+3080)/MPX()-.5)
+ c.drawImage(miniBase(),-(x-MAPX0)/MPX()-.5,-(z-MAPZ0)/MPX()-.5)
  c.restore()
  const P=(u,v)=>[(u-x)*k,(v-z)*k]
  // Game trails near you, faint.

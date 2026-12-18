@@ -45,7 +45,7 @@ const COMMANDS={
  tp:['<x> <z> | <place>','Teleport to coordinates, a viewpoint or the village',a=>{
   if(!a.length)return say('Usage: /tp 200 -400  or  /tp thunder falls')
   let u=parseFloat(a[0]),v=parseFloat(a[1])
-  if(isFinite(u)&&isFinite(v)){x=clamp((u+4800)/9920)*9920-4800;z=clamp((v+3040)/9920)*9920-3040;y=floorY(x,z);vy=0;refreshDetails(true);return say('Teleported to '+Math.round(x)+', '+Math.round(z))}
+  if(isFinite(u)&&isFinite(v)){x=clamp((u-MAPX0-40)/(MAPW-80))*(MAPW-80)+MAPX0+40;z=clamp((v-MAPZ0-40)/(MAPW-80))*(MAPW-80)+MAPZ0+40;y=floorY(x,z);vy=0;refreshDetails(true);return say('Teleported to '+Math.round(x)+', '+Math.round(z))}
   let q=a.join(' ').toLowerCase()
   if(/spawn|birchwater|lake/.test(q)){visit(0);return say('Teleported to Birchwater, where you start')}
   if(/village|hollowmere|market|town|home/.test(q)){goHome();return say('Teleported to '+VILLAGE.name)}
