@@ -119,14 +119,18 @@ at about 10 m on the trunk river. The ranges grow clearly from foothills to the 
   - Water pooling on a river over `riverKm2` (3 km²) with no basin is a pit left by the rescale: it is
     **filled flat into the bed** (the flat floor rule 4 wants), never a lake. The same goes for specks under 18
     cells.
-  - The only hand-placed lake is Frostgate's, at the foot of the Three Fingers. The Hollowmere mere was
-    removed because it sat on the river.
-  - Result: 47 basins, ~11 km² of water, mostly a lake district east of Hollowmere, plus some in the
-    western hills and foothills.
+  - **Placement (the user rejected clumped lakes):** a natural mix of **one large lake**, a few medium ones and
+    many small ones, scattered over the whole land.
+    - The large lake (r 150 units ≈ 1.5 km) is put on the flattest spot (lowest relief) in a search box away
+      from the main river. It lands in the western hills.
+    - Kettles and tarns come from a jittered grid (170 units, 60% of squares filled, at most one per square),
+      so they spread evenly instead of clumping where the rules happen to pass.
+    - Radius = 18 + 55·x^2.2, so most are small. Depth = 12 + 0.55·r m.
+    - Frostgate's lake at the foot of the Three Fingers is the only hand-placed one; the Hollowmere mere was
+      removed because it sat on the river.
+  - Result: 43 basins, ~14 km² of water.
   Still to improve:
-  - The rims show as dark rings in the hillshade; make them irregular, or only raise the outlet side.
-  - Few lakes in the northern foothills, because the relief there is deep. Find benches (low slope, low
-    drainage) instead of random points.
+  - Faint rims show in the hillshade; make them irregular, or only raise the outlet side.
   - Frostgate's lake is small.
   - In the port, pass these basins to the game's own lake pipeline (`level`, `waterEdge` in generate()).
 

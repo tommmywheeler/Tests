@@ -206,31 +206,57 @@ for(let k=0;k<size;k++)if(land[k]){
 // the ground) is lake, with its surface at the spill level.
 // RULE (user): no lakes on the main river or on any sizeable river. Lakes sit between the rivers, on the
 // interfluves and benches, each with only a small outflow stream.
-//   LAKES.fixed: hand-placed lakes [u, v, radius units, depth m]. Frostgate's lake at the foot of the Three
-//                Fingers, a mere by Hollowmere on the river.
-//   LAKES.kettles: scattered kettle lakes in the lake district (foothills and hills), fewer in the lowland.
+// Sizes follow nature: many small tarns and kettles, a few medium lakes, ONE large lake.
+//   LAKES.fixed:  hand-placed lakes [u, v, radius units, depth m]: Frostgate's lake at the foot of the Three Fingers.
+//   LAKES.big:    the one large lake. It's placed automatically on the flattest spot in its search box
+//                 (lowest relief across the disk), away from the main river.
+//   LAKES.grid:   the kettles are scattered by a jittered grid (at most one per grid square, some squares
+//                 left empty), so they spread over the whole land instead of clumping where the rules happen
+//                 to pass. Radius r = r0 + r1·x^rPow (x uniform), so most lakes are small.
 // The start-valley inset (INSET in world.js) is kept free of basins.
-const LAKES={fixed:[[790,-500,65,55]],kettles:46,band:[-430,1150],u:[-120,1120],r:[22,65],depth:[15,40],rim:.6,
+const LAKES={fixed:[[790,-500,60,50]],
+ big:{r:150,depth:45,box:[-100,1050,-380,350],step:25,maxRiverKm2:30},
+ grid:{step:170,fill:.6,tries:20,u:[-150,1150],v:[-580,1250]},
+ r0:18,r1:55,rPow:2.2,depth:[12,.55],   // depth = depth[0] + depth[1]·r  (metres)
+ rim:.45,
  maxRiverKm2:4,     // a kettle may not sit on any stream draining more than this
  corridorGap:160,   // nor within this many units of the main-river corridor
  riverKm2:3,        // water that pools on a river this big is a rescale pit: filled flat into the bed, not a lake
- minCells:18}
+ minCells:6}
 const INSET=[375.2,592.8,199.2,416.8]
 // largest drainage (km²) of any cell within radius r of (u, v)
 function riverNear(u,v,r){const i0=Math.round((u-OFF)/D),j0=Math.round((v-OFF)/D),rc=Math.ceil(r/D);let m=0
  for(let j=j0-rc;j<=j0+rc;j++)for(let i=i0-rc;i<=i0+rc;i++){if(i<0||j<0||i>=N||j>=N)continue;m=Math.max(m,area[j*N+i])}
  return m*D*D/1e4}
-const bowls=[...LAKES.fixed], lr=random(SEED+'lakes')
-for(let t=0;bowls.length<LAKES.fixed.length+LAKES.kettles&&t<2000;t++){
- // more kettles further north: v drawn with a bias towards the foothills
- const v=mix(LAKES.band[0],LAKES.band[1],Math.pow(lr(),1.6)),u=mix(LAKES.u[0],LAKES.u[1],lr())
- const r=mix(LAKES.r[0],LAKES.r[1],lr()),dep=mix(LAKES.depth[0],LAKES.depth[1],lr())
- if(u>INSET[0]-r-30&&u<INSET[1]+r+30&&v>INSET[2]-r-30&&v<INSET[3]+r+30)continue
- if(coast(u,v)<r+60)continue
- if(segDist(u,v,TGT.corridor.pts)<LAKES.corridorGap+r)continue
- if(riverNear(u,v,r*1.4)>LAKES.maxRiverKm2)continue
- if(bowls.some(([bu,bv,br])=>Math.hypot(u-bu,v-bv)<(br+r)*1.6))continue
- bowls.push([u,v,r,dep])
+// relief (max − min world height) across a disk: low relief = a natural flat for a big lake
+function reliefAt(u,v,r){const i0=Math.round((u-OFF)/D),j0=Math.round((v-OFF)/D),rc=Math.ceil(r/D);let lo=1e9,hi=-1e9
+ for(let j=j0-rc;j<=j0+rc;j++)for(let i=i0-rc;i<=i0+rc;i++){if((i-i0)**2+(j-j0)**2>rc*rc)continue;const k=j*N+i
+  if(!land[k])return 1e9;lo=Math.min(lo,W[k]);hi=Math.max(hi,W[k])}
+ return hi-lo}
+const nearInset=(u,v,r)=>u>INSET[0]-r-30&&u<INSET[1]+r+30&&v>INSET[2]-r-30&&v<INSET[3]+r+30
+const lr=random(SEED+'lakes'), bowls=[]
+// 1. the one large lake
+{const B=LAKES.big;let best=null,bv=1e9
+ for(let v=B.box[2];v<=B.box[3];v+=B.step)for(let u=B.box[0];u<=B.box[1];u+=B.step){
+  if(nearInset(u,v,B.r)||coast(u,v)<B.r+120||segDist(u,v,TGT.corridor.pts)<LAKES.corridorGap+B.r)continue
+  if(riverNear(u,v,B.r)>B.maxRiverKm2)continue
+  const rel=reliefAt(u,v,B.r);if(rel<bv){bv=rel;best=[u,v,B.r,B.depth]}}
+ if(best)bowls.push(best)}
+// 2. hand-placed
+bowls.push(...LAKES.fixed)
+// 3. scattered kettles and tarns
+const G=LAKES.grid
+for(let gv=G.v[0];gv<G.v[1];gv+=G.step)for(let gu=G.u[0];gu<G.u[1];gu+=G.step){
+ if(lr()>G.fill)continue
+ for(let t=0;t<G.tries;t++){
+  const u=gu+lr()*G.step,v=gv+lr()*G.step
+  const r=LAKES.r0+LAKES.r1*Math.pow(lr(),LAKES.rPow),dep=LAKES.depth[0]+LAKES.depth[1]*r
+  if(nearInset(u,v,r)||coast(u,v)<r+60)continue
+  if(segDist(u,v,TGT.corridor.pts)<LAKES.corridorGap+r)continue
+  if(riverNear(u,v,r*1.4)>LAKES.maxRiverKm2)continue
+  if(bowls.some(([bu,bv,br])=>Math.hypot(u-bu,v-bv)<(br+r)*1.6+40))continue
+  bowls.push([u,v,r,dep]);break
+ }
 }
 const inBowl=new Uint8Array(size)
 for(const [bu,bv,br,bd] of bowls){
