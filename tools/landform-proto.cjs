@@ -184,7 +184,9 @@ for(let o=no-1;o>=0;o--){const k=order[o];area[k]+=1;const r=rcv[k];if(r!==k&&la
 // world = T · h / smoothMax(h). The local max uses a square window of radius R cells, then a box blur, so
 // a ridge reaches about its target height and the valley floors keep the eroded fraction of it.
 // rel: how much of the eroded relief is kept — all of it in the ranges, half in the lowland plains.
-const SCALE={R:12,blur:5,relLow:.5,relFrom:90,relTo:420}
+// relHigh < 1 keeps the mountain valley floors high (about 40% of the ridge height, like the Rockies) instead of
+// cutting them to sea level, so the ranges carry snow above their valleys.
+const SCALE={R:12,blur:5,relLow:.5,relHigh:.6,relFrom:90,relTo:420}
 function maxFilter(a,r){const t=new Float32Array(size),o=new Float32Array(size)
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){let m=0;for(let d=Math.max(0,i-r);d<=Math.min(N-1,i+r);d++)m=Math.max(m,a[j*N+d]);t[j*N+i]=m}
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){let m=0;for(let d=Math.max(0,j-r);d<=Math.min(N-1,j+r);d++)m=Math.max(m,t[d*N+i]);o[j*N+i]=m}
@@ -196,7 +198,7 @@ function boxBlur(a,r){const t=new Float32Array(size),o=new Float32Array(size)
 const lmax=boxBlur(maxFilter(h,SCALE.R),SCALE.blur), Tb=boxBlur(T,4)
 const W=new Float32Array(size)   // final WORLD metres
 for(let k=0;k<size;k++)if(land[k]){
- const ratio=Math.min(1.15,h[k]/Math.max(lmax[k],1e-6)),rel=mix(SCALE.relLow,1,smooth(SCALE.relFrom,SCALE.relTo,Tb[k]))
+ const ratio=Math.min(1.15,h[k]/Math.max(lmax[k],1e-6)),rel=mix(SCALE.relLow,SCALE.relHigh,smooth(SCALE.relFrom,SCALE.relTo,Tb[k]))
  W[k]=Math.max(.5,Tb[k]*(1-rel*(1-ratio)))}
 
 
@@ -352,7 +354,10 @@ const Bi=Object.fromEntries(BIOMES.map(b=>[b.key,b.id]))
 // band edges in map v, north → south: 1 cold north (mountains, taiga, tundra) | 2 boreal | 3 highland hills |
 // 4 temperate core | 5 warm temperate (autumn woods, savanna) | 6 wet margin | 7 rainforest
 const BANDS2=[-380,-60,250,800,1060,1200], BAND_WARP=420, SLOPE_K=1.6
-const SNOW=[0,560,600,620,660,700,9e9,9e9]     // snow line by band (atlas metres)
+// Snow line in WORLD metres (user: the mountains must be snow-capped). It is ~340 m on the front ranges and drops
+// to ~260 m by the fjord coast, so every range wears snow on its upper slopes and ridges, the Three Fingers
+// most of all. No snow south of SNOW.south.
+const SNOW={front:340,coast:260,from:-450,to:-800,noise:35,south:-300}
 const vn2=noiseField(random(SEED+'lands')),vb=(x,y)=>vn2(x,y)+.5*vn2(2.03*x,2.03*y)+.25*vn2(4.1*x,4.1*y)
 const atlasH=w=>w<=210?w:210+(w-210)/.44
 // distance (cells) to the sea and to fresh water, by BFS
@@ -376,7 +381,7 @@ for(let k=0;k<size;k++){
  let b
  if(band>=6&&shore<14+8*m1&&hk<10&&m2>-.3)b=Bi.mangrove
  else if(shore<9+5*m1)b=Bi.beach
- else if(hk>SNOW[band]+45*m2)b=Bi.snow
+ else if(y<SNOW.south&&W[k]>mix(SNOW.front,SNOW.coast,smooth(SNOW.from,SNOW.to,y))+SNOW.noise*m2)b=Bi.snow
  else if(hk>430||s>.62)b=Bi.mountain
  else if(band===1)b=hk>170+40*m1?Bi.tundra:m1>-.15?Bi.taiga:Bi.tundra
  else if(band===2)b=wet>.55&&s<.15&&m2>.1?Bi.wetland:m2>.5?Bi.meadow:m1<-.22?Bi.mixed:m1>.42||hk>280?Bi.taiga:Bi.conifer

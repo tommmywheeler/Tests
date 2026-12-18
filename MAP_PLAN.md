@@ -86,7 +86,7 @@ the heights at Hollowmere and Tamarind.
 COAST  {cx:500, cy:470, hw:1220, hh:1330, round:600, warp:260, amp:260, lobe:320, fjordFrom:-600, fjordAmp:520}
        fjord term: ridged(u/70, v/300) − .5, ×3.2
 EROS   {steps:150, K:.05, m:.45, dt:2, upl:1, diff:.01}
-SCALE  {R:12, blur:5, relLow:.5, relFrom:90, relTo:420}
+SCALE  {R:12, blur:5, relLow:.5, relHigh:.6, relFrom:90, relTo:420}
 ```
 The key lesson: with K ≈ 0.005 the landscape never reaches equilibrium and just copies the uplift (smooth,
 no valleys). K 0.05 with dt 2 gives proper dendritic valleys and sharp ridges within 150 steps. Diffusion
@@ -149,6 +149,13 @@ the same biome keys and map colours.
 - Shares of the land: temperate middle **67%**, mountain + snow + tundra **12%**, rainforest group **14%**
   (the brief wanted mountains and rainforest at ~15–20% each; the mountain band is kept shallow by the user's
   rule 1).
+- **Snow (the user insisted the mountains be snow-capped):** the snow line is in **world metres**, not the
+  game's per-band atlas values. It is 340 m on the front ranges, falling to 260 m by the fjord coast
+  (`SNOW`), and there is no snow south of v −300. For this to work the mountain valley floors had to be raised:
+  the rescale keeps only 60% of the eroded relief in the ranges (`SCALE.relHigh`). Before, the valleys were
+  cut almost to sea level and the deep-range median was ~140 m, so nothing but the Three Fingers reached the
+  snow. Now every range has white tops above grey rock. Keep this in the port; check that the game's own
+  snow rendering (`snowLine` in generate()) is replaced to match.
 - **Not ported yet:** the south-west specials (cordillera, páramo, high desert, salt flat, tepuis), because the
   new map has no cordillera. Decide with the user where those go. `ridge` is replaced by slope alone.
 
