@@ -199,6 +199,52 @@ for(let k=0;k<size;k++)if(land[k]){
  const ratio=Math.min(1.15,h[k]/Math.max(lmax[k],1e-6)),rel=mix(SCALE.relLow,1,smooth(SCALE.relFrom,SCALE.relTo,Tb[k]))
  W[k]=Math.max(.5,Tb[k]*(1-rel*(1-ratio)))}
 
+
+// ---------- 4b. lakes ----------
+// Erosion fills every pit (the flood needs water to drain), so there are no lakes in W yet. Here we press
+// basins into the finished heights and then flood W from the sea: wherever water would pool (spill level above
+// the ground) is lake, with its surface at the spill level.
+//   LAKES.fixed: hand-placed lakes [u, v, radius units, depth m]. Frostgate's lake at the foot of the Three
+//                Fingers, a mere by Hollowmere on the river.
+//   LAKES.kettles: scattered kettle lakes in the lake district (foothills and hills), fewer in the lowland.
+// The start-valley inset (INSET in world.js) is kept free of basins.
+const LAKES={fixed:[[790,-500,65,55],[545,455,45,16]],kettles:46,band:[-430,1150],r:[20,60],depth:[10,30],minCells:18}
+const INSET=[375.2,592.8,199.2,416.8]
+const bowls=[...LAKES.fixed], lr=random(SEED+'lakes')
+for(let t=0;bowls.length<LAKES.fixed.length+LAKES.kettles&&t<2000;t++){
+ // more kettles further north: v drawn with a bias towards the foothills
+ const v=mix(LAKES.band[0],LAKES.band[1],Math.pow(lr(),1.6)),u=mix(150,850,lr())
+ const r=mix(LAKES.r[0],LAKES.r[1],lr()),dep=mix(LAKES.depth[0],LAKES.depth[1],lr())
+ if(u>INSET[0]-r-30&&u<INSET[1]+r+30&&v>INSET[2]-r-30&&v<INSET[3]+r+30)continue
+ if(coast(u,v)<r+60)continue
+ bowls.push([u,v,r,dep])
+}
+for(const [bu,bv,br,bd] of bowls){
+ const i0=Math.round((bu-OFF)/D),j0=Math.round((bv-OFF)/D),rc=Math.ceil(br*1.3/D)
+ for(let j=j0-rc;j<=j0+rc;j++)for(let i=i0-rc;i<=i0+rc;i++){const k=j*N+i;if(!land[k])continue
+  // a slightly irregular bowl: noise on the radius
+  const d=Math.hypot(U(i)-bu,U(j)-bv)/(br*(1+.25*n(U(i)/25+bu,U(j)/25)))
+  if(d<1)W[k]=Math.max(.5,W[k]-bd*(1-d*d)**2)}
+}
+// flood W from the sea: lake depth = spill level − ground
+const lake=new Float32Array(size)
+{for(let k=0;k<size;k++){filled[k]=land[k]?W[k]:0;seen[k]=land[k]?0:1}
+ hn=0
+ for(let k=0;k<size;k++)if(land[k]){const i=k%N,j=(k/N)|0
+  for(const [di,dj] of nb){if(!land[(j+dj)*N+i+di]){seen[k]=1;hpush(k);break}}}
+ while(hn){const k=hpop(),i=k%N,j=(k/N)|0
+  for(const [di,dj] of nb){const q=(j+dj)*N+i+di;if(seen[q])continue;seen[q]=1
+   if(filled[q]<filled[k])filled[q]=filled[k];hpush(q)}}
+ for(let k=0;k<size;k++)if(land[k])lake[k]=filled[k]-W[k]}
+// drop specks: water patches under LAKES.minCells cells (~0.1 km²) are pits left by the rescale along river
+// beds, not lakes. They stay land (the port should fill them into the river bed instead).
+{const lab=new Int32Array(size).fill(-1),stack=[]
+ for(let k=0;k<size;k++)if(lake[k]>.5&&lab[k]<0){const cells=[];stack.push(k);lab[k]=k
+  while(stack.length){const c=stack.pop();cells.push(c);const i=c%N,j=(c/N)|0
+   for(const [di,dj] of nb){const q=(j+dj)*N+i+di;if(lake[q]>.5&&lab[q]<0){lab[q]=k;stack.push(q)}}}
+  if(cells.length<LAKES.minCells)for(const c of cells)lake[c]=0}}
+let nlakeCells=0,nlakes=0;for(let k=0;k<size;k++)if(lake[k]>.5)nlakeCells++
+
 // ---------- stats ----------
 let wmax=0,km=0;for(let k=0;k<size;k++)if(W[k]>wmax){wmax=W[k];km=k}
 let nland=0;for(let k=0;k<size;k++)nland+=land[k]
@@ -208,6 +254,7 @@ let nm=0,nr=0;for(let k=0;k<size;k++)if(land[k]){if(Tb[k]>380)nm++;if(U((k/N)|0)
 const msec=Date.now()-t0
 console.log(`landform-proto: ${N}x${N}, ${EROS.steps} steps, ${(msec/1000).toFixed(1)} s`)
 console.log(`land ${(100*nland/size).toFixed(0)}% of canvas · highest ${wmax.toFixed(0)} m at (${U(km%N).toFixed(0)}, ${U((km/N)|0).toFixed(0)}) · Hollowmere ${at(500,500).toFixed(0)} m · Tamarind ${at(250,838).toFixed(0)} m`)
+console.log(`lakes: ${bowls.length} basins, ${(nlakeCells*D*D/1e4).toFixed(1)} km² of water`)
 console.log(`mountains ${(100*nm/nland).toFixed(0)}% of land · rainforest band ${(100*nr/nland).toFixed(0)}% of land`)
 
 // ---------- 5. preview PNG ----------
@@ -217,6 +264,7 @@ function col(w){for(let i=1;i<ramp.length;i++)if(w<=ramp[i][0]){const [a,ca]=ram
 for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i
  let c
  if(!land[k])c=[40,70,110]
+ else if(lake[k]>.5)c=[95,160,210]   // lakes
  else{
   // hillshade, light from the north-west; vertical exaggeration ×3 for a 75 m cell
   const gx=(W[k+1]-W[k-1])/(2*D*10)*3,gy=(W[k+N]-W[k-N])/(2*D*10)*3

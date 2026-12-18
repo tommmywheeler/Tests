@@ -108,7 +108,19 @@ at about 10 m on the trunk river. The ranges grow clearly from foothills to the 
   only ~5% of the land with target > 380 m, against the original 15–20% goal; the rainforest band is 18%.
   Settle this with the user before widening the band again. If more mountain area is wanted, extend it east–west
   or into the fjord coast, not southwards.
-- The interior lake districts (the `bowls` in generate()) aren't in the prototype.
+- **Lakes (added after the user asked "where are the lakes?").** Erosion's priority flood fills every pit, so
+  eroded terrain has no lakes. Step 4b presses basins into the finished heights: two hand-placed ones
+  (Frostgate's lake at the foot of the Three Fingers, a mere by Hollowmere), plus 46 seeded kettles in the
+  foothills and hills, kept out of the start-valley INSET. It then floods from the sea: wherever the spill level
+  is above the ground is lake. Patches under 18 cells are dropped as river-bed pits. Result: ~6.6 km² of water.
+  Still wrong:
+  - Many kettles in the hills drain away because the local relief is deeper than the bowl. Give each lake a rim
+    (raise the outlet), or place lakes only where the eroded terrain is already flat-bottomed.
+  - The rescale leaves pits along the main river, which become a long thin lake from Hollowmere to Tamarind.
+    For the canoe that can stay as a lake, or flatten it into the river profile (see design rules).
+  - Frostgate's lake comes out small; make it deeper or put it on a flatter bench.
+  - The game's own lake pipeline (`level`, `waterEdge` in generate()) should take over in the port. Pass it
+    these basins.
 
 ## Porting into the game
 
