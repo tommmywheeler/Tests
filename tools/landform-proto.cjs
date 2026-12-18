@@ -67,14 +67,14 @@ function coast(u,v){
 const TGT={
  low:70,                      // lowland round Hollowmere
  hills:[450,100,220],           // rolling hills ramp from v=450 to v=100, reaching 220 m
- foot:[120,-180,360],           // a build-up of taiga foothills from v=120 to v=-180, reaching 360 m
- front:[-180,-240,450],       // front ranges switch on: about 450 m
- deep:[-240,-720,800],        // and grow to ~800 m deep in the north: a DEEP band (~20% of the land), like the
+ foot:[220,-60,360],            // a build-up of taiga foothills from v=220 to v=-60, reaching 360 m
+ front:[-60,-120,460],        // front ranges switch on: about 450 m
+ deep:[-120,-650,820],        // and grow to ~800 m deep in the north: a DEEP band (~20% of the land), like the
                               // old map's layered northern ranges
- rows:{spacing:170,amp:.12,warp:140,from:-200},  // layered E–W rows of ranges with high valleys between them
+ rows:{spacing:170,amp:.12,warp:140,from:-80},  // layered E–W rows of ranges with high valleys between them
  massif:{u:790,v:-690,r:120,h:1180},   // the lone Three Fingers massif, highest point
  jungle:{from:1050,to:1300,h:260},     // southern jungle hills
- corridor:{w:90,depth:.75,pts:[[540,-170],[490,-60],[470,40],[480,150],[500,500],[380,690],[250,838],[190,1150],[120,1500],[30,1950]]},
+ corridor:{w:90,depth:.75,pts:[[540,-50],[495,30],[475,110],[480,150],[500,500],[380,690],[250,838],[190,1150],[120,1500],[30,1950]]},
  coastRamp:220                // heights ramp up over this many units from the shore
 }
 function segDist(u,v,pts){
@@ -207,6 +207,30 @@ for(let k=0;k<size;k++)if(land[k]){
  W[k]=Math.max(.5,Tb[k]*(1-rel*(1-ratio)))}
 
 
+// ---------- 4a. the canoe river (user's rules 3–5 in MAP_PLAN.md) ----------
+// The main river is the canoe route. From Hollowmere up to the foot of the mountains (CANOE.endV) its bed is
+// carved to a gentle, paddleable grade; where the terrain stands above that, the river runs in a gorge with
+// steep walls instead of going round. At the end, the natural bed is left higher: that step is the falls or
+// rapids where the canoe stops (the landing), and the walk to the hut begins.
+const CANOE={endV:-55,grade:2.2,channel:2.2,wall:3.2,wallH:70}  // grade m/km; channel/wall radii in cells
+const canoe=[]
+{const don=new Int32Array(size).fill(-1)   // largest donor of each cell
+ for(let k=0;k<size;k++)if(land[k]){const r=rcv[k];if(r!==k&&land[r]&&(don[r]<0||area[k]>area[don[r]]))don[r]=k}
+ const ix=(u,v)=>Math.round((v-OFF)/D)*N+Math.round((u-OFF)/D)
+ let k0=-1;for(let j=-6;j<=6;j++)for(let i=-6;i<=6;i++){const k=ix(500,500)+j*N+i;if(k0<0||area[k]>area[k0])k0=k}
+ let k=k0,len=0,bed0=W[k0]
+ while(k>=0&&U((k/N)|0)>CANOE.endV){canoe.push([k,bed0+CANOE.grade*len*10/1000]);const q=don[k];if(q<0)break
+  len+=Math.hypot(q%N-k%N,((q/N)|0)-((k/N)|0))*D;k=q}
+ // carve: the channel to the bed, walls rising steeply beside it (a gorge where the land is higher)
+ const R=Math.ceil(CANOE.wall)
+ for(const [c,bed] of canoe){const ci=c%N,cj=(c/N)|0
+  for(let dj=-R;dj<=R;dj++)for(let di=-R;di<=R;di++){const q=(cj+dj)*N+ci+di;if(!land[q])continue
+   const d=Math.hypot(di,dj);if(d>CANOE.wall)continue
+   const lim=d<=CANOE.channel?bed:bed+CANOE.wallH*((d-CANOE.channel)/(CANOE.wall-CANOE.channel))
+   if(W[q]>lim)W[q]=lim}}
+}
+const landing=canoe.length?canoe[canoe.length-1][0]:-1
+
 // ---------- 4b. lakes ----------
 // Erosion fills every pit (the flood needs water to drain), so there are no lakes in W yet. Here we press
 // basins into the finished heights and then flood W from the sea: wherever water would pool (spill level above
@@ -222,7 +246,7 @@ for(let k=0;k<size;k++)if(land[k]){
 //                 to pass. Radius r = r0 + r1·x^rPow (x uniform), so most lakes are small.
 // The start-valley inset (INSET in world.js) is kept free of basins.
 const LAKES={fixed:[[790,-500,60,50]],
- big:{r:150,depth:45,box:[-100,1050,-60,380],step:25,maxRiverKm2:30},
+ big:{r:150,depth:45,box:[-100,1050,80,400],step:25,maxRiverKm2:30},
  grid:{step:170,fill:.6,tries:20,u:[-150,1150],v:[-700,1050]},
  r0:18,r1:55,rPow:2.2,depth:[12,.55],   // depth = depth[0] + depth[1]·r  (metres)
  rim:.45,
@@ -308,6 +332,7 @@ let nm=0,nr=0;for(let k=0;k<size;k++)if(land[k]){if(Tb[k]>380)nm++;if(U((k/N)|0)
 const msec=Date.now()-t0
 console.log(`landform-proto: ${N}x${N}, ${EROS.steps} steps, ${(msec/1000).toFixed(1)} s`)
 console.log(`land ${(100*nland/size).toFixed(0)}% of canvas · highest ${wmax.toFixed(0)} m at (${U(km%N).toFixed(0)}, ${U((km/N)|0).toFixed(0)}) · Hollowmere ${at(500,500).toFixed(0)} m · Tamarind ${at(250,838).toFixed(0)} m`)
+console.log(`canoe: ${canoe.length} cells, ${(canoe.length*D*10/1000).toFixed(1)} km to the landing at (${U(landing%N)|0}, ${U((landing/N)|0)|0}), bed ${W[canoe[0][0]]|0} → ${W[landing]|0} m`)
 console.log(`lakes: ${bowls.length} basins, ${(nlakeCells*D*D/1e4).toFixed(1)} km² of water`)
 console.log(`mountains ${(100*nm/nland).toFixed(0)}% of land · rainforest band ${(100*nr/nland).toFixed(0)}% of land`)
 
@@ -332,6 +357,8 @@ function mix3(a,b,t){return a.map((x,i)=>x+(b[i]-x)*t)}
 // mark Hollowmere and Tamarind with small white squares
 for(const [u,v] of [[500,500],[250,838]]){const i=Math.round((u-OFF)/D),j=Math.round((v-OFF)/D)
  for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++)px.set([255,255,255],((j+dj)*N+i+di)*3)}
+// the canoe landing (end of the paddleable river): yellow
+if(landing>=0){const i=landing%N,j=(landing/N)|0;for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++)px.set([255,220,40],((j+dj)*N+i+di)*3)}
 function png(w,hh,rgb){
  const crcT=new Int32Array(256).map((_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;return c})
  const crc=b=>{let c=-1;for(const x of b)c=crcT[(c^x)&255]^(c>>>8);return (c^-1)>>>0}
@@ -361,11 +388,11 @@ const BIOMES=[['ocean','2b5d80'],['river','4f9fd2'],['lake','4a8fc8'],['beach','
 const Bi=Object.fromEntries(BIOMES.map(b=>[b.key,b.id]))
 // band edges in map v, north → south: 1 cold north (mountains, taiga, tundra) | 2 boreal | 3 highland hills |
 // 4 temperate core | 5 warm temperate (autumn woods, savanna) | 6 wet margin | 7 rainforest
-const BANDS2=[-200,80,320,720,920,1040], BAND_WARP=420, SLOPE_K=1.6
-// Snow line in WORLD metres (user: the mountains must be snow-capped). It is ~400 m on the front ranges and drops
-// to ~280 m deep in the north, so every range wears snow on its upper slopes and ridges, the Three Fingers
+const BANDS2=[-90,150,360,740,930,1040], BAND_WARP=420, SLOPE_K=1.6
+// Snow line in WORLD metres (user: the mountains must be snow-capped). It is ~340 m on the front ranges and drops
+// to ~240 m deep in the north, so every range wears snow on its upper slopes and ridges, the Three Fingers
 // most of all. No snow south of SNOW.south.
-const SNOW={front:400,coast:280,from:-220,to:-700,noise:35,south:-180}
+const SNOW={front:340,coast:240,from:-100,to:-600,noise:35,south:-70}
 const vn2=noiseField(random(SEED+'lands')),vb=(x,y)=>vn2(x,y)+.5*vn2(2.03*x,2.03*y)+.25*vn2(4.1*x,4.1*y)
 const atlasH=w=>w<=210?w:210+(w-210)/.44
 // distance (cells) to the sea and to fresh water, by BFS
@@ -412,6 +439,7 @@ for(let k=0;k<size;k++){const c=BIOMES[bio[k]].col
  px2.set(c.map(x=>Math.max(0,Math.min(255,x*sh|0))),k*3)}
 for(const [u,v] of [[500,500],[250,838]]){const i=Math.round((u-OFF)/D),j=Math.round((v-OFF)/D)
  for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++)px2.set([255,255,255],((j+dj)*N+i+di)*3)}
+if(landing>=0){const i=landing%N,j=(landing/N)|0;for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++)px2.set([255,220,40],((j+dj)*N+i+di)*3)}
 const OUT2=OUT.replace(/\.png$/,'-biomes.png')
 fs.writeFileSync(OUT2,png(N,N,px2))
 console.log('wrote',OUT2)

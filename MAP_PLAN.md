@@ -6,13 +6,13 @@ Written for the Claude that does the rebuild. Nothing here is loaded by the game
 1. **The mountains are DEEP and snowy, like the old map's northern ranges: about 20% of the land.** The user
    first asked for a shallower band, then reversed that ("more like the map from before … 20% snowy mountains,
    20% rainforest … they need to feel very deep"). This rule is the current one. The ranges come in layered
-   E–W rows (`TGT.rows`) from v ≈ −200 to the fjord coast, reached through taiga foothills. **The rainforest is
+   E–W rows (`TGT.rows`) from v ≈ −60 to the fjord coast (the user asked twice for them deeper and snowier), reached through taiga foothills. **The rainforest is
    just as deep in the south, ~20%** (from v ≈ 1050).
 2. **The main river doesn't cut through the mountains.** It rises at their southern foot (the rain off their
    south face) and runs south past Hollowmere and Tamarind Landing to the sea.
 3. **Canoe journey:** a canoe (a new feature; nothing in the game has one yet) takes you up the main river
-   **most of the way north, but not all the way**. After that there is **still quite a long walk** to the hut
-   on the Three Fingers.
+   **most of the way north, but not all the way: it ends at the beginning of the mountains** (the user's
+   words). After that there is **still quite a long walk** through the ranges to the hut on the Three Fingers.
 4. **The main river is basically flat** along the canoe stretch: almost no gradient and no waterfalls, so
    you can paddle upstream. **Towards the north it can climb** like a real river does near its source.
 5. **The river can pass through hilly terrain, but in canyons/gorges**: the hills rise either side and the
@@ -21,21 +21,17 @@ Written for the Claude that does the rebuild. Nothing here is loaded by the game
    Hollowmere and Tamarind. Lakes go **elsewhere**: between the rivers, on benches and in the hills, each with
    only a small outflow stream.
 
-### How the current prototype measures against rules 3–5
-The trunk river traced upstream from Hollowmere (map units; area = catchment; W = world height):
-```
-v  548  area 82 km²  W 19 m   (Hollowmere)
-v  135  area 57      W 30     5 km up
-v  -37  area 27      W 46     7.5 km up   ← flat to here: a good canoe limit (falls/rapids + landing)
-v -112  area 21      W 118    8.9 km up   (entering the front ranges)
-v -263  area 12      W 210    12.7 km up
-summit (834, -774) 1250 m
-```
-The canoe stretch is ~7.5 km, nearly flat (19 → 46 m). From the landing at the mountain foot it is ~8 km
-in a straight line, and ~1200 m of climb, through the deep ranges to the hut. That is a long walk. If the user
-wants the canoe to go further north, extend the corridor head into the first mountain valley and carve the
-flat profile (rule 4) up it as a gorge (rule 5). The trunk's headwaters now rise inside the ranges, which
-satisfies rule 2: the river starts in the mountains and doesn't cross them.
+### How the current prototype does rules 3–5 (step 4a, `CANOE`)
+The trunk is traced upstream from Hollowmere (largest donor) to `CANOE.endV` (−55, the mountain front). Its bed is
+carved to a 2.2 m/km grade. Within 2.2 cells the channel is cut to the bed; out to 3.2 cells the walls rise
+70 m, so where the foothills stand higher the river runs in a gorge. Result: **~6.4 km of paddleable river,
+bed 19 → 26 m, ending at the landing (563, −52)** (the yellow square on both previews), right where the ranges
+begin. From there it is ~8 km in a straight line and ~1200 m of climb to the hut on the summit (835, −789).
+
+Still wrong:
+- At the landing the natural bed is ~145 m higher: a single cliff. Turn that into a gorge of falls and
+  cascades a few hundred metres long (e.g. 3–5 falls of 20–40 m).
+- The gorge walls are a fixed shape; vary them with noise.
 
 ### Implementing rules 4–5 in the port
 - After the rescale, trace the trunk (follow the largest-area donor upstream from the mouth). Set the bed of
@@ -69,11 +65,11 @@ the heights at Hollowmere and Tamarind.
    `fjordFrom` a ridged-noise term stretched N–S cuts fjords. Offshore fbm bumps make islands. A Gaussian
    bump keeps solid ground under the Three Fingers massif, because fjords had eaten it.
 3. **Target heights** `target(u,v,c)`, in **world metres**, in the `TGT` table:
-   lowland 70 m → rolling hills (v 450→100, 220 m) → taiga foothills (v 120→−180, 360 m) → front ranges
-   (v −180→−240, 450 m) → deep ranges (v −240→−720, 800 m), modulated into layered E–W rows (spacing 170,
+   lowland 70 m → rolling hills (v 450→100, 220 m) → taiga foothills (v 220→−60, 360 m) → front ranges
+   (v −60→−120, 460 m) → deep ranges (v −120→−650, 820 m), modulated into layered E–W rows (spacing 170,
    ±12%, noise-warped). This is a **deep band, ~20% of the land**; the Three Fingers massif is a Gaussian at
    (790, −690), r 120, 1180 m (it comes out at ~1250 m); jungle hills in the south (v 1050→1300, +260 m); W–E variety ×0.85–1.15; a
-   **river corridor** polyline (mountain foot at (540, −170) → Hollowmere → Tamarind → SW coast) that cuts
+   **river corridor** polyline (mountain foot at (540, −50) → Hollowmere → Tamarind → SW coast) that cuts
    uplift by 75% so the trunk river is captured along it. It fades in at its head, so **the river rises in
    the mountains and does not cut through them** (the user's call: no river through the ranges); a ramp up from the shore over 220 units.
 4. **Braun–Willett stream power** (`EROS`), 150 steps. Each step: a priority flood seeded from coastal land
@@ -112,7 +108,7 @@ at about 10 m on the trunk river. The ranges grow clearly from foothills to the 
 - **No waterfalls yet** (and none on the canoe stretch of the main river; see the design rules). Plan: after the rescale, walk each river from source to mouth and, where the bed
   drops over a lip or a ridge band, flatten the reach above and concentrate the drop into one step. The
   existing `cascades` code in `js/world.js` (around line 480) shows how the game stores falls.
-- Biome shares now: mountain + snow + tundra **24%**, rainforest group **18%**, temperate middle **53%**.
+- Biome shares now: mountain + snow + tundra **28%** (snow alone 16%), rainforest group **18%**, temperate middle **48%**.
 - **Lakes** (step 4b). Erosion's priority flood fills every pit, so eroded terrain has no lakes. Step 4b
   presses basins (each with a low moraine rim) into the finished heights. Then it floods from the sea, and
   wherever the spill level is above the ground is lake. Following rule 6:
@@ -142,19 +138,19 @@ at about 10 m on the trunk river. The ranges grow clearly from foothills to the 
 This is a port of the game's biome rules (the `bio[k]=` block in generate(), js/world.js) to the new map, with
 the same biome keys and map colours.
 - **Latitude bands re-laid for the new canvas** (`BANDS2`, map v, north → south): 1 cold north (mountain,
-  snow, tundra, taiga) < −200 < 2 boreal (conifer, taiga, birch, wetland) < 80 < 3 highland hills (highland,
-  moor) < 320 < 4 temperate core (plains, meadow, broadleaf) < 720 < 5 warm temperate (autumn woods,
-  savanna, steppe) < 920 < 6 wet margin (swamp, wetland) < 1040 < 7 rainforest (rainforest, cloud forest,
+  snow, tundra, taiga) < −90 < 2 boreal (conifer, taiga, birch, wetland) < 150 < 3 highland hills (highland,
+  moor) < 360 < 4 temperate core (plains, meadow, broadleaf) < 740 < 5 warm temperate (autumn woods,
+  savanna, steppe) < 930 < 6 wet margin (swamp, wetland) < 1040 < 7 rainforest (rainforest, cloud forest,
   deep jungle, mangroves).
 - The band edges are warped by noise (`BAND_WARP` 420 × fbm), so the boundaries wander and interleave
   instead of making stripes. The user wants it natural.
 - The height thresholds are the game's **atlas** heights: the script converts W first (see "Atlas heights"
   below). Slope is multiplied by `SLOPE_K` 1.6 because the 75 m grid reads gentler than the game's 13 m grid.
-- Shares of the land: mountain + snow + tundra **24%**, rainforest group **18%**, temperate middle **53%**
-  (rule 1: ~20% each).
+- Shares of the land: mountain + snow + tundra **28%** (snow 16%), rainforest group **18%**, temperate middle
+  **48%** (rule 1: deep and snowy north, ~20% rainforest).
 - **Snow (the user insisted the mountains be snow-capped):** the snow line is in **world metres**, not the
-  game's per-band atlas values. It is 400 m on the front ranges, falling to 280 m deep in the north
-  (`SNOW`), and there is no snow south of v −180. For this to work the mountain valley floors had to be raised:
+  game's per-band atlas values. It is 340 m on the front ranges, falling to 240 m deep in the north
+  (`SNOW`), and there is no snow south of v −70. For this to work the mountain valley floors had to be raised:
   the rescale keeps only 60% of the eroded relief in the ranges (`SCALE.relHigh`). Before, the valleys were
   cut almost to sea level and the deep-range median was ~140 m, so nothing but the Three Fingers reached the
   snow. Now every range has white tops above grey rock. Keep this in the port; check that the game's own
