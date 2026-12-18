@@ -22,11 +22,13 @@ the heights at Hollowmere and Tamarind.
    `fjordFrom` a ridged-noise term stretched N–S cuts fjords. Offshore fbm bumps make islands. A Gaussian
    bump keeps solid ground under the Three Fingers massif, because fjords had eaten it.
 3. **Target heights** `target(u,v,c)`, in **world metres**, in the `TGT` table:
-   lowland 70 m → rolling hills (v 450→100, 220 m) → taiga foothills (v 100→−260, 360 m) → front ranges
-   (v −260→−330, 420 m) → deep ranges (v −330→−760, 720 m); the Three Fingers massif is a Gaussian at
-   (790, −640), r 140, 1120 m; jungle hills in the south (v 1250→1500, +240 m); W–E variety ×0.85–1.15; a
-   **river corridor** polyline (north ranges → Hollowmere → Tamarind → SW coast) that cuts uplift by 75%
-   so the trunk river is captured along it; a ramp up from the shore over 220 units.
+   lowland 70 m → rolling hills (v 450→100, 220 m) → a long build-up of taiga foothills (v 100→−500, 360 m) →
+   front ranges (v −500→−560, 420 m) → deep ranges (v −560→−800, 720 m), a **shallow band along the north
+   coast** (the user asked for the mountains to be less deep); the Three Fingers massif is a Gaussian at
+   (790, −690), r 120, 1180 m; jungle hills in the south (v 1250→1500, +240 m); W–E variety ×0.85–1.15; a
+   **river corridor** polyline (mountain foot at (540, −470) → Hollowmere → Tamarind → SW coast) that cuts
+   uplift by 75% so the trunk river is captured along it. It fades in at its head, so **the river rises in
+   the mountains and does not cut through them** (the user's call: no river through the ranges); a ramp up from the shore over 220 units.
 4. **Braun–Willett stream power** (`EROS`), 150 steps. Each step: a priority flood seeded from coastal land
    cells (its pop order is the processing order); receiver = steepest descent on the filled surface; drainage
    area accumulated in reverse order; implicit erosion `h = (h + U·dt + F·h_r)/(1+F)`, `F = K·dt·(A·D)^m / dist`;
@@ -48,14 +50,13 @@ The key lesson: with K ≈ 0.005 the landscape never reaches equilibrium and jus
 no valleys). K 0.05 with dt 2 gives proper dendritic valleys and sharp ridges within 150 steps. Diffusion
 above ~0.02 per step rounds everything off.
 
-Result (deterministic per seed): land is 62% of the canvas. The highest point is 1053 m on the massif, and Hollowmere and Tamarind sit
+Result (deterministic per seed): land is 62% of the canvas. The highest point is ~1150 m on the massif, and Hollowmere and Tamarind sit
 at about 10 m on the trunk river. The ranges grow clearly from foothills to the northern peaks.
 
 ### What still looks wrong / to do
 - **The trunk river passes just west of Hollowmere**, not through it. Add a corridor vertex closer to (500, 500),
   or narrow the corridor near the village, or snap Hollowmere to the river afterwards.
-- **The corridor makes a dead-straight N–S slot** through the ranges. Make the polyline meander (add points or
-  noise to the distance), or let the corridor only start below the front ranges.
+- The corridor is fairly straight through the foothills; give the polyline more meander.
 - **The fjords are a uniform comb.** Vary their depth along the coast and make a few long, many short.
 - **The southern jungle hills read like a coastal range** because the coast ramp and the jungle term stack
   up. Lower `jungle.h`, or delay it from the shore.
@@ -64,11 +65,10 @@ at about 10 m on the trunk river. The ranges grow clearly from foothills to the 
 - **No waterfalls yet.** Plan: after the rescale, walk each river from source to mouth and, where the bed
   drops over a lip or a ridge band, flatten the reach above and concentrate the drop into one step. The
   existing `cascades` code in `js/world.js` (around line 480) shows how the game stores falls.
-- **Too few mountains:** the script counts **10%** of the land with target > 380 m (the goal is 15–20%), plus
-  **18%** in the rainforest band. Push the ranges further south or widen them east–west; the corridor also
-  eats some of them.
-- **The massif peaks at ~1050 m, not 1120 m**, because the blurred local max sits above the peak cell. Raise
-  `massif.h` to ~1180, or compute the local max with less blur.
+- **Mountain share vs. depth:** the user wants the band shallow (not reaching deep into the map), which leaves
+  only ~5% of the land with target > 380 m, against the original 15–20% goal; the rainforest band is 18%.
+  Settle this with the user before widening the band again. If more mountain area is wanted, extend it east–west
+  or into the fjord coast, not southwards.
 - The interior lake districts (the `bowls` in generate()) aren't in the prototype.
 
 ## Porting into the game

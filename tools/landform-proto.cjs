@@ -66,13 +66,13 @@ function coast(u,v){
 // Each term is a function of northness / position. The north is small v: the ranges sit at v ≈ -450 … -950.
 const TGT={
  low:70,                      // lowland round Hollowmere
- hills:[450,100,220],           // rolling hills ramp from v=300 to v=0, reaching 220 m
- foot:[100,-260,360],           // taiga foothills climb from v=0 to v=-420, reaching 360 m
- front:[-260,-330,420],       // front ranges switch on: about 400 m
- deep:[-330,-760,720],        // and grow to ~700 m deep in the north
- massif:{u:790,v:-640,r:140,h:1120},   // the lone Three Fingers massif, highest point
+ hills:[450,100,220],           // rolling hills ramp from v=450 to v=100, reaching 220 m
+ foot:[100,-500,360],           // a long build-up of taiga foothills from v=100 to v=-500, reaching 360 m
+ front:[-500,-560,420],       // front ranges switch on, far north: about 400 m
+ deep:[-560,-800,720],        // and grow to ~700 m by the north coast (a shallow band, not deep into the map)
+ massif:{u:790,v:-690,r:120,h:1180},   // the lone Three Fingers massif, highest point
  jungle:{from:1250,to:1500,h:240},     // southern jungle hills
- corridor:{w:90,depth:.75,pts:[[500,-760],[500,-520],[470,-200],[480,150],[500,500],[380,690],[250,838],[190,1150],[120,1500],[30,1950]]},
+ corridor:{w:90,depth:.75,pts:[[540,-470],[490,-250],[470,-50],[480,150],[500,500],[380,690],[250,838],[190,1150],[120,1500],[30,1950]]},
  coastRamp:220                // heights ramp up over this many units from the shore
 }
 function segDist(u,v,pts){
@@ -101,7 +101,9 @@ function target(u,v,c){
  h*=.85+.3*(fbm(u/900+3,v/900,3)+.5)
  // main river corridor: lowered uplift so the trunk river is captured along this line
  const dc=segDist(u,v,T.corridor.pts)
- h*=1-T.corridor.depth*Math.exp(-(dc*dc)/(2*T.corridor.w*T.corridor.w))
+ // it fades in from its head at the mountain foot, so the river rises in the ranges and doesn't cut through them
+ const head=T.corridor.pts[0][1]
+ h*=1-T.corridor.depth*smooth(head-40,head+120,v)*Math.exp(-(dc*dc)/(2*T.corridor.w*T.corridor.w))
  // ramp from the shore
  return h*smooth(0,T.coastRamp,c)
 }
