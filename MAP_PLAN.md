@@ -57,7 +57,7 @@ Still to improve: the gorge walls are a fixed shape; vary them with noise.
 ## What exists
 
 `tools/landform-proto.cjs` is a standalone node prototype of the new terrain generator.
-`tools/landform-preview.png` (terrain) and `tools/landform-preview-biomes.png` (biomes) are its output (400 × 400, one pixel = 75 m; Hollowmere and Tamarind Landing are
+`tools/landform-preview.png` (terrain), `tools/landform-preview-biomes.png` (biomes), `-fingers.png` (summit close-up) and `-grid.png` (biomes at 2× with a 1 km grid, bold every 5 km) are its output (400 × 400, one pixel = 75 m; Hollowmere and Tamarind Landing are
 the white squares).
 
 ```

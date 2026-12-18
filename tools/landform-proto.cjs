@@ -573,3 +573,13 @@ console.log('wrote',OUT2)
   if(land[k]&&cw(0)!==cw(.25))c=c.map(v=>v*(Math.floor(w/250)!==Math.floor(hk(fi-i+.25,fj-j)/250)?.35:.7))
   px3.set(c.map(v=>Math.max(0,Math.min(255,v|0))),(y*Wd+x)*3)}
  const OUT3=OUT.replace(/\.png$/,'-fingers.png');fs.writeFileSync(OUT3,png(Wd,Wd,px3));console.log('wrote',OUT3)}
+
+// ---------- 8. scale grid: the biome map at 2×, a line every 1 km (100 units), bolder every 5 km ----------
+{const Z=2,Wd=N*Z,px4=new Uint8Array(Wd*Wd*3)
+ for(let y=0;y<Wd;y++)for(let x=0;x<Wd;x++){const k=((y/Z)|0)*N+((x/Z)|0);let c=[px2[k*3],px2[k*3+1],px2[k*3+2]]
+  const u=OFF+x/Z*D,v=OFF+y/Z*D,du=D/Z
+  const on=(a,step)=>Math.floor(a/step)!==Math.floor((a+du)/step)
+  if(on(u,500)||on(v,500))c=c.map(t=>t*.25)
+  else if(on(u,100)||on(v,100))c=c.map(t=>t*.62)
+  px4.set(c.map(t=>t|0),(y*Wd+x)*3)}
+ const OUT4=OUT.replace(/\.png$/,'-grid.png');fs.writeFileSync(OUT4,png(Wd,Wd,px4));console.log('wrote',OUT4)}
