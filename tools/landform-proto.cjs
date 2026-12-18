@@ -204,27 +204,43 @@ for(let k=0;k<size;k++)if(land[k]){
 // Erosion fills every pit (the flood needs water to drain), so there are no lakes in W yet. Here we press
 // basins into the finished heights and then flood W from the sea: wherever water would pool (spill level above
 // the ground) is lake, with its surface at the spill level.
+// RULE (user): no lakes on the main river or on any sizeable river. Lakes sit between the rivers, on the
+// interfluves and benches, each with only a small outflow stream.
 //   LAKES.fixed: hand-placed lakes [u, v, radius units, depth m]. Frostgate's lake at the foot of the Three
 //                Fingers, a mere by Hollowmere on the river.
 //   LAKES.kettles: scattered kettle lakes in the lake district (foothills and hills), fewer in the lowland.
 // The start-valley inset (INSET in world.js) is kept free of basins.
-const LAKES={fixed:[[790,-500,65,55],[545,455,45,16]],kettles:46,band:[-430,1150],r:[20,60],depth:[10,30],minCells:18}
+const LAKES={fixed:[[790,-500,65,55]],kettles:46,band:[-430,1150],u:[-120,1120],r:[22,65],depth:[15,40],rim:.6,
+ maxRiverKm2:4,     // a kettle may not sit on any stream draining more than this
+ corridorGap:160,   // nor within this many units of the main-river corridor
+ riverKm2:3,        // water that pools on a river this big is a rescale pit: filled flat into the bed, not a lake
+ minCells:18}
 const INSET=[375.2,592.8,199.2,416.8]
+// largest drainage (km²) of any cell within radius r of (u, v)
+function riverNear(u,v,r){const i0=Math.round((u-OFF)/D),j0=Math.round((v-OFF)/D),rc=Math.ceil(r/D);let m=0
+ for(let j=j0-rc;j<=j0+rc;j++)for(let i=i0-rc;i<=i0+rc;i++){if(i<0||j<0||i>=N||j>=N)continue;m=Math.max(m,area[j*N+i])}
+ return m*D*D/1e4}
 const bowls=[...LAKES.fixed], lr=random(SEED+'lakes')
 for(let t=0;bowls.length<LAKES.fixed.length+LAKES.kettles&&t<2000;t++){
  // more kettles further north: v drawn with a bias towards the foothills
- const v=mix(LAKES.band[0],LAKES.band[1],Math.pow(lr(),1.6)),u=mix(150,850,lr())
+ const v=mix(LAKES.band[0],LAKES.band[1],Math.pow(lr(),1.6)),u=mix(LAKES.u[0],LAKES.u[1],lr())
  const r=mix(LAKES.r[0],LAKES.r[1],lr()),dep=mix(LAKES.depth[0],LAKES.depth[1],lr())
  if(u>INSET[0]-r-30&&u<INSET[1]+r+30&&v>INSET[2]-r-30&&v<INSET[3]+r+30)continue
  if(coast(u,v)<r+60)continue
+ if(segDist(u,v,TGT.corridor.pts)<LAKES.corridorGap+r)continue
+ if(riverNear(u,v,r*1.4)>LAKES.maxRiverKm2)continue
+ if(bowls.some(([bu,bv,br])=>Math.hypot(u-bu,v-bv)<(br+r)*1.6))continue
  bowls.push([u,v,r,dep])
 }
+const inBowl=new Uint8Array(size)
 for(const [bu,bv,br,bd] of bowls){
  const i0=Math.round((bu-OFF)/D),j0=Math.round((bv-OFF)/D),rc=Math.ceil(br*1.3/D)
  for(let j=j0-rc;j<=j0+rc;j++)for(let i=i0-rc;i<=i0+rc;i++){const k=j*N+i;if(!land[k])continue
   // a slightly irregular bowl: noise on the radius
   const d=Math.hypot(U(i)-bu,U(j)-bv)/(br*(1+.25*n(U(i)/25+bu,U(j)/25)))
-  if(d<1)W[k]=Math.max(.5,W[k]-bd*(1-d*d)**2)}
+  if(d<1){W[k]=Math.max(.5,W[k]-bd*(1-d*d)**2);inBowl[k]=1}
+  // a low rim (moraine) so the bowl holds water on gently sloping ground
+  else if(d<1.5)W[k]+=LAKES.rim*bd*Math.sin(Math.PI*(d-1)/.5)}
 }
 // flood W from the sea: lake depth = spill level − ground
 const lake=new Float32Array(size)
@@ -242,7 +258,9 @@ const lake=new Float32Array(size)
  for(let k=0;k<size;k++)if(lake[k]>.5&&lab[k]<0){const cells=[];stack.push(k);lab[k]=k
   while(stack.length){const c=stack.pop();cells.push(c);const i=c%N,j=(c/N)|0
    for(const [di,dj] of nb){const q=(j+dj)*N+i+di;if(lake[q]>.5&&lab[q]<0){lab[q]=k;stack.push(q)}}}
-  if(cells.length<LAKES.minCells)for(const c of cells)lake[c]=0}}
+  // specks, and anything pooling on a river without a basin, are filled flat (alluvial floor), not lakes
+  const onRiver=cells.some(c=>area[c]*D*D/1e4>LAKES.riverKm2)&&!cells.some(c=>inBowl[c])
+  if(cells.length<LAKES.minCells||onRiver)for(const c of cells){W[c]=filled[c];lake[c]=0}}}
 let nlakeCells=0,nlakes=0;for(let k=0;k<size;k++)if(lake[k]>.5)nlakeCells++
 
 // ---------- stats ----------

@@ -14,6 +14,9 @@ Written for the Claude that does the rebuild. Nothing here is loaded by the game
    you can paddle upstream. **Towards the north it can climb** like a real river does near its source.
 5. **The river can pass through hilly terrain, but in canyons/gorges**: the hills rise either side and the
    water stays low and flat. It doesn't go round every hill, and its bed never climbs over one.
+6. **No lakes on the main river (or any big river).** The user rejected a long lake along the river between
+   Hollowmere and Tamarind. Lakes go **elsewhere**: between the rivers, on benches and in the hills, each with
+   only a small outflow stream.
 
 ### How the current prototype measures against rules 3–5
 The trunk river traced upstream from Hollowmere (map units; area = catchment; W = world height):
@@ -108,19 +111,24 @@ at about 10 m on the trunk river. The ranges grow clearly from foothills to the 
   only ~5% of the land with target > 380 m, against the original 15–20% goal; the rainforest band is 18%.
   Settle this with the user before widening the band again. If more mountain area is wanted, extend it east–west
   or into the fjord coast, not southwards.
-- **Lakes (added after the user asked "where are the lakes?").** Erosion's priority flood fills every pit, so
-  eroded terrain has no lakes. Step 4b presses basins into the finished heights: two hand-placed ones
-  (Frostgate's lake at the foot of the Three Fingers, a mere by Hollowmere), plus 46 seeded kettles in the
-  foothills and hills, kept out of the start-valley INSET. It then floods from the sea: wherever the spill level
-  is above the ground is lake. Patches under 18 cells are dropped as river-bed pits. Result: ~6.6 km² of water.
-  Still wrong:
-  - Many kettles in the hills drain away because the local relief is deeper than the bowl. Give each lake a rim
-    (raise the outlet), or place lakes only where the eroded terrain is already flat-bottomed.
-  - The rescale leaves pits along the main river, which become a long thin lake from Hollowmere to Tamarind.
-    For the canoe that can stay as a lake, or flatten it into the river profile (see design rules).
-  - Frostgate's lake comes out small; make it deeper or put it on a flatter bench.
-  - The game's own lake pipeline (`level`, `waterEdge` in generate()) should take over in the port. Pass it
-    these basins.
+- **Lakes** (step 4b). Erosion's priority flood fills every pit, so eroded terrain has no lakes. Step 4b
+  presses basins (each with a low moraine rim) into the finished heights. Then it floods from the sea, and
+  wherever the spill level is above the ground is lake. Following rule 6:
+  - Kettles are rejected if they are within `corridorGap` (160) units of the main-river corridor, or if any
+    stream within 1.4 r drains more than `maxRiverKm2` (4 km²). They also may not overlap each other.
+  - Water pooling on a river over `riverKm2` (3 km²) with no basin is a pit left by the rescale: it is
+    **filled flat into the bed** (the flat floor rule 4 wants), never a lake. The same goes for specks under 18
+    cells.
+  - The only hand-placed lake is Frostgate's, at the foot of the Three Fingers. The Hollowmere mere was
+    removed because it sat on the river.
+  - Result: 47 basins, ~11 km² of water, mostly a lake district east of Hollowmere, plus some in the
+    western hills and foothills.
+  Still to improve:
+  - The rims show as dark rings in the hillshade; make them irregular, or only raise the outlet side.
+  - Few lakes in the northern foothills, because the relief there is deep. Find benches (low slope, low
+    drainage) instead of random points.
+  - Frostgate's lake is small.
+  - In the port, pass these basins to the game's own lake pipeline (`level`, `waterEdge` in generate()).
 
 ## Porting into the game
 
