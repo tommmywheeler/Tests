@@ -17,7 +17,11 @@ Written for the Claude that does the rebuild. Nothing here is loaded by the game
    you can paddle upstream. **Towards the north it can climb** like a real river does near its source.
 5. **The river can pass through hilly terrain, but in canyons/gorges**: the hills rise either side and the
    water stays low and flat. It doesn't go round every hill, and its bed never climbs over one.
-6. **No lakes on the main river (or any big river).** The user rejected a long lake along the river between
+6. **No bare-rock 'mountain' biome.** The user doesn't want it. Around and below the snow there is **snowy
+   forest** (snow-laden conifers): a NEW biome `snowforest` that the game doesn't have yet. The port needs to
+   add it to BIOMES in world.js with its ground colour, trees (conifers with snow on them), forage and
+   wildlife, and drop `mountain` from the generator (steep ground elsewhere keeps its local biome).
+7. **No lakes on the main river (or any big river).** The user rejected a long lake along the river between
    Hollowmere and Tamarind. Lakes go **elsewhere**: between the rivers, on benches and in the hills, each with
    only a small outflow stream.
 
@@ -108,7 +112,7 @@ at about 10 m on the trunk river. The ranges grow clearly from foothills to the 
 - **No waterfalls yet** (and none on the canoe stretch of the main river; see the design rules). Plan: after the rescale, walk each river from source to mouth and, where the bed
   drops over a lip or a ridge band, flatten the reach above and concentrate the drop into one step. The
   existing `cascades` code in `js/world.js` (around line 480) shows how the game stores falls.
-- Biome shares now: mountain + snow + tundra **28%** (snow alone 16%), rainforest group **18%**, temperate middle **48%**.
+- Biome shares now: snow + snowy forest + tundra **29%** (snow alone 16%), rainforest group **18%**, temperate middle **48%**.
 - **Lakes** (step 4b). Erosion's priority flood fills every pit, so eroded terrain has no lakes. Step 4b
   presses basins (each with a low moraine rim) into the finished heights. Then it floods from the sea, and
   wherever the spill level is above the ground is lake. Following rule 6:
@@ -146,14 +150,14 @@ the same biome keys and map colours.
   instead of making stripes. The user wants it natural.
 - The height thresholds are the game's **atlas** heights: the script converts W first (see "Atlas heights"
   below). Slope is multiplied by `SLOPE_K` 1.6 because the 75 m grid reads gentler than the game's 13 m grid.
-- Shares of the land: mountain + snow + tundra **28%** (snow 16%), rainforest group **18%**, temperate middle
+- Shares of the land: snow + snowy forest + tundra **29%** (snow 16%, snowy forest 10%, no bare rock), rainforest group **18%**, temperate middle
   **48%** (rule 1: deep and snowy north, ~20% rainforest).
 - **Snow (the user insisted the mountains be snow-capped):** the snow line is in **world metres**, not the
   game's per-band atlas values. It is 340 m on the front ranges, falling to 240 m deep in the north
   (`SNOW`), and there is no snow south of v −70. For this to work the mountain valley floors had to be raised:
   the rescale keeps only 60% of the eroded relief in the ranges (`SCALE.relHigh`). Before, the valleys were
   cut almost to sea level and the deep-range median was ~140 m, so nothing but the Three Fingers reached the
-  snow. Now every range has white tops above grey rock. Keep this in the port; check that the game's own
+  snow. Every range now has white tops with snowy forest below (rule 6). Keep this in the port; check that the game's own
   snow rendering (`snowLine` in generate()) is replaced to match.
 - **Not ported yet:** the south-west specials (cordillera, páramo, high desert, salt flat, tepuis), because the
   new map has no cordillera. Decide with the user where those go. `ridge` is replaced by slope alone.

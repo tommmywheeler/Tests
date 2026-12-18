@@ -383,7 +383,8 @@ const BIOMES=[['ocean','2b5d80'],['river','4f9fd2'],['lake','4a8fc8'],['beach','
  ['snow','f4f4ef'],['mountain','9a969a'],['taiga','4a6a55'],['conifer','3f7a55'],['mixed','78a060'],
  ['highland','a4a477'],['moor','8c7092'],['plains','cfc277'],['meadow','a8cc72'],['broadleaf','5e9a4a'],
  ['autumn','c8783a'],['savanna','d0b25a'],['steppe','c9b88c'],['swamp','5a6e48'],['wetland','78ac90'],
- ['rainforest','2a6a40'],['cloud','4a7a66'],['selva','1d5a34'],['mangrove','3d6a52']]
+ ['rainforest','2a6a40'],['cloud','4a7a66'],['selva','1d5a34'],['mangrove','3d6a52'],
+ ['snowforest','7f9e92']]   // NEW biome (not in the game yet): snow-laden conifers below the snow line
  .map(([key,hex],id)=>({id,key,col:hex.match(/../g).map(v=>parseInt(v,16))}))
 const Bi=Object.fromEntries(BIOMES.map(b=>[b.key,b.id]))
 // band edges in map v, north → south: 1 cold north (mountains, taiga, tundra) | 2 boreal | 3 highland hills |
@@ -393,6 +394,8 @@ const BANDS2=[-90,150,360,740,930,1040], BAND_WARP=420, SLOPE_K=1.6
 // to ~240 m deep in the north, so every range wears snow on its upper slopes and ridges, the Three Fingers
 // most of all. No snow south of SNOW.south.
 const SNOW={front:340,coast:240,from:-100,to:-600,noise:35,south:-70}
+const snowW=(x,y,m2)=>mix(SNOW.front,SNOW.coast,smooth(SNOW.from,SNOW.to,y))+SNOW.noise*m2
+const SNOWFOREST={below:170,reach:60}   // metres below the snow line; how far south of the snow it may reach (units)
 const vn2=noiseField(random(SEED+'lands')),vb=(x,y)=>vn2(x,y)+.5*vn2(2.03*x,2.03*y)+.25*vn2(4.1*x,4.1*y)
 const atlasH=w=>w<=210?w:210+(w-210)/.44
 // distance (cells) to the sea and to fresh water, by BFS
@@ -416,8 +419,10 @@ for(let k=0;k<size;k++){
  let b
  if(band>=6&&shore<14+8*m1&&hk<10&&m2>-.3)b=Bi.mangrove
  else if(shore<9+5*m1)b=Bi.beach
- else if(y<SNOW.south&&W[k]>mix(SNOW.front,SNOW.coast,smooth(SNOW.from,SNOW.to,y))+SNOW.noise*m2)b=Bi.snow
- else if(hk>430||s>.62)b=Bi.mountain
+ else if(y<SNOW.south&&W[k]>snowW(x,y,m2))b=Bi.snow
+ // No bare-rock 'mountain' biome (the user doesn't want it). Around and below the snow, the slopes are snowy
+ // forest: within SNOWFOREST.below metres of the snow line, or anywhere high/steep in the cold north band.
+ else if(y<SNOW.south+SNOWFOREST.reach&&(W[k]>snowW(x,y,m2)-SNOWFOREST.below-25*m1||band===1&&(hk>430||s>.62)))b=Bi.snowforest
  else if(band===1)b=hk>170+40*m1?Bi.tundra:m1>-.15?Bi.taiga:Bi.tundra
  else if(band===2)b=wet>.55&&s<.15&&m2>.1?Bi.wetland:m2>.5?Bi.meadow:m1<-.22?Bi.mixed:m1>.42||hk>280?Bi.taiga:Bi.conifer
  else if(band===3)b=hk>300?Bi.highland:m1>.2&&m2>-.2?Bi.moor:m1<-.32?Bi.conifer:m2>.38?Bi.mixed:Bi.highland
@@ -430,7 +435,7 @@ for(let k=0;k<size;k++){
 {const tot=count.reduce((a,b)=>a+b,0)
  console.log('biomes (% of land): '+BIOMES.map((b,i)=>[b.key,count[i]/tot*100]).filter(r=>r[1]>=.5).sort((a,b)=>b[1]-a[1]).map(([k,p])=>`${k} ${p.toFixed(0)}`).join(' · '))
  const g=k=>count[Bi[k]]/tot*100,sum=ks=>ks.reduce((a,k)=>a+g(k),0)
- console.log(`groups: mountain+snow+tundra ${sum(['mountain','snow','tundra']).toFixed(0)}% · rainforest+cloud+selva+mangrove ${sum(['rainforest','cloud','selva','mangrove']).toFixed(0)}% · temperate middle ${sum(['conifer','mixed','highland','moor','plains','meadow','broadleaf','autumn','savanna','steppe','wetland','swamp','taiga']).toFixed(0)}%`)}
+ console.log(`groups: snow+snowforest+tundra ${sum(['mountain','snow','snowforest','tundra']).toFixed(0)}% · rainforest+cloud+selva+mangrove ${sum(['rainforest','cloud','selva','mangrove']).toFixed(0)}% · temperate middle ${sum(['conifer','mixed','highland','moor','plains','meadow','broadleaf','autumn','savanna','steppe','wetland','swamp','taiga']).toFixed(0)}%`)}
 const px2=new Uint8Array(size*3)
 for(let k=0;k<size;k++){const c=BIOMES[bio[k]].col
  let sh=1
