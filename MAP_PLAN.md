@@ -24,6 +24,10 @@ Written for the Claude that does the rebuild. Nothing here is loaded by the game
 7. **No lakes on the main river (or any big river).** The user rejected a long lake along the river between
    Hollowmere and Tamarind. Lakes go **elsewhere**: between the rivers, on benches and in the hills, each with
    only a small outflow stream.
+8. **The Three Fingers must have aura.** It's three sheer spires on one pedestal, standing alone (huge
+   prominence), with **a rough flat of roughly 8–10 m at the very top** of the highest spire for the hut: not
+   a perfect square, ±0.4 m roughness.
+9. **No savanna biome** (the user: nobody really camps or hunts there). Use plains, steppe or wetland instead.
 
 ### How the current prototype does rules 3–5 (step 4a, `CANOE`)
 The trunk is traced upstream from Hollowmere (largest donor) to `CANOE.endV` (−55, the mountain front). Its bed is
@@ -138,6 +142,43 @@ at about 10 m on the trunk river. The ranges grow clearly from foothills to the 
   - Rims are broken up by noise (factor 0.8–2) so they don't show as rings.
   - Frostgate's lake is small.
   - In the port, pass these basins to the game's own lake pipeline (`level`, `waterEdge` in generate()).
+
+## Polish pass 2 (all the review points, done in the prototype)
+1. **Three Fingers** (`TF`, step 4·): three spires 1380 / 1290 / 1235 m (radii 38 / 33 / 34 units, ragged
+   outlines) in a row on a ribbed pedestal (r 240, 800 m), joined by knife-edge ridges at ~960 m. Everything
+   within 520 units is pressed to 72–100% of its height, so the massif stands alone. A cirque under the south
+   face holds a tarn, the natural last camp. The summit flat is `TF.summit` (r 0.45 units ≈ 4.5 m, ±0.4 m):
+   in the port, stamp it at full atlas resolution and make sure the detail noise doesn't break it. Highest
+   point ≈ 1390 m. See `tools/landform-preview-fingers.png` (a 4× close-up, height-coloured, 50 m contours).
+   The massif was moved to (790, −630), so fjords reach almost to its foot.
+2. **Wandering edges:** the band latitude is pushed warmer along southern river valleys (rainforest creeps up
+   the rivers). The snowy-forest edge has its own noise and reaches down valleys. The mountain front itself
+   wanders (`FRONT_WARP` 330, damped near the main river's exit so the canoe route keeps its line).
+3. **Waterfalls on other rivers** (step 4c): wherever a river over 1.5 km² drops more than 16 m over two
+   cells, the biggest within 7 cells is kept. Currently ~43 falls, most in the north (pale cyan dots on the
+   terrain preview). The canoe stretch is excluded. Port them into the game's falls/cascades.
+4. **Lakes are glacial:** the kettle grid keeps 90% of squares in the mountains, 80% in the foothills, 40% in
+   the middle and 20% in the south, and basins are 1.8× deeper north of v 250 so they hold water on steep
+   ground. Frostgate's lake now sits beside the canoe landing; the tarn is in the Fingers' cirque.
+5. **Delta:** the main river is followed from Hollowmere to the sea; within 190 units of the mouth the land
+   is pressed flat and low, with mangroves at the shore and swamp/wetland inland.
+6. **Places to re-site in the port:** Frostgate → the canoe landing (beside its lake). Check that Emberwood is
+   in autumn woods, Cragfold in highlands, Millbrook on a river in the western plains, and Gullhaven on the
+   east coast. The lookout finds the highest crown by itself; check it lands on the west spire's flat.
+7. **Start-valley INSET:** the new terrain on the inset box edge is 16–82 m (median ~32 m). Compare with the
+   old valley's rim heights (legacyGenerate) and either lift or lower the surroundings, or widen `INSET_M`,
+   so there is no step.
+8. **Detail:** the prototype is 75 m per cell and the atlas is 13 m. Bake the heights offline (16-bit), upsample,
+   and add detail noise in generate().
+9. **Savanna dropped** (rule 9): band 5 gives plains instead, band 6 gives plains/wetland.
+10. **Fjords:** fewer, longer, wobbling inlets (`ridged(u/115 + warp, v/460)`), and land patches under 40 cells
+    are removed, so there are no slivers.
+11. **Abrupt mountain front:** foothills reach only 270 m, then the front range jumps to ~540 m.
+12. **Missing biomes placed:**
+    - Tepuis: three flat-topped mesas in the deep jungle (430 / 385 / 350 m, sheer walls; `TEPUIS`).
+    - Páramo: on the highest jungle hilltops, with cloud forest below.
+    - High desert and salt flat: in a rain-shadow corner of the south-western lobe (`DRY`), a rotated,
+      noise-eaten shape with steppe at its margins. The salt flat is in its lowest, flattened basin.
 
 ## Biomes (step 6, `tools/landform-preview-biomes.png`)
 This is a port of the game's biome rules (the `bio[k]=` block in generate(), js/world.js) to the new map, with

@@ -53,7 +53,7 @@ function coast(u,v){
  c+=COAST.amp*(fbm(wu/520,wv/520,5)+.4*fbm(wu/160-5,wv/160+8,3))+COAST.lobe*fbm(wu/1300+11,wv/1300-6,2)
  // fjords: narrow inlets elongated N–S (x frequency high, y low), only on the north coast
  const fj=smooth(COAST.fjordFrom,COAST.fjordFrom-250,v)
- c-=fj*COAST.fjordAmp*Math.max(0,ridged(u/70,v/300)-.5)*3.2*clamp(.25+1.6*(fbm(u/380+21,v/380,2)+.35))  // some long, many short
+ c-=fj*COAST.fjordAmp*Math.max(0,ridged(u/115+3*fbm(v/500,u/500,2),v/460)-.56)*3.8*clamp(.25+1.6*(fbm(u/380+21,v/380,2)+.35))  // some long, many short
  // keep solid ground under the Three Fingers massif (TGT is defined below; hoisted at call time)
  {const m=TGT.massif,d=Math.hypot(u-m.u,v-m.v);c+=500*Math.exp(-(d*d)/(2*(1.6*m.r)**2))}
  // islands: bumps that only matter where the main coast is below sea
@@ -67,12 +67,12 @@ function coast(u,v){
 const TGT={
  low:70,                      // lowland round Hollowmere
  hills:[450,100,220],           // rolling hills ramp from v=450 to v=100, reaching 220 m
- foot:[220,-60,360],            // a build-up of taiga foothills from v=220 to v=-60, reaching 360 m
- front:[-60,-120,460],        // front ranges switch on: about 450 m
+ foot:[220,-50,270],            // a build-up of taiga foothills from v=220 to v=-50, reaching 270 m
+ front:[-50,-95,540],         // then the front range rises abruptly, like the Rockies from the plains: ~540 m
  deep:[-120,-650,820],        // and grow to ~800 m deep in the north: a DEEP band (~20% of the land), like the
                               // old map's layered northern ranges
  rows:{spacing:170,amp:.12,warp:140,from:-80},  // layered E–W rows of ranges with high valleys between them
- massif:{u:790,v:-690,r:120,h:1180},   // the lone Three Fingers massif, highest point
+ massif:{u:790,v:-630,r:120,h:1180},   // the lone Three Fingers massif, highest point
  jungle:{from:1050,to:1300,h:260},     // southern jungle hills
  corridor:{w:90,depth:.75,pts:[[540,-50],[495,30],[475,110],[480,150],[500,500],[380,690],[250,838],[190,1150],[120,1500],[30,1950]]},
  coastRamp:220                // heights ramp up over this many units from the shore
@@ -86,15 +86,18 @@ function segDist(u,v,pts){
  }
  return Math.sqrt(best)
 }
+const FRONT_WARP=330
 function target(u,v,c){
  const T=TGT
  let h=T.low
+ // the mountain front wanders (spurs and re-entrant valleys), except where the main river leaves the ranges
+ const vw=v+FRONT_WARP*fbm(u/520+13,v/520,3)*2.4*smooth(120,380,Math.abs(u-540))
  h+=T.hills[2]*smooth(T.hills[0],T.hills[1],v)*(.6+.4*fbm(u/400,v/400,3))
- h+=(T.foot[2]-T.hills[2])*smooth(T.foot[0],T.foot[1],v)
- h+=(T.front[2]-T.foot[2])*smooth(T.front[0],T.front[1],v)
- h+=(T.deep[2]-T.front[2])*smooth(T.deep[0],T.deep[1],v)
+ h+=(T.foot[2]-T.hills[2])*smooth(T.foot[0],T.foot[1],vw)
+ h+=(T.front[2]-T.foot[2])*smooth(T.front[0],T.front[1],vw)
+ h+=(T.deep[2]-T.front[2])*smooth(T.deep[0],T.deep[1],vw)
  // layered rows: the ranges come in E–W rows (warped by noise) with high valleys between, as on the old map
- {const R=T.rows,w=smooth(R.from,R.from-80,v),ph=(v+R.warp*fbm(u/260+2,v/260,3)*2)/R.spacing
+ {const R=T.rows,w=smooth(R.from,R.from-80,vw),ph=(v+R.warp*fbm(u/260+2,v/260,3)*2)/R.spacing
   h*=1+w*R.amp*Math.cos(2*Math.PI*ph)}
  // the ranges fall away again only right at the fjorded north coast (handled by coastRamp)
  const m=T.massif,dm=Math.hypot(u-m.u,v-m.v)
@@ -120,6 +123,12 @@ for(let j=0;j<N;j++)for(let i=0;i<N;i++){
  const k=j*N+i,u=U(i),v=U(j),c=coast(u,v)
  if(c>0&&i>0&&j>0&&i<N-1&&j<N-1){land[k]=1;T[k]=target(u,v,c);Tmax=Math.max(Tmax,T[k])}
 }
+// drop slivers and specks of land (fjord fragments): patches under MIN_ISLAND cells become sea
+const MIN_ISLAND=40
+{const seen2=new Uint8Array(size)
+ for(let k=0;k<size;k++)if(land[k]&&!seen2[k]){const st=[k],cells=[];seen2[k]=1
+  while(st.length){const c=st.pop();cells.push(c);for(const q of [c-1,c+1,c-N,c+N])if(land[q]&&!seen2[q]){seen2[q]=1;st.push(q)}}
+  if(cells.length<MIN_ISLAND)for(const c of cells){land[c]=0;T[c]=0}}}
 for(let k=0;k<size;k++)if(land[k]){
  const i=k%N,j=(k/N)|0
  // uplift: normalised target with some noise, so ridge lines are not just copies of the target contours
@@ -206,6 +215,49 @@ for(let k=0;k<size;k++)if(land[k]){
  const ratio=Math.min(1.15,h[k]/Math.max(lmax[k],1e-6)),rel=mix(SCALE.relLow,SCALE.relHigh,smooth(SCALE.relFrom,SCALE.relTo,Tb[k]))
  W[k]=Math.max(.5,Tb[k]*(1-rel*(1-ratio)))}
 
+// ---------- 4·. landmarks sculpted onto the eroded terrain ----------
+// THE THREE FINGERS (the goal of the game; it must have aura). Three sheer rock spires on one pedestal, joined by
+// knife-edge ridges, standing ALONE: everything within prom.r is pressed down (to prom.cap of itself), so the
+// massif has huge prominence and is seen from everywhere. Under its south face a cirque holds a tarn, the last
+// camp before the summit. Spires: [du, dv from the centre (units), height m, radius units]; the first (west) is
+// the highest, where the hut stands.
+const TF={u:790,v:-630,base:{r:240,h:800,ribs:.10},saddle:960,knife:5.5,prom:{r:520,cap:.72},
+ spires:[[-46,6,1380,38],[0,-22,1290,33],[48,4,1235,34]],
+ // the summit of the highest spire: a rough, roughly 8–10 m flat (radius 0.45 units ≈ 4.5 m, ±0.4 m noise, a
+ // ragged outline) for the hut/lookout. Far below this 75 m grid; it matters in the game's 13 m atlas and detail.
+ summit:{r:.45,rough:.4},cirque:{dv:118,r:62,depth:110}}
+{const dmp=(d)=>mix(TF.prom.cap,1,smooth(TF.base.r*.9,TF.prom.r,d))
+ const sp=TF.spires.map(([du,dv,H,r])=>[TF.u+du,TF.v+dv,H,r])
+ const i0=Math.round((TF.u-OFF)/D),j0=Math.round((TF.v-OFF)/D),rc=Math.ceil(TF.prom.r/D)
+ for(let j=j0-rc;j<=j0+rc;j++)for(let i=i0-rc;i<=i0+rc;i++){const k=j*N+i;if(!land[k])continue
+  const x=U(i),y=U(j),d=Math.hypot(x-TF.u,y-TF.v);if(d>TF.prom.r)continue
+  let w=W[k]*dmp(d)                                                   // prominence: neighbours pressed down
+  const ang=Math.atan2(y-TF.v,x-TF.u)
+  const hb=TF.base.h*(1-Math.pow(Math.min(1,d/TF.base.r),1.35))*(1+TF.base.ribs*Math.cos(7*ang+2*n(x/60,y/60)))
+  w=Math.max(w,hb)                                                    // the pedestal, ribbed with buttresses
+  for(let a=1;a<sp.length;a++){const dr=segDist(x,y,[sp[a-1],sp[a]]);w=Math.max(w,TF.saddle-TF.knife*dr*10/1.2)} // knife ridges
+  for(const [su,sv,H,r] of sp){const ds=Math.hypot(x-su,y-sv)*(1+.18*n(x/9+su,y/9))   // ragged spire outline
+   if(ds<r*1.6)w=Math.max(w,H-(H-620)*Math.pow(ds/r,1.1))}
+  {const [su,sv,H]=sp[0],ds=Math.hypot(x-su,y-sv);if(ds<TF.summit.r*1.3)w=H+TF.summit.rough*n(x*3,y*3)}   // the summit flat
+  const c=TF.cirque,dc=Math.hypot(x-TF.u,y-(TF.v+c.dv))/c.r       // the cirque bowl under the south face
+  if(dc<1)w-=c.depth*(1-dc*dc)**1.5
+  W[k]=w}}
+// TEPUIS in the deep jungle: flat-topped mesas with sheer walls. [u, v, radius, top m]
+const TEPUIS=[[880,1560,62,430],[1230,1470,46,385],[560,1720,40,350]].filter(([u,v,r])=>coast(u,v)>r+90)
+for(const [tu,tv,tr,top] of TEPUIS){const i0=Math.round((tu-OFF)/D),j0=Math.round((tv-OFF)/D),rc=Math.ceil(tr*1.4/D)
+ for(let j=j0-rc;j<=j0+rc;j++)for(let i=i0-rc;i<=i0+rc;i++){const k=j*N+i;if(!land[k])continue
+  const x=U(i),y=U(j),d=Math.hypot(x-tu,y-tv)/(tr*(1+.22*n(x/22+tu,y/22)))
+  if(d<1)W[k]=Math.max(W[k],top+8*n(x/15,y/15))
+  else if(d<1.25)W[k]=Math.max(W[k],mix(top,W[k],smooth(1,1.25,d)))}}
+// RAIN SHADOW in the south-western lobe, behind the jungle hills: high desert with a salt flat in its lowest basin.
+const DRY={u:-470,v:1430,rx:250,ry:190,salt:{u:-440,v:1450,r:62,h:22}}
+// rotated, stretched and noise-eaten so it isn't a stamp
+const aridAt=(x,y)=>{const a=.6,dx=x-DRY.u,dy=y-DRY.v,p=(dx*Math.cos(a)+dy*Math.sin(a))/DRY.rx,q=(-dx*Math.sin(a)+dy*Math.cos(a))/(DRY.ry*.7)
+ return smooth(1.05,.55,Math.hypot(p,q)+.8*fbm(x/170+4,y/170,3)+.35*fbm(x/55,y/55,2))}
+{const S=DRY.salt,i0=Math.round((S.u-OFF)/D),j0=Math.round((S.v-OFF)/D),rc=Math.ceil(S.r*1.6/D)
+ for(let j=j0-rc;j<=j0+rc;j++)for(let i=i0-rc;i<=i0+rc;i++){const k=j*N+i;if(!land[k])continue
+  const d=Math.hypot(U(i)-S.u,(U(j)-S.v)*1.5)/(S.r*(1+.6*fbm(U(i)/35,U(j)/35,2)));if(d<1.6)W[k]=mix(S.h,W[k],smooth(.9,1.6,d))}}
+
 
 // ---------- 4a. the canoe river (user's rules 3–5 in MAP_PLAN.md) ----------
 // The main river is the canoe route. From Hollowmere up to the foot of the mountains (CANOE.endV) its bed is
@@ -244,6 +296,15 @@ const FALLS={pool:5,grade:15,maxDrop:28,maxCells:60,wallH:60}   // the cascade g
    const d=Math.hypot(di,dj),lim=d<=1.2?b:b+F.wallH*(d-1.2)/1.6;if(d<=2.8&&W[q]>lim)W[q]=lim}}
 }
 const landing=canoe.length?canoe[canoe.length-1][0]:-1
+const onCanoe=new Uint8Array(size);for(const [c] of canoe)onCanoe[c]=1
+// The DELTA: follow the main river from Hollowmere down to the sea; around its mouth the land is pressed into a
+// low, flat delta (swamp and mangroves in the biomes) instead of hills meeting the sea.
+const DELTA={r:190,h:14}
+let mouth=-1
+{let k=canoe.length?canoe[0][0]:-1;while(k>=0&&land[rcv[k]]&&rcv[k]!==k)k=rcv[k];mouth=k
+ if(mouth>=0){const mu=U(mouth%N),mv=U((mouth/N)|0),rc=Math.ceil(DELTA.r/D),i0=mouth%N,j0=(mouth/N)|0
+  for(let j=j0-rc;j<=j0+rc;j++)for(let i=i0-rc;i<=i0+rc;i++){const k=j*N+i;if(!land[k]||j<0||j>=N)continue
+   const d=Math.hypot(U(i)-mu,U(j)-mv)/DELTA.r;if(d<1)W[k]=Math.min(W[k],mix(1,W[k],smooth(.55,1,d))+DELTA.h*d*d*(1-d)+.5)}}}
 
 // ---------- 4b. lakes ----------
 // Erosion fills every pit (the flood needs water to drain), so there are no lakes in W yet. Here we press
@@ -259,9 +320,10 @@ const landing=canoe.length?canoe[canoe.length-1][0]:-1
 //                 left empty), so they spread over the whole land instead of clumping where the rules happen
 //                 to pass. Radius r = r0 + r1·x^rPow (x uniform), so most lakes are small.
 // The start-valley inset (INSET in world.js) is kept free of basins.
-const LAKES={fixed:[[790,-500,60,50]],
+const LAKES={fixed:[[TF.u,TF.v+TF.cirque.dv,40,30],[U(landing%N)+85,U((landing/N)|0)+15,42,26]],   // the cirque tarn; Frostgate's lake beside the canoe landing (off the river)
+
  big:{r:100,depth:40,box:[-100,1050,80,400],step:25,maxRiverKm2:30},
- grid:{step:170,fill:.6,tries:20,u:[-150,1150],v:[-700,1050]},
+ grid:{step:150,fill:.6,tries:20,u:[-150,1150],v:[-700,1050]},
  r0:18,r1:55,rPow:2.2,depth:[12,.55],   // depth = depth[0] + depth[1]·r  (metres)
  rim:.45,
  maxRiverKm2:4,     // a kettle may not sit on any stream draining more than this
@@ -292,10 +354,10 @@ bowls.push(...LAKES.fixed)
 // 3. scattered kettles and tarns
 const G=LAKES.grid
 for(let gv=G.v[0];gv<G.v[1];gv+=G.step)for(let gu=G.u[0];gu<G.u[1];gu+=G.step){
- if(lr()>G.fill)continue
+ if(lr()>(gv<-100?.9:gv<250?.8:gv<700?.4:.2))continue   // glacial: many lakes north, few south
  for(let t=0;t<G.tries;t++){
   const u=gu+lr()*G.step,v=gv+lr()*G.step
-  const r=LAKES.r0+LAKES.r1*Math.pow(lr(),LAKES.rPow),dep=LAKES.depth[0]+LAKES.depth[1]*r
+  const r=LAKES.r0+LAKES.r1*Math.pow(lr(),LAKES.rPow),dep=(LAKES.depth[0]+LAKES.depth[1]*r)*(v<250?1.8:1)   // deeper in the steep north, or they drain
   if(nearInset(u,v,r)||coast(u,v)<r+60)continue
   if(segDist(u,v,TGT.corridor.pts)<LAKES.corridorGap+r)continue
   if(riverNear(u,v,r*1.4)>LAKES.maxRiverKm2)continue
@@ -337,6 +399,20 @@ const lake=new Float32Array(size)
   if(cells.length<LAKES.minCells||onRiver)for(const c of cells){W[c]=filled[c];lake[c]=0}}}
 let nlakeCells=0,nlakes=0;for(let k=0;k<size;k++)if(lake[k]>.5)nlakeCells++
 
+// ---------- 4c. waterfalls on the other rivers ----------
+// Where a river (> FALLS2.km2) drops more than FALLS2.drop m over two cells, mark a waterfall; keep the biggest
+// within FALLS2.space cells. Never on the canoe stretch. In the port these become the game's falls/cascades
+// (js/world.js ~line 480), which also flatten the pool above each one.
+const FALLS2={km2:1.5,drop:16,space:7},rfalls=[]
+{const cand=[]
+ for(let k=0;k<size;k++){if(!land[k]||lake[k]>.5||onCanoe[k]||area[k]*D*D/1e4<FALLS2.km2)continue
+  const r1=rcv[k],r2=rcv[r1];if(!land[r1]||!land[r2])continue
+  const drop=W[k]-W[r2];if(drop>FALLS2.drop)cand.push([k,drop])}
+ cand.sort((a,b)=>b[1]-a[1])
+ for(const [k,drop] of cand){const i=k%N,j=(k/N)|0
+  if(rfalls.some(([q])=>Math.hypot(q%N-i,((q/N)|0)-j)<FALLS2.space))continue
+  rfalls.push([k,drop])}}
+
 // ---------- stats ----------
 let wmax=0,km=0;for(let k=0;k<size;k++)if(W[k]>wmax){wmax=W[k];km=k}
 let nland=0;for(let k=0;k<size;k++)nland+=land[k]
@@ -348,6 +424,9 @@ console.log(`landform-proto: ${N}x${N}, ${EROS.steps} steps, ${(msec/1000).toFix
 console.log(`land ${(100*nland/size).toFixed(0)}% of canvas · highest ${wmax.toFixed(0)} m at (${U(km%N).toFixed(0)}, ${U((km/N)|0).toFixed(0)}) · Hollowmere ${at(500,500).toFixed(0)} m · Tamarind ${at(250,838).toFixed(0)} m`)
 console.log(`canoe: ${canoe.length} cells, ${(canoe.length*D*10/1000).toFixed(1)} km to the landing at (${U(landing%N)|0}, ${U((landing/N)|0)|0}), bed ${W[canoe[0][0]]|0} → ${W[landing]|0} m`)
 console.log(`falls above the landing: ${falls.map(f=>f[1]|0).join(', ')} m`)
+console.log(`waterfalls on other rivers: ${rfalls.length} (${rfalls.filter(f=>U((f[0]/N)|0)<250).length} in the north half)`)
+{const st=[];for(let i=0;i<N;i++)for(let j=0;j<N;j++){const x=U(i),y=U(j);if(land[j*N+i]&&(Math.abs(x-375)<5||Math.abs(x-593)<5)&&y>199&&y<417||land[j*N+i]&&(Math.abs(y-199)<5||Math.abs(y-417)<5)&&x>375&&x<593)st.push(W[j*N+i])}
+ st.sort((a,b)=>a-b);console.log(`start-valley INSET edge: new terrain ${st[0]|0}–${st[st.length-1]|0} m, median ${st[st.length>>1]|0} m`)}
 console.log(`lakes: ${bowls.length} basins, ${(nlakeCells*D*D/1e4).toFixed(1)} km² of water`)
 console.log(`mountains ${(100*nm/nland).toFixed(0)}% of land · rainforest band ${(100*nr/nland).toFixed(0)}% of land`)
 
@@ -372,6 +451,7 @@ function mix3(a,b,t){return a.map((x,i)=>x+(b[i]-x)*t)}
 // mark Hollowmere and Tamarind with small white squares
 for(const [u,v] of [[500,500],[250,838]]){const i=Math.round((u-OFF)/D),j=Math.round((v-OFF)/D)
  for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++)px.set([255,255,255],((j+dj)*N+i+di)*3)}
+for(const [k] of [...falls,...rfalls])px.set([210,245,255],k*3)   // waterfalls: pale cyan dots
 // the canoe landing (end of the paddleable river): yellow
 if(landing>=0){const i=landing%N,j=(landing/N)|0;for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++)px.set([255,220,40],((j+dj)*N+i+di)*3)}
 function png(w,hh,rgb){
@@ -397,20 +477,21 @@ console.log('wrote',OUT)
 const BIOMES=[['ocean','2b5d80'],['river','4f9fd2'],['lake','4a8fc8'],['beach','e2ce98'],['tundra','a8a58a'],
  ['snow','f4f4ef'],['mountain','9a969a'],['taiga','4a6a55'],['conifer','3f7a55'],['mixed','78a060'],
  ['highland','a4a477'],['moor','8c7092'],['plains','cfc277'],['meadow','a8cc72'],['broadleaf','5e9a4a'],
- ['autumn','c8783a'],['savanna','d0b25a'],['steppe','c9b88c'],['swamp','5a6e48'],['wetland','78ac90'],
+ ['autumn','c8783a'],['steppe','c9b88c'],['swamp','5a6e48'],['wetland','78ac90'],
  ['rainforest','2a6a40'],['cloud','4a7a66'],['selva','1d5a34'],['mangrove','3d6a52'],
- ['snowforest','7f9e92']]   // NEW biome (not in the game yet): snow-laden conifers below the snow line
+ ['snowforest','7f9e92'],
+ ['tepui','7c7a5c'],['paramo','b2a874'],['desert','cfa77a'],['salar','f2efe6']]   // NEW biome (not in the game yet): snow-laden conifers below the snow line
  .map(([key,hex],id)=>({id,key,col:hex.match(/../g).map(v=>parseInt(v,16))}))
 const Bi=Object.fromEntries(BIOMES.map(b=>[b.key,b.id]))
 // band edges in map v, north → south: 1 cold north (mountains, taiga, tundra) | 2 boreal | 3 highland hills |
-// 4 temperate core | 5 warm temperate (autumn woods, savanna) | 6 wet margin | 7 rainforest
+// 4 temperate core | 5 warm temperate (autumn woods, steppe; no savanna) | 6 wet margin | 7 rainforest
 const BANDS2=[-90,150,360,740,930,1040], BAND_WARP=420, SLOPE_K=1.6
-// Snow line in WORLD metres (user: the mountains must be snow-capped). It is ~340 m on the front ranges and drops
-// to ~240 m deep in the north, so every range wears snow on its upper slopes and ridges, the Three Fingers
+// Snow line in WORLD metres (user: the mountains must be snow-capped). It is ~430 m on the front ranges and drops
+// to ~270 m deep in the north, so every range wears snow on its upper slopes and ridges, the Three Fingers
 // most of all. No snow south of SNOW.south.
-const SNOW={front:340,coast:240,from:-100,to:-600,noise:35,south:-70}
+const SNOW={front:430,coast:270,from:-100,to:-600,noise:35,south:-70}
 const snowW=(x,y,m2)=>mix(SNOW.front,SNOW.coast,smooth(SNOW.from,SNOW.to,y))+SNOW.noise*m2
-const SNOWFOREST={below:170,reach:60}   // metres below the snow line; how far south of the snow it may reach (units)
+const SNOWFOREST={below:190,reach:110}   // metres below the snow line; how far south of the snow it may reach (units)
 const vn2=noiseField(random(SEED+'lands')),vb=(x,y)=>vn2(x,y)+.5*vn2(2.03*x,2.03*y)+.25*vn2(4.1*x,4.1*y)
 const atlasH=w=>w<=210?w:210+(w-210)/.44
 // distance (cells) to the sea and to fresh water, by BFS
@@ -429,28 +510,37 @@ for(let k=0;k<size;k++){
  if(isRiver(k)){bio[k]=Bi.river;count[Bi.river]++;continue}
  const hk=atlasH(W[k]),m1=vb(x/95+3,y/80),m2=vb(x/40+11,y/47)
  const dx=(atlasH(W[k+1])-atlasH(W[k-1]))/(20*D),dy=(atlasH(W[k+N])-atlasH(W[k-N]))/(20*D),s=Math.hypot(dx,dy)*SLOPE_K
- const lat=y+BAND_WARP*(fbm(x/420+5,y/420-2,3)*2+.5*fbm(x/120-3,y/120+7,2)),band=1+BANDS2.filter(b=>lat>b).length
- const shore=seaD[k]*D/1, wet=smooth(9,0,waterD[k]*D)   // shore in map units; wet = near fresh water
+ const shore=seaD[k]*D/1, wet=smooth(9,0,waterD[k]*D), wetV=smooth(60,0,waterD[k]*D)   // shore in map units; near water
+ // band latitude: warped by noise, and pushed warmer along river valleys in the south (the rainforest creeps up
+ // the rivers), so no edge runs straight across the map
+ const lat=y+BAND_WARP*(fbm(x/420+5,y/420-2,3)*2+.5*fbm(x/120-3,y/120+7,2))+170*wetV*smooth(500,850,y),band=1+BANDS2.filter(b=>lat>b).length
+ const ySF=y+140*fbm(x/230+9,y/230-4,3)*2-90*wetV     // snowy forest edge: wanders, and reaches down the valleys
+ const arid=aridAt(x,y),tep=TEPUIS.find(([tu,tv,tr])=>Math.hypot(x-tu,y-tv)<tr*.95)
  let b
- if(band>=6&&shore<14+8*m1&&hk<10&&m2>-.3)b=Bi.mangrove
+ const dMouth=mouth>=0?Math.hypot(x-U(mouth%N),y-U((mouth/N)|0)):1e9
+ if(dMouth<DELTA.r&&hk<16)b=shore<45+15*m1?Bi.mangrove:wet>.3?Bi.swamp:Bi.wetland   // the delta
+ else if(tep&&Math.abs(W[k]-tep[3])<30)b=Bi.tepui
+ else if(arid>.5&&band>=5)b=Math.hypot(x-DRY.salt.u,(y-DRY.salt.v)*1.5)<DRY.salt.r*(1.05+.5*fbm(x/30,y/30,2))&&s<.08?Bi.salar:Bi.desert
+ else if(arid>.25&&band>=5)b=Bi.steppe
+ else if(band>=6&&shore<14+8*m1&&hk<10&&m2>-.3)b=Bi.mangrove
  else if(shore<9+5*m1)b=Bi.beach
  else if(y<SNOW.south&&W[k]>snowW(x,y,m2))b=Bi.snow
  // No bare-rock 'mountain' biome (the user doesn't want it). Around and below the snow, the slopes are snowy
  // forest: within SNOWFOREST.below metres of the snow line, or anywhere high/steep in the cold north band.
- else if(y<SNOW.south+SNOWFOREST.reach&&(W[k]>snowW(x,y,m2)-SNOWFOREST.below-25*m1||band===1&&(hk>430||s>.62)))b=Bi.snowforest
+ else if(ySF<SNOW.south+SNOWFOREST.reach&&(W[k]>snowW(x,y,m2)-SNOWFOREST.below-25*m1||band===1&&(hk>430||s>.62)))b=Bi.snowforest
  else if(band===1)b=hk>170+40*m1?Bi.tundra:m1>-.15?Bi.taiga:Bi.tundra
  else if(band===2)b=wet>.55&&s<.15&&m2>.1?Bi.wetland:m2>.5?Bi.meadow:m1<-.22?Bi.mixed:m1>.42||hk>280?Bi.taiga:Bi.conifer
  else if(band===3)b=hk>300?Bi.highland:m1>.2&&m2>-.2?Bi.moor:m1<-.32?Bi.conifer:m2>.38?Bi.mixed:Bi.highland
  else if(band===4)b=m1>.36?Bi.broadleaf:m2>.42?Bi.meadow:m1<-.48?Bi.steppe:Bi.plains
- else if(band===5)b=hk>230?Bi.highland:m1>.12?Bi.autumn:m1<-.3?Bi.savanna:m2<-.42?Bi.steppe:Bi.broadleaf
- else if(band===6)b=wet>.45&&s<.2?Bi.swamp:m1>.3?Bi.rainforest:m1<-.3?Bi.savanna:Bi.wetland
- else b=hk>200+30*m1?Bi.cloud:wet>.6&&s<.12?Bi.swamp:lat>1550+45*m1?Bi.selva:Bi.rainforest
+ else if(band===5)b=hk>230?Bi.highland:m1>.12?Bi.autumn:m1<-.3?Bi.plains:m2<-.42?Bi.steppe:Bi.broadleaf   /* no savanna (user: nobody camps/hunts there) */
+ else if(band===6)b=wet>.45&&s<.2?Bi.swamp:m1>.3?Bi.rainforest:m1<-.3?Bi.plains:Bi.wetland
+ else b=W[k]>255+25*m1?Bi.paramo:hk>200+30*m1?Bi.cloud:wet>.6&&s<.12?Bi.swamp:lat>1550+45*m1?Bi.selva:Bi.rainforest
  bio[k]=b;count[b]++
 }
 {const tot=count.reduce((a,b)=>a+b,0)
  console.log('biomes (% of land): '+BIOMES.map((b,i)=>[b.key,count[i]/tot*100]).filter(r=>r[1]>=.5).sort((a,b)=>b[1]-a[1]).map(([k,p])=>`${k} ${p.toFixed(0)}`).join(' · '))
  const g=k=>count[Bi[k]]/tot*100,sum=ks=>ks.reduce((a,k)=>a+g(k),0)
- console.log(`groups: snow+snowforest+tundra ${sum(['mountain','snow','snowforest','tundra']).toFixed(0)}% · rainforest+cloud+selva+mangrove ${sum(['rainforest','cloud','selva','mangrove']).toFixed(0)}% · temperate middle ${sum(['conifer','mixed','highland','moor','plains','meadow','broadleaf','autumn','savanna','steppe','wetland','swamp','taiga']).toFixed(0)}%`)}
+ console.log(`groups: snow+snowforest+tundra ${sum(['mountain','snow','snowforest','tundra']).toFixed(0)}% · rainforest+cloud+selva+mangrove ${sum(['rainforest','cloud','selva','mangrove','tepui','paramo']).toFixed(0)}% · temperate middle ${sum(['conifer','mixed','highland','moor','plains','meadow','broadleaf','autumn','steppe','wetland','swamp','taiga']).toFixed(0)}%`)}
 const px2=new Uint8Array(size*3)
 for(let k=0;k<size;k++){const c=BIOMES[bio[k]].col
  let sh=1
@@ -463,3 +553,20 @@ if(landing>=0){const i=landing%N,j=(landing/N)|0;for(let dj=-2;dj<=2;dj++)for(le
 const OUT2=OUT.replace(/\.png$/,'-biomes.png')
 fs.writeFileSync(OUT2,png(N,N,px2))
 console.log('wrote',OUT2)
+
+// ---------- 7. close-up of the Three Fingers (3× zoom of the hill-shaded terrain) ----------
+{const half=46,Z=4,i0=Math.round((TF.u-OFF)/D),j0=Math.round((TF.v-OFF)/D),Wd=2*half*Z,px3=new Uint8Array(Wd*Wd*3)
+ for(let y=0;y<Wd;y++)for(let x=0;x<Wd;x++){const fi=i0-half+x/Z,fj=j0-half+y/Z,i=Math.floor(fi),j=Math.floor(fj),k=j*N+i
+  const hk=(a,b)=>mix(mix(W[k],W[k+1],a),mix(W[k+N],W[k+N+1],a),b),w=hk(fi-i,fj-j)
+  const gx=(hk(fi-i+.3,fj-j)-hk(fi-i-.3,fj-j))/(.6*D*10)*1.5,gy=(hk(fi-i,fj-j+.3)-hk(fi-i,fj-j-.3))/(.6*D*10)*1.5
+  const sh=clamp((.6*gx+.6*gy+.55)/Math.hypot(gx,gy,1)/.98)
+  // height-coloured (not snow-white) so the spires read; snow tint above the snow line
+  const zc=[[0,[90,130,70]],[300,[150,140,95]],[700,[150,120,100]],[1000,[200,190,190]],[1400,[255,255,255]]]
+  let zcol=zc[zc.length-1][1];for(let q=1;q<zc.length;q++)if(w<=zc[q][0]){const t=(w-zc[q-1][0])/(zc[q][0]-zc[q-1][0]);zcol=zc[q-1][1].map((v,m)=>v+(zc[q][1][m]-v)*t);break}
+  let c=lake[k]>.5?[95,160,210]:!land[k]?[40,70,110]:zcol
+  if(!(lake[k]>.5))c=c.map(v=>v*(.35+.8*sh))
+  // contours every 50 m (every 250 m bold)
+  const cw=(a)=>Math.floor(hk(fi-i+a,fj-j)/50)
+  if(land[k]&&cw(0)!==cw(.25))c=c.map(v=>v*(Math.floor(w/250)!==Math.floor(hk(fi-i+.25,fj-j)/250)?.35:.7))
+  px3.set(c.map(v=>Math.max(0,Math.min(255,v|0))),(y*Wd+x)*3)}
+ const OUT3=OUT.replace(/\.png$/,'-fingers.png');fs.writeFileSync(OUT3,png(Wd,Wd,px3));console.log('wrote',OUT3)}
