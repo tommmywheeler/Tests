@@ -32,10 +32,11 @@ carved to a 2.2 m/km grade. Within 2.2 cells the channel is cut to the bed; out 
 bed 19 → 26 m, ending at the landing (563, −52)** (the yellow square on both previews), right where the ranges
 begin. From there it is ~8 km in a straight line and ~1200 m of climb to the hut on the summit (835, −789).
 
-Still wrong:
-- At the landing the natural bed is ~145 m higher: a single cliff. Turn that into a gorge of falls and
-  cascades a few hundred metres long (e.g. 3–5 falls of 20–40 m).
-- The gorge walls are a fixed shape; vary them with noise.
+Above the landing the river climbs a **gorge of falls** (`FALLS`): pools of 5 cells at 15 m/km, then a fall of
+11–28 m. Currently seven falls of 20–27 m over ~2.5 km bring it up to the natural bed, so there is no single
+cliff. The path and beds are worked out first and carved afterwards (carving in one pass cut down the next
+step). In the port these become entries in the game's `falls` / `cascades`.
+Still to improve: the gorge walls are a fixed shape; vary them with noise.
 
 ### Implementing rules 4–5 in the port
 - After the rescale, trace the trunk (follow the largest-area donor upstream from the mouth). Set the bed of
@@ -104,9 +105,9 @@ at about 10 m on the trunk river. The ranges grow clearly from foothills to the 
 - **The trunk river passes just west of Hollowmere**, not through it. Add a corridor vertex closer to (500, 500),
   or narrow the corridor near the village, or snap Hollowmere to the river afterwards.
 - The corridor is fairly straight through the foothills; give the polyline more meander.
-- **The fjords are a uniform comb.** Vary their depth along the coast and make a few long, many short.
-- **The southern jungle hills read like a coastal range** because the coast ramp and the jungle term stack
-  up. Lower `jungle.h`, or delay it from the shore.
+- Fjords: their depth now varies along the coast (a low-frequency factor 0.25–1.6), giving a few long ones and
+  many short. Still somewhat comb-like; could use more irregular spacing.
+- The jungle hills now rise inland (×smooth(60, 320, coast distance)), not as a wall along the shore.
 - **The front ranges don't step up clearly** from the foothills; the two smoothsteps blur together. Use a
   sharper front (a narrower `front` interval, or a step in uplift).
 - **No waterfalls yet** (and none on the canoe stretch of the main river; see the design rules). Plan: after the rescale, walk each river from source to mouth and, where the bed
@@ -123,7 +124,7 @@ at about 10 m on the trunk river. The ranges grow clearly from foothills to the 
     cells.
   - **Placement (the user rejected clumped lakes):** a natural mix of **one large lake**, a few medium ones and
     many small ones, scattered over the whole land.
-    - The large lake (r 150 units ≈ 1.5 km) is put on the flattest spot (lowest relief) in a search box away
+    - The large lake (r 100 units ≈ 1 km; the user asked for it a bit smaller) is put on the flattest spot (lowest relief) in a search box away
       from the main river. It lands in the western hills.
     - Kettles and tarns come from a jittered grid (170 units, 60% of squares filled, at most one per square),
       so they spread evenly instead of clumping where the rules happen to pass.
@@ -134,7 +135,7 @@ at about 10 m on the trunk river. The ranges grow clearly from foothills to the 
     This stops long fake lakes forming in the troughs between range rows.
   - Result: 40 basins, ~8 km² of water.
   Still to improve:
-  - Faint rims show in the hillshade; make them irregular, or only raise the outlet side.
+  - Rims are broken up by noise (factor 0.8–2) so they don't show as rings.
   - Frostgate's lake is small.
   - In the port, pass these basins to the game's own lake pipeline (`level`, `waterEdge` in generate()).
 

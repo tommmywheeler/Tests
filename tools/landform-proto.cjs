@@ -53,7 +53,7 @@ function coast(u,v){
  c+=COAST.amp*(fbm(wu/520,wv/520,5)+.4*fbm(wu/160-5,wv/160+8,3))+COAST.lobe*fbm(wu/1300+11,wv/1300-6,2)
  // fjords: narrow inlets elongated N–S (x frequency high, y low), only on the north coast
  const fj=smooth(COAST.fjordFrom,COAST.fjordFrom-250,v)
- c-=fj*COAST.fjordAmp*Math.max(0,ridged(u/70,v/300)-.5)*3.2
+ c-=fj*COAST.fjordAmp*Math.max(0,ridged(u/70,v/300)-.5)*3.2*clamp(.25+1.6*(fbm(u/380+21,v/380,2)+.35))  // some long, many short
  // keep solid ground under the Three Fingers massif (TGT is defined below; hoisted at call time)
  {const m=TGT.massif,d=Math.hypot(u-m.u,v-m.v);c+=500*Math.exp(-(d*d)/(2*(1.6*m.r)**2))}
  // islands: bumps that only matter where the main coast is below sea
@@ -101,7 +101,7 @@ function target(u,v,c){
  h=Math.max(h,mix(h,m.h,Math.exp(-(dm*dm)/(2*m.r*m.r))))
  // jungle hills: a hilly south, gentler than the north
  const jg=smooth(T.jungle.from,T.jungle.to,v)
- h+=jg*T.jungle.h*(.5+.5*fbm(u/250-7,v/250+3,3))
+ h+=jg*T.jungle.h*(.5+.5*fbm(u/250-7,v/250+3,3))*smooth(60,320,c)   // inland, not a coastal wall
  // west–east variety everywhere
  h*=.85+.3*(fbm(u/900+3,v/900,3)+.5)
  // main river corridor: lowered uplift so the trunk river is captured along this line
@@ -213,7 +213,8 @@ for(let k=0;k<size;k++)if(land[k]){
 // steep walls instead of going round. At the end, the natural bed is left higher: that step is the falls or
 // rapids where the canoe stops (the landing), and the walk to the hut begins.
 const CANOE={endV:-55,grade:2.2,channel:2.2,wall:3.2,wallH:70}  // grade m/km; channel/wall radii in cells
-const canoe=[]
+const canoe=[],falls=[]
+const FALLS={pool:5,grade:15,maxDrop:28,maxCells:60,wallH:60}   // the cascade gorge above the landing
 {const don=new Int32Array(size).fill(-1)   // largest donor of each cell
  for(let k=0;k<size;k++)if(land[k]){const r=rcv[k];if(r!==k&&land[r]&&(don[r]<0||area[k]>area[don[r]]))don[r]=k}
  const ix=(u,v)=>Math.round((v-OFF)/D)*N+Math.round((u-OFF)/D)
@@ -228,6 +229,19 @@ const canoe=[]
    const d=Math.hypot(di,dj);if(d>CANOE.wall)continue
    const lim=d<=CANOE.channel?bed:bed+CANOE.wallH*((d-CANOE.channel)/(CANOE.wall-CANOE.channel))
    if(W[q]>lim)W[q]=lim}}
+ // Above the landing: a gorge of falls instead of one cliff. The bed climbs in steps (pools of FALLS.pool cells
+ // at a gentle grade, then a fall of up to FALLS.maxDrop m) until it meets the natural bed. The path and its
+ // bed are worked out first, then carved, so carving one step doesn't lower the next.
+ const F=FALLS,path=[]
+ let bed=canoe.length?canoe[canoe.length-1][1]:0,run=0;k=canoe.length?don[canoe[canoe.length-1][0]]:-1
+ for(let t=0;t<5&&k>=0&&W[k]<=bed+1;t++)k=don[k]   // skip cells the channel carving already cut down
+ for(let steps=0;k>=0&&steps<F.maxCells&&W[k]>bed+1;steps++){
+  if(run>=F.pool){const drop=Math.min(F.maxDrop*(.4+.6*Math.abs(Math.sin(k*12.9898))),W[k]-bed);bed+=drop;falls.push([k,drop]);run=0}   // varied heights
+  else{bed=Math.min(W[k],bed+F.grade*D*10/1000);run++}
+  path.push([k,bed]);k=don[k]}
+ for(const [c,b] of path){const ci=c%N,cj=(c/N)|0
+  for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){const q=(cj+dj)*N+ci+di;if(!land[q])continue
+   const d=Math.hypot(di,dj),lim=d<=1.2?b:b+F.wallH*(d-1.2)/1.6;if(d<=2.8&&W[q]>lim)W[q]=lim}}
 }
 const landing=canoe.length?canoe[canoe.length-1][0]:-1
 
@@ -246,7 +260,7 @@ const landing=canoe.length?canoe[canoe.length-1][0]:-1
 //                 to pass. Radius r = r0 + r1·x^rPow (x uniform), so most lakes are small.
 // The start-valley inset (INSET in world.js) is kept free of basins.
 const LAKES={fixed:[[790,-500,60,50]],
- big:{r:150,depth:45,box:[-100,1050,80,400],step:25,maxRiverKm2:30},
+ big:{r:100,depth:40,box:[-100,1050,80,400],step:25,maxRiverKm2:30},
  grid:{step:170,fill:.6,tries:20,u:[-150,1150],v:[-700,1050]},
  r0:18,r1:55,rPow:2.2,depth:[12,.55],   // depth = depth[0] + depth[1]·r  (metres)
  rim:.45,
@@ -297,7 +311,7 @@ for(const [bu,bv,br,bd] of bowls){
   const d=Math.hypot(U(i)-bu,U(j)-bv)/(br*(1+.25*n(U(i)/25+bu,U(j)/25)))
   if(d<1){W[k]=Math.max(.5,W[k]-bd*(1-d*d)**2);inBowl[k]=1}
   // a low rim (moraine) so the bowl holds water on gently sloping ground
-  else if(d<1.5)W[k]+=LAKES.rim*bd*Math.sin(Math.PI*(d-1)/.5)}
+  else if(d<1.5)W[k]+=LAKES.rim*bd*Math.sin(Math.PI*(d-1)/.5)*clamp(.8+1.2*n(U(i)/18-bu,U(j)/18+bv))}   // broken, irregular rim
 }
 // flood W from the sea: lake depth = spill level − ground
 const lake=new Float32Array(size)
@@ -333,6 +347,7 @@ const msec=Date.now()-t0
 console.log(`landform-proto: ${N}x${N}, ${EROS.steps} steps, ${(msec/1000).toFixed(1)} s`)
 console.log(`land ${(100*nland/size).toFixed(0)}% of canvas · highest ${wmax.toFixed(0)} m at (${U(km%N).toFixed(0)}, ${U((km/N)|0).toFixed(0)}) · Hollowmere ${at(500,500).toFixed(0)} m · Tamarind ${at(250,838).toFixed(0)} m`)
 console.log(`canoe: ${canoe.length} cells, ${(canoe.length*D*10/1000).toFixed(1)} km to the landing at (${U(landing%N)|0}, ${U((landing/N)|0)|0}), bed ${W[canoe[0][0]]|0} → ${W[landing]|0} m`)
+console.log(`falls above the landing: ${falls.map(f=>f[1]|0).join(', ')} m`)
 console.log(`lakes: ${bowls.length} basins, ${(nlakeCells*D*D/1e4).toFixed(1)} km² of water`)
 console.log(`mountains ${(100*nm/nland).toFixed(0)}% of land · rainforest band ${(100*nr/nland).toFixed(0)}% of land`)
 
