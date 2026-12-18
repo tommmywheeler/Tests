@@ -67,12 +67,14 @@ function coast(u,v){
 const TGT={
  low:70,                      // lowland round Hollowmere
  hills:[450,100,220],           // rolling hills ramp from v=450 to v=100, reaching 220 m
- foot:[100,-500,360],           // a long build-up of taiga foothills from v=100 to v=-500, reaching 360 m
- front:[-500,-560,420],       // front ranges switch on, far north: about 400 m
- deep:[-560,-800,720],        // and grow to ~700 m by the north coast (a shallow band, not deep into the map)
+ foot:[120,-180,360],           // a build-up of taiga foothills from v=120 to v=-180, reaching 360 m
+ front:[-180,-240,450],       // front ranges switch on: about 450 m
+ deep:[-240,-720,800],        // and grow to ~800 m deep in the north: a DEEP band (~20% of the land), like the
+                              // old map's layered northern ranges
+ rows:{spacing:170,amp:.12,warp:140,from:-200},  // layered E–W rows of ranges with high valleys between them
  massif:{u:790,v:-690,r:120,h:1180},   // the lone Three Fingers massif, highest point
- jungle:{from:1250,to:1500,h:240},     // southern jungle hills
- corridor:{w:90,depth:.75,pts:[[540,-470],[490,-250],[470,-50],[480,150],[500,500],[380,690],[250,838],[190,1150],[120,1500],[30,1950]]},
+ jungle:{from:1050,to:1300,h:260},     // southern jungle hills
+ corridor:{w:90,depth:.75,pts:[[540,-170],[490,-60],[470,40],[480,150],[500,500],[380,690],[250,838],[190,1150],[120,1500],[30,1950]]},
  coastRamp:220                // heights ramp up over this many units from the shore
 }
 function segDist(u,v,pts){
@@ -91,6 +93,9 @@ function target(u,v,c){
  h+=(T.foot[2]-T.hills[2])*smooth(T.foot[0],T.foot[1],v)
  h+=(T.front[2]-T.foot[2])*smooth(T.front[0],T.front[1],v)
  h+=(T.deep[2]-T.front[2])*smooth(T.deep[0],T.deep[1],v)
+ // layered rows: the ranges come in E–W rows (warped by noise) with high valleys between, as on the old map
+ {const R=T.rows,w=smooth(R.from,R.from-80,v),ph=(v+R.warp*fbm(u/260+2,v/260,3)*2)/R.spacing
+  h*=1+w*R.amp*Math.cos(2*Math.PI*ph)}
  // the ranges fall away again only right at the fjorded north coast (handled by coastRamp)
  const m=T.massif,dm=Math.hypot(u-m.u,v-m.v)
  h=Math.max(h,mix(h,m.h,Math.exp(-(dm*dm)/(2*m.r*m.r))))
@@ -217,8 +222,8 @@ for(let k=0;k<size;k++)if(land[k]){
 //                 to pass. Radius r = r0 + r1·x^rPow (x uniform), so most lakes are small.
 // The start-valley inset (INSET in world.js) is kept free of basins.
 const LAKES={fixed:[[790,-500,60,50]],
- big:{r:150,depth:45,box:[-100,1050,-380,350],step:25,maxRiverKm2:30},
- grid:{step:170,fill:.6,tries:20,u:[-150,1150],v:[-580,1250]},
+ big:{r:150,depth:45,box:[-100,1050,-60,380],step:25,maxRiverKm2:30},
+ grid:{step:170,fill:.6,tries:20,u:[-150,1150],v:[-700,1050]},
  r0:18,r1:55,rPow:2.2,depth:[12,.55],   // depth = depth[0] + depth[1]·r  (metres)
  rim:.45,
  maxRiverKm2:4,     // a kettle may not sit on any stream draining more than this
@@ -287,7 +292,10 @@ const lake=new Float32Array(size)
   while(stack.length){const c=stack.pop();cells.push(c);const i=c%N,j=(c/N)|0
    for(const [di,dj] of nb){const q=(j+dj)*N+i+di;if(lake[q]>.5&&lab[q]<0){lab[q]=k;stack.push(q)}}}
   // specks, and anything pooling on a river without a basin, are filled flat (alluvial floor), not lakes
-  const onRiver=cells.some(c=>area[c]*D*D/1e4>LAKES.riverKm2)&&!cells.some(c=>inBowl[c])
+  // a real lake is mostly its pressed basin; water pooling mostly outside basins (e.g. in the troughs between
+  // range rows, or rescale pits on rivers) is filled flat instead
+  let nb_=0;for(const c of cells)nb_+=inBowl[c]
+  const onRiver=nb_<.3*cells.length||cells.some(c=>area[c]*D*D/1e4>LAKES.riverKm2)&&!nb_
   if(cells.length<LAKES.minCells||onRiver)for(const c of cells){W[c]=filled[c];lake[c]=0}}}
 let nlakeCells=0,nlakes=0;for(let k=0;k<size;k++)if(lake[k]>.5)nlakeCells++
 
@@ -295,8 +303,8 @@ let nlakeCells=0,nlakes=0;for(let k=0;k<size;k++)if(lake[k]>.5)nlakeCells++
 let wmax=0,km=0;for(let k=0;k<size;k++)if(W[k]>wmax){wmax=W[k];km=k}
 let nland=0;for(let k=0;k<size;k++)nland+=land[k]
 const at=(u,v)=>{const i=Math.round((u-OFF)/D),j=Math.round((v-OFF)/D);return W[j*N+i]}
-// rough biome shares: mountains = target over 380 m, rainforest = south of v 1250 (the jungle band)
-let nm=0,nr=0;for(let k=0;k<size;k++)if(land[k]){if(Tb[k]>380)nm++;if(U((k/N)|0)>1250)nr++}
+// rough biome shares: mountains = target over 380 m, rainforest = south of v 1050 (the jungle band)
+let nm=0,nr=0;for(let k=0;k<size;k++)if(land[k]){if(Tb[k]>380)nm++;if(U((k/N)|0)>1050)nr++}
 const msec=Date.now()-t0
 console.log(`landform-proto: ${N}x${N}, ${EROS.steps} steps, ${(msec/1000).toFixed(1)} s`)
 console.log(`land ${(100*nland/size).toFixed(0)}% of canvas · highest ${wmax.toFixed(0)} m at (${U(km%N).toFixed(0)}, ${U((km/N)|0).toFixed(0)}) · Hollowmere ${at(500,500).toFixed(0)} m · Tamarind ${at(250,838).toFixed(0)} m`)
@@ -353,11 +361,11 @@ const BIOMES=[['ocean','2b5d80'],['river','4f9fd2'],['lake','4a8fc8'],['beach','
 const Bi=Object.fromEntries(BIOMES.map(b=>[b.key,b.id]))
 // band edges in map v, north → south: 1 cold north (mountains, taiga, tundra) | 2 boreal | 3 highland hills |
 // 4 temperate core | 5 warm temperate (autumn woods, savanna) | 6 wet margin | 7 rainforest
-const BANDS2=[-380,-60,250,800,1060,1200], BAND_WARP=420, SLOPE_K=1.6
-// Snow line in WORLD metres (user: the mountains must be snow-capped). It is ~340 m on the front ranges and drops
-// to ~260 m by the fjord coast, so every range wears snow on its upper slopes and ridges, the Three Fingers
+const BANDS2=[-200,80,320,720,920,1040], BAND_WARP=420, SLOPE_K=1.6
+// Snow line in WORLD metres (user: the mountains must be snow-capped). It is ~400 m on the front ranges and drops
+// to ~280 m deep in the north, so every range wears snow on its upper slopes and ridges, the Three Fingers
 // most of all. No snow south of SNOW.south.
-const SNOW={front:340,coast:260,from:-450,to:-800,noise:35,south:-300}
+const SNOW={front:400,coast:280,from:-220,to:-700,noise:35,south:-180}
 const vn2=noiseField(random(SEED+'lands')),vb=(x,y)=>vn2(x,y)+.5*vn2(2.03*x,2.03*y)+.25*vn2(4.1*x,4.1*y)
 const atlasH=w=>w<=210?w:210+(w-210)/.44
 // distance (cells) to the sea and to fresh water, by BFS
