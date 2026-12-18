@@ -47,7 +47,7 @@ the trail) and ~1100 m of climb to the summit. That fits "most of the way, then 
 ## What exists
 
 `tools/landform-proto.cjs` is a standalone node prototype of the new terrain generator.
-`tools/landform-preview.png` is its output (400 × 400, one pixel = 75 m; Hollowmere and Tamarind Landing are
+`tools/landform-preview.png` (terrain) and `tools/landform-preview-biomes.png` (biomes) are its output (400 × 400, one pixel = 75 m; Hollowmere and Tamarind Landing are
 the white squares).
 
 ```
@@ -133,6 +133,24 @@ at about 10 m on the trunk river. The ranges grow clearly from foothills to the 
   - Faint rims show in the hillshade; make them irregular, or only raise the outlet side.
   - Frostgate's lake is small.
   - In the port, pass these basins to the game's own lake pipeline (`level`, `waterEdge` in generate()).
+
+## Biomes (step 6, `tools/landform-preview-biomes.png`)
+This is a port of the game's biome rules (the `bio[k]=` block in generate(), js/world.js) to the new map, with
+the same biome keys and map colours.
+- **Latitude bands re-laid for the new canvas** (`BANDS2`, map v, north → south): 1 cold north (mountain,
+  snow, tundra, taiga) < −380 < 2 boreal (conifer, taiga, birch, wetland) < −60 < 3 highland hills (highland,
+  moor) < 250 < 4 temperate core (plains, meadow, broadleaf) < 800 < 5 warm temperate (autumn woods,
+  savanna, steppe) < 1060 < 6 wet margin (swamp, wetland) < 1200 < 7 rainforest (rainforest, cloud forest,
+  deep jungle, mangroves).
+- The band edges are warped by noise (`BAND_WARP` 420 × fbm), so the boundaries wander and interleave
+  instead of making stripes. The user wants it natural.
+- The height thresholds are the game's **atlas** heights: the script converts W first (see "Atlas heights"
+  below). Slope is multiplied by `SLOPE_K` 1.6 because the 75 m grid reads gentler than the game's 13 m grid.
+- Shares of the land: temperate middle **67%**, mountain + snow + tundra **12%**, rainforest group **14%**
+  (the brief wanted mountains and rainforest at ~15–20% each; the mountain band is kept shallow by the user's
+  rule 1).
+- **Not ported yet:** the south-west specials (cordillera, páramo, high desert, salt flat, tepuis), because the
+  new map has no cordillera. Decide with the user where those go. `ridge` is replaced by slope alone.
 
 ## Porting into the game
 

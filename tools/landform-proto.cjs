@@ -332,3 +332,73 @@ function png(w,hh,rgb){
 }
 fs.writeFileSync(OUT,png(N,N,px))
 console.log('wrote',OUT)
+
+// ---------- 6. biomes ----------
+// A port of the biome rules in generate() (js/world.js, the `bio[k]=` block) to the new map. Differences:
+//   - The latitude bands (world.js BANDS, old v 175…850) are re-laid for the new canvas: BANDS2 below, in map
+//     v, with their edges warped by noise so they aren't straight lines (the game warps them too, via `flora`).
+//   - The height thresholds are the game's ATLAS heights, so W (world m) is converted first:
+//     atlas = W ≤ 210 ? W : 210 + (W − 210)/0.44 (the inverse of world = h − .56·max(0, h−210)).
+//   - Slope is measured on the 75 m grid, so it reads gentler than the game's 13 m grid; SLOPE_K compensates.
+//   - Not ported yet: the south-west specials (cordillera, páramo, high desert, salt flat, tepuis); the new
+//     map has no cordillera. `ridge` is replaced by slope alone.
+const BIOMES=[['ocean','2b5d80'],['river','4f9fd2'],['lake','4a8fc8'],['beach','e2ce98'],['tundra','a8a58a'],
+ ['snow','f4f4ef'],['mountain','9a969a'],['taiga','4a6a55'],['conifer','3f7a55'],['mixed','78a060'],
+ ['highland','a4a477'],['moor','8c7092'],['plains','cfc277'],['meadow','a8cc72'],['broadleaf','5e9a4a'],
+ ['autumn','c8783a'],['savanna','d0b25a'],['steppe','c9b88c'],['swamp','5a6e48'],['wetland','78ac90'],
+ ['rainforest','2a6a40'],['cloud','4a7a66'],['selva','1d5a34'],['mangrove','3d6a52']]
+ .map(([key,hex],id)=>({id,key,col:hex.match(/../g).map(v=>parseInt(v,16))}))
+const Bi=Object.fromEntries(BIOMES.map(b=>[b.key,b.id]))
+// band edges in map v, north → south: 1 cold north (mountains, taiga, tundra) | 2 boreal | 3 highland hills |
+// 4 temperate core | 5 warm temperate (autumn woods, savanna) | 6 wet margin | 7 rainforest
+const BANDS2=[-380,-60,250,800,1060,1200], BAND_WARP=420, SLOPE_K=1.6
+const SNOW=[0,560,600,620,660,700,9e9,9e9]     // snow line by band (atlas metres)
+const vn2=noiseField(random(SEED+'lands')),vb=(x,y)=>vn2(x,y)+.5*vn2(2.03*x,2.03*y)+.25*vn2(4.1*x,4.1*y)
+const atlasH=w=>w<=210?w:210+(w-210)/.44
+// distance (cells) to the sea and to fresh water, by BFS
+function bfs(isSrc){const dist=new Float32Array(size).fill(1e9),q=new Int32Array(size);let a=0,b=0
+ for(let k=0;k<size;k++)if(isSrc(k)){dist[k]=0;q[b++]=k}
+ while(a<b){const k=q[a++],i=k%N,j=(k/N)|0;for(const [di,dj] of nb.slice(0,4)){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=N||jj>=N)continue
+  const p=jj*N+ii;if(dist[p]>dist[k]+1){dist[p]=dist[k]+1;q[b++]=p}}}
+ return dist}
+const isRiver=k=>land[k]&&lake[k]<=.5&&area[k]*D*D/1e4>2
+const seaD=bfs(k=>!land[k]),waterD=bfs(k=>!land[k]||lake[k]>.5||isRiver(k))
+const bio=new Uint8Array(size),count=new Float64Array(BIOMES.length)
+for(let k=0;k<size;k++){
+ const i=k%N,j=(k/N)|0,x=U(i),y=U(j)
+ if(!land[k]){bio[k]=Bi.ocean;continue}
+ if(lake[k]>.5){bio[k]=Bi.lake;count[Bi.lake]++;continue}
+ if(isRiver(k)){bio[k]=Bi.river;count[Bi.river]++;continue}
+ const hk=atlasH(W[k]),m1=vb(x/95+3,y/80),m2=vb(x/40+11,y/47)
+ const dx=(atlasH(W[k+1])-atlasH(W[k-1]))/(20*D),dy=(atlasH(W[k+N])-atlasH(W[k-N]))/(20*D),s=Math.hypot(dx,dy)*SLOPE_K
+ const lat=y+BAND_WARP*(fbm(x/420+5,y/420-2,3)*2+.5*fbm(x/120-3,y/120+7,2)),band=1+BANDS2.filter(b=>lat>b).length
+ const shore=seaD[k]*D/1, wet=smooth(9,0,waterD[k]*D)   // shore in map units; wet = near fresh water
+ let b
+ if(band>=6&&shore<14+8*m1&&hk<10&&m2>-.3)b=Bi.mangrove
+ else if(shore<9+5*m1)b=Bi.beach
+ else if(hk>SNOW[band]+45*m2)b=Bi.snow
+ else if(hk>430||s>.62)b=Bi.mountain
+ else if(band===1)b=hk>170+40*m1?Bi.tundra:m1>-.15?Bi.taiga:Bi.tundra
+ else if(band===2)b=wet>.55&&s<.15&&m2>.1?Bi.wetland:m2>.5?Bi.meadow:m1<-.22?Bi.mixed:m1>.42||hk>280?Bi.taiga:Bi.conifer
+ else if(band===3)b=hk>300?Bi.highland:m1>.2&&m2>-.2?Bi.moor:m1<-.32?Bi.conifer:m2>.38?Bi.mixed:Bi.highland
+ else if(band===4)b=m1>.36?Bi.broadleaf:m2>.42?Bi.meadow:m1<-.48?Bi.steppe:Bi.plains
+ else if(band===5)b=hk>230?Bi.highland:m1>.12?Bi.autumn:m1<-.3?Bi.savanna:m2<-.42?Bi.steppe:Bi.broadleaf
+ else if(band===6)b=wet>.45&&s<.2?Bi.swamp:m1>.3?Bi.rainforest:m1<-.3?Bi.savanna:Bi.wetland
+ else b=hk>200+30*m1?Bi.cloud:wet>.6&&s<.12?Bi.swamp:lat>1550+45*m1?Bi.selva:Bi.rainforest
+ bio[k]=b;count[b]++
+}
+{const tot=count.reduce((a,b)=>a+b,0)
+ console.log('biomes (% of land): '+BIOMES.map((b,i)=>[b.key,count[i]/tot*100]).filter(r=>r[1]>=.5).sort((a,b)=>b[1]-a[1]).map(([k,p])=>`${k} ${p.toFixed(0)}`).join(' · '))
+ const g=k=>count[Bi[k]]/tot*100,sum=ks=>ks.reduce((a,k)=>a+g(k),0)
+ console.log(`groups: mountain+snow+tundra ${sum(['mountain','snow','tundra']).toFixed(0)}% · rainforest+cloud+selva+mangrove ${sum(['rainforest','cloud','selva','mangrove']).toFixed(0)}% · temperate middle ${sum(['conifer','mixed','highland','moor','plains','meadow','broadleaf','autumn','savanna','steppe','wetland','swamp','taiga']).toFixed(0)}%`)}
+const px2=new Uint8Array(size*3)
+for(let k=0;k<size;k++){const c=BIOMES[bio[k]].col
+ let sh=1
+ if(land[k]&&bio[k]!==Bi.lake){const gx=(W[k+1]-W[k-1])/(2*D*10)*3,gy=(W[k+N]-W[k-N])/(2*D*10)*3
+  sh=.55+.6*clamp((.6*gx+.6*gy+.55)/Math.hypot(gx,gy,1)/.98)}
+ px2.set(c.map(x=>Math.max(0,Math.min(255,x*sh|0))),k*3)}
+for(const [u,v] of [[500,500],[250,838]]){const i=Math.round((u-OFF)/D),j=Math.round((v-OFF)/D)
+ for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++)px2.set([255,255,255],((j+dj)*N+i+di)*3)}
+const OUT2=OUT.replace(/\.png$/,'-biomes.png')
+fs.writeFileSync(OUT2,png(N,N,px2))
+console.log('wrote',OUT2)
