@@ -182,6 +182,33 @@ at about 10 m on the trunk river. The ranges grow clearly from foothills to the 
       lobe read like a volcano/crater. The code stays behind `DRY.on = false`. The lobe is rainforest again.
       Don't bring desert or salt flat back without asking.
 
+## Polish pass 3 (outline, lakes, edges)
+1. **Coast outline** (`COAST.shape`, `COAST.mid`, `COAST.guard`): the land was a rounded square with long, nearly
+   straight west and east coasts. Now low-order bulges and bays go round the outline (orders 2–7, random
+   phases from seed + `COAST.salt`, damped in the fjorded north). Mid-sized headlands and bays (`mid`, ~3 km)
+   act only near the shore, and a guard keeps land 150 units off the canvas edge. Salt `'d'` was picked from six
+   tries: big north for the ranges, big south for the jungle, a deep east bay. To compare other outlines, run
+   with `LF_SALT=x`. Land is 58% of the canvas.
+2. **Lakes** (`LSHAPE`): no longer round dots. Each basin is stretched along its valley (the drainage direction a few
+   cells downstream from its centre): ×1.7–3.2 in the north like finger lakes, ×1.1–1.7 in the south. Same area, two
+   octaves of shore noise. The kettles are gathered into **lake districts** by low-frequency noise instead of one
+   per grid square. The hand-placed lakes (Fingers tarn, Frostgate's lake) keep their designed shape.
+   The big lake must now sit on a stream under 12 km² (was 30).
+3. **Rule 7 bug fixed:** in pass 2, Frostgate's lake touched the canoe river and had an 18 km² stream through
+   it. The stats line now checks rule 7 on every run (`biggest stream through a lake`, `nearest lake to the canoe
+   river`). Now 8.4 km² and > 220 m.
+4. **Rainforest edge** (`WARM_WARP` 400): a slow, large wobble on the southern bands only, so the jungle's
+   northern edge no longer runs straight across. BANDS2 is now `[-90,150,360,740,930,1030]`. Rainforest
+   group 22%, cold north 25%.
+5. **Snow's southern limit** wanders (`SNOW.southWarp` 160). It was a ruler-straight line at v −70.
+6. **Biome specks cleaned** (`PATCH_MIN` 6 cells ≈ 0.3 km²): small patches take the biome most common round
+   their edge (two passes; water, beach, snow, tepui and mangrove are left alone). **Port:** do the same on the
+   atlas after the `bio[k]=` block, scaled to 13 m cells (≈ 1800 cells).
+7. **Tepuis** (`tepuiD`, `TEPSHAPE`): no longer round discs (they read as craters). They're stretched ×1.7,
+   lobed and ragged. Each one is placed automatically on the nearest jungle spot well inland, away from the
+   main river. The new coast had put two of the three in the sea. Now (880, 1550), (1160, 1390), (560, 1550).
+8. **Falls above the landing** under `FALLS.min` 6 m count as rapids, not falls (there was a 2 m "fall").
+
 ## Biomes (step 6, `tools/landform-preview-biomes.png`)
 This is a port of the game's biome rules (the `bio[k]=` block in generate(), js/world.js) to the new map, with
 the same biome keys and map colours.
