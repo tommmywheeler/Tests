@@ -592,11 +592,13 @@ function findCrossing(m,sp,rng){
    if(!exit||d<exit+7)continue
    if(exit-entry<1||!habOk(sp,u,v)||!dryGround(u,v))break
    let safe=true
+   // (v2.79: checked across the width a herd spreads over, ±1.5 m, with a little margin: a ford that only just
+   // passed along its centre line put the outer animals of the herd out of their depth)
    for(let f=max(0,entry-1);safe&&f<=exit+1;f+=.25){
-    for(let side of [-.42,0,.42]){
+    for(let side of [-1.5,-.75,0,.75,1.5]){
      let p=m.x+cx*f+cz*side,q=m.z+cz*f-cx*side
      depth=max(depth,waterAt(p,q)-groundY(p,q))
-     if(depth>limit){safe=false;break}
+     if(depth>limit*.96){safe=false;break}
     }
    }
    if(!safe)break

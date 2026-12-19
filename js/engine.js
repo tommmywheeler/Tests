@@ -14,7 +14,7 @@ const spots=[[-10,152,.175,.018],[-54,-232,.36,.19],[-90,-605,3.31,-.065],[476,-
 // One viewpoint per biome, at the heart of its largest stretch (found from the atlas at load).
 const BIOME_VIEWS=[['Emerald Canopy','rainforest'],['The Deep Selva','selva'],['Tepui Rim','tepui'],['Páramo','paramo'],['Red Desert','desert'],['Salt Pan','salar'],['Mangrove Shore','mangrove'],['Mossveil','cloud'],['Blackwater','swamp'],['Reedwater','wetland'],['Lion Grass','savanna'],
  ['Ember Woods','autumn'],['Rowan Vale','broadleaf'],['Heartlands','plains'],['Meadowsweet','meadow'],['Dry Steppe','steppe'],['Heather Moor','moor'],
- ['High Fells','highland'],['Silver Birches','mixed'],['Pinemere','conifer'],['Sprucewood','taiga'],['Frostcoast','tundra'],['Crown Ridge','mountain'],['South Cape','beach']]
+ ['High Fells','highland'],['Silver Birches','mixed'],['Pinemere','conifer'],['Sprucewood','taiga'],['Frostcoast','tundra'],['Crown Ridge','mountain'],['Whitepine','snowforest'],['South Cape','beach']]
 function placeViewpoints(){
  const N=atlas.N,S=3,M=Math.floor(N/S),R=9
  for(let [name,key] of BIOME_VIEWS){

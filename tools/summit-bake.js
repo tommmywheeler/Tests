@@ -35,6 +35,12 @@
  for(let i=1;i<e.length-1;i++){let top=i<40?1-i/40:0;e[i]=Math.max(h[i]-3.5-1*top,Math.min(e[i],h[i]+2.5+2*top))}
  // Near the top the grade wins: off the summit shelf it is notched into the arête and built up over the dips.
  for(let pass=0;pass<3;pass++)for(let i=1;i<40;i++){let L=s[i]-s[i-1],m=.85*L;e[i]=Math.min(e[i-1]+m,Math.max(e[i-1]-m,e[i]));e[i]=Math.max(h[i]-4.5,Math.min(e[i],h[i]+4.5))}
+ // v2.79: on the steep spire the ±3.5 m clamp could copy a small cliff into the path where it rounds a hairpin.
+ // Finally hold the grade (.9) everywhere, cutting up to 9 m in or building up to 6 m where that needs it.
+ for(let pass=0;pass<6;pass++){
+  for(let i=1;i<e.length;i++){let L=s[i]-s[i-1],m=.9*L;e[i]=Math.min(e[i-1]+m,Math.max(e[i-1]-m,e[i]));e[i]=Math.max(h[i]-9,Math.min(e[i],h[i]+6))}
+  for(let i=e.length-2;i>0;i--){let L=s[i+1]-s[i],m=.9*L;e[i]=Math.min(e[i+1]+m,Math.max(e[i+1]-m,e[i]));e[i]=Math.max(h[i]-9,Math.min(e[i],h[i]+6))}
+  e[0]=crown.g-.25}
  let pts=out.map((p,i)=>[+p[0].toFixed(1),+p[1].toFixed(1),+e[i].toFixed(2)])
  let cut=out.map((p,i)=>+(h[i]-e[i]).toFixed(1))
  __fs.writeFileSync('/home/claude/mtn/baked.json',JSON.stringify(pts))

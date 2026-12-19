@@ -195,7 +195,7 @@ function* growLite(i,j){
   if(inVillage(u,v,58)||nearPath(u,v,3.5))continue
   if(id===B.rainforest||id===B.cloud||id===B.selva){if(t<.55)liteTree('jungle',u,v,size*1.4,rng);continue}
   let V=VEG[id]||VEG.default
-  if(h>350||id===B.snow||id===B.mountain)continue
+  if(h>treeLine(id)||id===B.snow||id===B.mountain)continue
   let grove=noise(u/86,v/94)+.53*noise(u/28,v/31),chance=V.d*(1+.8*grove)
   if(V.d<.1&&h<280&&id!==B.beach)chance+=.31*smooth(.44,.91,grove)
   if(t>=chance)continue

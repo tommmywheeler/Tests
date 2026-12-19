@@ -4,7 +4,7 @@
 // can pick them (F) and eat them; they grow back over a day or so. Hungry bears go to them and strip them, or
 // head for a shallow, rocky stretch of river, wade in and fish for salmon: they stand facing upstream,
 // lunge, and now and then come up with a fish.
-const BERRY_ZONES={taiga:[0x3a4a8a,'Bilberries'],conifer:[0x3a4a8a,'Bilberries'],mixed:[0xb02030,'Raspberries'],broadleaf:[0x2a1a3a,'Blackberries'],
+const BERRY_ZONES={taiga:[0x3a4a8a,'Bilberries'],snowforest:[0x3a4a8a,'Bilberries'],conifer:[0x3a4a8a,'Bilberries'],mixed:[0xb02030,'Raspberries'],broadleaf:[0x2a1a3a,'Blackberries'],
  autumn:[0xc83a20,'Rowan berries'],meadow:[0xd02840,'Wild strawberries'],highland:[0x3a4a8a,'Bilberries'],moor:[0xa01830,'Cranberries'],
  tundra:[0xe8a030,'Cloudberries'],cloud:[0x7a2a6a,'Mountain berries'],rainforest:[0xe05a20,'Jungle berries'],selva:[0xe05a20,'Jungle berries'],paramo:[0x3a2a6a,'Mortiño berries']}
 const BERRY={C:90,cells:new Map(),near:[],parts:[],cell:''}

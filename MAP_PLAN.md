@@ -233,7 +233,29 @@ the same biome keys and map colours.
 - **Not ported yet:** the south-west specials (cordillera, páramo, high desert, salt flat, tepuis), because the
   new map has no cordillera. Decide with the user where those go. `ridge` is replaced by slope alone.
 
-## Porting into the game
+## Ported (v2.79)
+Done as planned, with these choices (see the README's v2.79 entry for the player-facing list):
+- **Bake, not run:** `LF_BAKE=js/landdata.js node tools/landform-proto.cjs` writes the heights (world m ×20), the
+  coast's signed distance (units ×8) and biome ids at 75 m, plus landmarks (`LANDFORM.fingers`, `.tepuis`,
+  `.landing`, `.canoe`, `.mouth`, `.bands`, `.snow`). **Re-bake after any change to the prototype.**
+- **world.js `landform()`** unpacks it once; `generate()` uses Catmull-Rom heights + finer relief (gentle low,
+  ridged high), `atlasHeight()` (inverse squash), the start-valley inset as before (`INSET_M` 55 on this map),
+  the baked biome through a small jitter, beaches re-drawn at 13 m. Water and beach cells in the bake take the
+  nearest land biome (the game finds its own water). `atlas.frost` (snow + snowy forest) whitens trees and ground
+  through scene.js `snow()`. `BANDS` comes from the bake. Lakes: a basin holds a lake only where the bake has one
+  (or high tarns), so no ponds on the main river.
+- **The start valley's fells** (prototype step 2·): the land round the INSET is lifted towards the old valley's
+  rim heights (read from the game's own `legacyGenerate`), and the canoe route is guided round their west side
+  (`CANOE.guide`, wider start search). The canoe now runs 10.6 km to the landing at (−128, −53).
+- **Three Fingers:** `crown` is the bake's west spire (+14 m for the perch); the two lesser fingers' heights are
+  relative to it. Summit path re-planned with tools/summit-route.js (`ROUTE_BOX`, `ROUTE_GR`, `ROUTE_GM`,
+  `ROUTE_HPTOP` are now settable) and summit-bake.js (a final .9 grade hold); Frostgate stays at the foot of the
+  path, on the tarn's shore (not at the canoe landing: the canoe isn't in the game yet).
+- **Tepui ramp:** `tepuiRamp()` builds a broad buttress (flanks ~1.2) on the bake's first (great) tepui; story.js
+  and Yawari Camp follow it.
+- Not done: the canoe itself; the cordillera/páramo specials are only where the bake puts páramo and cloud forest.
+
+## Porting into the game (the original plan)
 
 **New file `js/landform.js`:** the pipeline above as a function, e.g.
 `landform({seed, N, off, span}) → {W, land, area, rcv}`. Keep `random`/`noiseField` from world.js and don't

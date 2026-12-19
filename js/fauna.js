@@ -24,6 +24,8 @@ const HAB={
  tundra:'reindeer 6,muskox 4,arcticfox 4,wolf 2,ptarmigan 4,hare 3,polar 1',
  snow:'goat 3,polar 3,arcticfox 3,ptarmigan 3,muskox 2',
  mountain:'goat 6,ptarmigan 3,wolverine 2,hare 1',
+ // v2.79 · the snowy forest under the ranges
+ snowforest:'reindeer 4,moose 2,wolf 3,lynx 3,wolverine 2,goat 2,arcticfox 2,ptarmigan 3,hare 3,brownbear 1',
  taiga:'moose 5,reindeer 3,wolf 4,lynx 3,wolverine 2,brownbear 3,grouse 4,hare 4,fox 2,beaver 2',
  conifer:'deer 5,elk 3,moose 3,wolf 3,lynx 2,fox 3,grouse 4,grizzly 2,blackbear 2,hare 3,beaver 2',
  mixed:'deer 5,roedeer 4,fox 4,hare 4,boar 3,grouse 3,blackbear 2,badger 3,lynx 1',

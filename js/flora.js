@@ -136,10 +136,14 @@ function boulder(u,v,h,rng,solid,big=2.4,tint=0x897879){
 }
 // d: tree density per 12.8 m slot · trees: [builder, weight] · rock, log: chance per slot
 // cover(u,v,rng): low plants placed in most slots · grass: colour of the streamed blades near you
+// Above this (world m) only rock and boulders: the snowy forest climbs to the snow (v2.79).
+const treeLine=id=>id===B.snowforest?720:350
 const VEG={
  [B.tundra]:{d:.02,trees:[['spruceDwarf',1]],rock:.16,log:0,cover:(u,v,r)=>r()<.5?bushMesh(u,v,.3+.3*r(),5):r()<.4&&tallGrass(u,v,.35,r,rgb(0x9a9268)),grass:[0x9a9268,0xb0a888],flowers:[0xf0f0e8,0xe0c040],sparse:.5},
  [B.snow]:{d:.006,trees:[['spruce',1]],rock:.06,log:0,cover:null,grass:null},
  [B.mountain]:{d:.01,trees:[['fir',1]],rock:.3,log:0,cover:null,grass:[0x8a8a6a,0x9a9474],sparse:.75},
+ // v2.79 · snow-laden conifers round and below the snow (their snow comes from atlas.frost: scene.js snow())
+ [B.snowforest]:{d:.5,trees:[['spruce',4],['fir',2],['spruceDwarf',.4]],rock:.1,log:.03,cover:(u,v,r)=>r()<.18&&bushMesh(u,v,.25+.25*r(),3),grass:[0xd8dedb,0xc4ccc8],sparse:.45},
  [B.beach]:{d:.004,trees:[['pine',1]],rock:.1,log:.06,cover:(u,v,r)=>r()<.3&&tallGrass(u,v,.5,r,rgb(0xb8a868)),grass:[0xb8a868,0xc8b87a],sparse:.8},
  [B.taiga]:{d:.72,trees:[['spruce',4],['fir',2],['birch',.3]],rock:.08,log:.05,cover:(u,v,r)=>r()<.35&&bushMesh(u,v,.3+.3*r(),3),grass:[0x6a7448,0x7a7a54],sparse:.4},
  [B.conifer]:{d:.62,trees:[['fir',3],['pine',2],['spruce',1],['birch',.25]],rock:.08,log:.07,cover:(u,v,r)=>r()<.3&&bushMesh(u,v,.3+.4*r(),r()<.5?0:3),grass:[0x67773d,0x8a8a48]},
@@ -207,7 +211,7 @@ function floraSlot(u,v,h,id,rng,solid,k){
   return
  }
  if(open&&h<280&&id!==B.beach)chance+=.31*smooth(.44,.91,grove)
- if(h>350||id===B.snow||id===B.mountain){
+ if(h>treeLine(id)||id===B.snow||id===B.mountain){
   if(t<.041+.32*stone)boulder(u,v,h,rng,solid,5.8,0x786e75)
   return
  }

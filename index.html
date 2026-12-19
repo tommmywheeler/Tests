@@ -245,7 +245,7 @@ body:not(.active) #gotbox{display:none}
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 </svg>
 <header>
-<div id="title"><h1>The Last Expedition</h1><div class="tbtns"><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div></div><div id="ver" class="ver">v2.78</div><div id="escbar"><button id="settingsBtn">Settings</button><button id="leave">Leave</button></div><section id="settings" hidden><h2>Settings</h2><label><span>View distance</span><input id="setView" type="range" min="0" max="4" step="1"><b id="setViewV"></b></label><label><span>Mouse sensitivity</span><input id="setSens" type="range" min=".3" max="2.5" step=".05"><b id="setSensV"></b></label><label><span>Field of view</span><input id="setFov" type="range" min=".85" max="1.25" step=".05"><b id="setFovV"></b></label><label><span>Volume</span><input id="setVol" type="range" min="0" max="1" step=".05"><b id="setVolV"></b></label><label class="chk"><span>Invert mouse Y</span><input id="setInv" type="checkbox"></label><button id="setClose">Done</button></section><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
+<div id="title"><h1>The Last Expedition</h1><div class="tbtns"><button id="start">Play</button><button id="mpBtn">Multiplayer</button></div></div><div id="ver" class="ver">v2.79</div><div id="escbar"><button id="settingsBtn">Settings</button><button id="leave">Leave</button></div><section id="settings" hidden><h2>Settings</h2><label><span>View distance</span><input id="setView" type="range" min="0" max="4" step="1"><b id="setViewV"></b></label><label><span>Mouse sensitivity</span><input id="setSens" type="range" min=".3" max="2.5" step=".05"><b id="setSensV"></b></label><label><span>Field of view</span><input id="setFov" type="range" min=".85" max="1.25" step=".05"><b id="setFovV"></b></label><label><span>Volume</span><input id="setVol" type="range" min="0" max="1" step=".05"><b id="setVolV"></b></label><label class="chk"><span>Invert mouse Y</span><input id="setInv" type="checkbox"></label><button id="setClose">Done</button></section><button id="resume" aria-label="Resume"><svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff" stroke="none"/></svg><svg class="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></button>
 <div id="compass"><div id="tape"></div></div><div id="biome"></div>
 <nav>
 <button id="sound" title="Ambient sound (M)" aria-label="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="play" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -290,61 +290,62 @@ body:not(.active) #gotbox{display:none}
 </div></section>
 <div id="online" hidden></div>
 <div id="loading">Shaping the island…</div>
-<script src="js/world.js?v=2.78"></script>
-<script src="js/scene.js?v=2.78"></script>
-<script src="js/shaders.js?v=2.78"></script>
-<script src="js/trees.js?v=2.78"></script>
-<script src="js/falls.js?v=2.78"></script>
-<script src="js/dressing.js?v=2.78"></script>
-<script src="js/summitpath.js?v=2.78"></script>
-<script src="js/continent.js?v=2.78"></script>
-<script src="js/terrain.js?v=2.78"></script>
-<script src="js/trails.js?v=2.78"></script>
-<script src="js/obmodels.js?v=2.78"></script>
-<script src="js/ecology.js?v=2.78"></script>
-<script src="js/fauna.js?v=2.78"></script>
-<script src="js/birds.js?v=2.78"></script>
-<script src="js/fish.js?v=2.78"></script>
-<script src="js/beds.js?v=2.78"></script>
-<script src="js/forage.js?v=2.78"></script>
-<script src="js/seals.js?v=2.78"></script>
-<script src="js/places.js?v=2.78"></script>
-<script src="js/village.js?v=2.78"></script>
-<script src="js/humans.js?v=2.78"></script>
-<script src="js/story.js?v=2.78"></script>
-<script src="js/legend.js?v=2.78"></script>
-<script src="js/minimap.js?v=2.78"></script>
-<script src="js/paths.js?v=2.78"></script>
-<script src="js/jungle.js?v=2.78"></script>
-<script src="js/southlands.js?v=2.78"></script>
-<script src="js/flora.js?v=2.78"></script>
-<script src="js/bigfalls.js?v=2.78"></script>
-<script src="js/dev.js?v=2.78"></script>
-<script src="js/camp.js?v=2.78"></script>
-<script src="js/weather.js?v=2.78"></script>
-<script src="js/build.js?v=2.78"></script>
-<script src="js/travel.js?v=2.78"></script>
-<script src="js/kit.js?v=2.78"></script>
-<script src="js/held.js?v=2.78"></script>
-<script src="js/death.js?v=2.78"></script>
-<script src="js/field.js?v=2.78"></script>
-<script src="js/spectate.js?v=2.78"></script>
-<script src="js/engine.js?v=2.78"></script>
-<script src="js/input.js?v=2.78"></script>
-<script src="js/console.js?v=2.78"></script>
-<script src="js/loot.js?v=2.78"></script>
-<script src="js/sign.js?v=2.78"></script>
-<script src="js/trap.js?v=2.78"></script>
-<script src="js/trade.js?v=2.78"></script>
-<script src="js/fishing.js?v=2.78"></script>
-<script src="js/living.js?v=2.78"></script>
-<script src="js/weapons.js?v=2.78"></script>
-<script src="js/wary.js?v=2.78"></script>
-<script src="js/yard.js?v=2.78"></script>
-<script src="js/prints.js?v=2.78"></script>
-<script src="js/storydev.js?v=2.78"></script>
-<script src="js/settings.js?v=2.78"></script>
-<script src="js/avatar.js?v=2.78"></script>
-<script src="js/net.js?v=2.78"></script>
+<script src="js/landdata.js?v=2.79"></script>
+<script src="js/world.js?v=2.79"></script>
+<script src="js/scene.js?v=2.79"></script>
+<script src="js/shaders.js?v=2.79"></script>
+<script src="js/trees.js?v=2.79"></script>
+<script src="js/falls.js?v=2.79"></script>
+<script src="js/dressing.js?v=2.79"></script>
+<script src="js/summitpath.js?v=2.79"></script>
+<script src="js/continent.js?v=2.79"></script>
+<script src="js/terrain.js?v=2.79"></script>
+<script src="js/trails.js?v=2.79"></script>
+<script src="js/obmodels.js?v=2.79"></script>
+<script src="js/ecology.js?v=2.79"></script>
+<script src="js/fauna.js?v=2.79"></script>
+<script src="js/birds.js?v=2.79"></script>
+<script src="js/fish.js?v=2.79"></script>
+<script src="js/beds.js?v=2.79"></script>
+<script src="js/forage.js?v=2.79"></script>
+<script src="js/seals.js?v=2.79"></script>
+<script src="js/places.js?v=2.79"></script>
+<script src="js/village.js?v=2.79"></script>
+<script src="js/humans.js?v=2.79"></script>
+<script src="js/story.js?v=2.79"></script>
+<script src="js/legend.js?v=2.79"></script>
+<script src="js/minimap.js?v=2.79"></script>
+<script src="js/paths.js?v=2.79"></script>
+<script src="js/jungle.js?v=2.79"></script>
+<script src="js/southlands.js?v=2.79"></script>
+<script src="js/flora.js?v=2.79"></script>
+<script src="js/bigfalls.js?v=2.79"></script>
+<script src="js/dev.js?v=2.79"></script>
+<script src="js/camp.js?v=2.79"></script>
+<script src="js/weather.js?v=2.79"></script>
+<script src="js/build.js?v=2.79"></script>
+<script src="js/travel.js?v=2.79"></script>
+<script src="js/kit.js?v=2.79"></script>
+<script src="js/held.js?v=2.79"></script>
+<script src="js/death.js?v=2.79"></script>
+<script src="js/field.js?v=2.79"></script>
+<script src="js/spectate.js?v=2.79"></script>
+<script src="js/engine.js?v=2.79"></script>
+<script src="js/input.js?v=2.79"></script>
+<script src="js/console.js?v=2.79"></script>
+<script src="js/loot.js?v=2.79"></script>
+<script src="js/sign.js?v=2.79"></script>
+<script src="js/trap.js?v=2.79"></script>
+<script src="js/trade.js?v=2.79"></script>
+<script src="js/fishing.js?v=2.79"></script>
+<script src="js/living.js?v=2.79"></script>
+<script src="js/weapons.js?v=2.79"></script>
+<script src="js/wary.js?v=2.79"></script>
+<script src="js/yard.js?v=2.79"></script>
+<script src="js/prints.js?v=2.79"></script>
+<script src="js/storydev.js?v=2.79"></script>
+<script src="js/settings.js?v=2.79"></script>
+<script src="js/avatar.js?v=2.79"></script>
+<script src="js/net.js?v=2.79"></script>
 <div id="hitmark"><i></i><i></i><i></i><i></i></div>
 </body></html>

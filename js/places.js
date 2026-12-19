@@ -9,20 +9,24 @@
 // Buildings are kept simple on purpose (the art pass will replace them). What matters here is where things are,
 // what's solid, where people stand and how the paths join it all up.
 const PLACES=[]
+// v2.79: on the baked map some places start their search elsewhere, in the country they belong to (found with
+// /tmp/sites.js-style scans: Cragfold in highland, Emberwood in autumn woods, Gullhaven on the east coast, Reedmere
+// by a lake in the south-west, Millbrook on a river in the western plains).
+const LFN=typeof LANDFORM!=='undefined'
 const PLACE_DEFS=[
  {id:'hollowmere',name:'Hollowmere',kind:'village',near:[160,1920],search:900,clear:100,keep:108,style:'timber'},
- {id:'millbrook',name:'Millbrook',kind:'hamlet',near:[-2300,2050],search:1100,clear:46,keep:54,style:'timber',river:true},
- {id:'cragfold',name:'Cragfold',kind:'hamlet',near:[-1949,983],search:900,clear:46,keep:54,style:'stone'},
- {id:'gullhaven',name:'Gullhaven',kind:'hamlet',near:[3950,3150],search:1000,clear:46,keep:54,style:'timber',coast:true},
- {id:'emberwood',name:'Emberwood',kind:'hamlet',near:[1605,3795],search:900,clear:46,keep:54,style:'log'},
+ {id:'millbrook',name:'Millbrook',kind:'hamlet',near:LFN?[-1930,1920]:[-2300,2050],search:LFN?600:1100,clear:46,keep:54,style:'timber',river:true},
+ {id:'cragfold',name:'Cragfold',kind:'hamlet',near:LFN?[-1910,400]:[-1949,983],search:LFN?400:900,clear:46,keep:54,style:'stone'},
+ {id:'gullhaven',name:'Gullhaven',kind:'hamlet',near:LFN?[9480,2820]:[3950,3150],search:LFN?900:1000,clear:46,keep:54,style:'timber',coast:true},
+ {id:'emberwood',name:'Emberwood',kind:'hamlet',near:LFN?[1240,4430]:[1605,3795],search:LFN?500:900,clear:46,keep:54,style:'log'},
  {id:'tamarind',name:'Tamarind Landing',kind:'hamlet',near:[-2340,5300],search:1100,clear:46,keep:54,style:'stilt'},
  {id:'ashford',name:'Ashford',kind:'hamlet',near:[1900,1500],search:900,clear:46,keep:54,style:'timber',river:true,sep:900},
- {id:'reedmere',name:'Reedmere',kind:'hamlet',near:[-700,3300],search:900,clear:46,keep:54,style:'timber',lake:true,sep:900},
+ {id:'reedmere',name:'Reedmere',kind:'hamlet',near:LFN?[-4133,3395]:[-700,3300],search:LFN?700:900,clear:46,keep:54,style:'timber',lake:true,sep:900},
  {id:'oakfield',name:'Oakfield Farm',kind:'farm',near:[900,2500],search:900,clear:62,keep:45,sep:600,fields:true},
  {id:'brackenhill',name:'Brackenhill Farm',kind:'farm',near:[-1000,1800],search:1000,clear:62,keep:45,sep:600,fields:true},
  {id:'longacre',name:'Longacre Farm',kind:'farm',near:[600,3600],search:1000,clear:62,keep:45,sep:600,fields:true},
  // v2.77: a naturalist's camp deep in the selva, at the foot of the great tepui's ramp.
- {id:'yawari',name:'Yawari Camp',kind:'hamlet',near:[3640,8330],search:700,clear:46,keep:54,style:'stilt',sep:900},
+ {id:'yawari',name:'Yawari Camp',kind:'hamlet',near:greatTepui()?[greatTepui().foot[0]*10-4840,greatTepui().foot[1]*10-3080]:[3640,8330],search:700,clear:46,keep:54,style:'stilt',sep:900},
  {id:'frostgate',name:'Frostgate',kind:'outpost',clear:26,keep:36,style:'log'},
  {id:'lookout',name:'Three Fingers Lookout',kind:'lookout',clear:14,keep:0,style:'lookout'},
 ]
@@ -80,10 +84,11 @@ function placeWorld(){
  }
  // The lookout on the summit, and Frostgate at the foot of its path, on the lake shore below (v2.77).
  let [fu,fv]=SUMMIT_ROUTE[SUMMIT_ROUTE.length-1],pu=crown.u+fu,pv=crown.v+fv,fg=null
- for(let r=30;r<=360;r+=15)for(let a=0;a<24;a++){
+ // (v2.79: the tarn's cirque is steep, so on the baked map it looks further for flat ground and cares more for it)
+ for(let r=30;r<=(LFN?800:360);r+=15)for(let a=0;a<24;a++){
   let t=a/24*tau,u=pu+cos(t)*r,v=pv+sin(t)*r
   let f=flatness(u,v,20);if(!isFinite(f))continue
-  let score=f+r*.01;if(!fg||score<fg[2])fg=[u,v,score]
+  let score=f*(LFN?2.5:1)+r*.01;if(!fg||score<fg[2])fg=[u,v,score]
  }
  placeAt(PLACE_DEFS.find(d=>d.id==='frostgate'),...(fg||[pu+60,pv+40]))
  let lk=placeAt(PLACE_DEFS.find(d=>d.id==='lookout'),crown.u,crown.v);lk.g=crown.g

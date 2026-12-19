@@ -1,9 +1,9 @@
 // Run from the repo root with node landscape-check.cjs. No browser dependencies.
 const fs=require('node:fs'),assert=require('node:assert/strict')
-const modules=['world','scene','continent','terrain']
+const modules=['landdata','world','scene','summitpath','continent','terrain']
 const src=modules.map(n=>fs.readFileSync('js/'+n+'.js','utf8')).join('\n')
 new Function('assert',src+`
-const falls=atlas.falls,fx=falls.x*10-4840,fz=falls.y*10-3080
+const falls=atlas.falls,fx=falls?falls.x*10-4840:1e9,fz=falls?falls.y*10-3080:1e9   // (v2.79: the baked map has no single big falls)
 let worst=0,nearFalls=0,steps=0,steep=0
 for(let z=-3076;z<6920;z+=8)for(let x=-4836;x<5160;x+=8){
  if(!outside(x,z))continue

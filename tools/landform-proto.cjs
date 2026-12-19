@@ -84,7 +84,7 @@ const TGT={
  rows:{spacing:170,amp:.12,warp:140,from:-80},  // layered E–W rows of ranges with high valleys between them
  massif:{u:790,v:-630,r:120,h:1180},   // the lone Three Fingers massif, highest point
  jungle:{from:1050,to:1300,h:260},     // southern jungle hills
- corridor:{w:90,depth:.75,pts:[[540,-50],[495,30],[475,110],[480,150],[500,500],[380,690],[250,838],[190,1150],[120,1500],[30,1950]]},
+ corridor:{w:90,depth:.75,pts:[[300,-50],[300,60],[285,190],[290,330],[350,450],[500,500],[380,690],[250,838],[190,1150],[120,1500],[30,1950]]},   // (port) round the west of the start valley's fells
  coastRamp:220                // heights ramp up over this many units from the shore
 }
 function segDist(u,v,pts){
@@ -101,7 +101,7 @@ function target(u,v,c){
  const T=TGT
  let h=T.low
  // the mountain front wanders (spurs and re-entrant valleys), except where the main river leaves the ranges
- const vw=v+FRONT_WARP*fbm(u/520+13,v/520,3)*2.4*smooth(120,380,Math.abs(u-540))
+ const vw=v+FRONT_WARP*fbm(u/520+13,v/520,3)*2.4*smooth(120,380,Math.abs(u-300))
  h+=T.hills[2]*smooth(T.hills[0],T.hills[1],v)*(.6+.4*fbm(u/400,v/400,3))
  h+=(T.foot[2]-T.hills[2])*smooth(T.foot[0],T.foot[1],vw)
  h+=(T.front[2]-T.foot[2])*smooth(T.front[0],T.front[1],vw)
@@ -122,9 +122,32 @@ function target(u,v,c){
  // it fades in from its head at the mountain foot, so the river rises in the ranges and doesn't cut through them
  const head=T.corridor.pts[0][1]
  h*=1-T.corridor.depth*smooth(head-40,head+120,v)*Math.exp(-(dc*dc)/(2*T.corridor.w*T.corridor.w))
+ // the start valley's fells (port): never lower than the lifted ground round the valley
+ h=Math.max(h,fellsLift(u,v))
  // ramp from the shore
  return h*smooth(0,T.coastRamp,c)
 }
+
+// ---------- 2·. the start valley's fells (port) ----------
+// The game keeps its hand-built start valley (INSET in js/world.js: map u 375–593, v 199–417) and blends it in over
+// INSET_M. That valley is a mountain valley: rims of 250–530 m on its north half, 95–180 m on its south edge, while
+// this map had lowland at 20–90 m there, with the canoe river running straight through it. So the land round the
+// valley is lifted into a block of fells that meets its rim (heights read from the game's own legacyGenerate),
+// fading out over FELLS.halo units (far to the north, where the valley's backdrop peaks stand; little to the south,
+// so Hollowmere stays on the river), and the main river is routed round its west side.
+const FELLS={box:[375.2,592.8,199.2,416.8],halo:{n:300,s:70,w:170,e:190},keep:.55}
+const legacy=(()=>{try{
+ const src=fs.readFileSync(require('path').join(__dirname,'../js/world.js'),'utf8')
+ const g=new Function(src+'\nreturn {legacyGenerate,insetWeight}')()
+ const H=g.legacyGenerate({seed:SEED,height:1000,width:25,rough:55,water:60,moist:58,temp:52},769,(x,y)=>x>360&&x<610&&y>185&&y<430)
+ return (u,v)=>{const d0=1000/768,i=Math.round(u/d0),j=Math.round(v/d0),h=H[j*769+i];return h-.56*Math.max(0,h-210)}   // world m
+}catch(e){console.log('fells: no js/world.js ('+e.message+')');return null}})()
+function fellsLift(u,v){
+ if(!legacy)return 0
+ const [x0,x1,y0,y1]=FELLS.box,cu=Math.min(x1-2,Math.max(x0+2,u)),cv=Math.min(y1-2,Math.max(y0+2,v))
+ const ex=u<x0?(x0-u)/FELLS.halo.w:u>x1?(u-x1)/FELLS.halo.e:0,ey=v<y0?(y0-v)/FELLS.halo.n:v>y1?(v-y1)/FELLS.halo.s:0
+ const e=Math.hypot(ex,ey)*(1+.35*fbm(u/120+61,v/120-14,3))
+ return legacy(cu,cv)*mix(1,FELLS.keep,smooth(0,.6,e))*smooth(1,0,e)}
 
 // ---------- build fields ----------
 const land=new Uint8Array(size), T=new Float32Array(size), up=new Float32Array(size), h=new Float32Array(size)
@@ -289,14 +312,21 @@ if(DRY.on){const S=DRY.salt,i0=Math.round((S.u-OFF)/D),j0=Math.round((S.v-OFF)/D
 // carved to a gentle, paddleable grade; where the terrain stands above that, the river runs in a gorge with
 // steep walls instead of going round. At the end, the natural bed is left higher: that step is the falls or
 // rapids where the canoe stops (the landing), and the walk to the hut begins.
-const CANOE={endV:-55,grade:2.2,channel:2.2,wall:3.2,wallH:70}  // grade m/km; channel/wall radii in cells
+const CANOE={endV:-55,grade:2.2,channel:2.2,wall:3.2,wallH:70,
+ guide:[[300,-60],[300,60],[285,190],[280,330],[290,440],[380,500],[455,525]]}   // (port) up the west side of the fells  // grade m/km; channel/wall radii in cells
 const canoe=[],falls=[]
 const FALLS={pool:5,grade:15,maxDrop:28,maxCells:60,wallH:60,min:6}   // the cascade gorge above the landing
-{const don=new Int32Array(size).fill(-1)   // largest donor of each cell
- for(let k=0;k<size;k++)if(land[k]){const r=rcv[k];if(r!==k&&land[r]&&(don[r]<0||area[k]>area[don[r]]))don[r]=k}
+{const don=new Int32Array(size).fill(-1)   // the donor the canoe route follows upstream from each cell
+ // (port) the largest donor, weighted towards the planned corridor, so the route keeps to the west of the start
+ // valley's fells instead of taking whichever branch happens to be a little bigger
+ const up=CANOE.guide   // the river the route should follow upstream of Hollowmere
+ const dsc=new Float32Array(size),cw=k=>{const d=segDist(U(k%N),U((k/N)|0),up);return area[k]*Math.exp(-(d*d)/(2*60*60))}
+ for(let k=0;k<size;k++)if(land[k]){const r=rcv[k];if(r===k||!land[r])continue;const sc=cw(k);if(don[r]<0||sc>dsc[r]){don[r]=k;dsc[r]=sc}}
  const ix=(u,v)=>Math.round((v-OFF)/D)*N+Math.round((u-OFF)/D)
- let k0=-1;for(let j=-6;j<=6;j++)for(let i=-6;i<=6;i++){const k=ix(500,500)+j*N+i;if(k0<0||area[k]>area[k0])k0=k}
+ let k0=-1;for(let j=-12;j<=12;j++)for(let i=-12;i<=12;i++){   // (port) wide enough to start below the junction with the west river
+ const k=ix(500,500)+j*N+i;if(k0<0||area[k]>area[k0])k0=k}
  let k=k0,len=0,bed0=W[k0]
+ if(process.env.LF_DBG){for(let t=0,q=k0;t<6;t++){const ds=[];for(let r=0;r<size;r++)if(rcv[r]===q&&r!==q)ds.push(`(${U(r%N)|0},${U((r/N)|0)|0}) a${(area[r]*D*D/1e4).toFixed(1)}`);console.log('cell',U(q%N)|0,U((q/N)|0)|0,'a',(area[q]*D*D/1e4).toFixed(1),'donors',ds.join(' '),'rcv->',U(rcv[q]%N)|0,U((rcv[q]/N)|0)|0);q=rcv[q]}}
  while(k>=0&&U((k/N)|0)>CANOE.endV){canoe.push([k,bed0+CANOE.grade*len*10/1000]);const q=don[k];if(q<0)break
   len+=Math.hypot(q%N-k%N,((q/N)|0)-((k/N)|0))*D;k=q}
  // carve: the channel to the bed, walls rising steeply beside it (a gorge where the land is higher)
@@ -641,3 +671,28 @@ console.log('wrote',OUT2)
   else if(on(u,100)||on(v,100))c=c.map(t=>t*.62)
   px4.set(c.map(t=>t|0),(y*Wd+x)*3)}
  const OUT4=OUT.replace(/\.png$/,'-grid.png');fs.writeFileSync(OUT4,png(Wd,Wd,px4));console.log('wrote',OUT4)}
+
+// ---------- 9. bake for the game (LF_BAKE=js/landdata.js node tools/landform-proto.cjs) ----------
+// The game loads this instead of running the generator: heights (world metres ×20, uint16), the coast's signed
+// distance (map units ×8, int16; negative is sea) and the biome of every 75 m cell (ids into keys[]), plus the
+// landmarks the game builds round (the Three Fingers, its tarn, the canoe landing, the tepuis, the river mouth).
+if(process.env.LF_BAKE){
+ const Wq=new Uint16Array(size),Cq=new Int16Array(size)
+ for(let k=0;k<size;k++){const i=k%N,j=(k/N)|0
+  Wq[k]=Math.round(Math.max(0,Math.min(3270,land[k]?W[k]:0))*20)
+  let c=coast(U(i),U(j));if(!land[k])c=Math.min(c,-1);else c=Math.max(c,.5)
+  Cq[k]=Math.round(Math.max(-4000,Math.min(4000,c))*8)}
+ const buf=Buffer.concat([Buffer.from(Wq.buffer),Buffer.from(Cq.buffer),Buffer.from(bio.buffer)])
+ const cu=k=>[+U(k%N).toFixed(1),+U((k/N)|0).toFixed(1)]
+ const meta={N,off:OFF,span:SPAN,seed:SEED,keys:BIOMES.map(b=>b.key),
+  fingers:{u:TF.u,v:TF.v,spires:TF.spires.map(([du,dv,H,r])=>[TF.u+du,TF.v+dv,H,r]),tarn:[TF.u,TF.v+TF.cirque.dv]},
+  landing:landing>=0?cu(landing):null,mouth:mouth>=0?cu(mouth):null,
+  canoe:canoe.filter((_,i)=>i%3===0||i===canoe.length-1).map(([k,b])=>[...cu(k),+b.toFixed(1)]),
+  tepuis:TEPUIS.map(([u,v,r,top],t)=>({u,v,r,top,a:+TEPSHAPE[t].a.toFixed(3),e:TEPSHAPE[t].e})),
+  bands:BANDS2,snow:SNOW}
+ const js=`// Generated by tools/landform-proto.cjs (LF_BAKE). Do not edit: change the prototype and bake again.\n`+
+  `// The 30 × 30 km map at 75 m: see MAP_PLAN.md and world.js (landform()).\n`+
+  `const LANDFORM=${JSON.stringify(meta)}\nLANDFORM.data="${buf.toString('base64')}"\n`
+ fs.writeFileSync(process.env.LF_BAKE,js)
+ console.log('baked',process.env.LF_BAKE,(js.length/1e6).toFixed(2),'MB')
+}

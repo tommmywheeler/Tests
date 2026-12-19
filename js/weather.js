@@ -48,7 +48,7 @@ function airTemp(u,v,g,L){
  let band=bandAt((v+3080)/10)
  let base=[0,-6,4,7,13,17,21,25][band]
  base-=max(0,g-180)*.0085
- let id=zone(u,v);if(id===B.snow||id===B.mountain)base-=3
+ let id=zone(u,v);if(id===B.snow||id===B.mountain)base-=3;else if(id===B.snowforest)base-=2
  let d=darkness(climate.hour),noon=1-abs(climate.hour-14)/10
  base+=noon*4-d*(band===5?9:6)
  base-=max(0,L-3)*1.4

@@ -1,4 +1,27 @@
-# The Last Expedition (v2.78)
+# The Last Expedition (v2.79)
+
+## v2.79 — The new map: 30 × 30 km, made offline and baked in
+- The world is the new map from tools/landform-proto.cjs (eroded terrain, rivers, designed lakes, biomes), baked
+  into js/landdata.js at 75 m a cell. The game adds finer relief, finds its own rivers and lakes, and draws the
+  beaches along its own coast. The atlas builds faster than before (about 9 s headless), on a larger map.
+- The land: an irregular continent with fjords and islands. The deep, snowy ranges cover the north, the
+  rainforest the south, and the temperate country lies between. The Three Fingers is three sheer spires, the
+  west one 1394 m high with the lookout on top.
+- The start valley sits in a block of fells raised to meet its rims, and the main river runs round their west
+  side: from Hollowmere it runs nearly flat for 10.6 km north to a landing at the foot of the mountains, with a
+  gorge of falls above.
+- New biome: the snowy forest (snow-laden spruce and fir round and below the snow; reindeer, wolves, lynx,
+  wolverines). The snowfields and the snowy forest are white whatever their height; the snow line is the bake's
+  (about 430 m on the front ranges, 270 m deep in the north). No bare-rock mountain biome.
+- Lakes only where the map designs them (37), never on the main river or any big river.
+- The summit path was re-planned for the new peak: from Frostgate on the tarn's shore in the cirque below, about
+  3 km of switchbacks and 1000 m of climb to Halvard's door.
+- Re-sited: Cragfold in the highlands, Emberwood in the autumn woods, Gullhaven on the east coast, Reedmere by a
+  lake in the south-west, Millbrook on a river in the western plains. The great tepui has a rock ramp (a broad
+  buttress) on its north-east side, with Yawari Camp at its foot. Other places find their own ground as before.
+- Checks: expedition-check's goat-cliff and grizzly tests look for their ground on the new map; landscape-check
+  loads the summit path and copes without a single big falls.
+
 
 ## v2.78 — Hit markers
 - When an arrow or blade lands, a small cross flashes over the crosshair: yellow for a hit, red (and a

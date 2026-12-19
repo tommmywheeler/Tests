@@ -164,7 +164,8 @@ function steepReach(x,z,bank){
 //  · any other river begins in the hills as two or three small channels that run down and join;
 //  · stubs of river under 60 m long are dropped.
 // Places reported by hand are listed in RIVER_FIX below.
-const RIVER_FIX={
+// (v2.79: these were for the v2.77 map's rivers; the baked map has its own, so they're off when it's loaded.)
+const RIVER_FIX=typeof LANDFORM!=='undefined'?{dry:[],springs:[],connect:[],extend:[]}:{
  dry:[[2606,434,26],[4755,-548,95],[4193,558,85],[-930,5840,70]], // a lump off a lake; straight grid strips by the coast
  springs:[[-143,-1077],[-2004,-1042]], // extra channels off the mountain into these river heads
  connect:[[3404,-146,3729,-429]],      // this river runs out of that lake, not the nearest one
@@ -269,13 +270,13 @@ atlas.rivers.forEach((line,li)=>{
   let item={a,b,dx:u-a,dz:v-b,c:squash(c),l:squash(l),r:r*10,r2:(r2??r)*10}
   for(let m=floor((min(a,u)-40)/48);m<=floor((max(a,u)+40)/48);m++)
    for(let n=floor((min(b,v)-40)/48);n<=floor((max(b,v)+40)/48);n++){
-    let k=m+n*512;if(!riverBins.has(k))riverBins.set(k,[]);riverBins.get(k).push(item)
+    let k=m+n*2048;if(!riverBins.has(k))riverBins.set(k,[]);riverBins.get(k).push(item)
    }
  }
 })
 // How steep the river is here, if there's one within reach of its banks (0 if none): for the rocks in it.
 function steepRiver(x,z,reach=5){
- let items=riverBins.get(floor(x/48)+512*floor(z/48)),best=0
+ let items=riverBins.get(floor(x/48)+2048*floor(z/48)),best=0
  if(!items)return 0
  for(let it of items){
   let len2=it.dx*it.dx+it.dz*it.dz||1,t=clamp(((x-it.a)*it.dx+(z-it.b)*it.dz)/len2)
@@ -284,8 +285,18 @@ function steepRiver(x,z,reach=5){
  }
  return best
 }
+// Distance (m) from the edge of the nearest carved river line, up to 64 (v2.79: the backdrop rise north of the
+// valley keeps clear of every carved channel, the small spring channels too, not only the atlas's rivers).
+function carvedDist(x,z){
+ let items=riverBins.get(floor(x/48)+2048*floor(z/48)),near=64
+ if(items)for(let it of items){
+  let len2=it.dx*it.dx+it.dz*it.dz||1,t=clamp(((x-it.a)*it.dx+(z-it.b)*it.dz)/len2)
+  near=min(near,hypot(x-it.a-t*it.dx,z-it.b-t*it.dz)-mix(it.r,it.r2,t))
+ }
+ return near
+}
 function riverCarve(x,z,h,w,open){
- let items=riverBins.get(floor(x/48)+512*floor(z/48))
+ let items=riverBins.get(floor(x/48)+2048*floor(z/48))
  if(!items)return [h,w]
  let near=1e9,L,R
  for(let it of items){
@@ -313,7 +324,9 @@ function riverCarve(x,z,h,w,open){
 // mountain it stands on. A knife-edge arête runs east to the long ridge; two lesser fingers stand west and
 // south-east. The path down is cut into the faces as a ledge (summitpath.js).
 // v2.77: moved 2.2 km north onto the third row of the ranges, deep in the mountains (it was at 99,-1435).
-const crown={u:400,v:-3670,g:840}
+// v2.79: on the baked map the peak is the west (highest) spire of the bake's Three Fingers, about 9 km north of
+// Hollowmere's latitude and deep in the ranges; the perch stands a little proud of the spire's 75 m-cell top.
+const crown=typeof LANDFORM!=='undefined'?{u:LANDFORM.fingers.spires[0][0]*10-4840,v:LANDFORM.fingers.spires[0][1]*10-3080,g:LANDFORM.fingers.spires[0][2]+14}:{u:400,v:-3670,g:840}
 function crestZ(dx){return crown.v+4*sin(dx/19)-.1*dx}
 // Signed distance (m) from the flat at the top of the peak.
 function perchDist(a,b){
@@ -358,6 +371,7 @@ function crownHeight(x,z,h,step=4){
  }
  // The two lesser fingers.
  for(let [u,v,y,size,n] of [[-37,-19,768,30,1],[27,40,745,26,2],[-48,26,706,24,3]]){
+  y+=crown.g-840   // (heights relative to the perch: the peak moved in v2.79)
   let i=a-u,l=b-v,d=hypot(i,l)
   if(d>150)continue
   let f=horn(y,d,Math.atan2(l,i),.25*smooth(.3,-.8,l/max(d,1)),[n*.9,n*.9+2.1,n*.9+4.2],size,x,z,step,n*17)-smooth(90,140,d)*300
@@ -376,7 +390,7 @@ function terrainNode(x,z,step=16){
  // used to cut a sheer wall through the lower end of each spur.
  if(z< -850 && bank>10){
   let relief=max(0,skyline(x,z)-h)
-  let room=min(1.04*(bank-10),max(0,coast)*.8)
+  let room=min(1.04*(bank-10),max(0,coast)*.8,typeof LANDFORM!=='undefined'?1.04*(carvedDist(x,z)-6)+.0:1e9)
   let rise=room>0?relief*room/Math.sqrt(relief*relief+room*room):0
   h+=rise*smooth(10,112,bank)*smooth(-850,-1100,z)
  }

@@ -74,18 +74,82 @@ const BIOMES=[
  ['desert','High desert',5,'cfa77a','a8916f'],
  ['salar','Salt flat',5,'f2efe6','dcd8cc'],
  ['mangrove','Mangroves',7,'3d6a52','4c5a40'],
+ // v2.79 · snow-laden conifers round and below the snow (the new map has no bare-rock biome)
+ ['snowforest','Snowy forest',1,'7f9e92','c9d2cf'],
 ].map(([key,name,band,map,ground],id)=>({id,key,name,band,map:map.match(/../g).map(v=>parseInt(v,16)),ground:parseInt(ground,16)}))
 const B=Object.fromEntries(BIOMES.map(b=>[b.key,b.id]))
 // Latitude bands in map units (0 = north coast side, 1000 = south).
-const BANDS=[175,390,470,640,760,850]
+// v2.79: the baked map carries its own bands (map v); the old island's were [175,390,470,640,760,850].
+const BANDS=typeof LANDFORM!=='undefined'?LANDFORM.bands:[175,390,470,640,760,850]
 const bandAt=lat=>1+BANDS.filter(v=>lat>v).length
 // The starting valley (scene.js) is a hand-built inset; its box keeps the original terrain.
-const INSET=[375.2,592.8,199.2,416.8],INSET_M=30
+// v2.79: on the baked map the valley meets fells of nearly its own height; a wider blend (550 m) hides the seam.
+const INSET=[375.2,592.8,199.2,416.8],INSET_M=typeof LANDFORM!=='undefined'?55:30
 function insetWeight(x,y){
  let e=Math.max(INSET[0]-x,x-INSET[1],INSET[2]-y,y-INSET[3],0)
  return 1-smooth(0,INSET_M,e)
 }
 const inInset=(x,y)=>x>INSET[0]&&x<INSET[1]&&y>INSET[2]&&y<INSET[3]
+
+// ---- the baked map (v2.79) -------------------------------------------------------------------------------------
+// The 30 × 30 km world is made offline by tools/landform-proto.cjs (eroded terrain, rivers, lakes, the Three
+// Fingers, the tepuis, biomes; see MAP_PLAN.md) and baked into js/landdata.js at 75 m a cell. landform() unpacks
+// it once: heights in world metres, the coast's signed distance in map units and a biome id per cell (mapped to
+// this file's BIOMES by key). Water and beach cells are given the biome of the nearest land behind them: the game
+// finds its own rivers and lakes, and draws beaches along its own finer coast.
+let LF_CACHE=null
+function landform(){
+ if(LF_CACHE||typeof LANDFORM==='undefined')return LF_CACHE
+ const L=LANDFORM,N=L.N,size=N*N,raw=atob(L.data),bytes=new Uint8Array(raw.length)
+ for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+ const W=new Float32Array(size),C=new Float32Array(size),bio=new Uint8Array(size),dv=new DataView(bytes.buffer)
+ for(let k=0;k<size;k++){W[k]=dv.getUint16(k*2,true)/20;C[k]=dv.getInt16(size*2+k*2,true)/8}
+ const map=L.keys.map(key=>B[key]??B.plains),water=new Set([B.ocean,B.river,B.lake,B.beach])   // (beaches are re-drawn at the atlas's own resolution)
+ for(let k=0;k<size;k++)bio[k]=map[bytes[size*4+k]]
+ // Land biome everywhere: water cells take their nearest land cell's biome (a breadth-first fill).
+ const land=bio.slice(),q=[]
+ for(let k=0;k<size;k++)if(!water.has(land[k]))q.push(k)
+ for(let a=0;a<q.length;a++){const k=q[a],i=k%N;for(const o of [1,-1,N,-N]){const p=k+o;if(p<0||p>=size||Math.abs(p%N-i)>1||!water.has(land[p]))continue;land[p]=land[k];q.push(p)}}
+ const D=L.span/(N-1)
+ // Catmull-Rom between the 75 m cells, so slopes run on smoothly through the finer atlas.
+ const cr=(p0,p1,p2,p3,t)=>p1+.5*t*(p2-p0+t*(2*p0-5*p1+4*p2-p3+t*(3*(p1-p2)+p3-p0)))
+ function bicubic(A,x,y){
+  let u=Math.min(N-2.001,Math.max(1,(x-L.off)/D)),v=Math.min(N-2.001,Math.max(1,(y-L.off)/D)),i=Math.floor(u),j=Math.floor(v)
+  u-=i;v-=j
+  const row=r=>{const k=(j+r)*N+i;return cr(A[k-1],A[k],A[k+1],A[k+2],u)}
+  return cr(row(-1),row(0),row(1),row(2),v)
+ }
+ function bilinear(A,x,y){
+  let u=Math.min(N-1.001,Math.max(0,(x-L.off)/D)),v=Math.min(N-1.001,Math.max(0,(y-L.off)/D)),i=Math.floor(u),j=Math.floor(v),k=j*N+i
+  u-=i;v-=j
+  return mix(mix(A[k],A[k+1],u),mix(A[k+N],A[k+N+1],u),v)
+ }
+ const nearest=(A,x,y)=>A[Math.min(N-1,Math.max(0,Math.round((y-L.off)/D)))*N+Math.min(N-1,Math.max(0,Math.round((x-L.off)/D)))]
+ return LF_CACHE={L,N,D,W,C,bio,land,height:(x,y)=>bicubic(W,x,y),coast:(x,y)=>bilinear(C,x,y),biome:(x,y)=>nearest(land,x,y),rawBiome:(x,y)=>nearest(bio,x,y)}
+}
+// The great tepui's ramp (v2.79 on the baked map): a rock buttress with a walkway about 30 m wide on top, climbing
+// from the jungle floor to the top on the north-east side, the one way up (Yawari Camp's quest, story.js). The great tepui is the bake's
+// first; the shelf runs out from where its wall stands along TEPUI_RAMP.bearing, falling over TEPUI_RAMP.len.
+let rampCache=null
+function greatTepui(){
+ if(rampCache||typeof LANDFORM==='undefined'||!LANDFORM.tepuis?.length)return rampCache
+ const LF=landform(),t=LANDFORM.tepuis[0],ca=Math.cos(TEPUI_RAMP.bearing),sa=Math.sin(TEPUI_RAMP.bearing)
+ let s0=0;while(s0<t.r*3&&LF.height(t.u+ca*s0,t.v+sa*s0)>t.top-25)s0+=.5
+ const len=TEPUI_RAMP.len,floor=LF.height(t.u+ca*(s0+len),t.v+sa*(s0+len))
+ return rampCache={...t,ca,sa,s0,len,floor,foot:[t.u+ca*(s0+len+6),t.v+sa*(s0+len+6)],rim:[t.u+ca*(s0-12),t.v+sa*(s0-12)]}
+}
+function tepuiRamp(x,y,w){
+ const R=greatTepui();if(!R)return w
+ const dx=x-R.u,dy=y-R.v,s=dx*R.ca+dy*R.sa,lat=Math.abs(dy*R.ca-dx*R.sa)
+ if(s<R.s0-4||s>R.s0+R.len||lat>40)return w
+ const f=clamp((s-R.s0)/R.len),rh=mix(R.top-1,R.floor,Math.pow(f,.85)),dh=rh-w
+ if(dh<=0)return w
+ // A broad buttress rather than a thin shelf: its flanks fall at about 1.2, so they stay inside the land's slope
+ // limit (continent.js landSurface) and the walkway on top (30 m across) keeps its full height.
+ return Math.max(w,mix(rh,w,smooth(1.5,1.5+Math.max(1.2,dh/12),lat)))
+}
+// World metres to atlas height (the inverse of scene.js's squash: world = h − .56·max(0, h − 210)).
+const atlasHeight=w=>w<=210?w:210+(w-210)/.44
 
 // A binary min-heap of cell indices keyed by a Float32 array.
 function Heap(key){
@@ -116,8 +180,8 @@ function generate(settings,N=769,opts={}){
  const vary=random(seed+'lands'),vn=noiseField(vary)
  const vb=(x,y)=>vn(x,y)+.5*vn(2.03*x,2.03*y)+.25*vn(4.1*x,4.1*y)
  // Kettle basins for the lake districts; the shorelines come from the terrain, not from the bowls.
- const bowls=[]
- for(let i=0;i<46;i++){
+ const bowls=[],LF=landform()
+ for(let i=0;i<(LF?0:46);i++){
   let y=i<22?200+vary()*190:i<30?395+vary()*70:i<36?480+vary()*150:i<40?650+vary()*100:770+vary()*150
   let x=110+vary()*780,r=6+vary()*(i<22?15:i<30||i>=36?10:7)
   if(inInset(x,y)||Math.max(INSET[0]-x,x-INSET[1],INSET[2]-y,y-INSET[3])>-r-INSET_M&&Math.max(INSET[0]-x,x-INSET[1],INSET[2]-y,y-INSET[3])<r+INSET_M)continue
@@ -128,7 +192,25 @@ function generate(settings,N=769,opts={}){
  // cell size matches); sampled by position.
  const old0=legacyGenerate(settings,769,(x,y)=>insetWeight(x,y)>0),d0=1000/768
  const oldAt=(x,y)=>{let i=Math.round(x/d0),j=Math.round(y/d0);return i>=0&&j>=0&&i<769&&j<769?old0[j*769+i]:0}
- for(let j=0;j<N;j++){
+ // v2.79: the baked map. Heights come from the bake (Catmull-Rom between its 75 m cells), with relief finer than
+ // the bake added here: gentle in the lowlands, rough and ridged on the high ground. The start valley is
+ // blended in exactly as before. The great tepui gets its rock ramp (Yawari Camp's quest).
+ if(LF)for(let j=0;j<N;j++){
+  let y=U(j)
+  for(let i=0;i<N;i++){
+   let x=U(i),k=j*N+i
+   let c=LF.coast(x,y)+3*fb(x/6+40,y/6-13)+1.2*fb(x/2.2,y/2.2)
+   shore[k]=c;flora[k]=y
+   if(c<=0)continue
+   let w=LF.height(x,y),hi=smooth(180,650,w)
+   w+=(.7+6*smooth(60,400,w))*fb(x/5.5+17,y/5.5-9)+hi*(16*(1-Math.abs(fb(x/9.5-3,y/8.7+21)))-8)
+   w=tepuiRamp(x,y,w)
+   w=Math.max(.3,w)*smooth(0,4,c)
+   let z=atlasHeight(w),iw=insetWeight(x,y)
+   h[k]=iw>0?mix(z,oldAt(x,y),iw):z
+  }
+ }
+ else for(let j=0;j<N;j++){
   let y=U(j)
   for(let i=0;i<N;i++){
    let x=U(i),k=j*N+i
@@ -244,6 +326,13 @@ function generate(settings,N=769,opts={}){
   if(mask[k]){bio[k]=mask[k]===1?B.river:B.lake;continue}
   let lat=flora[k],band=bandAt(lat),hk=h[k]
   let m1=vb(x/95+3,y/80),m2=vb(x/40+11,y/47)
+  // v2.79: the baked map's biome, read through a small jitter so its 75 m cells don't show as blocks; beaches
+  // are re-drawn at this resolution (mangroves and snow keep their shore).
+  if(LF){
+   let b=LF.biome(x+3.2*fb(x/8+5,y/8-3)+1.2*fb(x/2.5,y/2.5),y+3.2*fb(y/8-7,x/8+9)+1.2*fb(y/2.5+3,x/2.5))
+   if(shore[k]<9+5*m1&&b!==B.mangrove&&b!==B.snow&&b!==B.snowforest)b=B.beach
+   bio[k]=b;continue
+  }
   let b
   let snowLine=[0,360,400,420,460,500,9e9,9e9][band]+45*m2
   // The ranges carry snow only on their upper parts now there are so many of them (v2.77): grey rock below.
@@ -269,7 +358,12 @@ function generate(settings,N=769,opts={}){
   else b=(cord>.15||lat<960)&&hk>150+30*m1||hk>270+30*m1?B.cloud:wet[k]>.6&&s<.12?B.swamp:lat>1000+45*m1?B.selva:B.rainforest
   bio[k]=b
  }
- return {N,d,off:OFF,span:SPAN,h,waterEdge,shore,wet,flora,ridge,mask,bio,light,slope,peak,settings,level,lakes:hydro.lakes,rivers:hydro.rivers,falls:hydro.falls,cascades:hydro.cascades}
+ // Where the snow lies (v2.79): 1 on snowfields and in the snowy forest, softened over a few cells, so trees and
+ // ground there are white even below the height-based snow line (scene.js snow()).
+ const frost=new Float32Array(size)
+ for(let k=0;k<size;k++)frost[k]=bio[k]===B.snow||bio[k]===B.snowforest?1:0
+ for(let pass=0;pass<2;pass++){const f=frost.slice();for(let k=N+1;k<size-N-1;k++)frost[k]=(f[k]*4+f[k-1]+f[k+1]+f[k-N]+f[k+N])/8}
+ return {N,d,off:OFF,span:SPAN,h,waterEdge,shore,wet,flora,ridge,mask,bio,light,slope,peak,settings,level,lakes:hydro.lakes,rivers:hydro.rivers,falls:hydro.falls,cascades:hydro.cascades,frost}
 }
 
 // Rivers and lakes from the terrain itself. A priority flood from the sea fills every basin to
@@ -280,7 +374,7 @@ function generate(settings,N=769,opts={}){
 function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts,U=i=>i*d){
  const I=u=>Math.round((u-U(0))/d)
  const size=N*N,F=new Float32Array(size),parent=new Int32Array(size).fill(-1),order=new Int32Array(size)
- const done=new Uint8Array(size),blocked=k=>inInset(U(k%N),U(Math.floor(k/N)))
+ const done=new Uint8Array(size),blocked=k=>inInset(U(k%N),U(Math.floor(k/N))),LFH=landform()
  const heap=Heap(F)
  let count=0
  for(let k=0;k<size;k++){
@@ -317,8 +411,13 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts,U=i=>i*d){
   let touchesInset=cells.some(blocked)
   // In the jungle (v2.77) only the real hollows hold lakes: the rest of its little pits fill and drain, or the
   // forest would stand in a thousand ponds.
-  let cy=U(Math.floor(cells[0]/N)),jungle=cy>940
-  if(!touchesInset&&cells.length>=(jungle?160:top>230?90:30)&&deep>(jungle?5:top>230?3:1.6)){
+  let cy=U(Math.floor(cells[0]/N)),jungle=cy>BANDS[5]+90
+  // v2.79: on the baked map the lakes are designed (none on the main river or any big river, user's rule): a
+  // basin only holds a lake where the bake has one, or high in the ranges (tarns); the rest fill and drain.
+  let designed=true
+  if(LFH){let on=0;for(let t=0;t<cells.length;t+=3){const c=cells[t];if(LFH.rawBiome(U(c%N),U(Math.floor(c/N)))===B.lake)on++}
+   designed=on*3>=cells.length*.25||top>520&&cells.length>=90}
+  if(designed&&!touchesInset&&cells.length>=(jungle?160:top>230?90:30)&&deep>(jungle?5:top>230?3:1.6)){
    let id=lakes.length,sx=0,sy=0
    for(let c of cells){sx+=U(c%N);sy+=U(Math.floor(c/N))}
    lakes.push({cells,level:top,x:sx/cells.length,y:sy/cells.length,area:cells.length*d*d*100})
@@ -331,7 +430,7 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts,U=i=>i*d){
   let k=order[t]
   if(shore[k]<=0)continue
   let y=U(Math.floor(k/N))
-  acc[k]+=.8+.5*smooth(500,900,y)
+  acc[k]+=.8+.5*smooth(BANDS[2]+140,BANDS[5]+50,y)
   if(parent[k]>=0)acc[parent[k]]+=acc[k]
  }
  // Fewer, bigger rivers: only well-fed drainage becomes a river (was 1100: the island was laced with them).
@@ -434,7 +533,7 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts,U=i=>i*d){
  }
  // Capture adjacent downhill reaches before rasterisation. Protect lake
  // outlets, the inset, the main falls and any reach supporting a fork.
- let held=new Set(),bins=new Map(),cell=(a,b)=>Math.floor(a/14)+128*Math.floor(b/14)
+ let held=new Set(),bins=new Map(),cell=(a,b)=>Math.floor(a/14)+1024*Math.floor(b/14)
  for(let [i,l] of outs.entries()){
   if(i>=paths.length)continue
   for(let j=0;j<l.length;j+=6){
@@ -446,7 +545,7 @@ function hydrology(h,shore,mask,level,waterEdge,N,d,rng,opts,U=i=>i*d){
  }
  function nearby(p,fn){
   let k=cell(...p)
-  for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)for(let [i,j] of bins.get(k+128*u+v)||[]){
+  for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)for(let [i,j] of bins.get(k+1024*u+v)||[]){
    let b=outs[i][j];if(b)fn(i,j,b,Math.hypot(p[0]-b[0],p[1]-b[1]))
   }
  }

@@ -116,7 +116,7 @@ assert(pack.quarry===prey&&prey.fear>0)
  assert(!spectator);assert(!flight);assert(hypot(x-watched.x,z-watched.z)<4,'beside the animal')
  // Find a real alpine step steeper than 45 degrees.
  let cliff=false
- for(let v=-2600;v<0&&!cliff;v+=35)for(let u=-4500;u<4700;u+=31){
+ for(let v=-2600;v>-12000&&!cliff;v-=35)for(let u=-9500;u<9700;u+=31){   // (v2.79: the goats' ranges are further north now)
   if(!habOk(SPECIES.goat,u,v)||!dryGround(u,v))continue
   let g0=groundY(u-1,v),rise=groundY(u,v)-g0
   if(rise<1||rise>2.6)continue
@@ -141,7 +141,8 @@ assert(pack.quarry===prey&&prey.fear>0)
  if(!ford){let st=[];for(let r of atlas.rivers.slice(0,40))for(let i=0;i<r.length;i+=6){let [u,v]=atlasToWorld(r[i][0],r[i][1]);if(max(abs(u),abs(v))<1300)continue;st.push([r[i][3].toFixed(2),(waterAt(u,v)-groundY(u,v)).toFixed(2)])};console.log(st.slice(0,60).join(' '))}
  assert(ford,'a ford somewhere');assert(ford.c.cross.depth<=wadeLimit(SPECIES.deer));herds.clear();x=ford.p;z=ford.q;y=groundY(x,z);flight=true;refreshDetails(true)
  devSpawn('deer',6);let fh=[...herds.values()].find(h=>String(h.slot).startsWith('dev'));senses(fh);fh.water=1;fh.food=1;fh.members.forEach(n=>{n.x=ford.p;n.z=ford.q});let e=ford.c.pts[2].slice();fh.route=ford.c
- for(let i=0;i<1200&&fh.route;i++){faunaStep(.05);for(let n of fh.members)assert(waterAt(n.x,n.z)-groundY(n.x,n.z)<=wadeLimit(fh.sp)+.001)}
+ // (v2.79: 3 cm of give: on the new map's steep-banked rivers the depth changes by centimetres within a step)
+ for(let i=0;i<1200&&fh.route;i++){faunaStep(.05);for(let n of fh.members)assert(waterAt(n.x,n.z)-groundY(n.x,n.z)<=wadeLimit(fh.sp)+.03)}
  console.log('ford distances',fh.members.map(n=>hypot(n.x-e[0],n.z-e[1])))
  assert(fh.members.every(n=>dryGround(n.x,n.z)&&hypot(n.x-e[0],n.z-e[1])<7))
  let fm=fh.members[0];console.log('crossed',Math.round(hypot(fm.x-e[0],fm.z-e[1])),'m from the far bank, depth',ford.c.cross.depth.toFixed(2))
@@ -282,7 +283,12 @@ assert(pack.quarry===prey&&prey.fear>0)
   let c0=invCount('coins');x=hx;z=hz;talkHuntmaster();$('talkButtons').children[0].onclick()
   assert(q.i===1&&invCount('coins')===c0+20,'paid')
   console.log('village:',VILLAGE.name,VILLAGE.solid.length,'solids · contract paid · next:',taskText().line)
-  x=VILLAGE.u+260;z=VILLAGE.v+40;y=floorY(x,z);herds.clear();devSpawn('grizzly',1);let gh=[...herds.values()].find(h=>h.sp?.key==='grizzly'),gm=gh.members[0]
+  // (v2.79: a stream runs through the old spot; find the nearest dry, even stretch for the charge)
+  {let best=null;for(let r=0;r<400&&!best;r+=10)for(let a=0;a<16&&!best;a++){let px=VILLAGE.u+260+cos(a*.39)*r,pz=VILLAGE.v+40+sin(a*.39)*r,ok=true
+    for(let d=-2;d<=16;d+=2)if(!dryGround(px+d,pz)||waterAt(px+d,pz)>groundY(px+d,pz)-.3||abs(groundY(px+d,pz)-groundY(px,pz))>3)ok=false
+    if(ok)best=[px,pz]}
+   ;[x,z]=best||[VILLAGE.u+260,VILLAGE.v+40]}
+  y=floorY(x,z);herds.clear();devSpawn('grizzly',1);let gh=[...herds.values()].find(h=>h.sp?.key==='grizzly'),gm=gh.members[0]
   gm.x=x+12;gm.z=z;gm.y=groundY(gm.x,gm.z);vitals.health=100
   DEV.labels=true // the crash in v2.9: a charge with the hacker view on
   let hp=hpFor(gh.sp);hurtAnimal(gh,gm,1)

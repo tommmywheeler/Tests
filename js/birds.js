@@ -20,7 +20,7 @@ const BIRDS={
  gull:{n:'Herring gull',sty:'gull',bands:[1,2,3,4,5,6,7],roosts:['sea']},
 }
 const RTOP={crag:3.3,snag:6.2,stone:2.65,shore:.05,sea:2.4}
-const forestZones=new Set(['taiga','conifer','mixed','broadleaf','autumn','swamp','rainforest','cloud','selva','mangrove'].map(k=>B[k]))
+const forestZones=new Set(['snowforest','taiga','conifer','mixed','broadleaf','autumn','swamp','rainforest','cloud','selva','mangrove'].map(k=>B[k]))
 const craggy=new Set(['mountain','highland','moor','tundra','snow'].map(k=>B[k]))
 const bandOf=(u,v)=>bandAt((v+3080)/10)
 const wet=(u,v)=>waterAt(u,v)>groundY(u,v)+.25

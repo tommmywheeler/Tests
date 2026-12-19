@@ -1,7 +1,8 @@
 (()=>{
  globalThis.NO_CARVE=true
  // v2.77: the summit moved north; the path runs down to Frostgate's lake shore, south-east of the peak.
- const A0=-300,B0=-80,N=4,W=262,H=252 // a from -300..744, b from -80..924
+ // v2.79: the box can be set per run (ROUTE_BOX = [a0, b0, cells wide, cells high], 4 m cells)
+ const [A0,B0,W,H]=globalThis.ROUTE_BOX||[-300,-80,262,252],N=4 // default: a from -300..744, b from -80..924
  const J=globalThis.ROUTE_J||[400,700]
  let hgt=new Float32Array(W*H),wet=new Uint8Array(W*H)
  for(let j=0;j<H;j++)for(let i=0;i<W;i++){let x=crown.u+A0+i*N,z=crown.v+B0+j*N,[h,w]=terrainNode(x,z,4);hgt[j*W+i]=h;wet[j*W+i]=w>h+.05||perchDist(A0+i*N,B0+j*N)<2?1:0}
@@ -29,13 +30,13 @@
  const hx=k=>Math.hypot(ii(k)-G[0],jj(k)-G[1])*N
  let end=-1
  while(heap.length){let [f,st]=pop();if(done[st])continue;done[st]=1;let k=(st/ND)|0,dk=st%ND;if(k===goal){end=st;break}
-  let i=ii(k),j=jj(k),r0=Math.hypot(i-S[0],j-S[1])*N,near=r0<6,gm=r0<40?.75:r0<80?.55:P.gmax
+  let i=ii(k),j=jj(k),r0=Math.hypot(i-S[0],j-S[1])*N,near=r0<6,gm=r0<(globalThis.ROUTE_GR||[40,80])[0]?(globalThis.ROUTE_GM||[.75,.55])[0]:r0<(globalThis.ROUTE_GR||[40,80])[1]?(globalThis.ROUTE_GM||[.75,.55])[1]:P.gmax
   for(let dn=0;dn<ND;dn++){let [di,dj]=D[dn];let a=i+di,b=j+dj;if(a<1||b<1||a>=W-1||b>=H-1)continue;let n=id(a,b);let ns=n*ND+dn;if(done[ns]||wet[n])continue
    // Near the top the peak is too narrow to blur: plan on its true shape there.
    let top=r0<80,Hs=top?raw:hgt,L=Math.hypot(di,dj)*N,g=(Hs[n]-Hs[k])/L,ag=Math.abs(g)
    if(ag>gm&&!near)continue
    if(Math.abs(di)+Math.abs(dj)>2){let m=id(i+Math.sign(di),j+Math.sign(dj)),hm=Hs[m];let g1=Math.abs(hm-Hs[k])/(Math.hypot(Math.sign(di),Math.sign(dj))*N);if(g1>gm*1.25&&!near)continue}
-   let t=Math.abs(angleGap(ang[dn],ang[dk])),turn=t>1.7?(top?8:P.hp):P.tk*t*t
+   let t=Math.abs(angleGap(ang[dn],ang[dk])),turn=t>1.7?(top?(globalThis.ROUTE_HPTOP??8):P.hp):P.tk*t*t
    let c=L*(1+P.gk*Math.max(0,ag-P.tg)**2+P.sk*Math.max(0,slope[n]-P.s0)+P.up*Math.max(0,g))*(near?3:1)+turn
    if(cost[st]+c<cost[ns]){cost[ns]=cost[st]+c;prev[ns]=st;push(cost[ns]+hx(n),ns)}
   }

@@ -9,7 +9,8 @@ const rgb=s=>[s>>16,s>>8&255,s&255].map(v=>v/255)
 // The map (v2.77): map units are ten metres, with the original island at 0–1000 (world x = 10u − 4840,
 // z = 10v − 3080, as ever). MAP_OFF is the unit at the canvas's north-west corner, MAP_SPAN its width in
 // units, MAP_N the atlas grid; the cell stays 1000/768 units (13 m) however big the canvas.
-const MAP_OFF=-500,MAP_SPAN=2000,MAP_N=Math.round(MAP_SPAN*.768)+1
+// v2.79: the baked 30 × 30 km map (js/landdata.js) sets the canvas; without it, the v2.77 20 km continent.
+const MAP_OFF=typeof LANDFORM!=='undefined'?LANDFORM.off:-500,MAP_SPAN=typeof LANDFORM!=='undefined'?LANDFORM.span:2000,MAP_N=Math.round(MAP_SPAN*.768)+1
 const MAPX0=-4840+MAP_OFF*10,MAPZ0=-3080+MAP_OFF*10,MAPW=MAP_SPAN*10
 // The valley's stream leaves through the south edge; the atlas carries it on from there.
 const atlas=generate({seed,height:1000,width:25,rough:55,water:60,moist:58,temp:52},MAP_N,
@@ -38,8 +39,17 @@ function shore(x,z){
  return abs(x-stream(z))-r-(.8+r*.14)*noise(x/27,z/22)-1.6*noise(x/8,z/9)
 }
 // The snowline drops towards the far north and rises away to nothing in the south.
-const snowShift=z=>-62*smooth(-1150,-2300,z)+95*smooth(1150,2700,z)+420*smooth(2700,4300,z)
-const snow=(x,y,z)=>smooth(223,278,y-snowShift(z)+noise(x/75,z/85)*17+noise(x/36,z/38)*5)
+const snowShift0=z=>-62*smooth(-1150,-2300,z)+95*smooth(1150,2700,z)+420*smooth(2700,4300,z)
+// v2.79: on the baked map the snow line is the bake's (world metres): ~430 m on the front ranges, ~270 m deep in
+// the north, none south of the ranges. The start valley's own backdrop keeps its old line. Snowfields and the
+// snowy forest are white whatever their height (atlas.frost).
+const snowShift=typeof LANDFORM==='undefined'?snowShift0:z=>{
+ const v=(z+3080)/10,S=LANDFORM.snow,line=mix(S.front,S.coast,smooth(S.from,S.to,v))-250
+ const valley=smooth(-2300,-1500,z)*smooth(1600,900,z)   // round the start valley: its old snow line
+ return mix(mix(line,1500,smooth(S.south-20,S.south+90,v)),snowShift0(z),valley)}
+const snow=(x,y,z)=>{
+ let s=smooth(223,278,y-snowShift(z)+noise(x/75,z/85)*17+noise(x/36,z/38)*5)
+ return atlas.frost&&s<1?max(s,smooth(.35,.75,sample(x,z,atlas.frost))):s}
 // Each summit has its own broken shoulders. All high summits stay behind the playable foothills.
 const summits=[[-1090,-1600,729],[-715,-1440,630],[-366,-1690,806],[-182,-1375,588],
  [112,-1460,704],[258,-1510,925],[373,-1550,798],[533,-1270,577],[806,-1520,804],[1010,-1230,524]]
